@@ -1,0 +1,28 @@
+{
+  "zh-CN": {
+    "All Tags(blog tags page)": "全部标签",
+    "Back to Home(blog)": "返回首页",
+    "Blog(blog)": "博客",
+    "Copied(blog panel)": "已复制",
+    "Newer post(blog post navigation)": "较新文章",
+    "Older post(blog post navigation)": "较旧文章",
+    "Share(blog panel)": "分享",
+    "Table of Contents(blog panel)": "目录",
+    "Tag \"{tag}\"(blog tag page)": "标签 \"{tag}\"",
+    "{count} matching blog posts.(blog tag page)": "{count} 篇相关博客文章。",
+    "{count} tags in total.(blog tags page)": "共 {count} 个标签。"
+  },
+  "zh-TW": {
+    "All Tags(blog tags page)": "全部標籤",
+    "Back to Home(blog)": "返回首頁",
+    "Blog(blog)": "部落格",
+    "Copied(blog panel)": "已複製",
+    "Newer post(blog post navigation)": "較新文章",
+    "Older post(blog post navigation)": "較舊文章",
+    "Share(blog panel)": "分享",
+    "Table of Contents(blog panel)": "目錄",
+    "Tag \"{tag}\"(blog tag page)": "標籤 \"{tag}\"",
+    "{count} matching blog posts.(blog tag page)": "{count} 篇相關部落格文章。",
+    "{count} tags in total.(blog tags page)": "共 {count} 個標籤。"
+  }
+}
