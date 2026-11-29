@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Product Kickoff</title>
+    <meta name="description" content="Kickoff deck for the product team." />
+    <meta name="author" content="Docs Team" />
+  </head>
+  <body>
+    <header class="shell"><span class="wordmark">Acme</span></header>
+    <main class="content">
+      <style>
+        p {
+          font-family: serif;
+        }
+      </style>
+      <h1 class="display">Product Kickoff</h1>
+      <p class="lede">What we are building and why it matters.</p>
+      <h2 id="goals">Goals</h2>
+      <p>
+        Ship the first slice by <strong>March</strong>, see
+        <a href="https://acme.dev/plan">the plan</a>.
+      </p>
+      <ul>
+        <li>Validate demand</li>
+        <li onclick="track()">Deliver the aha-moment</li>
+      </ul>
+      <h2>The <code>Roadmap</code></h2>
+      <table class="evidence">
+        <thead>
+          <tr>
+            <th>Phase</th>
+            <th class="num">Weeks</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Now</td>
+            <td class="num" style="text-align: right">4</td>
+          </tr>
+        </tbody>
+      </table>
+      <img src="chart.png" alt="The chart" width="320" height="auto" />
+      <pre class="language-js"><code>const weeks = 4;</code></pre>
+      <script>
+        console.log("inline analytics");
+      </script>
+    </main>
+  </body>
+</html>
