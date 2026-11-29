@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client", "nitro/vite/types"]
+  },
+  "exclude": ["test/fixtures/vapor", "test/fixtures/plugin-theme", "test/fixtures/declarations"]
+}
