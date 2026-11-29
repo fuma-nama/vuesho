@@ -1,0 +1,2 @@
+/* The classes of the glass layout that `shared.css` lacks, which `scripts/build-css.ts` writes. */
+@import "../../../dist/classes/glass.css";
