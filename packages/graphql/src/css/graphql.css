@@ -1,0 +1,6 @@
+/* The stylesheet that `stylesheet` of `graphqlPlugin()` names: the classes of `@vuesho/graphql`, which
+   `classes` of `tsdown.config.ts` lists, like those of the nodes that the Schema UI generator of
+   `@vuesho/graphql/client` creates and of the badges that the page tree gives the pages of operations, and those of
+   `@vuesho/api-docs`, which its pages render. */
+@import "@vuesho/api-docs/css/api-docs.css";
+@import "../../dist/classes.css";

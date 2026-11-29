@@ -1,0 +1,128 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`GraphQL source > a page per operation, grouped by kind 1`] = `
+[
+  {
+    "description": "Look up a customer by its ID.",
+    "meta": {
+      "deprecated": undefined,
+      "kind": "query",
+    },
+    "path": "queries/customer.md",
+    "title": "Customer",
+  },
+  {
+    "description": "List all orders.",
+    "meta": {
+      "deprecated": undefined,
+      "kind": "query",
+    },
+    "path": "queries/orders.md",
+    "title": "Orders",
+  },
+  {
+    "description": "Search for customers and orders.",
+    "meta": {
+      "deprecated": undefined,
+      "kind": "query",
+    },
+    "path": "queries/search.md",
+    "title": "Search",
+  },
+  {
+    "description": "Fetch any node by ID.",
+    "meta": {
+      "deprecated": undefined,
+      "kind": "query",
+    },
+    "path": "queries/node.md",
+    "title": "Node",
+  },
+  {
+    "description": "Create a new order.",
+    "meta": {
+      "deprecated": undefined,
+      "kind": "mutation",
+    },
+    "path": "mutations/createOrder.md",
+    "title": "Create Order",
+  },
+  {
+    "description": undefined,
+    "meta": {
+      "deprecated": true,
+      "kind": "mutation",
+    },
+    "path": "mutations/legacyCreateOrder.md",
+    "title": "Legacy Create Order",
+  },
+  {
+    "description": "Subscribe to status changes of an order.",
+    "meta": {
+      "deprecated": undefined,
+      "kind": "subscription",
+    },
+    "path": "subscriptions/orderUpdated.md",
+    "title": "Order Updated",
+  },
+]
+`;
+
+exports[`GraphQL source > a page per operation, with meta files 1`] = `
+[
+  {
+    "data": {
+      "description": undefined,
+      "pages": [
+        "customer",
+        "orders",
+        "search",
+        "node",
+      ],
+      "title": "Queries",
+    },
+    "locale": "$",
+    "path": "queries/meta.json",
+    "type": "meta",
+  },
+  {
+    "data": {
+      "description": undefined,
+      "pages": [
+        "createOrder",
+        "legacyCreateOrder",
+      ],
+      "title": "Mutations",
+    },
+    "locale": "$",
+    "path": "mutations/meta.json",
+    "type": "meta",
+  },
+  {
+    "data": {
+      "description": undefined,
+      "pages": [
+        "orderUpdated",
+      ],
+      "title": "Subscriptions",
+    },
+    "locale": "$",
+    "path": "subscriptions/meta.json",
+    "type": "meta",
+  },
+  {
+    "data": {
+      "description": undefined,
+      "pages": [
+        "queries",
+        "mutations",
+        "subscriptions",
+      ],
+      "title": undefined,
+    },
+    "locale": "$",
+    "path": "meta.json",
+    "type": "meta",
+  },
+]
+`;
