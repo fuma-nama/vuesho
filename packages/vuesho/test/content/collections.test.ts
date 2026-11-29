@@ -453,7 +453,7 @@ defineProps(["page"]);
   expect(html).not.toContain("site-badge");
   // The first page of a dev server compiles every module that renders it, in about a second on an idle machine, and
   // more than five beside the other tests of the package.
-}, 30_000);
+});
 
 it("the module of a page maps to no line of its Markdown, which it doesn't follow line by line", async ({
   expect,
@@ -838,7 +838,7 @@ export default createSite({
     );
   expect(await markers("/")).toEqual(["docs"]);
   expect(await markers("/archive")).toEqual(["archive"]);
-}, 30_000);
+});
 
 // It runs alone: it builds a site, and the stack traces of Node that it reads are global.
 test("two collections of the same folder, type and patterns fail when the config runs, naming both and the fix", async () => {

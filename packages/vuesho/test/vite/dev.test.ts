@@ -122,7 +122,7 @@ beforeAll(async () => {
   // disturb them.
   await client.waitForRequestsIdle();
   return undo;
-}, 30_000);
+});
 
 const reported = new Map<string, number>();
 const reportsOf = (file: string) => reported.get(file) ?? 0;

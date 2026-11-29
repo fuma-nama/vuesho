@@ -505,7 +505,7 @@ import "./_plain.css";
     writeFileSync(page, readFileSync(page, "utf8").replace("color: red", "color: blue"));
     const css = async () => (await stylesOf("/")).map(({ css }) => css).join("\n");
     await expect.poll(css, { timeout: 10_000 }).toContain("color: blue");
-  }, 30_000);
+  });
 
   test("an unscoped style of a page is inlined by its page only", async () => {
     const style = expect.stringMatching(/^content\/index\.md\?vuesho-style/);
@@ -531,7 +531,7 @@ import "./_plain.css";
       'import "./shared.css";\nexport const shared = 1;\n',
     );
     await expect.poll(() => ids("/post"), { timeout: 10_000 }).toContain("src/shared.css");
-  }, 30_000);
+  });
 });
 
 describe("a collection whose folder is a symlink, in development", () => {
@@ -563,5 +563,5 @@ describe("a collection whose folder is a symlink, in development", () => {
     await expect
       .poll(async () => JSON.stringify((await content()).toc), { timeout: 10_000 })
       .toContain("Edited");
-  }, 30_000);
+  });
 });
