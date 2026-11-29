@@ -1,0 +1,16 @@
+{
+  "name": "@vuesho/testing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The test harness of the packages of the repository, the one place that reaches the internals of vuesho for tests",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "vite": "^8.3.8",
+    "vue": "^3.5.46",
+    "vuesho": "workspace:*"
+  }
+}
