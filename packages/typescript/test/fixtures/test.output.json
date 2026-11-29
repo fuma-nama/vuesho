@@ -1,0 +1,157 @@
+[
+  {
+    "id": "test.ts-Test1",
+    "name": "Test1",
+    "description": "",
+    "entries": [
+      {
+        "name": "name",
+        "description": "",
+        "tags": [],
+        "type": "string",
+        "simplifiedType": "string",
+        "required": true,
+        "deprecated": false
+      },
+      {
+        "name": "age",
+        "description": "",
+        "tags": [
+          {
+            "name": "defaultValue",
+            "text": "4"
+          }
+        ],
+        "type": "number | undefined",
+        "simplifiedType": "number",
+        "required": false,
+        "deprecated": false
+      }
+    ]
+  },
+  {
+    "id": "test.ts-Test2",
+    "name": "Test2",
+    "description": "",
+    "entries": [
+      {
+        "name": "name",
+        "description": "",
+        "tags": [],
+        "type": "string",
+        "simplifiedType": "string",
+        "required": true,
+        "deprecated": false
+      },
+      {
+        "name": "age",
+        "description": "",
+        "tags": [
+          {
+            "name": "defaultValue",
+            "text": "4"
+          }
+        ],
+        "type": "number | undefined",
+        "simplifiedType": "number",
+        "required": false,
+        "deprecated": false
+      },
+      {
+        "name": "generic",
+        "description": "",
+        "tags": [],
+        "type": "GenericType<string, string, string>",
+        "simplifiedType": "object",
+        "required": true,
+        "deprecated": false
+      }
+    ]
+  },
+  {
+    "id": "test.ts-Test3",
+    "name": "Test3",
+    "description": "Player in the room",
+    "entries": [
+      {
+        "name": "name",
+        "description": "The name of player",
+        "tags": [
+          {
+            "name": "see",
+            "text": "https://fumadocs.dev"
+          },
+          {
+            "name": "defaultValue",
+            "text": "Henry"
+          }
+        ],
+        "type": "string",
+        "simplifiedType": "string",
+        "required": true,
+        "deprecated": false
+      },
+      {
+        "name": "age",
+        "description": "",
+        "tags": [
+          {
+            "name": "example",
+            "text": "```js\nconsole.log(\"Hello World\")\n```"
+          },
+          {
+            "name": "remarks",
+            "text": "`timestamp`\nReturned by API"
+          }
+        ],
+        "type": "number",
+        "simplifiedType": "timestamp",
+        "required": true,
+        "deprecated": false
+      }
+    ]
+  },
+  {
+    "id": "test.ts-Test4",
+    "name": "Test4",
+    "description": "",
+    "entries": [
+      {
+        "name": "prop",
+        "description": "",
+        "tags": [],
+        "type": "Complicated<T>",
+        "simplifiedType": "Complicated<T>",
+        "required": true,
+        "deprecated": false
+      },
+      {
+        "name": "node",
+        "description": "",
+        "tags": [],
+        "type": "VNode<RendererNode, RendererElement, { [key: string]: any; }>",
+        "simplifiedType": "object",
+        "required": true,
+        "deprecated": false
+      },
+      {
+        "name": "partial",
+        "description": "",
+        "tags": [],
+        "type": "Partial<Player>",
+        "simplifiedType": "Partial<object>",
+        "required": true,
+        "deprecated": false
+      },
+      {
+        "name": "another",
+        "description": "",
+        "tags": [],
+        "type": "{ a: string; }",
+        "simplifiedType": "object",
+        "required": true,
+        "deprecated": false
+      }
+    ]
+  }
+]

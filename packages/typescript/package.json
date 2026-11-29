@@ -1,0 +1,58 @@
+{
+  "name": "@vuesho/typescript",
+  "version": "0.0.0",
+  "description": "TypeScript for Vuesho: tables generated from types, and the JavaScript of TypeScript code blocks",
+  "keywords": [
+    "Docs",
+    "TypeScript",
+    "Vue"
+  ],
+  "homepage": "https://vuesho.dev",
+  "bugs": "https://github.com/fuma-nama/vuesho/issues",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuma-nama/vuesho.git",
+    "directory": "packages/typescript"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./vue": "./dist/vue.js",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "types:check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "vue-component-meta": "^3.3.14"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@vuesho/testing": "workspace:*",
+    "markdown-it": "^15.0.3",
+    "tsdown": "0.23.7",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vue": "^3.5.46",
+    "vue-tsc": "^3.3.14",
+    "vuesho": "workspace:*"
+  },
+  "peerDependencies": {
+    "typescript": "^6.0.0",
+    "vue": "^3.5.0 || ^3.6.0-rc.15",
+    "vuesho": "workspace:^"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

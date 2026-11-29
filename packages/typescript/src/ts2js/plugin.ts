@@ -1,0 +1,24 @@
+import type { AppShape, Plugin } from "vuesho/config";
+
+export interface Ts2jsPluginOptions {
+  /** Converts every `ts` and `tsx` code block, even without `ts2js` in its meta. @defaultValue false */
+  disableTrigger?: boolean;
+  /** The tab open first. Defaults to the first tab. @defaultValue "ts" */
+  defaultValue?: "ts" | "js";
+  /** The tabs' `tab-group`, so the language a reader picks holds across the blocks and pages that share it. */
+  tabGroup?: string;
+}
+
+/**
+ * Shows a code block of TypeScript with `ts2js` in its meta, on every page of Markdown, as the tabs `TypeScript` and
+ * `JavaScript`, the code without its types in the second.
+ */
+export function ts2jsPlugin<C extends AppShape>(options: Ts2jsPluginOptions = {}): Plugin<C> {
+  return {
+    name: "typescript:ts2js",
+    async markdown() {
+      const { ts2js } = await import("./render");
+      return { markdownItPlugins: [[ts2js, options]] };
+    },
+  };
+}
