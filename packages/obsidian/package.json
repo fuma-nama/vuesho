@@ -1,0 +1,76 @@
+{
+  "name": "@vuesho/obsidian",
+  "version": "0.0.0",
+  "description": "An Obsidian vault as a content source of Vuesho, read at runtime",
+  "keywords": [
+    "Docs",
+    "Obsidian",
+    "Vue"
+  ],
+  "homepage": "https://vuesho.dev",
+  "bugs": "https://github.com/fuma-nama/vuesho/issues",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuma-nama/vuesho.git",
+    "directory": "packages/obsidian"
+  },
+  "files": [
+    "dist",
+    "src/css",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json",
+    "./theme": "./dist/theme/index.js",
+    "./ui": "./dist/ui/index.js",
+    "./css/*": "./src/css/*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "types:check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@fumari/image-size": "^0.1.1",
+    "@vuesho/local-content": "workspace:*",
+    "cn": "^0.5.2",
+    "github-slugger": "^2.0.0",
+    "hast-util-from-parse5": "^8.0.4",
+    "markdown-it": "^15.0.3",
+    "parse5": "^8.1.1"
+  },
+  "devDependencies": {
+    "@types/hast": "^3.0.5",
+    "@types/node": "^26.6.6",
+    "@vuesho/testing": "workspace:*",
+    "tsdown": "0.23.7",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vue": "^3.5.46",
+    "vue-tsc": "^3.3.14",
+    "vuesho": "workspace:*"
+  },
+  "peerDependencies": {
+    "@types/hast": "3.x.x",
+    "vue": "^3.5.0 || ^3.6.0-rc.15",
+    "vuesho": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "@types/hast": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
