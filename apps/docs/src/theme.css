@@ -1,0 +1,123 @@
+@import "tailwindcss";
+@import "vuesho/css/neutral.css";
+@import "vuesho/css/preset.css";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/jetbrains-mono/wght-italic.css";
+
+/* The brand is built from the mark, `src/logo.ts`: a manual bound in weathered copper. Its patina green, at hue 184,
+   is Vue's green turned toward verdigris, and the copper under it is the second color, used in code.
+
+   - Surfaces step cleanly from paper (`background`) to card and secondary wells, with crisp 1px ink hairlines
+     (`border` at 13% ink, `--vuesho-rule` at 24% ink) inspired by Fumadocs' paper-and-ink discipline.
+   - The primary color is the patina, dark enough for AA text contrast in light mode and luminous in dark mode,
+     marking the reader's place: links, active sidebar and TOC items, primary buttons, focus, and selection.
+   - Info and success callouts sit near the patina so the page keeps one green family.
+   - Code is set in JetBrains Mono, matching the Open Graph images and the site wordmark. */
+:root {
+  --color-fd-background: oklch(97.5% 0.004 184);
+  --color-fd-foreground: oklch(15% 0.012 184);
+  --color-fd-muted: oklch(94.8% 0.005 184);
+  --color-fd-muted-foreground: oklch(46% 0.009 184);
+  --color-fd-popover: oklch(98.5% 0.003 184);
+  --color-fd-popover-foreground: oklch(24% 0.012 184);
+  --color-fd-card: oklch(94.8% 0.005 184);
+  --color-fd-card-foreground: oklch(15% 0.012 184);
+  --color-fd-border: oklch(20% 0.012 184 / 13%);
+  --color-fd-secondary: oklch(92.4% 0.006 184);
+  --color-fd-secondary-foreground: oklch(19% 0.012 184);
+  --color-fd-accent: oklch(20% 0.012 184 / 7%);
+  --color-fd-accent-foreground: oklch(15% 0.012 184);
+
+  --color-fd-primary: oklch(45.5% 0.078 184);
+  --color-fd-primary-foreground: oklch(98.5% 0.003 184);
+  /* The ring of the neutral preset is a light gray with less than 3:1 contrast against the page. */
+  --color-fd-ring: oklch(45.5% 0.078 184);
+
+  --color-fd-info: oklch(55% 0.1 235);
+  --color-fd-success: oklch(56% 0.11 160);
+
+  --vuesho-rule: oklch(20% 0.012 184 / 24%);
+  --vuesho-copper: oklch(52% 0.115 48);
+
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+.dark {
+  --color-fd-background: oklch(15.8% 0.006 184);
+  --color-fd-foreground: oklch(93.8% 0.008 184);
+  --color-fd-muted: oklch(22.2% 0.007 184);
+  --color-fd-muted-foreground: oklch(76% 0.007 184 / 82%);
+  --color-fd-popover: oklch(21.5% 0.007 184);
+  --color-fd-popover-foreground: oklch(91% 0.008 184);
+  --color-fd-card: oklch(19.6% 0.007 184);
+  --color-fd-card-foreground: oklch(96% 0.006 184);
+  --color-fd-border: oklch(92% 0.008 184 / 13%);
+  --color-fd-secondary: oklch(24.2% 0.008 184);
+  --color-fd-secondary-foreground: oklch(93.8% 0.008 184);
+  --color-fd-accent: oklch(92% 0.008 184 / 9%);
+  --color-fd-accent-foreground: oklch(94% 0.008 184);
+
+  --color-fd-primary: oklch(80.5% 0.092 184);
+  --color-fd-primary-foreground: oklch(17% 0.01 184);
+  --color-fd-ring: oklch(80.5% 0.092 184);
+
+  --color-fd-info: oklch(75% 0.09 235);
+  --color-fd-success: oklch(76% 0.12 160);
+
+  --vuesho-rule: oklch(92% 0.008 184 / 24%);
+  --vuesho-copper: oklch(77% 0.105 58);
+}
+
+/* The preset lifts the grays of the sidebar in dark mode. */
+.dark #nd-sidebar {
+  --color-fd-muted: oklch(25% 0.007 184);
+  --color-fd-secondary: oklch(27% 0.008 184);
+  --color-fd-muted-foreground: oklch(78% 0.007 184);
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+::selection {
+  background-color: color-mix(in oklab, var(--color-fd-primary) 22%, transparent);
+}
+
+/* The UI draws a ring only on some controls; the others get the outline of the browser, which is blue. */
+:focus-visible {
+  outline-color: var(--color-fd-ring);
+}
+
+/* Balanced headings and clean borders on wrapped inline code, as in Fumadocs and Fumapress. */
+.prose :is(h1, h2) {
+  text-wrap: balance;
+}
+
+.prose h1 {
+  letter-spacing: -0.025em;
+}
+
+.prose h2 {
+  letter-spacing: -0.015em;
+}
+
+.prose :not(pre) > code {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* JetBrains Mono draws `--` and `===` as ligatures, which read as a dash or another operator in a command or a sample. */
+code {
+  font-variant-ligatures: none;
+}
+
+/* The outline and the shadow of the mark, from `paints` of `src/logo.ts`. */
+:root {
+  --logo-outline: #17201f;
+  --logo-shadow: rgb(40 52 50 / 0.18);
+}
+
+.dark {
+  --logo-outline: #dfe7e5;
+  --logo-shadow: rgb(0 0 0 / 0.55);
+}

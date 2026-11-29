@@ -1,0 +1,4 @@
+{
+  "title": "Content Sources",
+  "pages": ["notion", "sanity", "basehub", "obsidian", "local-files"]
+}

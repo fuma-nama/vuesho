@@ -1,0 +1,15 @@
+{
+  "title": "Markdown",
+  "pages": [
+    "components",
+    "code-blocks",
+    "images",
+    "collections",
+    "math",
+    "mermaid",
+    "twoslash",
+    "type-tables",
+    "stories",
+    "type-checking"
+  ]
+}

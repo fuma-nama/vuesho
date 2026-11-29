@@ -1,0 +1,1333 @@
+{
+  "name": "dotenv",
+  "path": "dotenv",
+  "filepath": "dotenv/__init__.py",
+  "description": null,
+  "docstring": [],
+  "attributes": [
+    {
+      "name": "__all__",
+      "annotation": null,
+      "description": null,
+      "value": "['get_cli_string', 'load_dotenv', 'dotenv_values', 'get_key', 'set_key', 'unset_key', 'find_dotenv', 'load_ipython_extension']"
+    }
+  ],
+  "modules": {
+    "version": {
+      "name": "version",
+      "path": "dotenv.version",
+      "filepath": "dotenv/version.py",
+      "description": null,
+      "docstring": [],
+      "attributes": [
+        { "name": "__version__", "annotation": null, "description": null, "value": "'1.2.2'" }
+      ],
+      "modules": {},
+      "classes": {},
+      "functions": {}
+    },
+    "variables": {
+      "name": "variables",
+      "path": "dotenv.variables",
+      "filepath": "dotenv/variables.py",
+      "description": null,
+      "docstring": [],
+      "attributes": [],
+      "modules": {},
+      "classes": {
+        "Atom": {
+          "name": "Atom",
+          "path": "dotenv.variables.Atom",
+          "description": null,
+          "parameters": [],
+          "attributes": [],
+          "docstring": [],
+          "functions": {
+            "__ne__": {
+              "name": "__ne__",
+              "path": "dotenv.variables.Atom.__ne__",
+              "signature": "(other) -> bool",
+              "description": null,
+              "parameters": [
+                { "name": "other", "annotation": "object", "description": null, "value": null }
+              ],
+              "returns": { "name": "", "annotation": "bool", "description": null },
+              "docstring": [],
+              "source": "def __ne__(self, other: object) -> bool:\n    result = self.__eq__(other)\n    if result is NotImplemented:\n        return NotImplemented\n    return not result"
+            },
+            "resolve": {
+              "name": "resolve",
+              "path": "dotenv.variables.Atom.resolve",
+              "signature": "(env) -> str",
+              "description": null,
+              "parameters": [
+                {
+                  "name": "env",
+                  "annotation": "Mapping[str, Optional[str]]",
+                  "description": null,
+                  "value": null
+                }
+              ],
+              "returns": { "name": "", "annotation": "str", "description": null },
+              "docstring": [],
+              "source": "@abstractmethod\ndef resolve(self, env: Mapping[str, Optional[str]]) -> str: ..."
+            }
+          },
+          "source": "class Atom(metaclass=ABCMeta):\n    def __ne__(self, other: object) -> bool:\n        result = self.__eq__(other)\n        if result is NotImplemented:\n            return NotImplemented\n        return not result\n\n    @abstractmethod\n    def resolve(self, env: Mapping[str, Optional[str]]) -> str: ...",
+          "inherited_members": {}
+        },
+        "Literal": {
+          "name": "Literal",
+          "path": "dotenv.variables.Literal",
+          "description": null,
+          "parameters": [
+            { "name": "value", "annotation": "str", "description": null, "value": null }
+          ],
+          "attributes": [
+            { "name": "value", "annotation": null, "description": null, "value": "value" }
+          ],
+          "docstring": [],
+          "functions": {
+            "__init__": {
+              "name": "__init__",
+              "path": "dotenv.variables.Literal.__init__",
+              "signature": "(value) -> None",
+              "description": null,
+              "parameters": [
+                { "name": "value", "annotation": "str", "description": null, "value": null }
+              ],
+              "returns": { "name": "", "annotation": "None", "description": null },
+              "docstring": [],
+              "source": "def __init__(self, value: str) -> None:\n    self.value = value"
+            },
+            "__repr__": {
+              "name": "__repr__",
+              "path": "dotenv.variables.Literal.__repr__",
+              "signature": "() -> str",
+              "description": null,
+              "parameters": [],
+              "returns": { "name": "", "annotation": "str", "description": null },
+              "docstring": [],
+              "source": "def __repr__(self) -> str:\n    return f\"Literal(value={self.value})\""
+            },
+            "__eq__": {
+              "name": "__eq__",
+              "path": "dotenv.variables.Literal.__eq__",
+              "signature": "(other) -> bool",
+              "description": null,
+              "parameters": [
+                { "name": "other", "annotation": "object", "description": null, "value": null }
+              ],
+              "returns": { "name": "", "annotation": "bool", "description": null },
+              "docstring": [],
+              "source": "def __eq__(self, other: object) -> bool:\n    if not isinstance(other, self.__class__):\n        return NotImplemented\n    return self.value == other.value"
+            },
+            "__hash__": {
+              "name": "__hash__",
+              "path": "dotenv.variables.Literal.__hash__",
+              "signature": "() -> int",
+              "description": null,
+              "parameters": [],
+              "returns": { "name": "", "annotation": "int", "description": null },
+              "docstring": [],
+              "source": "def __hash__(self) -> int:\n    return hash((self.__class__, self.value))"
+            },
+            "resolve": {
+              "name": "resolve",
+              "path": "dotenv.variables.Literal.resolve",
+              "signature": "(env) -> str",
+              "description": null,
+              "parameters": [
+                {
+                  "name": "env",
+                  "annotation": "Mapping[str, Optional[str]]",
+                  "description": null,
+                  "value": null
+                }
+              ],
+              "returns": { "name": "", "annotation": "str", "description": null },
+              "docstring": [],
+              "source": "def resolve(self, env: Mapping[str, Optional[str]]) -> str:\n    return self.value"
+            }
+          },
+          "source": "class Literal(Atom):\n    def __init__(self, value: str) -> None:\n        self.value = value\n\n    def __repr__(self) -> str:\n        return f\"Literal(value={self.value})\"\n\n    def __eq__(self, other: object) -> bool:\n        if not isinstance(other, self.__class__):\n            return NotImplemented\n        return self.value == other.value\n\n    def __hash__(self) -> int:\n        return hash((self.__class__, self.value))\n\n    def resolve(self, env: Mapping[str, Optional[str]]) -> str:\n        return self.value",
+          "inherited_members": {
+            "dotenv.variables.Atom": [
+              { "kind": "function", "path": "dotenv.variables.Atom.__ne__" }
+            ]
+          }
+        },
+        "Variable": {
+          "name": "Variable",
+          "path": "dotenv.variables.Variable",
+          "description": null,
+          "parameters": [
+            { "name": "name", "annotation": "str", "description": null, "value": null },
+            { "name": "default", "annotation": "Optional[str]", "description": null, "value": null }
+          ],
+          "attributes": [
+            { "name": "name", "annotation": null, "description": null, "value": "name" },
+            { "name": "default", "annotation": null, "description": null, "value": "default" }
+          ],
+          "docstring": [],
+          "functions": {
+            "__init__": {
+              "name": "__init__",
+              "path": "dotenv.variables.Variable.__init__",
+              "signature": "(name, default) -> None",
+              "description": null,
+              "parameters": [
+                { "name": "name", "annotation": "str", "description": null, "value": null },
+                {
+                  "name": "default",
+                  "annotation": "Optional[str]",
+                  "description": null,
+                  "value": null
+                }
+              ],
+              "returns": { "name": "", "annotation": "None", "description": null },
+              "docstring": [],
+              "source": "def __init__(self, name: str, default: Optional[str]) -> None:\n    self.name = name\n    self.default = default"
+            },
+            "__repr__": {
+              "name": "__repr__",
+              "path": "dotenv.variables.Variable.__repr__",
+              "signature": "() -> str",
+              "description": null,
+              "parameters": [],
+              "returns": { "name": "", "annotation": "str", "description": null },
+              "docstring": [],
+              "source": "def __repr__(self) -> str:\n    return f\"Variable(name={self.name}, default={self.default})\""
+            },
+            "__eq__": {
+              "name": "__eq__",
+              "path": "dotenv.variables.Variable.__eq__",
+              "signature": "(other) -> bool",
+              "description": null,
+              "parameters": [
+                { "name": "other", "annotation": "object", "description": null, "value": null }
+              ],
+              "returns": { "name": "", "annotation": "bool", "description": null },
+              "docstring": [],
+              "source": "def __eq__(self, other: object) -> bool:\n    if not isinstance(other, self.__class__):\n        return NotImplemented\n    return (self.name, self.default) == (other.name, other.default)"
+            },
+            "__hash__": {
+              "name": "__hash__",
+              "path": "dotenv.variables.Variable.__hash__",
+              "signature": "() -> int",
+              "description": null,
+              "parameters": [],
+              "returns": { "name": "", "annotation": "int", "description": null },
+              "docstring": [],
+              "source": "def __hash__(self) -> int:\n    return hash((self.__class__, self.name, self.default))"
+            },
+            "resolve": {
+              "name": "resolve",
+              "path": "dotenv.variables.Variable.resolve",
+              "signature": "(env) -> str",
+              "description": null,
+              "parameters": [
+                {
+                  "name": "env",
+                  "annotation": "Mapping[str, Optional[str]]",
+                  "description": null,
+                  "value": null
+                }
+              ],
+              "returns": { "name": "", "annotation": "str", "description": null },
+              "docstring": [],
+              "source": "def resolve(self, env: Mapping[str, Optional[str]]) -> str:\n    default = self.default if self.default is not None else \"\"\n    result = env.get(self.name, default)\n    return result if result is not None else \"\""
+            }
+          },
+          "source": "class Variable(Atom):\n    def __init__(self, name: str, default: Optional[str]) -> None:\n        self.name = name\n        self.default = default\n\n    def __repr__(self) -> str:\n        return f\"Variable(name={self.name}, default={self.default})\"\n\n    def __eq__(self, other: object) -> bool:\n        if not isinstance(other, self.__class__):\n            return NotImplemented\n        return (self.name, self.default) == (other.name, other.default)\n\n    def __hash__(self) -> int:\n        return hash((self.__class__, self.name, self.default))\n\n    def resolve(self, env: Mapping[str, Optional[str]]) -> str:\n        default = self.default if self.default is not None else \"\"\n        result = env.get(self.name, default)\n        return result if result is not None else \"\"",
+          "inherited_members": {
+            "dotenv.variables.Atom": [
+              { "kind": "function", "path": "dotenv.variables.Atom.__ne__" }
+            ]
+          }
+        }
+      },
+      "functions": {
+        "parse_variables": {
+          "name": "parse_variables",
+          "path": "dotenv.variables.parse_variables",
+          "signature": "(value) -> Iterator[Atom]",
+          "description": null,
+          "parameters": [
+            { "name": "value", "annotation": "str", "description": null, "value": null }
+          ],
+          "returns": {
+            "name": "",
+            "annotation": "typing.Iterator[dotenv.variables.Atom]",
+            "description": null
+          },
+          "docstring": [],
+          "source": "def parse_variables(value: str) -> Iterator[Atom]:\n    cursor = 0\n\n    for match in _posix_variable.finditer(value):\n        (start, end) = match.span()\n        name = match[\"name\"]\n        default = match[\"default\"]\n\n        if start > cursor:\n            yield Literal(value=value[cursor:start])\n\n        yield Variable(name=name, default=default)\n        cursor = end\n\n    length = len(value)\n    if cursor < length:\n        yield Literal(value=value[cursor:length])"
+        }
+      }
+    },
+    "parser": {
+      "name": "parser",
+      "path": "dotenv.parser",
+      "filepath": "dotenv/parser.py",
+      "description": null,
+      "docstring": [],
+      "attributes": [],
+      "modules": {},
+      "classes": {
+        "Original": {
+          "name": "Original",
+          "path": "dotenv.parser.Original",
+          "description": null,
+          "parameters": [],
+          "attributes": [
+            { "name": "string", "annotation": "str", "description": null, "value": null },
+            { "name": "line", "annotation": "int", "description": null, "value": null }
+          ],
+          "docstring": [],
+          "functions": {},
+          "source": "class Original(NamedTuple):\n    string: str\n    line: int",
+          "inherited_members": {}
+        },
+        "Binding": {
+          "name": "Binding",
+          "path": "dotenv.parser.Binding",
+          "description": null,
+          "parameters": [],
+          "attributes": [
+            { "name": "key", "annotation": "Optional[str]", "description": null, "value": null },
+            { "name": "value", "annotation": "Optional[str]", "description": null, "value": null },
+            { "name": "original", "annotation": "Original", "description": null, "value": null },
+            { "name": "error", "annotation": "bool", "description": null, "value": null }
+          ],
+          "docstring": [],
+          "functions": {},
+          "source": "class Binding(NamedTuple):\n    key: Optional[str]\n    value: Optional[str]\n    original: Original\n    error: bool",
+          "inherited_members": {}
+        },
+        "Position": {
+          "name": "Position",
+          "path": "dotenv.parser.Position",
+          "description": null,
+          "parameters": [
+            { "name": "chars", "annotation": "int", "description": null, "value": null },
+            { "name": "line", "annotation": "int", "description": null, "value": null }
+          ],
+          "attributes": [
+            { "name": "chars", "annotation": null, "description": null, "value": "chars" },
+            { "name": "line", "annotation": null, "description": null, "value": "line" }
+          ],
+          "docstring": [],
+          "functions": {
+            "__init__": {
+              "name": "__init__",
+              "path": "dotenv.parser.Position.__init__",
+              "signature": "(chars, line) -> None",
+              "description": null,
+              "parameters": [
+                { "name": "chars", "annotation": "int", "description": null, "value": null },
+                { "name": "line", "annotation": "int", "description": null, "value": null }
+              ],
+              "returns": { "name": "", "annotation": "None", "description": null },
+              "docstring": [],
+              "source": "def __init__(self, chars: int, line: int) -> None:\n    self.chars = chars\n    self.line = line"
+            },
+            "start": {
+              "name": "start",
+              "path": "dotenv.parser.Position.start",
+              "signature": "() -> Position",
+              "description": null,
+              "parameters": [],
+              "returns": {
+                "name": "",
+                "annotation": "dotenv.parser.Position",
+                "description": null
+              },
+              "docstring": [],
+              "source": "@classmethod\ndef start(cls) -> \"Position\":\n    return cls(chars=0, line=1)"
+            },
+            "set": {
+              "name": "set",
+              "path": "dotenv.parser.Position.set",
+              "signature": "(other) -> None",
+              "description": null,
+              "parameters": [
+                { "name": "other", "annotation": "Position", "description": null, "value": null }
+              ],
+              "returns": { "name": "", "annotation": "None", "description": null },
+              "docstring": [],
+              "source": "def set(self, other: \"Position\") -> None:\n    self.chars = other.chars\n    self.line = other.line"
+            },
+            "advance": {
+              "name": "advance",
+              "path": "dotenv.parser.Position.advance",
+              "signature": "(string) -> None",
+              "description": null,
+              "parameters": [
+                { "name": "string", "annotation": "str", "description": null, "value": null }
+              ],
+              "returns": { "name": "", "annotation": "None", "description": null },
+              "docstring": [],
+              "source": "def advance(self, string: str) -> None:\n    self.chars += len(string)\n    self.line += len(re.findall(_newline, string))"
+            }
+          },
+          "source": "class Position:\n    def __init__(self, chars: int, line: int) -> None:\n        self.chars = chars\n        self.line = line\n\n    @classmethod\n    def start(cls) -> \"Position\":\n        return cls(chars=0, line=1)\n\n    def set(self, other: \"Position\") -> None:\n        self.chars = other.chars\n        self.line = other.line\n\n    def advance(self, string: str) -> None:\n        self.chars += len(string)\n        self.line += len(re.findall(_newline, string))",
+          "inherited_members": {}
+        },
+        "Error": {
+          "name": "Error",
+          "path": "dotenv.parser.Error",
+          "description": null,
+          "parameters": [],
+          "attributes": [],
+          "docstring": [],
+          "functions": {},
+          "source": "class Error(Exception):\n    pass",
+          "inherited_members": {}
+        },
+        "Reader": {
+          "name": "Reader",
+          "path": "dotenv.parser.Reader",
+          "description": null,
+          "parameters": [
+            { "name": "stream", "annotation": "IO[str]", "description": null, "value": null }
+          ],
+          "attributes": [
+            { "name": "string", "annotation": null, "description": null, "value": "stream.read()" },
+            {
+              "name": "position",
+              "annotation": null,
+              "description": null,
+              "value": "Position.start()"
+            },
+            { "name": "mark", "annotation": null, "description": null, "value": "Position.start()" }
+          ],
+          "docstring": [],
+          "functions": {
+            "__init__": {
+              "name": "__init__",
+              "path": "dotenv.parser.Reader.__init__",
+              "signature": "(stream) -> None",
+              "description": null,
+              "parameters": [
+                { "name": "stream", "annotation": "IO[str]", "description": null, "value": null }
+              ],
+              "returns": { "name": "", "annotation": "None", "description": null },
+              "docstring": [],
+              "source": "def __init__(self, stream: IO[str]) -> None:\n    self.string = stream.read()\n    self.position = Position.start()\n    self.mark = Position.start()"
+            },
+            "has_next": {
+              "name": "has_next",
+              "path": "dotenv.parser.Reader.has_next",
+              "signature": "() -> bool",
+              "description": null,
+              "parameters": [],
+              "returns": { "name": "", "annotation": "bool", "description": null },
+              "docstring": [],
+              "source": "def has_next(self) -> bool:\n    return self.position.chars < len(self.string)"
+            },
+            "set_mark": {
+              "name": "set_mark",
+              "path": "dotenv.parser.Reader.set_mark",
+              "signature": "() -> None",
+              "description": null,
+              "parameters": [],
+              "returns": { "name": "", "annotation": "None", "description": null },
+              "docstring": [],
+              "source": "def set_mark(self) -> None:\n    self.mark.set(self.position)"
+            },
+            "get_marked": {
+              "name": "get_marked",
+              "path": "dotenv.parser.Reader.get_marked",
+              "signature": "() -> Original",
+              "description": null,
+              "parameters": [],
+              "returns": {
+                "name": "",
+                "annotation": "dotenv.parser.Original",
+                "description": null
+              },
+              "docstring": [],
+              "source": "def get_marked(self) -> Original:\n    return Original(\n        string=self.string[self.mark.chars : self.position.chars],\n        line=self.mark.line,\n    )"
+            },
+            "peek": {
+              "name": "peek",
+              "path": "dotenv.parser.Reader.peek",
+              "signature": "(count) -> str",
+              "description": null,
+              "parameters": [
+                { "name": "count", "annotation": "int", "description": null, "value": null }
+              ],
+              "returns": { "name": "", "annotation": "str", "description": null },
+              "docstring": [],
+              "source": "def peek(self, count: int) -> str:\n    return self.string[self.position.chars : self.position.chars + count]"
+            },
+            "read": {
+              "name": "read",
+              "path": "dotenv.parser.Reader.read",
+              "signature": "(count) -> str",
+              "description": null,
+              "parameters": [
+                { "name": "count", "annotation": "int", "description": null, "value": null }
+              ],
+              "returns": { "name": "", "annotation": "str", "description": null },
+              "docstring": [],
+              "source": "def read(self, count: int) -> str:\n    result = self.string[self.position.chars : self.position.chars + count]\n    if len(result) < count:\n        raise Error(\"read: End of string\")\n    self.position.advance(result)\n    return result"
+            },
+            "read_regex": {
+              "name": "read_regex",
+              "path": "dotenv.parser.Reader.read_regex",
+              "signature": "(regex) -> Sequence[str]",
+              "description": null,
+              "parameters": [
+                {
+                  "name": "regex",
+                  "annotation": "Pattern[str]",
+                  "description": null,
+                  "value": null
+                }
+              ],
+              "returns": { "name": "", "annotation": "typing.Sequence[str]", "description": null },
+              "docstring": [],
+              "source": "def read_regex(self, regex: Pattern[str]) -> Sequence[str]:\n    match = regex.match(self.string, self.position.chars)\n    if match is None:\n        raise Error(\"read_regex: Pattern not found\")\n    self.position.advance(self.string[match.start() : match.end()])\n    return match.groups()"
+            }
+          },
+          "source": "class Reader:\n    def __init__(self, stream: IO[str]) -> None:\n        self.string = stream.read()\n        self.position = Position.start()\n        self.mark = Position.start()\n\n    def has_next(self) -> bool:\n        return self.position.chars < len(self.string)\n\n    def set_mark(self) -> None:\n        self.mark.set(self.position)\n\n    def get_marked(self) -> Original:\n        return Original(\n            string=self.string[self.mark.chars : self.position.chars],\n            line=self.mark.line,\n        )\n\n    def peek(self, count: int) -> str:\n        return self.string[self.position.chars : self.position.chars + count]\n\n    def read(self, count: int) -> str:\n        result = self.string[self.position.chars : self.position.chars + count]\n        if len(result) < count:\n            raise Error(\"read: End of string\")\n        self.position.advance(result)\n        return result\n\n    def read_regex(self, regex: Pattern[str]) -> Sequence[str]:\n        match = regex.match(self.string, self.position.chars)\n        if match is None:\n            raise Error(\"read_regex: Pattern not found\")\n        self.position.advance(self.string[match.start() : match.end()])\n        return match.groups()",
+          "inherited_members": {}
+        }
+      },
+      "functions": {
+        "make_regex": {
+          "name": "make_regex",
+          "path": "dotenv.parser.make_regex",
+          "signature": "(string, extra_flags=0) -> Pattern[str]",
+          "description": null,
+          "parameters": [
+            { "name": "string", "annotation": "str", "description": null, "value": null },
+            { "name": "extra_flags", "annotation": "int", "description": null, "value": "0" }
+          ],
+          "returns": { "name": "", "annotation": "typing.Pattern[str]", "description": null },
+          "docstring": [],
+          "source": "def make_regex(string: str, extra_flags: int = 0) -> Pattern[str]:\n    return re.compile(string, re.UNICODE | extra_flags)"
+        },
+        "decode_escapes": {
+          "name": "decode_escapes",
+          "path": "dotenv.parser.decode_escapes",
+          "signature": "(regex, string) -> str",
+          "description": null,
+          "parameters": [
+            { "name": "regex", "annotation": "Pattern[str]", "description": null, "value": null },
+            { "name": "string", "annotation": "str", "description": null, "value": null }
+          ],
+          "returns": { "name": "", "annotation": "str", "description": null },
+          "docstring": [],
+          "source": "def decode_escapes(regex: Pattern[str], string: str) -> str:\n    def decode_match(match: Match[str]) -> str:\n        return codecs.decode(match.group(0), \"unicode-escape\")  # type: ignore\n\n    return regex.sub(decode_match, string)"
+        },
+        "parse_key": {
+          "name": "parse_key",
+          "path": "dotenv.parser.parse_key",
+          "signature": "(reader) -> Optional[str]",
+          "description": null,
+          "parameters": [
+            { "name": "reader", "annotation": "Reader", "description": null, "value": null }
+          ],
+          "returns": { "name": "", "annotation": "typing.Optional[str]", "description": null },
+          "docstring": [],
+          "source": "def parse_key(reader: Reader) -> Optional[str]:\n    char = reader.peek(1)\n    if char == \"#\":\n        return None\n    elif char == \"'\":\n        (key,) = reader.read_regex(_single_quoted_key)\n    else:\n        (key,) = reader.read_regex(_unquoted_key)\n    return key"
+        },
+        "parse_unquoted_value": {
+          "name": "parse_unquoted_value",
+          "path": "dotenv.parser.parse_unquoted_value",
+          "signature": "(reader) -> str",
+          "description": null,
+          "parameters": [
+            { "name": "reader", "annotation": "Reader", "description": null, "value": null }
+          ],
+          "returns": { "name": "", "annotation": "str", "description": null },
+          "docstring": [],
+          "source": "def parse_unquoted_value(reader: Reader) -> str:\n    (part,) = reader.read_regex(_unquoted_value)\n    return re.sub(r\"\\s+#.*\", \"\", part).rstrip()"
+        },
+        "parse_value": {
+          "name": "parse_value",
+          "path": "dotenv.parser.parse_value",
+          "signature": "(reader) -> str",
+          "description": null,
+          "parameters": [
+            { "name": "reader", "annotation": "Reader", "description": null, "value": null }
+          ],
+          "returns": { "name": "", "annotation": "str", "description": null },
+          "docstring": [],
+          "source": "def parse_value(reader: Reader) -> str:\n    char = reader.peek(1)\n    if char == \"'\":\n        (value,) = reader.read_regex(_single_quoted_value)\n        return decode_escapes(_single_quote_escapes, value)\n    elif char == '\"':\n        (value,) = reader.read_regex(_double_quoted_value)\n        return decode_escapes(_double_quote_escapes, value)\n    elif char in (\"\", \"\\n\", \"\\r\"):\n        return \"\"\n    else:\n        return parse_unquoted_value(reader)"
+        },
+        "parse_binding": {
+          "name": "parse_binding",
+          "path": "dotenv.parser.parse_binding",
+          "signature": "(reader) -> Binding",
+          "description": null,
+          "parameters": [
+            { "name": "reader", "annotation": "Reader", "description": null, "value": null }
+          ],
+          "returns": { "name": "", "annotation": "dotenv.parser.Binding", "description": null },
+          "docstring": [],
+          "source": "def parse_binding(reader: Reader) -> Binding:\n    reader.set_mark()\n    try:\n        reader.read_regex(_multiline_whitespace)\n        if not reader.has_next():\n            return Binding(\n                key=None,\n                value=None,\n                original=reader.get_marked(),\n                error=False,\n            )\n        reader.read_regex(_export)\n        key = parse_key(reader)\n        reader.read_regex(_whitespace)\n        if reader.peek(1) == \"=\":\n            reader.read_regex(_equal_sign)\n            value: Optional[str] = parse_value(reader)\n        else:\n            value = None\n        reader.read_regex(_comment)\n        reader.read_regex(_end_of_line)\n        return Binding(\n            key=key,\n            value=value,\n            original=reader.get_marked(),\n            error=False,\n        )\n    except Error:\n        reader.read_regex(_rest_of_line)\n        return Binding(\n            key=None,\n            value=None,\n            original=reader.get_marked(),\n            error=True,\n        )"
+        },
+        "parse_stream": {
+          "name": "parse_stream",
+          "path": "dotenv.parser.parse_stream",
+          "signature": "(stream) -> Iterator[Binding]",
+          "description": null,
+          "parameters": [
+            { "name": "stream", "annotation": "IO[str]", "description": null, "value": null }
+          ],
+          "returns": {
+            "name": "",
+            "annotation": "typing.Iterator[dotenv.parser.Binding]",
+            "description": null
+          },
+          "docstring": [],
+          "source": "def parse_stream(stream: IO[str]) -> Iterator[Binding]:\n    reader = Reader(stream)\n    while reader.has_next():\n        yield parse_binding(reader)"
+        }
+      }
+    },
+    "cli": {
+      "name": "cli",
+      "path": "dotenv.cli",
+      "filepath": "dotenv/cli.py",
+      "description": null,
+      "docstring": [],
+      "attributes": [],
+      "modules": {},
+      "classes": {},
+      "functions": {
+        "enumerate_env": {
+          "name": "enumerate_env",
+          "path": "dotenv.cli.enumerate_env",
+          "signature": "() -> Optional[str]",
+          "description": "Return a path for the ${pwd}/.env file.\n\nIf pwd does not exist, return None.",
+          "parameters": [],
+          "returns": { "name": "", "annotation": "typing.Optional[str]", "description": null },
+          "docstring": [],
+          "source": "def enumerate_env() -> Optional[str]:\n    \"\"\"\n    Return a path for the ${pwd}/.env file.\n\n    If pwd does not exist, return None.\n    \"\"\"\n    try:\n        cwd = os.getcwd()\n    except FileNotFoundError:\n        return None\n    path = os.path.join(cwd, \".env\")\n    return path"
+        },
+        "cli": {
+          "name": "cli",
+          "path": "dotenv.cli.cli",
+          "signature": "(ctx, file, quote, export) -> None",
+          "description": "This script is used to set, get or unset values from a .env file.",
+          "parameters": [
+            { "name": "ctx", "annotation": "click.Context", "description": null, "value": null },
+            { "name": "file", "annotation": "Any", "description": null, "value": null },
+            { "name": "quote", "annotation": "Any", "description": null, "value": null },
+            { "name": "export", "annotation": "Any", "description": null, "value": null }
+          ],
+          "returns": { "name": "", "annotation": "None", "description": null },
+          "docstring": [],
+          "source": "@click.group()\n@click.option(\n    \"-f\",\n    \"--file\",\n    default=enumerate_env(),\n    type=click.Path(file_okay=True),\n    help=\"Location of the .env file, defaults to .env file in current working directory.\",\n)\n@click.option(\n    \"-q\",\n    \"--quote\",\n    default=\"always\",\n    type=click.Choice([\"always\", \"never\", \"auto\"]),\n    help=\"Whether to quote or not the variable values. Default mode is always. This does not affect parsing.\",\n)\n@click.option(\n    \"-e\",\n    \"--export\",\n    default=False,\n    type=click.BOOL,\n    help=\"Whether to write the dot file as an executable bash script.\",\n)\n@click.version_option(version=__version__)\n@click.pass_context\ndef cli(ctx: click.Context, file: Any, quote: Any, export: Any) -> None:\n    \"\"\"This script is used to set, get or unset values from a .env file.\"\"\"\n    ctx.obj = {\"QUOTE\": quote, \"EXPORT\": export, \"FILE\": file}"
+        },
+        "stream_file": {
+          "name": "stream_file",
+          "path": "dotenv.cli.stream_file",
+          "signature": "(path) -> Iterator[IO[str]]",
+          "description": "Open a file and yield the corresponding (decoded) stream.\n\nExits with error code 2 if the file cannot be opened.",
+          "parameters": [
+            { "name": "path", "annotation": "os.PathLike", "description": null, "value": null }
+          ],
+          "returns": {
+            "name": "",
+            "annotation": "typing.Iterator[typing.IO[str]]",
+            "description": null
+          },
+          "docstring": [],
+          "source": "@contextmanager\ndef stream_file(path: os.PathLike) -> Iterator[IO[str]]:\n    \"\"\"\n    Open a file and yield the corresponding (decoded) stream.\n\n    Exits with error code 2 if the file cannot be opened.\n    \"\"\"\n\n    try:\n        with open(path) as stream:\n            yield stream\n    except OSError as exc:\n        print(f\"Error opening env file: {exc}\", file=sys.stderr)\n        sys.exit(2)"
+        },
+        "list_values": {
+          "name": "list_values",
+          "path": "dotenv.cli.list_values",
+          "signature": "(ctx, output_format) -> None",
+          "description": "Display all the stored key/value.",
+          "parameters": [
+            { "name": "ctx", "annotation": "click.Context", "description": null, "value": null },
+            { "name": "output_format", "annotation": "str", "description": null, "value": null }
+          ],
+          "returns": { "name": "", "annotation": "None", "description": null },
+          "docstring": [],
+          "source": "@cli.command(name=\"list\")\n@click.pass_context\n@click.option(\n    \"--format\",\n    \"output_format\",\n    default=\"simple\",\n    type=click.Choice([\"simple\", \"json\", \"shell\", \"export\"]),\n    help=\"The format in which to display the list. Default format is simple, \"\n    \"which displays name=value without quotes.\",\n)\ndef list_values(ctx: click.Context, output_format: str) -> None:\n    \"\"\"Display all the stored key/value.\"\"\"\n    file = ctx.obj[\"FILE\"]\n\n    with stream_file(file) as stream:\n        values = dotenv_values(stream=stream)\n\n    if output_format == \"json\":\n        click.echo(json.dumps(values, indent=2, sort_keys=True))\n    else:\n        prefix = \"export \" if output_format == \"export\" else \"\"\n        for k in sorted(values):\n            v = values[k]\n            if v is not None:\n                if output_format in (\"export\", \"shell\"):\n                    v = shlex.quote(v)\n                click.echo(f\"{prefix}{k}={v}\")"
+        },
+        "set_value": {
+          "name": "set_value",
+          "path": "dotenv.cli.set_value",
+          "signature": "(ctx, key, value) -> None",
+          "description": "Store the given key/value.\n\nThis doesn't follow symlinks, to avoid accidentally modifying a file at a\npotentially untrusted path.",
+          "parameters": [
+            { "name": "ctx", "annotation": "click.Context", "description": null, "value": null },
+            { "name": "key", "annotation": "Any", "description": null, "value": null },
+            { "name": "value", "annotation": "Any", "description": null, "value": null }
+          ],
+          "returns": { "name": "", "annotation": "None", "description": null },
+          "docstring": [],
+          "source": "@cli.command(name=\"set\")\n@click.pass_context\n@click.argument(\"key\", required=True)\n@click.argument(\"value\", required=True)\ndef set_value(ctx: click.Context, key: Any, value: Any) -> None:\n    \"\"\"\n    Store the given key/value.\n\n    This doesn't follow symlinks, to avoid accidentally modifying a file at a\n    potentially untrusted path.\n    \"\"\"\n\n    file = ctx.obj[\"FILE\"]\n    quote = ctx.obj[\"QUOTE\"]\n    export = ctx.obj[\"EXPORT\"]\n    success, key, value = set_key(file, key, value, quote, export)\n    if success:\n        click.echo(f\"{key}={value}\")\n    else:\n        sys.exit(1)"
+        },
+        "get": {
+          "name": "get",
+          "path": "dotenv.cli.get",
+          "signature": "(ctx, key) -> None",
+          "description": "Retrieve the value for the given key.",
+          "parameters": [
+            { "name": "ctx", "annotation": "click.Context", "description": null, "value": null },
+            { "name": "key", "annotation": "Any", "description": null, "value": null }
+          ],
+          "returns": { "name": "", "annotation": "None", "description": null },
+          "docstring": [],
+          "source": "@cli.command()\n@click.pass_context\n@click.argument(\"key\", required=True)\ndef get(ctx: click.Context, key: Any) -> None:\n    \"\"\"Retrieve the value for the given key.\"\"\"\n    file = ctx.obj[\"FILE\"]\n\n    with stream_file(file) as stream:\n        values = dotenv_values(stream=stream)\n\n    stored_value = values.get(key)\n    if stored_value:\n        click.echo(stored_value)\n    else:\n        sys.exit(1)"
+        },
+        "unset": {
+          "name": "unset",
+          "path": "dotenv.cli.unset",
+          "signature": "(ctx, key) -> None",
+          "description": "Removes the given key.\n\nThis doesn't follow symlinks, to avoid accidentally modifying a file at a\npotentially untrusted path.",
+          "parameters": [
+            { "name": "ctx", "annotation": "click.Context", "description": null, "value": null },
+            { "name": "key", "annotation": "Any", "description": null, "value": null }
+          ],
+          "returns": { "name": "", "annotation": "None", "description": null },
+          "docstring": [],
+          "source": "@cli.command()\n@click.pass_context\n@click.argument(\"key\", required=True)\ndef unset(ctx: click.Context, key: Any) -> None:\n    \"\"\"\n    Removes the given key.\n\n    This doesn't follow symlinks, to avoid accidentally modifying a file at a\n    potentially untrusted path.\n    \"\"\"\n    file = ctx.obj[\"FILE\"]\n    quote = ctx.obj[\"QUOTE\"]\n    success, key = unset_key(file, key, quote)\n    if success:\n        click.echo(f\"Successfully removed {key}\")\n    else:\n        sys.exit(1)"
+        },
+        "run": {
+          "name": "run",
+          "path": "dotenv.cli.run",
+          "signature": "(ctx, override, commandline) -> None",
+          "description": "Run command with environment variables present.",
+          "parameters": [
+            { "name": "ctx", "annotation": "click.Context", "description": null, "value": null },
+            { "name": "override", "annotation": "bool", "description": null, "value": null },
+            {
+              "name": "commandline",
+              "annotation": "tuple[str, ...]",
+              "description": null,
+              "value": null
+            }
+          ],
+          "returns": { "name": "", "annotation": "None", "description": null },
+          "docstring": [],
+          "source": "@cli.command(\n    context_settings={\n        \"allow_extra_args\": True,\n        \"allow_interspersed_args\": False,\n        \"ignore_unknown_options\": True,\n    }\n)\n@click.pass_context\n@click.option(\n    \"--override/--no-override\",\n    default=True,\n    help=\"Override variables from the environment file with those from the .env file.\",\n)\n@click.argument(\"commandline\", nargs=-1, type=click.UNPROCESSED)\ndef run(ctx: click.Context, override: bool, commandline: tuple[str, ...]) -> None:\n    \"\"\"Run command with environment variables present.\"\"\"\n    file = ctx.obj[\"FILE\"]\n    if not os.path.isfile(file):\n        raise click.BadParameter(\n            f\"Invalid value for '-f' \\\"{file}\\\" does not exist.\", ctx=ctx\n        )\n    dotenv_as_dict = {\n        k: v\n        for (k, v) in dotenv_values(file).items()\n        if v is not None and (override or k not in os.environ)\n    }\n\n    if not commandline:\n        click.echo(\"No command given.\")\n        sys.exit(1)\n\n    run_command([*commandline, *ctx.args], dotenv_as_dict)"
+        },
+        "run_command": {
+          "name": "run_command",
+          "path": "dotenv.cli.run_command",
+          "signature": "(command, env) -> None",
+          "description": "Replace the current process with the specified command.\n\nReplaces the current process with the specified command and the variables from `env`\nadded in the current environment variables.\n\nParameters\n----------\ncommand: List[str]\n    The command and it's parameters\nenv: Dict\n    The additional environment variables\n\nReturns\n-------\nNone\n    This function does not return any value. It replaces the current process with the new one.",
+          "parameters": [
+            { "name": "command", "annotation": "List[str]", "description": null, "value": null },
+            { "name": "env", "annotation": "Dict[str, str]", "description": null, "value": null }
+          ],
+          "returns": { "name": "", "annotation": "None", "description": null },
+          "docstring": [],
+          "source": "def run_command(command: List[str], env: Dict[str, str]) -> None:\n    \"\"\"Replace the current process with the specified command.\n\n    Replaces the current process with the specified command and the variables from `env`\n    added in the current environment variables.\n\n    Parameters\n    ----------\n    command: List[str]\n        The command and it's parameters\n    env: Dict\n        The additional environment variables\n\n    Returns\n    -------\n    None\n        This function does not return any value. It replaces the current process with the new one.\n\n    \"\"\"\n    # copy the current environment variables and add the vales from\n    # `env`\n    cmd_env = os.environ.copy()\n    cmd_env.update(env)\n\n    if sys.platform == \"win32\":\n        # execvpe on Windows returns control immediately\n        # rather than once the command has finished.\n        p = Popen(command, universal_newlines=True, bufsize=0, shell=False, env=cmd_env)\n        _, _ = p.communicate()\n\n        sys.exit(p.returncode)\n    else:\n        os.execvpe(command[0], args=command, env=cmd_env)"
+        }
+      }
+    },
+    "ipython": {
+      "name": "ipython",
+      "path": "dotenv.ipython",
+      "filepath": "dotenv/ipython.py",
+      "description": null,
+      "docstring": [],
+      "attributes": [],
+      "modules": {},
+      "classes": {
+        "IPythonDotEnv": {
+          "name": "IPythonDotEnv",
+          "path": "dotenv.ipython.IPythonDotEnv",
+          "description": null,
+          "parameters": [],
+          "attributes": [],
+          "docstring": [],
+          "functions": {
+            "dotenv": {
+              "name": "dotenv",
+              "path": "dotenv.ipython.IPythonDotEnv.dotenv",
+              "signature": "(line)",
+              "description": null,
+              "parameters": [
+                { "name": "line", "annotation": null, "description": null, "value": null }
+              ],
+              "returns": { "name": "", "annotation": null, "description": null },
+              "docstring": [],
+              "source": "@magic_arguments()\n@argument(\n    \"-o\",\n    \"--override\",\n    action=\"store_true\",\n    help=\"Indicate to override existing variables\",\n)\n@argument(\n    \"-v\",\n    \"--verbose\",\n    action=\"store_true\",\n    help=\"Indicate function calls to be verbose\",\n)\n@argument(\n    \"dotenv_path\",\n    nargs=\"?\",\n    type=str,\n    default=\".env\",\n    help=\"Search in increasingly higher folders for the `dotenv_path`\",\n)\n@line_magic\ndef dotenv(self, line):\n    args = parse_argstring(self.dotenv, line)\n    # Locate the .env file\n    dotenv_path = args.dotenv_path\n    try:\n        dotenv_path = find_dotenv(dotenv_path, True, True)\n    except IOError:\n        print(\"cannot find .env file\")\n        return\n\n    # Load the .env file\n    load_dotenv(dotenv_path, verbose=args.verbose, override=args.override)"
+            }
+          },
+          "source": "@magics_class\nclass IPythonDotEnv(Magics):\n    @magic_arguments()\n    @argument(\n        \"-o\",\n        \"--override\",\n        action=\"store_true\",\n        help=\"Indicate to override existing variables\",\n    )\n    @argument(\n        \"-v\",\n        \"--verbose\",\n        action=\"store_true\",\n        help=\"Indicate function calls to be verbose\",\n    )\n    @argument(\n        \"dotenv_path\",\n        nargs=\"?\",\n        type=str,\n        default=\".env\",\n        help=\"Search in increasingly higher folders for the `dotenv_path`\",\n    )\n    @line_magic\n    def dotenv(self, line):\n        args = parse_argstring(self.dotenv, line)\n        # Locate the .env file\n        dotenv_path = args.dotenv_path\n        try:\n            dotenv_path = find_dotenv(dotenv_path, True, True)\n        except IOError:\n            print(\"cannot find .env file\")\n            return\n\n        # Load the .env file\n        load_dotenv(dotenv_path, verbose=args.verbose, override=args.override)",
+          "inherited_members": {}
+        }
+      },
+      "functions": {
+        "load_ipython_extension": {
+          "name": "load_ipython_extension",
+          "path": "dotenv.ipython.load_ipython_extension",
+          "signature": "(ipython)",
+          "description": "Register the %dotenv magic.",
+          "parameters": [
+            { "name": "ipython", "annotation": null, "description": null, "value": null }
+          ],
+          "returns": { "name": "", "annotation": null, "description": null },
+          "docstring": [],
+          "source": "def load_ipython_extension(ipython):\n    \"\"\"Register the %dotenv magic.\"\"\"\n    ipython.register_magics(IPythonDotEnv)"
+        }
+      }
+    },
+    "main": {
+      "name": "main",
+      "path": "dotenv.main",
+      "filepath": "dotenv/main.py",
+      "description": null,
+      "docstring": [],
+      "attributes": [
+        {
+          "name": "StrPath",
+          "annotation": null,
+          "description": null,
+          "value": "Union[str, 'os.PathLike[str]']"
+        },
+        {
+          "name": "logger",
+          "annotation": null,
+          "description": null,
+          "value": "logging.getLogger(__name__)"
+        }
+      ],
+      "modules": {},
+      "classes": {
+        "DotEnv": {
+          "name": "DotEnv",
+          "path": "dotenv.main.DotEnv",
+          "description": null,
+          "parameters": [
+            {
+              "name": "dotenv_path",
+              "annotation": "Optional[StrPath]",
+              "description": null,
+              "value": null
+            },
+            {
+              "name": "stream",
+              "annotation": "Optional[IO[str]]",
+              "description": null,
+              "value": "None"
+            },
+            { "name": "verbose", "annotation": "bool", "description": null, "value": "False" },
+            {
+              "name": "encoding",
+              "annotation": "Optional[str]",
+              "description": null,
+              "value": "None"
+            },
+            { "name": "interpolate", "annotation": "bool", "description": null, "value": "True" },
+            { "name": "override", "annotation": "bool", "description": null, "value": "True" }
+          ],
+          "attributes": [
+            {
+              "name": "dotenv_path",
+              "annotation": "Optional[StrPath]",
+              "description": null,
+              "value": "dotenv_path"
+            },
+            {
+              "name": "stream",
+              "annotation": "Optional[IO[str]]",
+              "description": null,
+              "value": "stream"
+            },
+            { "name": "verbose", "annotation": "bool", "description": null, "value": "verbose" },
+            {
+              "name": "encoding",
+              "annotation": "Optional[str]",
+              "description": null,
+              "value": "encoding"
+            },
+            {
+              "name": "interpolate",
+              "annotation": "bool",
+              "description": null,
+              "value": "interpolate"
+            },
+            { "name": "override", "annotation": "bool", "description": null, "value": "override" }
+          ],
+          "docstring": [],
+          "functions": {
+            "__init__": {
+              "name": "__init__",
+              "path": "dotenv.main.DotEnv.__init__",
+              "signature": "(dotenv_path, stream=None, verbose=False, encoding=None, interpolate=True, override=True) -> None",
+              "description": null,
+              "parameters": [
+                {
+                  "name": "dotenv_path",
+                  "annotation": "Optional[StrPath]",
+                  "description": null,
+                  "value": null
+                },
+                {
+                  "name": "stream",
+                  "annotation": "Optional[IO[str]]",
+                  "description": null,
+                  "value": "None"
+                },
+                { "name": "verbose", "annotation": "bool", "description": null, "value": "False" },
+                {
+                  "name": "encoding",
+                  "annotation": "Optional[str]",
+                  "description": null,
+                  "value": "None"
+                },
+                {
+                  "name": "interpolate",
+                  "annotation": "bool",
+                  "description": null,
+                  "value": "True"
+                },
+                { "name": "override", "annotation": "bool", "description": null, "value": "True" }
+              ],
+              "returns": { "name": "", "annotation": "None", "description": null },
+              "docstring": [],
+              "source": "def __init__(\n    self,\n    dotenv_path: Optional[StrPath],\n    stream: Optional[IO[str]] = None,\n    verbose: bool = False,\n    encoding: Optional[str] = None,\n    interpolate: bool = True,\n    override: bool = True,\n) -> None:\n    self.dotenv_path: Optional[StrPath] = dotenv_path\n    self.stream: Optional[IO[str]] = stream\n    self._dict: Optional[Dict[str, Optional[str]]] = None\n    self.verbose: bool = verbose\n    self.encoding: Optional[str] = encoding\n    self.interpolate: bool = interpolate\n    self.override: bool = override"
+            },
+            "_get_stream": {
+              "name": "_get_stream",
+              "path": "dotenv.main.DotEnv._get_stream",
+              "signature": "() -> Iterator[IO[str]]",
+              "description": null,
+              "parameters": [],
+              "returns": {
+                "name": "",
+                "annotation": "typing.Iterator[typing.IO[str]]",
+                "description": null
+              },
+              "docstring": [],
+              "source": "@contextmanager\ndef _get_stream(self) -> Iterator[IO[str]]:\n    if self.dotenv_path and _is_file_or_fifo(self.dotenv_path):\n        with open(self.dotenv_path, encoding=self.encoding) as stream:\n            yield stream\n    elif self.stream is not None:\n        yield self.stream\n    else:\n        if self.verbose:\n            logger.info(\n                \"python-dotenv could not find configuration file %s.\",\n                self.dotenv_path or \".env\",\n            )\n        yield io.StringIO(\"\")"
+            },
+            "dict": {
+              "name": "dict",
+              "path": "dotenv.main.DotEnv.dict",
+              "signature": "() -> Dict[str, Optional[str]]",
+              "description": "Return dotenv as dict",
+              "parameters": [],
+              "returns": {
+                "name": "",
+                "annotation": "typing.Dict[str, typing.Optional[str]]",
+                "description": null
+              },
+              "docstring": [],
+              "source": "def dict(self) -> Dict[str, Optional[str]]:\n    \"\"\"Return dotenv as dict\"\"\"\n    if self._dict:\n        return self._dict\n\n    raw_values = self.parse()\n\n    if self.interpolate:\n        self._dict = OrderedDict(\n            resolve_variables(raw_values, override=self.override)\n        )\n    else:\n        self._dict = OrderedDict(raw_values)\n\n    return self._dict"
+            },
+            "parse": {
+              "name": "parse",
+              "path": "dotenv.main.DotEnv.parse",
+              "signature": "() -> Iterator[Tuple[str, Optional[str]]]",
+              "description": null,
+              "parameters": [],
+              "returns": {
+                "name": "",
+                "annotation": "typing.Iterator[typing.Tuple[str, typing.Optional[str]]]",
+                "description": null
+              },
+              "docstring": [],
+              "source": "def parse(self) -> Iterator[Tuple[str, Optional[str]]]:\n    with self._get_stream() as stream:\n        for mapping in with_warn_for_invalid_lines(parse_stream(stream)):\n            if mapping.key is not None:\n                yield mapping.key, mapping.value"
+            },
+            "set_as_environment_variables": {
+              "name": "set_as_environment_variables",
+              "path": "dotenv.main.DotEnv.set_as_environment_variables",
+              "signature": "() -> bool",
+              "description": "Load the current dotenv as system environment variable.",
+              "parameters": [],
+              "returns": { "name": "", "annotation": "bool", "description": null },
+              "docstring": [],
+              "source": "def set_as_environment_variables(self) -> bool:\n    \"\"\"\n    Load the current dotenv as system environment variable.\n    \"\"\"\n    if not self.dict():\n        return False\n\n    for k, v in self.dict().items():\n        if k in os.environ and not self.override:\n            continue\n        if v is not None:\n            os.environ[k] = v\n\n    return True"
+            },
+            "get": {
+              "name": "get",
+              "path": "dotenv.main.DotEnv.get",
+              "signature": "(key) -> Optional[str]",
+              "description": null,
+              "parameters": [
+                { "name": "key", "annotation": "str", "description": null, "value": null }
+              ],
+              "returns": { "name": "", "annotation": "typing.Optional[str]", "description": null },
+              "docstring": [],
+              "source": "def get(self, key: str) -> Optional[str]:\n    \"\"\" \"\"\"\n    data = self.dict()\n\n    if key in data:\n        return data[key]\n\n    if self.verbose:\n        logger.warning(\"Key %s not found in %s.\", key, self.dotenv_path)\n\n    return None"
+            }
+          },
+          "source": "class DotEnv:\n    def __init__(\n        self,\n        dotenv_path: Optional[StrPath],\n        stream: Optional[IO[str]] = None,\n        verbose: bool = False,\n        encoding: Optional[str] = None,\n        interpolate: bool = True,\n        override: bool = True,\n    ) -> None:\n        self.dotenv_path: Optional[StrPath] = dotenv_path\n        self.stream: Optional[IO[str]] = stream\n        self._dict: Optional[Dict[str, Optional[str]]] = None\n        self.verbose: bool = verbose\n        self.encoding: Optional[str] = encoding\n        self.interpolate: bool = interpolate\n        self.override: bool = override\n\n    @contextmanager\n    def _get_stream(self) -> Iterator[IO[str]]:\n        if self.dotenv_path and _is_file_or_fifo(self.dotenv_path):\n            with open(self.dotenv_path, encoding=self.encoding) as stream:\n                yield stream\n        elif self.stream is not None:\n            yield self.stream\n        else:\n            if self.verbose:\n                logger.info(\n                    \"python-dotenv could not find configuration file %s.\",\n                    self.dotenv_path or \".env\",\n                )\n            yield io.StringIO(\"\")\n\n    def dict(self) -> Dict[str, Optional[str]]:\n        \"\"\"Return dotenv as dict\"\"\"\n        if self._dict:\n            return self._dict\n\n        raw_values = self.parse()\n\n        if self.interpolate:\n            self._dict = OrderedDict(\n                resolve_variables(raw_values, override=self.override)\n            )\n        else:\n            self._dict = OrderedDict(raw_values)\n\n        return self._dict\n\n    def parse(self) -> Iterator[Tuple[str, Optional[str]]]:\n        with self._get_stream() as stream:\n            for mapping in with_warn_for_invalid_lines(parse_stream(stream)):\n                if mapping.key is not None:\n                    yield mapping.key, mapping.value\n\n    def set_as_environment_variables(self) -> bool:\n        \"\"\"\n        Load the current dotenv as system environment variable.\n        \"\"\"\n        if not self.dict():\n            return False\n\n        for k, v in self.dict().items():\n            if k in os.environ and not self.override:\n                continue\n            if v is not None:\n                os.environ[k] = v\n\n        return True\n\n    def get(self, key: str) -> Optional[str]:\n        \"\"\" \"\"\"\n        data = self.dict()\n\n        if key in data:\n            return data[key]\n\n        if self.verbose:\n            logger.warning(\"Key %s not found in %s.\", key, self.dotenv_path)\n\n        return None",
+          "inherited_members": {}
+        }
+      },
+      "functions": {
+        "_load_dotenv_disabled": {
+          "name": "_load_dotenv_disabled",
+          "path": "dotenv.main._load_dotenv_disabled",
+          "signature": "() -> bool",
+          "description": "Determine if dotenv loading has been disabled.",
+          "parameters": [],
+          "returns": { "name": "", "annotation": "bool", "description": null },
+          "docstring": [],
+          "source": "def _load_dotenv_disabled() -> bool:\n    \"\"\"\n    Determine if dotenv loading has been disabled.\n    \"\"\"\n    if \"PYTHON_DOTENV_DISABLED\" not in os.environ:\n        return False\n    value = os.environ[\"PYTHON_DOTENV_DISABLED\"].casefold()\n    return value in {\"1\", \"true\", \"t\", \"yes\", \"y\"}"
+        },
+        "with_warn_for_invalid_lines": {
+          "name": "with_warn_for_invalid_lines",
+          "path": "dotenv.main.with_warn_for_invalid_lines",
+          "signature": "(mappings) -> Iterator[Binding]",
+          "description": null,
+          "parameters": [
+            {
+              "name": "mappings",
+              "annotation": "Iterator[Binding]",
+              "description": null,
+              "value": null
+            }
+          ],
+          "returns": {
+            "name": "",
+            "annotation": "typing.Iterator[dotenv.parser.Binding]",
+            "description": null
+          },
+          "docstring": [],
+          "source": "def with_warn_for_invalid_lines(mappings: Iterator[Binding]) -> Iterator[Binding]:\n    for mapping in mappings:\n        if mapping.error:\n            logger.warning(\n                \"python-dotenv could not parse statement starting at line %s\",\n                mapping.original.line,\n            )\n        yield mapping"
+        },
+        "get_key": {
+          "name": "get_key",
+          "path": "dotenv.main.get_key",
+          "signature": "(dotenv_path, key_to_get, encoding='utf-8') -> Optional[str]",
+          "description": "Get the value of a given key from the given .env.\n\nReturns `None` if the key isn't found or doesn't have a value.",
+          "parameters": [
+            { "name": "dotenv_path", "annotation": "StrPath", "description": null, "value": null },
+            { "name": "key_to_get", "annotation": "str", "description": null, "value": null },
+            {
+              "name": "encoding",
+              "annotation": "Optional[str]",
+              "description": null,
+              "value": "'utf-8'"
+            }
+          ],
+          "returns": { "name": "", "annotation": "typing.Optional[str]", "description": null },
+          "docstring": [],
+          "source": "def get_key(\n    dotenv_path: StrPath,\n    key_to_get: str,\n    encoding: Optional[str] = \"utf-8\",\n) -> Optional[str]:\n    \"\"\"\n    Get the value of a given key from the given .env.\n\n    Returns `None` if the key isn't found or doesn't have a value.\n    \"\"\"\n    return DotEnv(dotenv_path, verbose=True, encoding=encoding).get(key_to_get)"
+        },
+        "rewrite": {
+          "name": "rewrite",
+          "path": "dotenv.main.rewrite",
+          "signature": "(path, encoding, follow_symlinks=False) -> Iterator[Tuple[IO[str], IO[str]]]",
+          "description": null,
+          "parameters": [
+            { "name": "path", "annotation": "StrPath", "description": null, "value": null },
+            {
+              "name": "encoding",
+              "annotation": "Optional[str]",
+              "description": null,
+              "value": null
+            },
+            {
+              "name": "follow_symlinks",
+              "annotation": "bool",
+              "description": null,
+              "value": "False"
+            }
+          ],
+          "returns": {
+            "name": "",
+            "annotation": "typing.Iterator[typing.Tuple[typing.IO[str], typing.IO[str]]]",
+            "description": null
+          },
+          "docstring": [],
+          "source": "@contextmanager\ndef rewrite(\n    path: StrPath,\n    encoding: Optional[str],\n    follow_symlinks: bool = False,\n) -> Iterator[Tuple[IO[str], IO[str]]]:\n    if follow_symlinks:\n        path = os.path.realpath(path)\n\n    try:\n        source: IO[str] = open(path, encoding=encoding)\n        try:\n            path_stat = os.lstat(path)\n            original_mode: Optional[int] = (\n                stat.S_IMODE(path_stat.st_mode)\n                if stat.S_ISREG(path_stat.st_mode)\n                else None\n            )\n        except BaseException:\n            source.close()\n            raise\n    except FileNotFoundError:\n        source = io.StringIO(\"\")\n        original_mode = None\n\n    with tempfile.NamedTemporaryFile(\n        mode=\"w\",\n        encoding=encoding,\n        delete=False,\n        prefix=\".tmp_\",\n        dir=os.path.dirname(os.path.abspath(path)),\n    ) as dest:\n        dest_path = pathlib.Path(dest.name)\n        error = None\n\n        try:\n            with source:\n                yield (source, dest)\n        except BaseException as err:\n            error = err\n\n    if error is None:\n        try:\n            if original_mode is not None:\n                os.chmod(dest_path, original_mode)\n\n            os.replace(dest_path, path)\n        except BaseException:\n            dest_path.unlink(missing_ok=True)\n            raise\n    else:\n        dest_path.unlink(missing_ok=True)\n        raise error from None"
+        },
+        "set_key": {
+          "name": "set_key",
+          "path": "dotenv.main.set_key",
+          "signature": "(dotenv_path, key_to_set, value_to_set, quote_mode='always', export=False, encoding='utf-8', follow_symlinks=False) -> Tuple[Optional[bool], str, str]",
+          "description": "Adds or Updates a key/value to the given .env\n\nThe target .env file is created if it doesn't exist.\n\nThis function doesn't follow symlinks by default, to avoid accidentally\nmodifying a file at a potentially untrusted path. If you don't need this\nprotection and need symlinks to be followed, use `follow_symlinks`.",
+          "parameters": [
+            { "name": "dotenv_path", "annotation": "StrPath", "description": null, "value": null },
+            { "name": "key_to_set", "annotation": "str", "description": null, "value": null },
+            { "name": "value_to_set", "annotation": "str", "description": null, "value": null },
+            { "name": "quote_mode", "annotation": "str", "description": null, "value": "'always'" },
+            { "name": "export", "annotation": "bool", "description": null, "value": "False" },
+            {
+              "name": "encoding",
+              "annotation": "Optional[str]",
+              "description": null,
+              "value": "'utf-8'"
+            },
+            {
+              "name": "follow_symlinks",
+              "annotation": "bool",
+              "description": null,
+              "value": "False"
+            }
+          ],
+          "returns": {
+            "name": "",
+            "annotation": "typing.Tuple[typing.Optional[bool], str, str]",
+            "description": null
+          },
+          "docstring": [],
+          "source": "def set_key(\n    dotenv_path: StrPath,\n    key_to_set: str,\n    value_to_set: str,\n    quote_mode: str = \"always\",\n    export: bool = False,\n    encoding: Optional[str] = \"utf-8\",\n    follow_symlinks: bool = False,\n) -> Tuple[Optional[bool], str, str]:\n    \"\"\"\n    Adds or Updates a key/value to the given .env\n\n    The target .env file is created if it doesn't exist.\n\n    This function doesn't follow symlinks by default, to avoid accidentally\n    modifying a file at a potentially untrusted path. If you don't need this\n    protection and need symlinks to be followed, use `follow_symlinks`.\n    \"\"\"\n    if quote_mode not in (\"always\", \"auto\", \"never\"):\n        raise ValueError(f\"Unknown quote_mode: {quote_mode}\")\n\n    quote = quote_mode == \"always\" or (\n        quote_mode == \"auto\" and not value_to_set.isalnum()\n    )\n\n    if quote:\n        value_out = \"'{}'\".format(value_to_set.replace(\"'\", \"\\\\'\"))\n    else:\n        value_out = value_to_set\n    if export:\n        line_out = f\"export {key_to_set}={value_out}\\n\"\n    else:\n        line_out = f\"{key_to_set}={value_out}\\n\"\n\n    with rewrite(dotenv_path, encoding=encoding, follow_symlinks=follow_symlinks) as (\n        source,\n        dest,\n    ):\n        replaced = False\n        missing_newline = False\n        for mapping in with_warn_for_invalid_lines(parse_stream(source)):\n            if mapping.key == key_to_set:\n                dest.write(line_out)\n                replaced = True\n            else:\n                dest.write(mapping.original.string)\n                missing_newline = not mapping.original.string.endswith(\"\\n\")\n        if not replaced:\n            if missing_newline:\n                dest.write(\"\\n\")\n            dest.write(line_out)\n\n    return True, key_to_set, value_to_set"
+        },
+        "unset_key": {
+          "name": "unset_key",
+          "path": "dotenv.main.unset_key",
+          "signature": "(dotenv_path, key_to_unset, quote_mode='always', encoding='utf-8', follow_symlinks=False) -> Tuple[Optional[bool], str]",
+          "description": "Removes a given key from the given `.env` file.\n\nIf the .env path given doesn't exist, fails.\nIf the given key doesn't exist in the .env, fails.\n\nThis function doesn't follow symlinks by default, to avoid accidentally\nmodifying a file at a potentially untrusted path. If you don't need this\nprotection and need symlinks to be followed, use `follow_symlinks`.",
+          "parameters": [
+            { "name": "dotenv_path", "annotation": "StrPath", "description": null, "value": null },
+            { "name": "key_to_unset", "annotation": "str", "description": null, "value": null },
+            { "name": "quote_mode", "annotation": "str", "description": null, "value": "'always'" },
+            {
+              "name": "encoding",
+              "annotation": "Optional[str]",
+              "description": null,
+              "value": "'utf-8'"
+            },
+            {
+              "name": "follow_symlinks",
+              "annotation": "bool",
+              "description": null,
+              "value": "False"
+            }
+          ],
+          "returns": {
+            "name": "",
+            "annotation": "typing.Tuple[typing.Optional[bool], str]",
+            "description": null
+          },
+          "docstring": [],
+          "source": "def unset_key(\n    dotenv_path: StrPath,\n    key_to_unset: str,\n    quote_mode: str = \"always\",\n    encoding: Optional[str] = \"utf-8\",\n    follow_symlinks: bool = False,\n) -> Tuple[Optional[bool], str]:\n    \"\"\"\n    Removes a given key from the given `.env` file.\n\n    If the .env path given doesn't exist, fails.\n    If the given key doesn't exist in the .env, fails.\n\n    This function doesn't follow symlinks by default, to avoid accidentally\n    modifying a file at a potentially untrusted path. If you don't need this\n    protection and need symlinks to be followed, use `follow_symlinks`.\n    \"\"\"\n    if not os.path.exists(dotenv_path):\n        logger.warning(\"Can't delete from %s - it doesn't exist.\", dotenv_path)\n        return None, key_to_unset\n\n    removed = False\n    with rewrite(dotenv_path, encoding=encoding, follow_symlinks=follow_symlinks) as (\n        source,\n        dest,\n    ):\n        for mapping in with_warn_for_invalid_lines(parse_stream(source)):\n            if mapping.key == key_to_unset:\n                removed = True\n            else:\n                dest.write(mapping.original.string)\n\n    if not removed:\n        logger.warning(\n            \"Key %s not removed from %s - key doesn't exist.\", key_to_unset, dotenv_path\n        )\n        return None, key_to_unset\n\n    return removed, key_to_unset"
+        },
+        "resolve_variables": {
+          "name": "resolve_variables",
+          "path": "dotenv.main.resolve_variables",
+          "signature": "(values, override) -> Mapping[str, Optional[str]]",
+          "description": null,
+          "parameters": [
+            {
+              "name": "values",
+              "annotation": "Iterable[Tuple[str, Optional[str]]]",
+              "description": null,
+              "value": null
+            },
+            { "name": "override", "annotation": "bool", "description": null, "value": null }
+          ],
+          "returns": {
+            "name": "",
+            "annotation": "typing.Mapping[str, typing.Optional[str]]",
+            "description": null
+          },
+          "docstring": [],
+          "source": "def resolve_variables(\n    values: Iterable[Tuple[str, Optional[str]]],\n    override: bool,\n) -> Mapping[str, Optional[str]]:\n    new_values: Dict[str, Optional[str]] = {}\n\n    for name, value in values:\n        if value is None:\n            result = None\n        else:\n            atoms = parse_variables(value)\n            env: Dict[str, Optional[str]] = {}\n            if override:\n                env.update(os.environ)  # type: ignore\n                env.update(new_values)\n            else:\n                env.update(new_values)\n                env.update(os.environ)  # type: ignore\n            result = \"\".join(atom.resolve(env) for atom in atoms)\n\n        new_values[name] = result\n\n    return new_values"
+        },
+        "_walk_to_root": {
+          "name": "_walk_to_root",
+          "path": "dotenv.main._walk_to_root",
+          "signature": "(path) -> Iterator[str]",
+          "description": "Yield directories starting from the given directory up to the root",
+          "parameters": [
+            { "name": "path", "annotation": "str", "description": null, "value": null }
+          ],
+          "returns": { "name": "", "annotation": "typing.Iterator[str]", "description": null },
+          "docstring": [],
+          "source": "def _walk_to_root(path: str) -> Iterator[str]:\n    \"\"\"\n    Yield directories starting from the given directory up to the root\n    \"\"\"\n    if not os.path.exists(path):\n        raise IOError(\"Starting path not found\")\n\n    if os.path.isfile(path):\n        path = os.path.dirname(path)\n\n    last_dir = None\n    current_dir = os.path.abspath(path)\n    while last_dir != current_dir:\n        yield current_dir\n        parent_dir = os.path.abspath(os.path.join(current_dir, os.path.pardir))\n        last_dir, current_dir = current_dir, parent_dir"
+        },
+        "find_dotenv": {
+          "name": "find_dotenv",
+          "path": "dotenv.main.find_dotenv",
+          "signature": "(filename='.env', raise_error_if_not_found=False, usecwd=False) -> str",
+          "description": "Search in increasingly higher folders for the given file\n\nReturns path to the file if found, or an empty string otherwise",
+          "parameters": [
+            { "name": "filename", "annotation": "str", "description": null, "value": "'.env'" },
+            {
+              "name": "raise_error_if_not_found",
+              "annotation": "bool",
+              "description": null,
+              "value": "False"
+            },
+            { "name": "usecwd", "annotation": "bool", "description": null, "value": "False" }
+          ],
+          "returns": { "name": "", "annotation": "str", "description": null },
+          "docstring": [],
+          "source": "def find_dotenv(\n    filename: str = \".env\",\n    raise_error_if_not_found: bool = False,\n    usecwd: bool = False,\n) -> str:\n    \"\"\"\n    Search in increasingly higher folders for the given file\n\n    Returns path to the file if found, or an empty string otherwise\n    \"\"\"\n\n    def _is_interactive():\n        \"\"\"Decide whether this is running in a REPL or IPython notebook\"\"\"\n        if hasattr(sys, \"ps1\") or hasattr(sys, \"ps2\"):\n            return True\n        try:\n            main = __import__(\"__main__\", None, None, fromlist=[\"__file__\"])\n        except ModuleNotFoundError:\n            return False\n        return not hasattr(main, \"__file__\")\n\n    def _is_debugger():\n        return sys.gettrace() is not None\n\n    if usecwd or _is_interactive() or _is_debugger() or getattr(sys, \"frozen\", False):\n        # Should work without __file__, e.g. in REPL or IPython notebook.\n        path = os.getcwd()\n    else:\n        # will work for .py files\n        frame = sys._getframe()\n        current_file = __file__\n\n        while frame.f_code.co_filename == current_file or not os.path.exists(\n            frame.f_code.co_filename\n        ):\n            assert frame.f_back is not None\n            frame = frame.f_back\n        frame_filename = frame.f_code.co_filename\n        path = os.path.dirname(os.path.abspath(frame_filename))\n\n    for dirname in _walk_to_root(path):\n        check_path = os.path.join(dirname, filename)\n        if _is_file_or_fifo(check_path):\n            return check_path\n\n    if raise_error_if_not_found:\n        raise IOError(\"File not found\")\n\n    return \"\""
+        },
+        "load_dotenv": {
+          "name": "load_dotenv",
+          "path": "dotenv.main.load_dotenv",
+          "signature": "(dotenv_path=None, stream=None, verbose=False, override=False, interpolate=True, encoding='utf-8') -> bool",
+          "description": "Parse a .env file and then load all the variables found as environment variables.",
+          "parameters": [
+            {
+              "name": "dotenv_path",
+              "annotation": "Optional[StrPath]",
+              "description": [
+                { "kind": "text", "value": "Absolute or relative path to .env file." }
+              ],
+              "value": "None"
+            },
+            {
+              "name": "stream",
+              "annotation": "Optional[IO[str]]",
+              "description": [
+                {
+                  "kind": "text",
+                  "value": "Text stream (such as `io.StringIO`) with .env content, used if\n`dotenv_path` is `None`."
+                }
+              ],
+              "value": "None"
+            },
+            {
+              "name": "verbose",
+              "annotation": "bool",
+              "description": [
+                { "kind": "text", "value": "Whether to output a warning the .env file is missing." }
+              ],
+              "value": "False"
+            },
+            {
+              "name": "override",
+              "annotation": "bool",
+              "description": [
+                {
+                  "kind": "text",
+                  "value": "Whether to override the system environment variables with the variables\nfrom the `.env` file."
+                }
+              ],
+              "value": "False"
+            },
+            { "name": "interpolate", "annotation": "bool", "description": null, "value": "True" },
+            {
+              "name": "encoding",
+              "annotation": "Optional[str]",
+              "description": [{ "kind": "text", "value": "Encoding to be used to read the file." }],
+              "value": "'utf-8'"
+            }
+          ],
+          "returns": { "name": "", "annotation": "bool", "description": null },
+          "docstring": [
+            {
+              "kind": "text",
+              "value": "Returns:\n    Bool: True if at least one environment variable is set else False\n\nIf both `dotenv_path` and `stream` are `None`, `find_dotenv()` is used to find the\n.env file with it's default parameters. If you need to change the default parameters\nof `find_dotenv()`, you can explicitly call `find_dotenv()` and pass the result\nto this function as `dotenv_path`.\n\nIf the environment variable `PYTHON_DOTENV_DISABLED` is set to a truthy value,\n.env loading is disabled."
+            }
+          ],
+          "source": "def load_dotenv(\n    dotenv_path: Optional[StrPath] = None,\n    stream: Optional[IO[str]] = None,\n    verbose: bool = False,\n    override: bool = False,\n    interpolate: bool = True,\n    encoding: Optional[str] = \"utf-8\",\n) -> bool:\n    \"\"\"Parse a .env file and then load all the variables found as environment variables.\n\n    Parameters:\n        dotenv_path: Absolute or relative path to .env file.\n        stream: Text stream (such as `io.StringIO`) with .env content, used if\n            `dotenv_path` is `None`.\n        verbose: Whether to output a warning the .env file is missing.\n        override: Whether to override the system environment variables with the variables\n            from the `.env` file.\n        encoding: Encoding to be used to read the file.\n    Returns:\n        Bool: True if at least one environment variable is set else False\n\n    If both `dotenv_path` and `stream` are `None`, `find_dotenv()` is used to find the\n    .env file with it's default parameters. If you need to change the default parameters\n    of `find_dotenv()`, you can explicitly call `find_dotenv()` and pass the result\n    to this function as `dotenv_path`.\n\n    If the environment variable `PYTHON_DOTENV_DISABLED` is set to a truthy value,\n    .env loading is disabled.\n    \"\"\"\n    if _load_dotenv_disabled():\n        logger.debug(\n            \"python-dotenv: .env loading disabled by PYTHON_DOTENV_DISABLED environment variable\"\n        )\n        return False\n\n    if dotenv_path is None and stream is None:\n        dotenv_path = find_dotenv()\n\n    dotenv = DotEnv(\n        dotenv_path=dotenv_path,\n        stream=stream,\n        verbose=verbose,\n        interpolate=interpolate,\n        override=override,\n        encoding=encoding,\n    )\n    return dotenv.set_as_environment_variables()"
+        },
+        "dotenv_values": {
+          "name": "dotenv_values",
+          "path": "dotenv.main.dotenv_values",
+          "signature": "(dotenv_path=None, stream=None, verbose=False, interpolate=True, encoding='utf-8') -> Dict[str, Optional[str]]",
+          "description": "Parse a .env file and return its content as a dict.\n\nThe returned dict will have `None` values for keys without values in the .env file.\nFor example, `foo=bar` results in `{\"foo\": \"bar\"}` whereas `foo` alone results in\n`{\"foo\": None}`",
+          "parameters": [
+            {
+              "name": "dotenv_path",
+              "annotation": "Optional[StrPath]",
+              "description": [
+                { "kind": "text", "value": "Absolute or relative path to the .env file." }
+              ],
+              "value": "None"
+            },
+            {
+              "name": "stream",
+              "annotation": "Optional[IO[str]]",
+              "description": [
+                {
+                  "kind": "text",
+                  "value": "`StringIO` object with .env content, used if `dotenv_path` is `None`."
+                }
+              ],
+              "value": "None"
+            },
+            {
+              "name": "verbose",
+              "annotation": "bool",
+              "description": [
+                {
+                  "kind": "text",
+                  "value": "Whether to output a warning if the .env file is missing."
+                }
+              ],
+              "value": "False"
+            },
+            { "name": "interpolate", "annotation": "bool", "description": null, "value": "True" },
+            {
+              "name": "encoding",
+              "annotation": "Optional[str]",
+              "description": [{ "kind": "text", "value": "Encoding to be used to read the file." }],
+              "value": "'utf-8'"
+            }
+          ],
+          "returns": {
+            "name": "",
+            "annotation": "typing.Dict[str, typing.Optional[str]]",
+            "description": null
+          },
+          "docstring": [
+            {
+              "kind": "text",
+              "value": "If both `dotenv_path` and `stream` are `None`, `find_dotenv()` is used to find the\n.env file."
+            }
+          ],
+          "source": "def dotenv_values(\n    dotenv_path: Optional[StrPath] = None,\n    stream: Optional[IO[str]] = None,\n    verbose: bool = False,\n    interpolate: bool = True,\n    encoding: Optional[str] = \"utf-8\",\n) -> Dict[str, Optional[str]]:\n    \"\"\"\n    Parse a .env file and return its content as a dict.\n\n    The returned dict will have `None` values for keys without values in the .env file.\n    For example, `foo=bar` results in `{\"foo\": \"bar\"}` whereas `foo` alone results in\n    `{\"foo\": None}`\n\n    Parameters:\n        dotenv_path: Absolute or relative path to the .env file.\n        stream: `StringIO` object with .env content, used if `dotenv_path` is `None`.\n        verbose: Whether to output a warning if the .env file is missing.\n        encoding: Encoding to be used to read the file.\n\n    If both `dotenv_path` and `stream` are `None`, `find_dotenv()` is used to find the\n    .env file.\n    \"\"\"\n    if dotenv_path is None and stream is None:\n        dotenv_path = find_dotenv()\n\n    return DotEnv(\n        dotenv_path=dotenv_path,\n        stream=stream,\n        verbose=verbose,\n        interpolate=interpolate,\n        override=True,\n        encoding=encoding,\n    ).dict()"
+        },
+        "_is_file_or_fifo": {
+          "name": "_is_file_or_fifo",
+          "path": "dotenv.main._is_file_or_fifo",
+          "signature": "(path) -> bool",
+          "description": "Return True if `path` exists and is either a regular file or a FIFO.",
+          "parameters": [
+            { "name": "path", "annotation": "StrPath", "description": null, "value": null }
+          ],
+          "returns": { "name": "", "annotation": "bool", "description": null },
+          "docstring": [],
+          "source": "def _is_file_or_fifo(path: StrPath) -> bool:\n    \"\"\"\n    Return True if `path` exists and is either a regular file or a FIFO.\n    \"\"\"\n    if os.path.isfile(path):\n        return True\n\n    try:\n        st = os.stat(path)\n    except (FileNotFoundError, OSError):\n        return False\n\n    return stat.S_ISFIFO(st.st_mode)"
+        }
+      }
+    },
+    "__main__": {
+      "name": "__main__",
+      "path": "dotenv.__main__",
+      "filepath": "dotenv/__main__.py",
+      "description": "Entry point for cli, enables execution with `python -m dotenv`",
+      "docstring": [],
+      "attributes": [],
+      "modules": {},
+      "classes": {},
+      "functions": {}
+    }
+  },
+  "classes": {},
+  "functions": {
+    "load_ipython_extension": {
+      "name": "load_ipython_extension",
+      "path": "dotenv.load_ipython_extension",
+      "signature": "(ipython) -> None",
+      "description": null,
+      "parameters": [
+        { "name": "ipython", "annotation": "Any", "description": null, "value": null }
+      ],
+      "returns": { "name": "", "annotation": "None", "description": null },
+      "docstring": [],
+      "source": "def load_ipython_extension(ipython: Any) -> None:\n    from .ipython import load_ipython_extension\n\n    load_ipython_extension(ipython)"
+    },
+    "get_cli_string": {
+      "name": "get_cli_string",
+      "path": "dotenv.get_cli_string",
+      "signature": "(path=None, action=None, key=None, value=None, quote=None)",
+      "description": "Returns a string suitable for running as a shell script.\n\nUseful for converting a arguments passed to a fabric task\nto be passed to a `local` or `run` command.",
+      "parameters": [
+        { "name": "path", "annotation": "Optional[str]", "description": null, "value": "None" },
+        { "name": "action", "annotation": "Optional[str]", "description": null, "value": "None" },
+        { "name": "key", "annotation": "Optional[str]", "description": null, "value": "None" },
+        { "name": "value", "annotation": "Optional[str]", "description": null, "value": "None" },
+        { "name": "quote", "annotation": "Optional[str]", "description": null, "value": "None" }
+      ],
+      "returns": { "name": "", "annotation": null, "description": null },
+      "docstring": [],
+      "source": "def get_cli_string(\n    path: Optional[str] = None,\n    action: Optional[str] = None,\n    key: Optional[str] = None,\n    value: Optional[str] = None,\n    quote: Optional[str] = None,\n):\n    \"\"\"Returns a string suitable for running as a shell script.\n\n    Useful for converting a arguments passed to a fabric task\n    to be passed to a `local` or `run` command.\n    \"\"\"\n    command = [\"dotenv\"]\n    if quote:\n        command.append(f\"-q {quote}\")\n    if path:\n        command.append(f\"-f {path}\")\n    if action:\n        command.append(action)\n        if key:\n            command.append(key)\n            if value:\n                if \" \" in value:\n                    command.append(f'\"{value}\"')\n                else:\n                    command.append(value)\n\n    return \" \".join(command).strip()"
+    }
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "title": "API Docs",
+  "pages": ["openapi", "graphql", "asyncapi", "python", "custom-formats"]
+}
