@@ -1,0 +1,30 @@
+name: Bug Report
+description: Report something in Vuesho that doesn't work
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Search the existing issues first, and check that the bug happens with the latest versions of the Vuesho packages.
+  - type: textarea
+    attributes:
+      label: To Reproduce
+      description: The steps that show the bug, or a link to a repository that reproduces it.
+      placeholder: |
+        1. Run `npm run dev`
+        2. Open `/guide`
+        3. Click the search button
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Current and Expected Behavior
+      description: What happens, and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Environment
+      description: The versions of Node.js, your package manager and the Vuesho packages, and where the site runs, like `vuesho dev`, a static build or a server.
+      render: text
+    validations:
+      required: true

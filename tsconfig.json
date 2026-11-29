@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    // Node runs the scripts with its type stripping, which takes only the syntax it can erase.
+    "erasableSyntaxOnly": true,
+    "types": ["node"]
+  },
+  // The scripts of the repository and of its packages, and the configs of the root.
+  "include": ["scripts", "packages/*/scripts", "*.ts"]
+}

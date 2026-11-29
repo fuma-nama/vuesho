@@ -1,0 +1,20 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+  - "examples/*"
+allowBuilds:
+  # `@scalar/api-client` reaches it through `radix-vue`. Its script picks the files of the installed Vue, and its files
+  # are those of Vue 3 already.
+  vue-demi: false
+minimumReleaseAgeExclude:
+  - "fumadocs-*"
+  - "@fumadocs/*"
+overrides:
+  # one copy, the latest, which `@vuesho/api-docs` bundles with `@fumadocs/json-schema` and re-exports its proxies from
+  "@fumadocs/json-schema>@scalar/json-magic": "0.21.1"
+permissions:
+  # Agents here work from AGENTS.md, so the agent skills these packages ship aren't installed.
+  ai:
+    skills: false
+  tsdown:
+    skills: false

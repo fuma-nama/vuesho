@@ -1,0 +1,43 @@
+{
+  "name": "vuesho-monorepo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "test": "vitest run",
+    "types:check": "turbo run types:check types:check:root",
+    "types:check:root": "tsc",
+    "lint": "oxlint",
+    "lint:format": "oxfmt --check",
+    "format": "oxfmt",
+    "tegami": "node scripts/tegami.mts"
+  },
+  "devDependencies": {
+    "@tailwindcss/oxide": "^4.3.5",
+    "@types/node": "^26.6.6",
+    "@vitejs/plugin-vue": "^6.0.11",
+    "@vuesho/changelog": "workspace:*",
+    "@vuesho/testing": "workspace:*",
+    "jsdom": "^31.0.1",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm": "^3.1.0",
+    "mdast-util-mdx": "^3.0.0",
+    "micromark-extension-gfm": "^3.0.0",
+    "micromark-extension-mdxjs": "^3.0.0",
+    "npm-to-yarn": "3.2.0",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "tegami": "^1.5.0",
+    "tsdown": "0.23.7",
+    "turbo": "^2.11.13",
+    "typescript": "^6.0.3",
+    "unplugin-vue": "^8.0.1",
+    "vitest": "^5.1.1",
+    "yaml": "^2.9.1"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.21.0"
+}

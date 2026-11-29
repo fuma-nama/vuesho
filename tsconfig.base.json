@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["dom", "dom.iterable", "ES2023"],
+    "types": ["node", "vite/client"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true
+  },
+  "include": ["${configDir}/src", "${configDir}/test", "${configDir}/*.ts"],
+  // The CLI copies the UI into a site, whose type check reports an unknown prop, so the templates pass that check here.
+  // No interface of Vue's elements types the attributes `data-*`.
+  "vueCompilerOptions": { "checkUnknownProps": true, "dataAttributes": ["data-*"] }
+}

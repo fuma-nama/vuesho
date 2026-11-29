@@ -1,0 +1,14 @@
+name: Feature Request
+description: Suggest a feature for Vuesho
+labels: ["enhancement"]
+body:
+  - type: textarea
+    attributes:
+      label: Problem
+      description: What you're trying to do, and why Vuesho can't do it today.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Proposed Solution
+      description: How you'd like it to work, from a site's point of view. Link how Fumadocs, VitePress or another tool solves it, if one does.
