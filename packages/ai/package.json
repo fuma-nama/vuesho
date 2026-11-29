@@ -1,0 +1,95 @@
+{
+  "name": "@vuesho/ai",
+  "version": "0.0.0",
+  "description": "An MCP server, the AI chat and WebMCP for Vuesho",
+  "keywords": [
+    "AI",
+    "Docs",
+    "MCP",
+    "Vue"
+  ],
+  "homepage": "https://vuesho.dev",
+  "bugs": "https://github.com/fuma-nama/vuesho/issues",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuma-nama/vuesho.git",
+    "directory": "packages/ai"
+  },
+  "files": [
+    "dist",
+    "src/css",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    "./chat": "./dist/chat.js",
+    "./mcp": "./dist/mcp.js",
+    "./webmcp": "./dist/webmcp.js",
+    "./package.json": "./package.json",
+    "./theme/chat": "./dist/theme/chat/index.js",
+    "./theme/webmcp": "./dist/theme/webmcp.js",
+    "./ui": "./dist/ui/index.js",
+    "./css/*": "./src/css/*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "types:check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "cn": "^0.5.2",
+    "flexsearch": "^0.8.212",
+    "markdown-it": "^15.0.3",
+    "markdown-it-footnote": "^4.0.0",
+    "reka-ui": "^2.11.0",
+    "remend": "^1.5.0"
+  },
+  "devDependencies": {
+    "@ai-sdk/vue": "4.0.184",
+    "@fumadocs/language": "^0.2.21",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@types/node": "^26.6.6",
+    "@vuesho/testing": "workspace:*",
+    "ai": "7.0.184",
+    "tsdown": "0.23.7",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vue": "^3.5.46",
+    "vue-tsc": "^3.3.14",
+    "vuesho": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@ai-sdk/vue": "4.x.x",
+    "@modelcontextprotocol/server": "2.x.x",
+    "ai": "7.x.x",
+    "vue": "^3.5.0 || ^3.6.0-rc.15",
+    "vuesho": "workspace:^",
+    "zod": "4.x.x"
+  },
+  "peerDependenciesMeta": {
+    "@ai-sdk/vue": {
+      "optional": true
+    },
+    "@modelcontextprotocol/server": {
+      "optional": true
+    },
+    "ai": {
+      "optional": true
+    },
+    "zod": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

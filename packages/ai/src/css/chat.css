@@ -1,0 +1,3 @@
+/* The stylesheet that `stylesheet` of `chatPlugin()` names: the classes of the UI of the chat, `@vuesho/ai/ui`, which
+   `classes` of `tsdown.config.ts` lists. */
+@import "../../dist/classes.css";
