@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["dom", "ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowJs": true,
+    "checkJs": true,
+    "types": ["vite/client"]
+  },
+  "include": ["vuesho.config.ts", "src", "content", "blog"],
+  "vueCompilerOptions": {
+    "vitePressExtensions": [".md"],
+    "plugins": ["vuesho/type-check"],
+    "checkUnknownProps": true,
+    "checkUnknownComponents": true,
+    "dataAttributes": ["data-*"]
+  }
+}

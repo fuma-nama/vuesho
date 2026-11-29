@@ -1,0 +1,26 @@
+{
+  "name": "example-basic",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vuesho dev",
+    "build": "vuesho build",
+    "preview": "vuesho preview",
+    "types:check": "vuesho prepare && vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@floating-ui/vue": "^2.0.1",
+    "@lucide/vue": "^1.83.0",
+    "@vuesho/blog": "workspace:*",
+    "@vuesho/changelog": "workspace:*",
+    "@vuesho/feedback": "workspace:*",
+    "takumi-js": "^2.22.1",
+    "vue": "^3.5.46",
+    "vuesho": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vue-tsc": "^3.3.14"
+  }
+}
