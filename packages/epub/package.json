@@ -1,0 +1,61 @@
+{
+  "name": "@vuesho/epub",
+  "version": "0.0.0",
+  "description": "The pages of a Vuesho site as an EPUB book",
+  "keywords": [
+    "Docs",
+    "EPUB",
+    "Vue"
+  ],
+  "homepage": "https://vuesho.dev",
+  "bugs": "https://github.com/fuma-nama/vuesho/issues",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuma-nama/vuesho.git",
+    "directory": "packages/epub"
+  },
+  "files": [
+    "dist",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "types:check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "hast-util-from-html": "^2.1.0",
+    "markdown-it": "^15.0.3",
+    "property-information": "^7.2.0"
+  },
+  "devDependencies": {
+    "@types/hast": "^3.0.5",
+    "@types/node": "^26.6.6",
+    "@vuesho/testing": "workspace:*",
+    "fflate": "^0.8.3",
+    "tsdown": "0.23.7",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vuesho": "workspace:*"
+  },
+  "peerDependencies": {
+    "vuesho": "workspace:^"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "inlinedDependencies": {
+    "fflate": "0.8.3"
+  }
+}
