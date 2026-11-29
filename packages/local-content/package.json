@@ -1,0 +1,53 @@
+{
+  "name": "@vuesho/local-content",
+  "version": "0.0.0",
+  "description": "The files of a folder as a content source of Vuesho, read at runtime",
+  "keywords": [
+    "Docs",
+    "Vue"
+  ],
+  "homepage": "https://vuesho.dev",
+  "bugs": "https://github.com/fuma-nama/vuesho/issues",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuma-nama/vuesho.git",
+    "directory": "packages/local-content"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "types:check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "picomatch": "^4.0.7",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/picomatch": "^4.0.3",
+    "@vuesho/testing": "workspace:*",
+    "tsdown": "0.23.7",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vuesho": "workspace:*"
+  },
+  "peerDependencies": {
+    "vuesho": "workspace:^"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
