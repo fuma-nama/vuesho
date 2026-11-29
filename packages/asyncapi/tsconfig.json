@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // The port follows the source of Fumadocs line by line, which is written without it.
+  "compilerOptions": { "noUncheckedIndexedAccess": false }
+}
