@@ -1,0 +1,74 @@
+{
+  "name": "@vuesho/changelog",
+  "version": "0.0.0",
+  "description": "A changelog of Vuesho: the release notes that Tegami writes as pages, and the releases of a GitHub repository",
+  "keywords": [
+    "Changelog",
+    "Docs",
+    "Tegami",
+    "Vue"
+  ],
+  "homepage": "https://vuesho.dev",
+  "bugs": "https://github.com/fuma-nama/vuesho/issues",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuma-nama/vuesho.git",
+    "directory": "packages/changelog"
+  },
+  "files": [
+    "dist",
+    "src/css",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./tegami": "./dist/tegami.js",
+    "./package.json": "./package.json",
+    "./theme": "./dist/theme/index.js",
+    "./ui": "./dist/ui/index.js",
+    "./types": "./dist/types.js",
+    "./css/*": "./src/css/*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "types:check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "cn": "^0.5.2",
+    "reka-ui": "^2.11.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@vuesho/testing": "workspace:*",
+    "tegami": "^1.5.0",
+    "tsdown": "0.23.7",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vue": "^3.5.46",
+    "vue-tsc": "^3.3.14",
+    "vuesho": "workspace:*"
+  },
+  "peerDependencies": {
+    "tegami": "^1.5.0",
+    "vue": "^3.5.0 || ^3.6.0-rc.15",
+    "vuesho": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "tegami": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

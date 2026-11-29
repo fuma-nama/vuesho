@@ -1,0 +1,4 @@
+/* The stylesheet that `stylesheet` of `changelogPlugin()` names: the classes of the UI and the theme of
+   `@vuesho/changelog`, which `classes` of `tsdown.config.ts` lists. The variants of `prose`, like `prose-h2:`, compile
+   with the typography plugin of the UI of Vuesho. */
+@import "../../dist/classes.css";
