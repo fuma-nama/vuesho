@@ -1,0 +1,3 @@
+/* The stylesheet that `stylesheet` of `feedbackPlugin()` names: the classes of `@vuesho/feedback/ui`, which
+   `classes` of `tsdown.config.ts` lists. */
+@import "../../dist/classes.css";
