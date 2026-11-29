@@ -1,0 +1,65 @@
+{
+  "name": "@vuesho/algolia",
+  "version": "0.0.0",
+  "description": "Search a Vuesho site with Algolia",
+  "keywords": [
+    "Algolia",
+    "Docs",
+    "Search",
+    "Vue"
+  ],
+  "homepage": "https://vuesho.dev",
+  "bugs": "https://github.com/fuma-nama/vuesho/issues",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuma-nama/vuesho.git",
+    "directory": "packages/algolia"
+  },
+  "files": [
+    "dist",
+    "src/css",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json",
+    "./theme": "./dist/theme/index.js",
+    "./ui": "./dist/ui/index.js",
+    "./css/*": "./src/css/*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "types:check": "vue-tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@vuesho/testing": "workspace:*",
+    "algoliasearch": "^5.65.0",
+    "fumadocs-core": "^16.19.7",
+    "tsdown": "0.23.7",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vue": "^3.5.46",
+    "vue-tsc": "^3.3.14",
+    "vuesho": "workspace:*"
+  },
+  "peerDependencies": {
+    "algoliasearch": "5.x.x",
+    "vue": "^3.5.0 || ^3.6.0-rc.15",
+    "vuesho": "workspace:^"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "inlinedDependencies": {
+    "fumadocs-core": "16.19.7"
+  }
+}

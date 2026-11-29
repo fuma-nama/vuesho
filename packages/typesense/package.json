@@ -1,0 +1,57 @@
+{
+  "name": "@vuesho/typesense",
+  "version": "0.0.0",
+  "description": "Search a Vuesho site with Typesense",
+  "keywords": [
+    "Docs",
+    "Search",
+    "Typesense",
+    "Vue"
+  ],
+  "homepage": "https://vuesho.dev",
+  "bugs": "https://github.com/fuma-nama/vuesho/issues",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuma-nama/vuesho.git",
+    "directory": "packages/typesense"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json",
+    "./theme": "./dist/theme.js"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "types:check": "vue-tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@vuesho/testing": "workspace:*",
+    "tsdown": "0.23.7",
+    "typescript": "^6.0.3",
+    "typesense": "^3.3.0",
+    "vite": "^8.3.8",
+    "vue": "^3.5.46",
+    "vue-tsc": "^3.3.14",
+    "vuesho": "workspace:*"
+  },
+  "peerDependencies": {
+    "typesense": "3.x.x",
+    "vue": "^3.5.0 || ^3.6.0-rc.15",
+    "vuesho": "workspace:^"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
