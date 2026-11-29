@@ -1,0 +1,19 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/create-vuesho-versions/package.json",
+        "$TURBO_ROOT$/packages/vuesho/package.json",
+        "$TURBO_ROOT$/packages/ai/package.json",
+        "$TURBO_ROOT$/packages/algolia/package.json",
+        "$TURBO_ROOT$/packages/meilisearch/package.json",
+        "$TURBO_ROOT$/packages/mixedbread/package.json",
+        "$TURBO_ROOT$/packages/orama-cloud/package.json",
+        "$TURBO_ROOT$/packages/typesense/package.json"
+      ]
+    }
+  }
+}
