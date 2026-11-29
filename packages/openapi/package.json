@@ -1,0 +1,97 @@
+{
+  "name": "@vuesho/openapi",
+  "version": "0.0.0",
+  "description": "OpenAPI documents as pages of Vuesho",
+  "keywords": [
+    "Docs",
+    "OpenAPI",
+    "Vue"
+  ],
+  "homepage": "https://vuesho.dev",
+  "bugs": "https://github.com/fuma-nama/vuesho/issues",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuma-nama/vuesho.git",
+    "directory": "packages/openapi"
+  },
+  "files": [
+    "dist",
+    "src/css",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./client": "./dist/client.js",
+    "./playground": "./dist/playground.js",
+    "./requests": "./dist/requests.js",
+    "./scalar": "./dist/scalar.js",
+    "./package.json": "./package.json",
+    "./theme": "./dist/theme.js",
+    "./ui": "./dist/ui/index.js",
+    "./ui/playground/client": "./dist/ui/playground/client/index.js",
+    "./ui/scalar": "./dist/ui/scalar/index.js",
+    "./css/*": "./src/css/*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "types:check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@scalar/helpers": "^0.20.1",
+    "@vuesho/api-docs": "workspace:*",
+    "@vuesho/stf": "workspace:*",
+    "cn": "^0.5.2",
+    "github-slugger": "^2.0.0",
+    "reka-ui": "^2.11.0"
+  },
+  "devDependencies": {
+    "@fumadocs/language": "^0.2.21",
+    "@lucide/vue": "^1.83.0",
+    "@scalar/api-client": "^3.29.2",
+    "@scalar/openapi-upgrader": "0.5.3",
+    "@scalar/workspace-store": "^0.78.0",
+    "@types/node": "^26.6.6",
+    "@vuesho/testing": "workspace:*",
+    "fumadocs-openapi": "12.6.7",
+    "tsdown": "0.23.7",
+    "typescript": "^6.0.3",
+    "undici": "^8.13.1",
+    "vite": "^8.3.8",
+    "vue": "^3.5.46",
+    "vue-tsc": "^3.3.14",
+    "vuesho": "workspace:*",
+    "xml-js": "1.6.11"
+  },
+  "peerDependencies": {
+    "@scalar/api-client": "^3.27.1",
+    "@scalar/workspace-store": ">=0.74.0",
+    "vue": "^3.5.0 || ^3.6.0-rc.15",
+    "vuesho": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "@scalar/api-client": {
+      "optional": true
+    },
+    "@scalar/workspace-store": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "inlinedDependencies": {
+    "@scalar/openapi-upgrader": "0.5.3",
+    "fumadocs-openapi": "12.6.7",
+    "xml-js": "1.6.11"
+  }
+}
