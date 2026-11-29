@@ -1,0 +1,25 @@
+/* The classes of `@vuesho/api-docs/ui/*`, which `classes` of `tsdown.config.ts` lists. The stylesheet of a package that
+   renders this UI, like `@vuesho/openapi`, imports this one, and the build of a site compiles it with the UI of
+   Vuesho. */
+@import "../../dist/classes.css";
+
+/* The exits of `DialogPopup`, which the source gives as `data-ending-style`: the popup scales to 0.98 and fades over
+   150 ms, and the backdrop fades over 200 ms. Reka UI unmounts the content once an animation of the closed state ends,
+   so they are animations. */
+@theme {
+  --animate-fd-dialog-popup-out: fd-dialog-popup-out 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-fd-dialog-backdrop-out: fd-dialog-backdrop-out 200ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  @keyframes fd-dialog-popup-out {
+    to {
+      opacity: 0;
+      scale: 0.98;
+    }
+  }
+
+  @keyframes fd-dialog-backdrop-out {
+    to {
+      opacity: 0;
+    }
+  }
+}

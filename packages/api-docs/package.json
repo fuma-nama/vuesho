@@ -1,0 +1,106 @@
+{
+  "name": "@vuesho/api-docs",
+  "version": "0.0.0",
+  "description": "What the API docs integrations of Vuesho share: JSON Schema, forms, code samples and translations",
+  "keywords": [
+    "Docs",
+    "JSON Schema",
+    "OpenAPI",
+    "Vue"
+  ],
+  "homepage": "https://vuesho.dev",
+  "bugs": "https://github.com/fuma-nama/vuesho/issues",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuma-nama/vuesho.git",
+    "directory": "packages/api-docs"
+  },
+  "files": [
+    "dist",
+    "src/css",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./json-schema": "./dist/json-schema.js",
+    "./json-schema/bundle": "./dist/json-schema/bundle.js",
+    "./json-schema/typescript": "./dist/json-schema/typescript.js",
+    "./server": "./dist/server.js",
+    "./package.json": "./package.json",
+    "./ui/auto-anchor": "./dist/ui/auto-anchor/index.js",
+    "./ui/components/badge": "./dist/ui/components/badge/index.js",
+    "./ui/components/copy-typescript": "./dist/ui/components/copy-typescript/index.js",
+    "./ui/components/defaults": "./dist/ui/components/defaults/index.js",
+    "./ui/components/dialog": "./dist/ui/components/dialog/index.js",
+    "./ui/components/example": "./dist/ui/components/example/index.js",
+    "./ui/components/playground/fields": "./dist/ui/components/playground/fields/index.js",
+    "./ui/components/playground/json-editor": "./dist/ui/components/playground/json-editor/index.js",
+    "./ui/components/playground/log": "./dist/ui/components/playground/log/index.js",
+    "./ui/components/playground/panels": "./dist/ui/components/playground/panels/index.js",
+    "./ui/components/playground/param-input": "./dist/ui/components/playground/param-input/index.js",
+    "./ui/components/playground/result": "./dist/ui/components/playground/result/index.js",
+    "./ui/components/playground/schema": "./dist/ui/components/playground/schema/index.js",
+    "./ui/components/playground/server-select": "./dist/ui/components/playground/server-select/index.js",
+    "./ui/components/schema": "./dist/ui/components/schema/index.js",
+    "./ui/components/segmented": "./dist/ui/components/segmented/index.js",
+    "./ui/components/select": "./dist/ui/components/select/index.js",
+    "./ui/components/select-tab": "./dist/ui/components/select-tab/index.js",
+    "./ui/components/spinner": "./dist/ui/components/spinner/index.js",
+    "./ui/primitives/hover-popover": "./dist/ui/primitives/hover-popover/index.js",
+    "./ui/utils/use-server-store": "./dist/ui/utils/use-server-store.js",
+    "./css/*": "./src/css/*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "types:check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@scalar/helpers": "^0.20.1",
+    "@vuesho/stf": "workspace:*",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "github-slugger": "^2.0.0",
+    "json-schema-typed": "^9.0.0",
+    "reka-ui": "^2.11.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@fumadocs/json-schema": "0.3.6",
+    "@fumadocs/language": "^0.2.21",
+    "@fumari/json-schema-ts": "1.0.2",
+    "@lucide/vue": "^1.83.0",
+    "@scalar/json-magic": "0.21.1",
+    "@types/node": "^26.6.6",
+    "@vuesho/testing": "workspace:*",
+    "tsdown": "0.23.7",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vue": "^3.5.46",
+    "vue-tsc": "^3.3.14",
+    "vuesho": "workspace:*"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0 || ^3.6.0-rc.15",
+    "vuesho": "workspace:^"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "inlinedDependencies": {
+    "@fuma-translate/react": "1.0.2",
+    "@fumadocs/json-schema": "0.3.6",
+    "@fumari/json-schema-ts": "1.0.2",
+    "@scalar/json-magic": "0.21.1",
+    "pathe": "2.0.3"
+  }
+}

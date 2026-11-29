@@ -1,0 +1,48 @@
+{
+  "name": "@vuesho/stf",
+  "version": "0.0.0",
+  "description": "The form engine of Fumadocs for Vue: the hooks of `@fumari/stf` as composables, on the reactivity of Vue",
+  "keywords": [
+    "Forms",
+    "Vue"
+  ],
+  "homepage": "https://vuesho.dev",
+  "bugs": "https://github.com/fuma-nama/vuesho/issues",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuma-nama/vuesho.git",
+    "directory": "packages/stf"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "types:check": "vue-tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsdown": "0.23.7",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vue": "^3.5.46",
+    "vue-tsc": "^3.3.14"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0 || ^3.6.0-rc.15"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
