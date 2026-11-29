@@ -43,5 +43,5 @@ export default createSite(docs.toSource()).plugins(autoTypeTablePlugin());
   await writeFile(size, 'export type Size = "large";\n');
   // The server has no watcher of its own, so the test tells it of the change, which it handles asynchronously.
   server.watcher.emit("change", size);
-  await vi.waitFor(async () => expect(await markdown()).toBe(table("large")));
+  await vi.waitFor(async () => expect(await markdown()).toBe(table("large")), { timeout: 10_000 });
 });

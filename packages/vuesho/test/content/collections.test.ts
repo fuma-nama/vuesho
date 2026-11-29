@@ -840,10 +840,8 @@ export default createSite({
   expect(await markers("/archive")).toEqual(["archive"]);
 }, 30_000);
 
-it("two collections of the same folder, type and patterns fail when the config runs, naming both and the fix", async ({
-  expect,
-  writeProject,
-}) => {
+// It runs alone: it builds a site, and the stack traces of Node that it reads are global.
+test("two collections of the same folder, type and patterns fail when the config runs, naming both and the fix", async () => {
   const root = await writeProject({
     "vuesho.config.ts": `import { defineCollections, defineDocs } from "vuesho/content";
 import { createSite } from "vuesho/config";

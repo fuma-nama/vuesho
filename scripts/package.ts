@@ -305,7 +305,9 @@ async function aliasesOf(name: string, folder: string): Promise<Alias[]> {
   return aliases;
 }
 
-const testTimeout = 30_000;
+// A test, or a hook like `beforeAll`, that starts a Vite server or builds a site takes 25 s on a CI runner at most, and a
+// slower runner takes a third longer.
+const timeouts = { testTimeout: 60_000, hookTimeout: 60_000 };
 
 /**
  * The tests of the package in `dir`, one project of the root's Vitest. It and the packages of the workspace it reaches
@@ -342,11 +344,10 @@ export function packageTests(
       // Tests write their sites under the temporary folder, and Vite serves files only from the allowed folders, by
       // their real paths.
       server: { fs: { allow: [root, realpathSync(tmpdir())] } },
-      // Tests start Vite servers and build sites, which on a shared CI runner takes longer than Vitest's default of 5 s.
       // A project extends the config with its arrays appended, so the config has no `include` of its own then.
       test: existsSync(path.join(dir, "test/hydration/server-entry.ts"))
         ? {
-            testTimeout,
+            ...timeouts,
             ...config.test,
             projects: [
               {
@@ -367,7 +368,7 @@ export function packageTests(
               },
             ],
           }
-        : { name, include: ["test/**/*.test.ts"], testTimeout, ...config.test },
+        : { name, include: ["test/**/*.test.ts"], ...timeouts, ...config.test },
     };
   });
 }
