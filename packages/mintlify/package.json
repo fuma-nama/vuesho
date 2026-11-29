@@ -1,0 +1,135 @@
+{
+  "name": "@vuesho/mintlify",
+  "version": "0.0.0",
+  "description": "Runs a Mintlify site on Vuesho, from its docs.json",
+  "keywords": [
+    "Docs",
+    "Mintlify",
+    "Vue"
+  ],
+  "homepage": "https://vuesho.dev",
+  "bugs": "https://github.com/fuma-nama/vuesho/issues",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuma-nama/vuesho.git",
+    "directory": "packages/mintlify"
+  },
+  "bin": {
+    "vuesho-mintlify": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./asyncapi": "./dist/asyncapi.js",
+    "./openapi": "./dist/openapi.js",
+    "./package.json": "./package.json",
+    "./theme": "./dist/theme/index.js"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "types:check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@lucide/vue": "^1.83.0",
+    "@types/estree": "^1.0.10",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^26.6.6",
+    "@vuesho/asyncapi": "workspace:*",
+    "@vuesho/openapi": "workspace:*",
+    "@vuesho/testing": "workspace:*",
+    "acorn": "^8.19.0",
+    "magic-string": "^1.4.5",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-mdx": "^3.0.0",
+    "micromark-extension-mdxjs": "^3.0.0",
+    "tsdown": "0.23.7",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vue": "^3.5.46",
+    "vue-tsc": "^3.3.14",
+    "vuesho": "workspace:*"
+  },
+  "peerDependencies": {
+    "@lucide/vue": "1.x.x",
+    "@vuesho/asyncapi": "workspace:^",
+    "@vuesho/openapi": "workspace:^",
+    "vue": "^3.5.0 || ^3.6.0-rc.15",
+    "vuesho": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "@vuesho/asyncapi": {
+      "optional": true
+    },
+    "@vuesho/openapi": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "inlinedDependencies": {
+    "@jridgewell/sourcemap-codec": "1.6.0",
+    "acorn": "8.19.0",
+    "acorn-jsx": "5.3.2",
+    "character-entities": "2.0.2",
+    "character-entities-legacy": "3.0.0",
+    "character-reference-invalid": "2.0.1",
+    "decode-named-character-reference": "1.3.0",
+    "devlop": "1.1.0",
+    "estree-util-is-identifier-name": "3.0.0",
+    "estree-util-visit": "2.0.0",
+    "is-alphabetical": "2.0.1",
+    "is-alphanumerical": "2.0.1",
+    "is-decimal": "2.0.1",
+    "is-hexadecimal": "2.0.1",
+    "magic-string": "1.4.5",
+    "mdast-util-from-markdown": "2.1.0",
+    "mdast-util-mdx": "3.0.0",
+    "mdast-util-mdx-expression": "2.0.1",
+    "mdast-util-mdx-jsx": "3.2.2",
+    "mdast-util-mdxjs-esm": "2.0.1",
+    "mdast-util-to-string": "4.0.0",
+    "micromark": "4.0.3",
+    "micromark-core-commonmark": "2.0.4",
+    "micromark-extension-mdx-expression": "3.0.1",
+    "micromark-extension-mdx-jsx": "3.0.2",
+    "micromark-extension-mdx-md": "2.0.0",
+    "micromark-extension-mdxjs": "3.0.0",
+    "micromark-extension-mdxjs-esm": "3.0.0",
+    "micromark-factory-destination": "2.0.1",
+    "micromark-factory-label": "2.0.1",
+    "micromark-factory-mdx-expression": "2.0.3",
+    "micromark-factory-space": "2.1.0",
+    "micromark-factory-title": "2.0.1",
+    "micromark-factory-whitespace": "2.0.1",
+    "micromark-util-character": "2.1.1",
+    "micromark-util-chunked": "2.0.1",
+    "micromark-util-classify-character": "2.0.1",
+    "micromark-util-combine-extensions": "2.0.1",
+    "micromark-util-decode-numeric-character-reference": "2.0.2",
+    "micromark-util-decode-string": "2.0.1",
+    "micromark-util-edit-map": "1.0.0",
+    "micromark-util-events-to-acorn": "2.0.3",
+    "micromark-util-html-tag-name": "2.0.1",
+    "micromark-util-normalize-identifier": "2.0.1",
+    "micromark-util-resolve-all": "2.0.1",
+    "micromark-util-subtokenize": "2.1.0",
+    "parse-entities": "4.0.2",
+    "unist-util-position-from-estree": "2.0.0",
+    "unist-util-stringify-position": "4.0.0",
+    "vfile-message": "4.0.4"
+  }
+}

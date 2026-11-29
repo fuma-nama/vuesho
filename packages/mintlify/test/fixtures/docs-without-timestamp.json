@@ -1,0 +1,6 @@
+{
+  "theme": "mint",
+  "name": "Plain Docs",
+  "colors": { "primary": "#000000" },
+  "navigation": { "pages": ["index", "quickstart"] }
+}
