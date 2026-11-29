@@ -1,0 +1,78 @@
+{
+  "name": "@vuesho/story",
+  "version": "0.0.0",
+  "description": "Stories of Vue components for Vuesho: a live preview with controls made from the types of its props",
+  "keywords": [
+    "Docs",
+    "Story",
+    "Vue"
+  ],
+  "homepage": "https://vuesho.dev",
+  "bugs": "https://github.com/fuma-nama/vuesho/issues",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuma-nama/vuesho.git",
+    "directory": "packages/story"
+  },
+  "files": [
+    "dist",
+    "src/css",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./type-tree": "./dist/type-tree.js",
+    "./package.json": "./package.json",
+    "./client": "./dist/client/index.js",
+    "./ui/client/frame": "./dist/ui/client/frame/index.js",
+    "./ui/provider": "./dist/ui/provider/index.js",
+    "./css/*": "./src/css/*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "types:check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@ungap/structured-clone": "^1.4.0",
+    "@vuesho/stf": "workspace:*",
+    "@vuesho/typescript": "workspace:*",
+    "cn": "^0.5.2",
+    "reka-ui": "^2.11.0"
+  },
+  "devDependencies": {
+    "@fumadocs/language": "^0.2.21",
+    "@types/node": "^26.6.6",
+    "@types/ungap__structured-clone": "^1.2.0",
+    "@vuesho/testing": "workspace:*",
+    "magic-string": "^1.4.5",
+    "markdown-it": "^15.0.3",
+    "tsdown": "0.23.7",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vue": "^3.5.46",
+    "vue-tsc": "^3.3.14",
+    "vuesho": "workspace:*"
+  },
+  "peerDependencies": {
+    "typescript": "^6.0.0",
+    "vue": "^3.5.0 || ^3.6.0-rc.15",
+    "vuesho": "workspace:^"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "inlinedDependencies": {
+    "@jridgewell/sourcemap-codec": "1.6.0",
+    "magic-string": "1.4.5"
+  }
+}
