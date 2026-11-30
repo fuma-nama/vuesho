@@ -308,10 +308,10 @@ To generate type tables from your TypeScript types, see [Type Tables](/markdown/
 An image zoom opens the image at full size on click. Its other attributes, like `width` and `title`, go on the `<img>`:
 
 ```md
-<ImageZoom src="/screenshots/light.png" alt="The Quick Start page" />
+<ImageZoom src="/screenshots/light.png" alt="The Getting Started page" />
 ```
 
-<ImageZoom src="/screenshots/light.png" alt="The Quick Start page" />
+<ImageZoom src="/screenshots/light.png" alt="The Getting Started page" />
 
 <auto-type-table cwd path="src/props.ts" name="ImageZoomProps" />
 
