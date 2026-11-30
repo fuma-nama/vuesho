@@ -359,9 +359,8 @@ function summary() {
   }
   lines.push("");
   // A verdict for each site that ran with both tools. A series is named `<site>-<tool>`.
-  const sites = new Set(
-    Object.keys(stats).map((series) => series.slice(0, series.lastIndexOf("-"))),
-  );
+  const sites = new Set<string>();
+  for (const series of Object.keys(stats)) sites.add(series.slice(0, series.lastIndexOf("-")));
   for (const site of sites) {
     const vuesho = stats[`${site}-vuesho`];
     const vitepress = stats[`${site}-vitepress`];
