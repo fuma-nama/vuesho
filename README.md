@@ -1,4 +1,4 @@
-# Vuesho
+![Vuesho](.github/banner.webp)
 
 The docs framework for Vue, on Vite and Nitro, with the UI of Fumadocs.
 

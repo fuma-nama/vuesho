@@ -1,44 +1,52 @@
 <script setup lang="ts">
 import type { OGImageProps } from "vuesho/og";
-import { Mark } from "./logo";
+import { inks, Mark, paper } from "./logo";
 
-// The template of the Open Graph images of the Fumadocs docs (`app/og/[...slug]/generate.tsx`), in JetBrains Mono,
-// with the mark of Vuesho.
+// The Open Graph images in the style of the brand's banner: green ink on paper, the page's title and description in
+// Newsreader, and the mark with the wordmark in Playfair Display under a hairline. `vuesho.config.ts` gives the fonts.
 const { page, site } = defineProps<OGImageProps>();
+const ink = inks.light;
 </script>
 
 <template>
   <div
     :lang="site.lang"
     :dir="site.dir"
-    style="
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 100%;
-      color: white;
-      background-color: rgb(10, 10, 10);
-      font-family: JetBrainsMono;
-    "
+    :style="{
+      display: 'flex',
+      flexDirection: 'column',
+      width: '100%',
+      height: '100%',
+      padding: '72px 80px 64px',
+      color: ink,
+      backgroundColor: paper,
+      fontFamily: 'Newsreader',
+    }"
   >
-    <div style="display: flex; flex-direction: column; width: 100%; height: 100%; padding: 4rem">
-      <span style="font-weight: 600; font-size: 76px">{{ page.pageData.title }}</span>
-      <p style="font-size: 48px; color: rgba(240, 240, 240, 0.7)">
-        {{ page.pageData.description }}
-      </p>
-      <div
-        style="
-          display: flex;
-          flex-direction: row;
-          align-items: center;
-          gap: 24px;
-          margin-top: auto;
-          color: rgb(240, 240, 240);
-        "
-      >
-        <Mark :size="80" mode="dark" />
-        <span style="font-size: 46px; font-weight: 600">{{ site.name }}</span>
-      </div>
+    <span style="font-size: 72px; font-weight: 400; line-height: 1.08; letter-spacing: -0.01em">
+      {{ page.pageData.title }}
+    </span>
+    <p
+      style="margin-top: 28px; font-size: 34px; font-weight: 300; line-height: 1.35; opacity: 0.75"
+    >
+      {{ page.pageData.description }}
+    </p>
+    <div
+      :style="{
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: '14px',
+        marginTop: 'auto',
+        paddingTop: '28px',
+        // The ink at 30%.
+        borderTop: `1px solid ${ink}4d`,
+      }"
+    >
+      <Mark :size="56" mode="light" />
+      <span :style="{ fontFamily: 'Playfair Display', fontSize: '40px', fontWeight: 900 }">
+        {{ site.name }}
+      </span>
     </div>
   </div>
 </template>
