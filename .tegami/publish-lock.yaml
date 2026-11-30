@@ -1,6 +1,18 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@vuesho/ai\":\n    type: minor\n  \"@vuesho/algolia\":\n    type: minor\n  \"@vuesho/api-docs\":\n    type: minor\n  \"@vuesho/asyncapi\":\n    type: minor\n  \"@vuesho/blog\":\n    type: minor\n  \"@vuesho/changelog\":\n    type: minor\n  \"@vuesho/epub\":\n    type: minor\n  \"@vuesho/feedback\":\n    type: minor\n  \"@vuesho/flux\":\n    type: minor\n  \"@vuesho/graph-view\":\n    type: minor\n  \"@vuesho/graphql\":\n    type: minor\n  \"@vuesho/local-content\":\n    type: minor\n  \"@vuesho/local-html\":\n    type: minor\n  \"@vuesho/meilisearch\":\n    type: minor\n  \"@vuesho/mintlify\":\n    type: minor\n  \"@vuesho/mixedbread\":\n    type: minor\n  \"@vuesho/notion\":\n    type: minor\n  \"@vuesho/obsidian\":\n    type: minor\n  \"@vuesho/openapi\":\n    type: minor\n  \"@vuesho/orama-cloud\":\n    type: minor\n  \"@vuesho/python\":\n    type: minor\n  \"@vuesho/sanity\":\n    type: minor\n  \"@vuesho/stf\":\n    type: minor\n  \"@vuesho/story\":\n    type: minor\n  \"@vuesho/twoslash\":\n    type: minor\n  \"@vuesho/typescript\":\n    type: minor\n  \"@vuesho/typesense\":\n    type: minor\n  create-vuesho:\n    type: minor\n  vuesho:\n    type: minor\n---\n\n### First Release\n"
-    filename: 2026-11-29-79b5ba.md
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n  \"@vuesho/ai\":\n    type: patch\n---\n\n### Typed Themes\n\n- `vuesho/theme/default`, `baseTheme` and the themes of the search and Open Graph plugins are typed as themes in a site's type check, where they were a type that TypeScript couldn't find.\n- The `renderPart` slot of the AI chat types its `part`, which named a type that TypeScript couldn't find.\n"
+    filename: 2026-11-30-e5b6de.md
+    v: 0.0.0
+  - content: "---\npackages:\n  create-vuesho:\n    type: patch\n---\n\n### New Sites Leave Lucide Out\n\n- A new site no longer installs `@lucide/vue` or adds `lucideIconsPlugin()`: import icons from the library you choose, or add the plugin to use Lucide names.\n"
+    filename: 2026-11-30-308796.md
+    v: 0.0.0
+  - content: "---\npackages:\n  \"@vuesho/typescript\":\n    type: patch\n---\n\n### Links of Doc Comments in Type Tables\n\n- A type table shows `{@linkcode Name}` as code, a `{@link}` or `{@linkplain}` with a text as that text, and a link to a URL as a link, where they showed as written or lost the space before their text.\n"
+    filename: 2026-11-30-397b0c.md
+    v: 0.0.0
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### External Languages\n\n- `site.languages` can have an external language: a key outside the site's languages, with a `label` and a `link`, like a community translation. The language switch lists it after the site's own languages, and it has no pages.\n- A site without `i18n` shows a language switch for external languages too, and its URLs stay the same.\n- An external language without a `link` fails when the site starts, where it was ignored.\n"
+    filename: 2026-11-30-03bd9c.md
+    v: 0.0.0
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Slots of the Default Theme\n\n- A theme that extends `vuesho/theme/default` can fill the slots of the docs layout, like `page-bottom`, without importing `vuesho/layouts/docs` for their types.\n"
+    filename: 2026-11-30-2b7de1.md
     v: 0.0.0
 core:packages:
   - id: npm:vuesho-monorepo
@@ -10,123 +22,75 @@ core:packages:
   - id: npm:example-basic
     updated: false
   - changelogIds:
-      - 2026-11-29-79b5ba.md
+      - 2026-11-30-e5b6de.md
     id: npm:@vuesho/ai
     updated: true
+  - id: npm:@vuesho/algolia
+    updated: false
+  - id: npm:@vuesho/asyncapi
+    updated: false
+  - id: npm:@vuesho/api-docs
+    updated: false
+  - id: npm:@vuesho/blog
+    updated: false
+  - id: npm:@vuesho/changelog
+    updated: false
   - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/algolia
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/api-docs
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/asyncapi
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/blog
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/changelog
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
+      - 2026-11-30-308796.md
     id: npm:create-vuesho
     updated: true
   - id: npm:create-vuesho-versions
     updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/epub
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/feedback
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/flux
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/graph-view
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/graphql
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/local-content
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/local-html
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/meilisearch
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/mintlify
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/mixedbread
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/notion
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/obsidian
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/openapi
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/orama-cloud
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/python
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/sanity
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/stf
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/story
+  - id: npm:@vuesho/epub
+    updated: false
+  - id: npm:@vuesho/feedback
+    updated: false
+  - id: npm:@vuesho/flux
+    updated: false
+  - id: npm:@vuesho/graph-view
+    updated: false
+  - id: npm:@vuesho/graphql
+    updated: false
+  - id: npm:@vuesho/local-content
+    updated: false
+  - id: npm:@vuesho/meilisearch
+    updated: false
+  - id: npm:@vuesho/local-html
+    updated: false
+  - id: npm:@vuesho/mintlify
+    updated: false
+  - id: npm:@vuesho/mixedbread
+    updated: false
+  - id: npm:@vuesho/notion
+    updated: false
+  - id: npm:@vuesho/obsidian
+    updated: false
+  - id: npm:@vuesho/openapi
+    updated: false
+  - id: npm:@vuesho/orama-cloud
+    updated: false
+  - id: npm:@vuesho/python
+    updated: false
+  - id: npm:@vuesho/sanity
+    updated: false
+  - id: npm:@vuesho/stf
+    updated: false
+  - id: npm:@vuesho/story
     updated: true
   - id: npm:@vuesho/testing
     updated: false
+  - id: npm:@vuesho/twoslash
+    updated: false
   - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/twoslash
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
+      - 2026-11-30-397b0c.md
     id: npm:@vuesho/typescript
     updated: true
+  - id: npm:@vuesho/typesense
+    updated: false
   - changelogIds:
-      - 2026-11-29-79b5ba.md
-    id: npm:@vuesho/typesense
-    updated: true
-  - changelogIds:
-      - 2026-11-29-79b5ba.md
+      - 2026-11-30-03bd9c.md
+      - 2026-11-30-2b7de1.md
+      - 2026-11-30-e5b6de.md
     id: npm:vuesho
     updated: true
 npm:packages:
@@ -135,8 +99,8 @@ npm:packages:
   - id: npm:example-basic
   - id: npm:@vuesho/ai
   - id: npm:@vuesho/algolia
-  - id: npm:@vuesho/api-docs
   - id: npm:@vuesho/asyncapi
+  - id: npm:@vuesho/api-docs
   - id: npm:@vuesho/blog
   - id: npm:@vuesho/changelog
   - id: npm:create-vuesho
@@ -147,8 +111,8 @@ npm:packages:
   - id: npm:@vuesho/graph-view
   - id: npm:@vuesho/graphql
   - id: npm:@vuesho/local-content
-  - id: npm:@vuesho/local-html
   - id: npm:@vuesho/meilisearch
+  - id: npm:@vuesho/local-html
   - id: npm:@vuesho/mintlify
   - id: npm:@vuesho/mixedbread
   - id: npm:@vuesho/notion
