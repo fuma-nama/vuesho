@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/python",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "API reference pages of Python packages for Vuesho, from their source and docstrings",
   "keywords": [
     "Docs",

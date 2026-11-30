@@ -1,0 +1,166 @@
+core:changelogs:
+  - content: "---\npackages:\n  \"@vuesho/ai\":\n    type: minor\n  \"@vuesho/algolia\":\n    type: minor\n  \"@vuesho/api-docs\":\n    type: minor\n  \"@vuesho/asyncapi\":\n    type: minor\n  \"@vuesho/blog\":\n    type: minor\n  \"@vuesho/changelog\":\n    type: minor\n  \"@vuesho/epub\":\n    type: minor\n  \"@vuesho/feedback\":\n    type: minor\n  \"@vuesho/flux\":\n    type: minor\n  \"@vuesho/graph-view\":\n    type: minor\n  \"@vuesho/graphql\":\n    type: minor\n  \"@vuesho/local-content\":\n    type: minor\n  \"@vuesho/local-html\":\n    type: minor\n  \"@vuesho/meilisearch\":\n    type: minor\n  \"@vuesho/mintlify\":\n    type: minor\n  \"@vuesho/mixedbread\":\n    type: minor\n  \"@vuesho/notion\":\n    type: minor\n  \"@vuesho/obsidian\":\n    type: minor\n  \"@vuesho/openapi\":\n    type: minor\n  \"@vuesho/orama-cloud\":\n    type: minor\n  \"@vuesho/python\":\n    type: minor\n  \"@vuesho/sanity\":\n    type: minor\n  \"@vuesho/stf\":\n    type: minor\n  \"@vuesho/story\":\n    type: minor\n  \"@vuesho/twoslash\":\n    type: minor\n  \"@vuesho/typescript\":\n    type: minor\n  \"@vuesho/typesense\":\n    type: minor\n  create-vuesho:\n    type: minor\n  vuesho:\n    type: minor\n---\n\n### First Release\n"
+    filename: 2026-11-29-79b5ba.md
+    v: 0.0.0
+core:packages:
+  - id: npm:vuesho-monorepo
+    updated: false
+  - id: npm:docs
+    updated: false
+  - id: npm:example-basic
+    updated: false
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/ai
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/algolia
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/api-docs
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/asyncapi
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/blog
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/changelog
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:create-vuesho
+    updated: true
+  - id: npm:create-vuesho-versions
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/epub
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/feedback
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/flux
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/graph-view
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/graphql
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/local-content
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/local-html
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/meilisearch
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/mintlify
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/mixedbread
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/notion
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/obsidian
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/openapi
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/orama-cloud
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/python
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/sanity
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/stf
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/story
+    updated: true
+  - id: npm:@vuesho/testing
+    updated: false
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/twoslash
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/typescript
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:@vuesho/typesense
+    updated: true
+  - changelogIds:
+      - 2026-11-29-79b5ba.md
+    id: npm:vuesho
+    updated: true
+npm:packages:
+  - id: npm:vuesho-monorepo
+  - id: npm:docs
+  - id: npm:example-basic
+  - id: npm:@vuesho/ai
+  - id: npm:@vuesho/algolia
+  - id: npm:@vuesho/api-docs
+  - id: npm:@vuesho/asyncapi
+  - id: npm:@vuesho/blog
+  - id: npm:@vuesho/changelog
+  - id: npm:create-vuesho
+  - id: npm:create-vuesho-versions
+  - id: npm:@vuesho/epub
+  - id: npm:@vuesho/feedback
+  - id: npm:@vuesho/flux
+  - id: npm:@vuesho/graph-view
+  - id: npm:@vuesho/graphql
+  - id: npm:@vuesho/local-content
+  - id: npm:@vuesho/local-html
+  - id: npm:@vuesho/meilisearch
+  - id: npm:@vuesho/mintlify
+  - id: npm:@vuesho/mixedbread
+  - id: npm:@vuesho/notion
+  - id: npm:@vuesho/obsidian
+  - id: npm:@vuesho/openapi
+  - id: npm:@vuesho/orama-cloud
+  - id: npm:@vuesho/python
+  - id: npm:@vuesho/sanity
+  - id: npm:@vuesho/stf
+  - id: npm:@vuesho/story
+  - id: npm:@vuesho/testing
+  - id: npm:@vuesho/twoslash
+  - id: npm:@vuesho/typescript
+  - id: npm:@vuesho/typesense
+  - id: npm:vuesho

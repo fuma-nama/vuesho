@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/typescript",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "TypeScript for Vuesho: tables generated from types, and the JavaScript of TypeScript code blocks",
   "keywords": [
     "Docs",
