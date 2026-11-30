@@ -1,3 +1,9 @@
+## @vuesho/typescript@0.1.2
+
+### Faster Type Tables
+
+- Type tables take less time to build: on the tsdown docs, 96 tables (53 different ones) generate in about 1.0 s instead of 1.15 s.
+
 ## @vuesho/typescript@0.1.1
 
 ### Links of Doc Comments in Type Tables
