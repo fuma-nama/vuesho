@@ -35,7 +35,9 @@ Vuesho is a docs framework for Vue, on Vite and Nitro. This file holds the rules
 - **A comment says only what the code can't,** like the reason for a workaround or a limit of a dependency, with its source. It never records history. A public option or type has a short doc comment.
 - **A change stays inside its task.** A public name, a concept or a behavior the task didn't ask for is proposed, not made.
 - **What a site writes uses one name per concept:** "color mode" for light and dark (the theme is the theme module), "composable" for `useX()`, "hook" only for a hook of a plugin or the router, "slot" only for a Vue slot, and "Vue plugin" for one of `app.use()`. A public API is named after its use, not its mechanism.
-- **Code is TypeScript.** The `src/` of a package is organized by feature, a module sits with what uses it or at the lowest level its users share, and a file holds code for one of the build, the server or the app.
+- **Code is TypeScript,** scripts included, which Node 24 runs by stripping types. The `src/` of a package is organized by feature, a module sits with what uses it or at the lowest level its users share, and a file holds code for one of the build, the server or the app.
+- **Code is plain.** One loop where one loop does, each value computed once, and no chain that builds an array only to walk it again. A body of more than one line has braces, a blank line separates the logical parts of a function, and a helper exists only when its name says more than its code.
+- **A name says which thing it means.** A function is named with a verb, like `getX`, `readX` or `isX`, except a plugin factory, a component or a composable, and no file is a grab bag like `utils.ts`.
 - **Code runs on the server too:** browser APIs only in `onMounted` and event handlers, and no side effect at the top level of a module.
 
 ## Packages
