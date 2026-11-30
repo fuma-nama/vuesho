@@ -204,7 +204,7 @@ export default defineTheme({
 });
 ```
 
-These props can hold Vue components and functions, like `Logo` above. They override the props that every layout shares, which come from `ui.layoutProps` in the [config](/config) and from the [theme's `layoutProps`](/theme#layout-props).
+These props can hold Vue components and functions, like `Logo` above. They win over the props that every layout shares, which come from `ui.layoutProps` in the [config](/config) and from the [theme's `layoutProps`](/theme#layout-props), while `links` are added after the shared ones.
 
 The tables show the `docs` layout's props. The other layouts have a few more, like `tabMode: "navbar"` in `notebook`.
 
