@@ -36,6 +36,8 @@ const STORED: (keyof SearchDocument)[] = [
 /** A match in the title of a page counts more than one in a heading, and one in a heading more than one in a text. */
 const BOOST: Record<SearchDocument["type"], number> = { page: 4, heading: 2, text: 1 };
 
+const PUNCTUATION = /\p{P}+/u;
+
 /**
  * The words of a text: those that `Intl.Segmenter` finds in every language, Chinese and Japanese included, split again
  * at their punctuation. The segmenter keeps letters around `.`, `'` and `_` as one word, like `vi.useFakeTimers` or
@@ -50,7 +52,13 @@ function tokenizer(lang: string): (text: string) => string[] {
     for (const { segment, isWordLike } of segmenter.segment(text)) {
       if (!isWordLike) continue;
 
-      for (const word of segment.split(/\p{P}+/u)) {
+      // Most words have no punctuation, so they skip the split.
+      if (!PUNCTUATION.test(segment)) {
+        words.push(segment);
+        continue;
+      }
+
+      for (const word of segment.split(PUNCTUATION)) {
         if (word) words.push(word);
       }
     }

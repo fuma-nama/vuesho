@@ -25,7 +25,8 @@ import {
   type OutputScope,
   type PageModule as CompiledPage,
 } from "../../vuesho/src/markdown/outputs-server";
-import { contentKey, headingIdsKey } from "../../vuesho/src/app/outputs";
+import { contentKey } from "../../vuesho/src/app/outputs";
+import { headingIdsKey } from "../../vuesho/src/app/composables";
 import { VueshoError } from "../../vuesho/src/site/error";
 import { codeTabs, npm } from "../../vuesho/src/markdown/code-tabs";
 import { steps } from "../../vuesho/src/markdown/steps";

@@ -18,7 +18,7 @@ import { createNodeImportMeta, ESModulesEvaluator, ModuleRunner } from "vite/mod
 import { createSSRApp, toDisplayString } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { appStateKey } from "../../src/app/composables";
-import { headingIdsKey } from "../../src/app/outputs";
+import { headingIdsKey } from "../../src/app/composables";
 import { createCompiler, MarkdownError, type MarkdownOptions } from "../../src/markdown/compile";
 import {
   blockId,

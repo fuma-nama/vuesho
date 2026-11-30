@@ -41,6 +41,6 @@ test("a VNode of layout data fails, naming the component to give instead", async
 });
 
 test("a text or a number renders as a text", async () => {
-  expect(await renderToString(partWith("Docs").app)).toBe("<nav><!--[-->Docs<!--]--></nav>");
-  expect(await renderToString(partWith(5).app)).toBe("<nav><!--[-->5<!--]--></nav>");
+  expect(await renderToString(partWith("Docs").app)).toBe("<nav>Docs</nav>");
+  expect(await renderToString(partWith(5).app)).toBe("<nav>5</nav>");
 });

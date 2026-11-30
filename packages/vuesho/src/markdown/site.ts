@@ -63,6 +63,20 @@ const kept = createCache<Promise<Outputs | undefined>>();
 // render and props.
 const shared = createCache<{ outputs?: Outputs }>();
 
+// Defined outside `loadOutputs()` on purpose: in V8, the closures created in one function call share a single scope
+// with every variable any of them uses, so closures created there would keep the page's render, with its vnodes, alive
+// for as long as the outputs are cached.
+const toWrittenOutputs = (
+  { toc, headingIds }: Rendered,
+  markdown: string,
+  structuredData: StructuredData,
+): Outputs => ({
+  toc,
+  headingIds,
+  readMarkdown: async () => markdown,
+  readStructuredData: async () => structuredData,
+});
+
 const createRenderError = (page: AppShape["page"], error: unknown) =>
   new VueshoError(
     `The outputs of the page "${page.url}" failed to render: ${getErrorDetail(error)}`,
@@ -161,8 +175,6 @@ async function loadOutputs(ctx: Context, page: AppShape["page"]): Promise<Output
         throw createRenderError(page, error);
       });
 
-    const { toc, headingIds } = rendered;
-
     // Outputs that read no value of the request are the same for every request, so both are written at once, the
     // vnodes of the render go, and every request of the start of the site reads them, as the build does. A request
     // whose render read its values writes only what it reads, like the HTML of a page, which reads the ids alone.
@@ -173,12 +185,7 @@ async function loadOutputs(ctx: Context, page: AppShape["page"]): Promise<Output
         write(renderStructuredData),
       ]);
 
-      const outputs: Outputs = {
-        toc,
-        headingIds,
-        readMarkdown: async () => markdown,
-        readStructuredData: async () => structuredData,
-      };
+      const outputs = toWrittenOutputs(rendered, markdown, structuredData);
 
       // Writing the forms can read the request too, which keeps the outputs to this request.
       if (common && !reads.request) common.outputs = outputs;
@@ -189,8 +196,8 @@ async function loadOutputs(ctx: Context, page: AppShape["page"]): Promise<Output
     let structuredData: Promise<StructuredData> | undefined;
 
     return {
-      toc,
-      headingIds,
+      toc: rendered.toc,
+      headingIds: rendered.headingIds,
       readMarkdown() {
         markdown ??= write(renderMarkdown);
         return markdown;

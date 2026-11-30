@@ -18,8 +18,11 @@ export interface GenerateOptions {
   externals: ReadonlyMap<string, string>;
   /** The files of the site that import each module of Nitro's runtime, by its specifier. */
   nitroImports?: ReadonlyMap<string, ReadonlySet<string>>;
-  /** The code of the modules of the build that the server imports, by name (`BUILD_MODULES`). */
-  modules: ReadonlyMap<string, string>;
+  /**
+   * The code of each build module that the server imports, by name (`BUILD_MODULES`), or a promise of it while the
+   * build still produces it.
+   */
+  modules: ReadonlyMap<string, string | Promise<string>>;
 }
 
 /** A module of Nitro's runtime, which works only in the server that Nitro builds or runs. */
@@ -41,7 +44,7 @@ export function describeNitroUnavailable(
 }
 
 /** The code of a module of the build by its id, without its query, which fails when the build doesn't have it yet. */
-export function getBuildModuleCode(modules: ReadonlyMap<string, string>, id: string): string {
+export function getBuildModuleCode<T>(modules: ReadonlyMap<string, T>, id: string): T {
   const code = modules.get(id.slice(BUILD_MODULES.length).split("?")[0]!);
   if (code === undefined)
     throw new VueshoError(`The server imports \`${id}\` before the build has it.`);
@@ -59,8 +62,13 @@ let generations = 0;
  * process, which `vuesho build` ends once the build is done (`cli/run.ts`).
  */
 export async function generate(options: GenerateOptions): Promise<BuildResult> {
-  const { server, serverDir, output, subfolderIndex, externals, modules } = options;
+  const { server, serverDir, output, subfolderIndex, externals } = options;
   const nitroImports = options.nitroImports ?? new Map();
+
+  // The loader hooks that serve the build modules are synchronous, so a module whose code is still a promise, like
+  // `image-sizes`, is awaited before the server is imported.
+  const modules = new Map<string, string>();
+  for (const [name, code] of options.modules) modules.set(name, await code);
 
   const built = pathToFileURL(serverDir + path.sep).href;
   const generation = String(++generations);
