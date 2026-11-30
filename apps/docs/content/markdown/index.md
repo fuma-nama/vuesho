@@ -73,6 +73,8 @@ See [the requirements](./install.md#requirements).
 See [the API](/reference/api).
 ```
 
+A link from the root, like `/reference/api`, is a URL of the site. A URL ending in `.md` is a page's [Markdown version](/ai), so link to a page by its URL without the extension, or by its relative path.
+
 ### Link Validation
 
 `vuesho build` fails when a link points to a page or a heading that doesn't exist. Configure the check in the recommended preset:
