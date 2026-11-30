@@ -54,8 +54,10 @@ const RESULTS = path.resolve(args.results ?? path.join(SITES, "results.jsonl"));
 
 /** How a tool builds a site, from the folder of the site. */
 interface Tool {
-  /** The script of the tool's command and its arguments, which `node` runs. */
+  /** The script that `node` runs, relative to the site's folder, and its arguments. */
   command: [script: string, ...args: string[]];
+  /** The folder the command runs in, relative to the site's folder. */
+  cwd?: string;
   /** The folders of the output and of the caches of the build, removed before each run. */
   clean: string[];
   /** The folder of the built site. */
@@ -75,8 +77,12 @@ const TOOLS: Record<string, Tool> = {
     output: ".output/public",
   },
   vitepress: {
-    command: ["node_modules/vitepress/bin/vitepress.js", "build", "docs"],
-    // The `node_modules` of a site of VitePress is the install of the Vitest docs, which the runs share.
+    command: ["node_modules/vitepress/bin/vitepress.js", "build"],
+    // Run from `docs`, as the Vitest and tsdown docs' own scripts do: the Twoslash and UnoCSS configs of the tsdown
+    // docs read files relative to it.
+    cwd: "docs",
+    // A VitePress site's `node_modules` is its docs' install, which every run shares, so only the docs' cache and
+    // output are removed.
     clean: ["docs/.vitepress/cache", "docs/.vitepress/dist"],
     output: "docs/.vitepress/dist",
   },
@@ -200,16 +206,21 @@ function build(series: string, run: number, warmup: boolean, quiet: number): Row
   mkdirSync(watch, { recursive: true });
   const busyBefore = busyMs();
   const start = performance.now();
-  const result = spawnSync("/usr/bin/time", [...TIME.args, process.execPath, ...tool.command], {
-    cwd: site,
-    env: {
-      ...process.env,
-      FORCE_COLOR: "0",
-      NODE_OPTIONS: `--import=${path.join(import.meta.dirname, "heapwatch.ts")}`,
-      HEAPWATCH_OUT: path.join(watch, "peak"),
+  const [script, ...options] = tool.command;
+  const result = spawnSync(
+    "/usr/bin/time",
+    [...TIME.args, process.execPath, path.join(site, script), ...options],
+    {
+      cwd: path.join(site, tool.cwd ?? ""),
+      env: {
+        ...process.env,
+        FORCE_COLOR: "0",
+        NODE_OPTIONS: `--import=${path.join(import.meta.dirname, "heapwatch.ts")}`,
+        HEAPWATCH_OUT: path.join(watch, "peak"),
+      },
+      maxBuffer: 1 << 28,
     },
-    maxBuffer: 1 << 28,
-  });
+  );
   const wallS = (performance.now() - start) / 1000;
   const busyS = (busyMs() - busyBefore) / 1000;
   const stderr = result.stderr.toString();
@@ -347,7 +358,11 @@ function summary() {
     );
   }
   lines.push("");
-  for (const site of ["fumadocs", "vitest"]) {
+  // A verdict for each site that ran with both tools. A series is named `<site>-<tool>`.
+  const sites = new Set(
+    Object.keys(stats).map((series) => series.slice(0, series.lastIndexOf("-"))),
+  );
+  for (const site of sites) {
     const vuesho = stats[`${site}-vuesho`];
     const vitepress = stats[`${site}-vitepress`];
     if (!vuesho || !vitepress) continue;
