@@ -3,7 +3,7 @@ import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { createCache } from "vuesho/config";
 import type { GeneratedDoc } from ".";
-import { isInstalled } from "./project";
+import { isInNodeModules } from "./project";
 
 /**
  * Where the generator keeps its results across builds. It is synchronous, as the rules of markdown-it that call the
@@ -61,7 +61,7 @@ export function createCachedGenerate(cache: GeneratorCache | undefined) {
   /** The hash of the text of a file, or none for a file that is gone. */
   function hashFile(file: string): string | undefined {
     const known = hashes.get(file);
-    if (known && isInstalled(file)) return known.hash;
+    if (known && isInNodeModules(file)) return known.hash;
 
     let stat: string;
     try {

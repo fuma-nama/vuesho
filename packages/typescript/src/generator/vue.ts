@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import type * as TS from "typescript";
 import type * as VueComponentMeta from "vue-component-meta";
-import { isInstalled, loadTypeScript, readProjectConfig } from "./project";
+import { isInNodeModules, loadTypeScript, readProjectConfig } from "./project";
 
 type VueChecker = ReturnType<typeof VueComponentMeta.createCheckerByJson>;
 
@@ -57,7 +57,7 @@ export function createVueProject(tsconfigPath: string | undefined, owner: string
       const files: TS.SourceFile[] = [];
       for (const sourceFile of program.getSourceFiles()) {
         if (program.isSourceFileDefaultLibrary(sourceFile)) continue;
-        if (isInstalled(sourceFile.fileName)) continue;
+        if (isInNodeModules(sourceFile.fileName)) continue;
         if (!existsSync(sourceFile.fileName)) continue;
 
         const missing = program

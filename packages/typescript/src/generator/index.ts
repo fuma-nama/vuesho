@@ -6,7 +6,7 @@ import { version } from "../../package.json";
 import { createCachedGenerate, type Generated, type GeneratorCache } from "./cache";
 import { toMarkdown } from "./doc-comment";
 import { getSimpleForm, type TypeSimplifierOptions } from "./simple-form";
-import { createProject, isInstalled, loadTypeScript, type Project } from "./project";
+import { createProject, isInNodeModules, loadTypeScript, type Project } from "./project";
 import { createVueProject, findExport, inferPropsType, type VueProject } from "./vue";
 
 /** The table of an export: its properties, each an entry. */
@@ -159,7 +159,7 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
             meta.updateFile(fullPath, content);
             try {
               const program = meta.getProgram()!;
-              // Only for its check of the imports: the cache records the files of `readBy()`, `node_modules` included.
+              // Only for its check of the imports: the cache records the files of `listFilesRead()`, `node_modules` included.
               vue.siteFiles(program);
 
               const component = meta.getComponentMeta(fullPath, docName);
@@ -231,7 +231,7 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
                 description: component.description,
                 entries,
               };
-              return { docs: [doc], files: readBy(program) };
+              return { docs: [doc], files: listFilesRead(program) };
             } finally {
               meta.deleteFile(fullPath);
             }
@@ -373,13 +373,13 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
               });
             }
 
-            return { docs, files: readBy(program) };
+            return { docs, files: listFilesRead(program) };
           }),
         );
       }
 
       const { docs, files } = result;
-      const siteFiles = files.filter((file) => !isInstalled(file));
+      const siteFiles = files.filter((file) => !isInNodeModules(file));
       filesRead.set(docs, siteFiles);
 
       if (name && docs.length === 0) {
@@ -417,16 +417,17 @@ function readFileText(file: string): string {
 // TypeScript's own files are left out, since the cache key holds its version, and so is a root that exists only as
 // text, like a type written in a page. A file in `node_modules` was read from disk, so only the other files are
 // checked.
-const readBy = (program: TS.Program) => {
-  const files = program
-    .getSourceFiles()
-    .filter(
-      (file) =>
-        !program.isSourceFileDefaultLibrary(file) &&
-        (isInstalled(file.fileName) || existsSync(file.fileName)),
-    );
-  return files.map((file) => path.resolve(file.fileName));
-};
+function listFilesRead(program: TS.Program): string[] {
+  const files: string[] = [];
+  for (const file of program.getSourceFiles()) {
+    if (program.isSourceFileDefaultLibrary(file)) continue;
+    if (!isInNodeModules(file.fileName) && !existsSync(file.fileName)) continue;
+
+    files.push(path.resolve(file.fileName));
+  }
+
+  return files;
+}
 
 /** Applies the tags that change an entry: `@fumadocsType`, `@remarks`, `@fumadocsHref` and `@deprecated`. */
 function applyTags(entry: DocEntry): void {

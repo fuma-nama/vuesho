@@ -16,7 +16,7 @@ export const loadTypeScript = (): typeof TS => require("typescript") as typeof T
  * Whether a file is in `node_modules`. Such a file is taken as unchanged while the process runs: development doesn't
  * edit it, and no page depends on it.
  */
-export const isInstalled = (file: string): boolean => /(^|[\\/])node_modules[\\/]/.test(file);
+export const isInNodeModules = (file: string): boolean => /(^|[\\/])node_modules[\\/]/.test(file);
 
 export interface Project {
   /**
@@ -82,7 +82,7 @@ export function createProject(ts: typeof TS, tsconfigPath?: string): Project {
   /** A string that changes when the file changes, or `undefined` for a file that doesn't exist. */
   function getVersion(file: string): string | undefined {
     if (file === root.file) return root.text;
-    if (isInstalled(file)) return "";
+    if (isInNodeModules(file)) return "";
 
     const stat = statSync(file, { throwIfNoEntry: false });
     return stat && `${stat.mtimeMs}:${stat.size}`;
