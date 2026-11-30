@@ -6,7 +6,7 @@ import { version } from "../../package.json";
 import { createCachedGenerate, type Generated, type GeneratorCache } from "./cache";
 import { toMarkdown } from "./doc-comment";
 import { getSimpleForm, type TypeSimplifierOptions } from "./simple-form";
-import { createProject, loadTypeScript, type Project } from "./project";
+import { createProject, isInstalled, loadTypeScript, type Project } from "./project";
 import { createVueProject, findExport, inferPropsType, type VueProject } from "./vue";
 
 /** The table of an export: its properties, each an entry. */
@@ -379,8 +379,7 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
       }
 
       const { docs, files } = result;
-      // The files in `node_modules` are left out of the dependencies of a page, since development doesn't edit them.
-      const siteFiles = files.filter((file) => !file.split(path.sep).includes("node_modules"));
+      const siteFiles = files.filter((file) => !isInstalled(file));
       filesRead.set(docs, siteFiles);
 
       if (name && docs.length === 0) {
@@ -415,12 +414,17 @@ function readFileText(file: string): string {
   }
 }
 
-// The files of TypeScript are left out, since the key of the cache holds its version, and so is a root that is only a
-// text, like a type written in a page.
+// TypeScript's own files are left out, since the cache key holds its version, and so is a root that exists only as
+// text, like a type written in a page. A file in `node_modules` was read from disk, so only the other files are
+// checked.
 const readBy = (program: TS.Program) => {
   const files = program
     .getSourceFiles()
-    .filter((file) => !program.isSourceFileDefaultLibrary(file) && existsSync(file.fileName));
+    .filter(
+      (file) =>
+        !program.isSourceFileDefaultLibrary(file) &&
+        (isInstalled(file.fileName) || existsSync(file.fileName)),
+    );
   return files.map((file) => path.resolve(file.fileName));
 };
 
