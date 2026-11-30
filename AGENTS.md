@@ -18,8 +18,9 @@ Vuesho is a docs framework for Vue, on Vite and Nitro. This file holds the rules
   - a type, a registry or a protocol of its own beside the plugin system;
   - a hook with one implementer, or options for one feature over a generic API;
   - a branch on the name of a plugin, or a file convention for one case.
-- **A concept has one meaning and one name** in code, types, errors and docs. When a change makes a concept redundant, remove it in the same change.
-- **A public name exists only when a site, or a package built on Vuesho, can't do a documented thing without it.**
+- **A concept has one meaning and one name** in code, types, errors and docs. When a change makes a concept redundant, remove it in the same change. A new concept takes the term that developers and the codebase already use.
+- **A public name exists only when a site, or a package built on Vuesho, can't do a documented thing without it.** That one of our own packages imports it is no reason on its own.
+- **An API has no hidden state.** What a call uses is passed to it: no implicit `this`, hidden global or hook that wires itself, and no option whose presence silently switches the behavior.
 - **A site with only its pages works.** Every other file is optional, and nothing is registered that the site didn't list.
 - **Types come from the content and the plugins.** A mistake that types can't catch fails when the site starts or builds, naming the file and the fix. Nothing fails silently, and no bug is documented as a caveat. A design where the mistake can't happen comes before a check.
 - **Use Vue, Vite, Nitro, markdown-it and the other dependencies as their docs say.** Don't wrap or redo what they do, use no API they mark private, and check a failure against their documented use before calling it their bug.
