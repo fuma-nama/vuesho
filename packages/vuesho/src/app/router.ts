@@ -154,9 +154,12 @@ export function createRouter(options: RouterOptions): AppRouter {
   function resolve(href: string, from: string): RouteLocation | undefined {
     let url: URL;
     try {
-      // A relative `href` leads where the browser takes the `href` of a link: from the URL of the page, with its
-      // trailing slash.
-      url = new URL(href, SITE + applyTrailingSlash(encodePath(from), options.trailingSlash));
+      // A relative `href` resolves as the browser resolves a link's `href`: against the page's URL, with its trailing
+      // slash. A path that starts with `/` doesn't need that base.
+      const base = href.startsWith("/")
+        ? SITE
+        : SITE + applyTrailingSlash(encodePath(from), options.trailingSlash);
+      url = new URL(href, base);
     } catch {
       return;
     }

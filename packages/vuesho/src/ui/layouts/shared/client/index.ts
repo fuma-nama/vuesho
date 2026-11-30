@@ -17,7 +17,8 @@ import {
 } from "vue";
 import { useI18n } from "../../../contexts/i18n";
 import { Link } from "vuesho/client";
-import { RenderNode, type BaseLayoutProps } from "..";
+import type { BaseLayoutProps } from "..";
+import { renderNode } from "../render-node";
 import {
   LanguageSelect,
   LanguageSelectText,
@@ -156,7 +157,7 @@ export function baseSlots({ useProps }: { useProps: () => MaybeRefOrGetter<BaseS
         const { url = props.href, title } = toValue(layout).nav ?? {};
 
         if (typeof title === "function") return h(title, { href: url, ...attrs });
-        return h(Link, { href: url, ...attrs }, () => h(RenderNode, { node: title }));
+        return h(Link, { href: url, ...attrs }, () => renderNode(title));
       };
     },
   });
