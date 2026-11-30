@@ -150,13 +150,11 @@ export function generateConfigFile({ name, search, aiChat, i18n }: SiteChoices):
   const imports: (readonly [from: string, names: string])[] = [
     ["vuesho/config", "createSite, recommendedPreset"],
     ["vuesho/content", "defineDocs"],
-    ["vuesho/lucide-icons", "lucideIconsPlugin"],
     ["vuesho/og", "ogImagePlugin"],
   ];
   const declarations = ["const docs = defineDocs();"];
   const plugins = [
     search === "default" ? "recommendedPreset()" : "recommendedPreset({ search: false })",
-    "lucideIconsPlugin()",
     "ogImagePlugin()",
   ];
 
@@ -315,7 +313,7 @@ export function listDependencies(
   linter?: Linter,
   typescript = true,
 ) {
-  const dependencies = ["vuesho", "vue", "@lucide/vue", "takumi-js"];
+  const dependencies = ["vuesho", "vue", "takumi-js"];
   const devDependencies = ["vite"];
   if (typescript) devDependencies.push("typescript", "vue-tsc", "@types/node");
   if (search !== "default") dependencies.push(...SERVICES[search].packages);

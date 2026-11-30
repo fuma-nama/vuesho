@@ -49,7 +49,6 @@ Every file except the pages is optional. To add [components](/markdown/component
 ```ts title="vuesho.config.ts"
 import { createSite, recommendedPreset } from "vuesho/config";
 import { defineDocs } from "vuesho/content";
-import { lucideIconsPlugin } from "vuesho/lucide-icons";
 import { ogImagePlugin } from "vuesho/og";
 
 // The Markdown files in `content/`
@@ -57,7 +56,7 @@ const docs = defineDocs();
 
 export default createSite(docs.toSource())
   // Search, code tabs, link checks, the sitemap and llms.txt
-  .plugins(recommendedPreset(), lucideIconsPlugin(), ogImagePlugin())
+  .plugins(recommendedPreset(), ogImagePlugin())
   .config({
     site: {
       name: "My Docs",
