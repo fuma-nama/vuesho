@@ -223,8 +223,10 @@ test("languages are the site's", () => {
   void ({ name: "greeting", translations: { cn: { Hi: "嗨" } } } satisfies typeof greeting);
 
   site.config({ site: { languages: { cn: { lang: "zh-CN", label: "中文", name: "文档" } } } });
-  // @ts-expect-error: a language the site doesn't have
-  site.config({ site: { languages: { fr: { label: "Français" } } } });
+  // A key that isn't a language of the site is a language of another site, whose `link` the site checks when it starts.
+  site.config({
+    site: { languages: { fr: { label: "Français", link: "https://fr.example.com" } } },
+  });
   // @ts-expect-error: not a field of a language
   site.config({ site: { languages: { cn: { dir: "rtl" } } } });
   site.config({

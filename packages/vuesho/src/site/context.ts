@@ -8,7 +8,13 @@ import {
   validateFrontmatter,
   type StandardSchemaV1,
 } from "../content/schema";
-import { resolveLanguages, mergeTranslations, type SiteOfLanguage, type Texts } from "../i18n/i18n";
+import {
+  resolveLanguages,
+  mergeTranslations,
+  type ExternalLanguage,
+  type SiteOfLanguage,
+  type Texts,
+} from "../i18n/i18n";
 import type { I18nConfig } from "../i18n/index";
 import { parseLocale, localizePath, toPageUrl } from "../i18n/locale";
 import type { MarkdownOptions } from "../markdown/compile";
@@ -205,6 +211,8 @@ export interface Runtime {
   controller: AbortController;
   // Runs a request or a build with the content, as the site that served last.
   run: Content["run"];
+  // The external languages, which the language switch lists after the site's languages.
+  externalLanguages: readonly ExternalLanguage[];
 }
 
 const runtimes = new WeakMap<Context, Runtime>();
@@ -230,7 +238,10 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
   const trailingSlash = env.trailingSlash === true;
   const ui = config.ui ?? {};
   const plugins: AnyPlugin[] = [];
-  const { i18n, languages, defaultLanguage, findSite } = resolveLanguages(site, options.i18n);
+  const { i18n, languages, defaultLanguage, externalLanguages, findSite } = resolveLanguages(
+    site,
+    options.i18n,
+  );
   const translations: Record<string, Readonly<Record<string, string>>> = {};
   const content = createContent(
     input,
@@ -493,6 +504,7 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
 
       return content.run(options, handle);
     },
+    externalLanguages,
   };
 
   runtimes.set(ctx, runtime);

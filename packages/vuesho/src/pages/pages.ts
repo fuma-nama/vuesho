@@ -555,7 +555,7 @@ export function pagesPlugin(): Plugin {
   return {
     name: "core:pages",
     routes({ createApi, createDataRoute }) {
-      const { pages } = getRuntime(this);
+      const { pages, externalLanguages } = getRuntime(this);
 
       // The path names the page, so middleware guards the chunk with the page.
       if (pages.hasPrivateModules()) {
@@ -588,7 +588,7 @@ export function pagesPlugin(): Plugin {
               rootProps,
               site: { name, description },
               tree: await trees([tree], () => serializePageTree(tree)),
-              i18n: createSiteI18n(this, lang),
+              i18n: createSiteI18n(this, lang, externalLanguages),
               colorMode,
               dir,
               notFound: toNotFoundPath(this, lang),

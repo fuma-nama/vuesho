@@ -42,8 +42,8 @@ export function toPageUrl(i18n: LocaleRules | undefined, path: string, lang?: st
 
 /** How the paths of the site name their language, from the data the app has of it. A site without `i18n` has none. */
 export const toLocaleRules = ({ i18n }: { i18n?: SiteI18n }): LocaleRules | undefined =>
-  i18n?.locales && {
-    languages: i18n.locales.map(({ locale }) => locale),
+  i18n?.languages && {
+    languages: i18n.languages,
     defaultLanguage: i18n.defaultLanguage,
     hideLocale: i18n.hideLocale,
   };

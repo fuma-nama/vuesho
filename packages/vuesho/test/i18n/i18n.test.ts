@@ -4,12 +4,17 @@ import { renderToString } from "vue/server-renderer";
 import { useSite } from "../../src/app/composables";
 import { parseAcceptLanguage, getUiTranslations, type UIKey } from "../../src/i18n/i18n";
 import { defineI18n, type I18nConfig } from "../../src/i18n/index";
-import { FOOTNOTE_KEYS, FOOTNOTE_TEXTS } from "../../src/i18n/locale";
+import {
+  FOOTNOTE_KEYS,
+  FOOTNOTE_TEXTS,
+  resolveLanguage,
+  resolveLanguageLink,
+} from "../../src/i18n/locale";
 import { toPageDataPath, toSiteDataPath, type SiteData } from "../../src/pages/app-data";
 import { injectConfigProviderContext } from "reka-ui";
 import { getSiteContext } from "../../src/site/context";
 import { createSite, type Site } from "../../src/site/site";
-import type { PageContent, PageTree } from "../../src/site/types";
+import type { LanguageConfig, PageContent, PageTree } from "../../src/site/types";
 import { baseTheme } from "../../src/theme";
 import { translationKeys } from "../../src/ui/.translations";
 import { useTranslations } from "../../src/ui/translate";
@@ -180,7 +185,7 @@ test("files of a custom source with their own `locale` are the languages of one 
 });
 
 test("`site.languages` gives a language its label, tag, name and link, and an invalid tag fails", async () => {
-  const site = (languages_: object, translations?: object) =>
+  const site = (languages_: Record<string, LanguageConfig>, translations?: object) =>
     serveWithTheme(
       createSite(languages.toSource(), { i18n: enCn() }).config({
         site: { name: "Docs", languages: languages_ },
@@ -210,6 +215,73 @@ test("`site.languages` gives a language its label, tag, name and link, and an in
   ]);
   await expect(site({ cn: { lang: "zh_CN" } })("/")).rejects.toThrow(
     'The language tag of "cn" is "zh_CN", which is not one',
+  );
+});
+
+test("a key of `site.languages` outside the site's languages is an external language, which only the switch lists", async () => {
+  const site = (
+    languages_: Record<string, LanguageConfig>,
+    options: { i18n?: I18nConfig } = { i18n: enCn() },
+  ) =>
+    serveWithTheme(
+      createSite(languages.toSource(), options).config({
+        site: { name: "Docs", languages: languages_ },
+      }),
+    );
+  const linked = site({ ru: { label: "Русский (community)", link: "https://ru.example.com" } });
+  const { i18n } = await dataOf(linked, "en");
+  expect(i18n?.languages).toEqual(["en", "cn"]);
+  expect(i18n?.locales?.map(({ locale }) => locale)).toEqual(["en", "cn", "ru"]);
+  expect(i18n?.locales?.[2]).toEqual({
+    locale: "ru",
+    name: "Русский (community)",
+    link: "https://ru.example.com",
+  });
+  // It has no pages, no alternate link and no path of the build.
+  expect((await linked("/ru/guide/install")).status).toBe(404);
+  expect(alternates(await html(linked, "/en/guide/install")).join()).not.toContain("ru");
+  expect((await linked.build()).paths.filter((path) => path.startsWith("/ru"))).toEqual([]);
+
+  await expect(site({ ru: { label: "Русский" } })("/")).rejects.toThrow(
+    'The language "ru" of `site.languages` isn\'t a language of the site: give it a `link` to the site in that language, which the language switch lists, or add it to `languages` of `defineI18n()` to have pages in it.',
+  );
+  await expect(
+    site({ ru: { link: "https://ru.example.com", lang: "ru-RU" } })("/"),
+  ).rejects.toThrow("remove `lang`");
+});
+
+test("a site without `i18n` lists its external languages after its own, with its paths unchanged", async () => {
+  const site = (languages_: Record<string, LanguageConfig>) =>
+    serveWithTheme(
+      createSite(collection.toSource()).config({ site: { name: "Docs", languages: languages_ } }),
+    );
+  const linked = site({
+    en: { label: "English" },
+    ru: { label: "Русский (community)", link: "https://ru.example.com" },
+  });
+  const { i18n } = await dataOf(linked, "en");
+  expect(i18n).toMatchObject({
+    locale: "en",
+    defaultLanguage: "en",
+    hideLocale: "default-locale",
+    languages: ["en"],
+    locales: [
+      { locale: "en", name: "English" },
+      { locale: "ru", name: "Русский (community)", link: "https://ru.example.com" },
+    ],
+  });
+  // The switch leads to the other site, or for the site's language, to the page it is on.
+  const app = { site: { i18n } };
+  expect(resolveLanguageLink(app, "ru", "/guide/install")).toBe("https://ru.example.com");
+  expect(resolveLanguageLink(app, "en", "/guide/install")).toBe("/guide/install");
+  expect(resolveLanguage({ ...app, lang: "en" }, "/guide/install")).toBe("en");
+  expect((await linked("/guide/install")).status).toBe(200);
+  expect((await linked.build()).paths).not.toContain("/en/guide/install");
+  // Without one, the site has no language switch, as before.
+  expect((await dataOf(site({ en: { label: "English" } }), "en")).i18n?.locales).toBeUndefined();
+
+  await expect(site({ ru: { label: "Русский" } })("/")).rejects.toThrow(
+    'The language "ru" of `site.languages` isn\'t a language of the site: give it a `link` to the site in that language, which the language switch lists, or, for the site\'s own language, write it under "en".',
   );
 });
 

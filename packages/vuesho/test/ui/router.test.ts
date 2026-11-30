@@ -990,6 +990,7 @@ test("in a language other than the default, a file and a route load as documents
       locale: "cn",
       defaultLanguage: "en",
       hideLocale: "default-locale",
+      languages: ["en", "cn"],
       locales: [
         { locale: "en", name: "English" },
         { locale: "cn", name: "中文" },
@@ -1048,6 +1049,7 @@ test('with `hideLocale: "always"`, the app shows the path of its language at a U
       locale: "cn",
       defaultLanguage: "en",
       hideLocale: "always",
+      languages: ["en", "cn"],
       locales: [
         { locale: "en", name: "English" },
         { locale: "cn", name: "中文" },
