@@ -1,6 +1,6 @@
 ---
 title: Changelog
-description: Release notes on one page with filters, from Markdown, Tegami or GitHub Releases.
+description: A changelog from Markdown or GitHub Releases.
 ---
 
 `@vuesho/changelog` serves a page of release notes at `/changelog`, newest first, with filters by package, date and text. The notes can be Markdown pages, the pages that [Tegami](https://tegami.fuma-nama.dev) writes for each release, or a repository's [GitHub releases](#github-releases).

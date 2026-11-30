@@ -1,6 +1,6 @@
 ---
 title: Custom Pages
-description: Write pages as Vue components, like a landing page or a showcase, with data from the server.
+description: Pages written as Vue components.
 ---
 
 A custom page is a `.vue` file in `src/pages/`, for a page that isn't Markdown, like a landing page. The theme adds no layout around it, and its file path is its URL, as in [Routing](/routing#custom-pages). This page is served at `/about`, and uses `HomeLayout` for the site navbar:

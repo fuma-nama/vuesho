@@ -1,6 +1,6 @@
 ---
 title: Search
-description: Search your pages with a built-in engine, and customize the search dialog.
+description: Built-in full-text search.
 ---
 
 The [recommended preset](/config#recommendedpreset) includes full-text search, with no setup. Readers open it with <kbd>⌘</kbd> <kbd>K</kbd>, <kbd>Ctrl</kbd> <kbd>K</kbd> or the search button.

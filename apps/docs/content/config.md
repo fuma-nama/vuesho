@@ -1,6 +1,6 @@
 ---
 title: Config Reference
-description: Options for vuesho.config.ts, the recommended preset and the Vite plugin.
+description: Options for vuesho.config.ts.
 ---
 
 [`vuesho.config.ts`](/#config-file) exports a site, created in three calls:

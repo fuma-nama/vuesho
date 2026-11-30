@@ -1,6 +1,6 @@
 ---
 title: Routes
-description: Add API routes, static files, data routes, middleware and views from a plugin.
+description: Routes, middleware and views from plugins.
 ---
 
 A plugin adds API routes, data routes and views in its `routes` hook, and handles requests in `middleware`. Paths never include the base path, and the site adds the language prefix to a view's path only.

@@ -1,6 +1,6 @@
 ---
 title: Obsidian
-description: Publish an Obsidian vault as docs, with its wikilinks, embeds and callouts.
+description: Publish an Obsidian vault as docs.
 ---
 
 `@vuesho/obsidian` publishes an Obsidian vault as it is. The server reads the notes while the site runs, and renders Obsidian's wikilinks, embeds and callouts without converting the files.

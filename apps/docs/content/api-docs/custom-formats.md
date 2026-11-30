@@ -1,6 +1,6 @@
 ---
 title: Custom Formats
-description: Build an API docs integration for another format on @vuesho/api-docs.
+description: Build an API docs integration.
 ---
 
 To document an API format that has no integration yet, build one on `@vuesho/api-docs`, the package behind the [OpenAPI](/api-docs/openapi), [GraphQL](/api-docs/graphql) and [AsyncAPI](/api-docs/asyncapi) integrations. It loads the documents, gives their pages as a content source, renders them, and has the UI for schemas and playgrounds.

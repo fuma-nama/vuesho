@@ -1,6 +1,6 @@
 ---
 title: Client API
-description: Composables and components from vuesho/client that read the page, the site and the route, and link between pages.
+description: Composables and components from vuesho/client.
 ---
 
 `vuesho/client` exports the composables and components that your components, layouts and custom pages use to read the current page, the site, the router and the color mode. Call a composable in `<script setup>`. Most composables return refs:

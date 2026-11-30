@@ -1,6 +1,6 @@
 ---
 title: Search Services
-description: Search your pages with Algolia, Orama Cloud, Meilisearch, Typesense or Mixedbread.
+description: Use an external search service.
 ---
 
 A search service hosts the index instead of the [built-in search](/search), and adds features like analytics, synonyms or semantic search. Each service has a plugin, which uploads your pages when the site builds and shows the service's results in the search dialog.

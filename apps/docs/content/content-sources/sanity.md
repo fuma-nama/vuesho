@@ -1,6 +1,6 @@
 ---
 title: Sanity
-description: Publish a Sanity Studio's documents as docs, with draft previews and live updates.
+description: Publish Sanity documents as docs.
 ---
 
 `@vuesho/sanity` publishes the documents in a [Sanity](https://www.sanity.io) Studio. The server reads them while the site runs, and the Studio can preview its drafts on the site.

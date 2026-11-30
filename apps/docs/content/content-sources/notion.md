@@ -1,6 +1,6 @@
 ---
 title: Notion
-description: Publish a Notion database's pages as docs, updated without a build.
+description: Publish Notion pages as docs.
 ---
 
 `@vuesho/notion` publishes the pages in a Notion database. The server reads them while the site runs, so an edit in Notion shows on the site without a new build.

@@ -1,6 +1,6 @@
 ---
 title: Components
-description: The built-in components, and how to add custom ones.
+description: Built-in and custom components.
 ---
 
 These components work in every page without an import, with attributes and slots written as in [Markdown](/markdown#components).

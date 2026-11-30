@@ -1,6 +1,6 @@
 ---
 title: Local Files
-description: Read a folder on the server as a content source, like generated reports or a folder of HTML files.
+description: A content source from local files.
 ---
 
 `@vuesho/local-content` reads a folder on the server while the site runs, for files that change outside the repository, like generated reports. Files committed with the site belong in a [collection](/markdown/collections) instead.

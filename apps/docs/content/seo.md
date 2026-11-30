@@ -1,6 +1,6 @@
 ---
 title: SEO
-description: Head tags, the site URL, a sitemap, robots.txt, an RSS feed and Open Graph images.
+description: Head tags, sitemaps and Open Graph images.
 ---
 
 Every page has the head tags that search engines and social cards read. The [recommended preset](/config#recommendedpreset) also serves `robots.txt`, plus a sitemap and an RSS feed once you set the site's URL.

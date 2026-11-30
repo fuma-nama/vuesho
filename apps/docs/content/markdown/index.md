@@ -1,6 +1,6 @@
 ---
 title: Markdown
-description: Write pages in Markdown, and use Vue components in them.
+description: Markdown pages with Vue components.
 ---
 
 Each page is a Markdown file in `content/`, with [GitHub Flavored Markdown](https://github.github.com/gfm/) like tables, task lists and footnotes. Pages are also Vue templates, so components work anywhere in them.

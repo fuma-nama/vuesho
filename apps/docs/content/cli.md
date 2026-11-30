@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: The commands that create a site, run it, and copy the UI into it.
+description: The vuesho and create-vuesho commands.
 ---
 
 Vuesho has two commands:

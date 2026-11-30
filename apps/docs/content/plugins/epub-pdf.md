@@ -1,6 +1,6 @@
 ---
 title: EPUB and PDF
-description: Your docs as an EPUB book to read offline, or pages printed to PDF.
+description: Export your docs as EPUB or PDF.
 ---
 
 `@vuesho/epub` packages your pages into an EPUB book, which the site serves as a file for e-readers and offline reading. These docs are also [a book](/docs.epub). To print some pages to PDF, use the [Puppeteer script](#pdf) instead.

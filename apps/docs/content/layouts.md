@@ -1,6 +1,6 @@
 ---
 title: Layouts
-description: Choose a layout for your pages, pass it props, build a landing page, or write a custom layout.
+description: The page layouts and their options.
 ---
 
 A layout renders a content page with the navbar, the sidebar and the table of contents around it. There are six layouts, and `docs` is the default. Five come with `vuesho`, and the [flux layout](#flux-layout) is the package `@vuesho/flux`.

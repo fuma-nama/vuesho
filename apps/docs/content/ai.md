@@ -1,6 +1,6 @@
 ---
 title: AI and LLMs
-description: Serve your docs to AI agents as Markdown, llms.txt and an MCP server, and add an AI chat.
+description: Serve your docs to AI agents.
 ---
 
 Each page has a Markdown version, which an LLM or an agent reads instead of the HTML, and which the [AI plugins](#ai-plugins) read too.

@@ -1,6 +1,6 @@
 ---
 title: Twoslash
-description: Show the types and errors of TypeScript and Vue code blocks in popups.
+description: TypeScript type information in code blocks.
 ---
 
 [Twoslash](https://twoslash.netlify.app) runs TypeScript on a code block when the site builds, and shows a name's type and doc comment in a popup on hover. Hover one below:

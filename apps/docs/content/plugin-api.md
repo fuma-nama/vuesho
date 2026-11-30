@@ -1,6 +1,6 @@
 ---
 title: Plugin API
-description: Write a plugin that adds routes, UI and build steps to a site.
+description: Write a plugin for Vuesho.
 ---
 
 A plugin is an object with a `name` and hooks. Add it with `.plugins()` in `vuesho.config.ts`. This one adds a link to the navbar:

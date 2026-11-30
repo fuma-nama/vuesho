@@ -1,6 +1,6 @@
 ---
 title: Feedback
-description: Page ratings and comments on selected text, sent to your server, GitHub Discussions or email.
+description: Collect feedback on your pages.
 ---
 
 `@vuesho/feedback` adds a form under each page, where readers rate the page and leave a message, and a popup to comment on selected text. The feedback goes to a handler on your server, to GitHub Discussions or to email.

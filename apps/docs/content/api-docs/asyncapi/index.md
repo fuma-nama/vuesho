@@ -1,6 +1,6 @@
 ---
 title: AsyncAPI
-description: Reference pages and a channel playground for event-driven APIs, from AsyncAPI 3 documents.
+description: Reference pages from AsyncAPI documents.
 ---
 
 `@vuesho/asyncapi` generates reference pages for an event-driven API's operations from AsyncAPI 3 documents, with their messages, protocol bindings, code samples and a playground that connects to a channel. The [example](/api-docs/asyncapi/example/planets/subscribeToPlanetEvents) documents events on WebSocket, Kafka and MQTT.

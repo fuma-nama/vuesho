@@ -1,6 +1,6 @@
 ---
 title: BaseHub
-description: Publish a BaseHub collection's items as docs, from their rich text's Markdown.
+description: Publish BaseHub content as docs.
 ---
 
 [BaseHub](https://basehub.com) needs no Vuesho package. Its SDK reads the items on the server, with their rich text as Markdown, which [markdown-it](https://github.com/markdown-it/markdown-it) renders.

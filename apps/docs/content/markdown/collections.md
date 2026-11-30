@@ -1,6 +1,6 @@
 ---
 title: Collections
-description: Configure your folders of Markdown pages and data files, with a frontmatter schema.
+description: Configure page folders and frontmatter schemas.
 ---
 
 A collection is a folder of Markdown pages and meta files, which Vuesho validates and compiles when the site builds. Without a config, a site has one collection, `content/`, as if it had this config:

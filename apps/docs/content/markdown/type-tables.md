@@ -1,6 +1,6 @@
 ---
 title: Type Tables
-description: Generate tables from your TypeScript types and Vue component props.
+description: Generate tables from TypeScript types.
 ---
 
 `@vuesho/typescript` generates a table from a type's properties or a Vue component's props, when the site builds. Doc comments become the descriptions:

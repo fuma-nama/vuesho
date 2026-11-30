@@ -1,6 +1,6 @@
 ---
 title: Navigation
-description: Organize the sidebar with folders and meta files, and add links to the navbar.
+description: Organize the sidebar and navbar.
 ---
 
 The sidebar lists the pages in `content/`, with a group for each folder. The navbar holds the site title and links.
