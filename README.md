@@ -8,6 +8,12 @@ Learn more in the [documentation](https://vuesho.dev).
 
 Read the [contributing guide](.github/contributing.md) before you open a pull request.
 
+## Credits
+
+Vuesho is inspired by:
+
+- [VitePress](https://vitepress.dev)
+
 ## License
 
 MIT
