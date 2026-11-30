@@ -31,7 +31,7 @@ test("a new site has its pages, its config and the files of a project", async ()
       postinstall: "vuesho prepare",
     },
   });
-  expect(Object.keys(manifest.dependencies)).toEqual(["@lucide/vue", "takumi-js", "vue", "vuesho"]);
+  expect(Object.keys(manifest.dependencies)).toEqual(["takumi-js", "vue", "vuesho"]);
   expect(Object.keys(manifest.devDependencies)).toEqual([
     "@types/node",
     "typescript",
@@ -45,13 +45,12 @@ test("a new site has its pages, its config and the files of a project", async ()
   expect(read(path.join(root, "vuesho.config.ts")))
     .toBe(`import { createSite, recommendedPreset } from "vuesho/config";
 import { defineDocs } from "vuesho/content";
-import { lucideIconsPlugin } from "vuesho/lucide-icons";
 import { ogImagePlugin } from "vuesho/og";
 
 const docs = defineDocs();
 
 export default createSite(docs.toSource())
-  .plugins(recommendedPreset(), lucideIconsPlugin(), ogImagePlugin())
+  .plugins(recommendedPreset(), ogImagePlugin())
   .config({
     site: {
       name: "my-docs",
@@ -223,7 +222,7 @@ test("a project gets the site in docs, with its dependencies and scripts merged 
   });
   expect(manifest.dependencies.vue).toBe("^3.4.0");
   expect(Object.keys(manifest.dependencies)).toEqual(
-    expect.arrayContaining(["vuesho", "@lucide/vue", "takumi-js", "@vuesho/ai"]),
+    expect.arrayContaining(["vuesho", "takumi-js", "@vuesho/ai"]),
   );
   // A project keeps its own tools, so the site adds none.
   expect(Object.keys(manifest.devDependencies)).toEqual(["vite"]);

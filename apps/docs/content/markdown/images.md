@@ -1,6 +1,6 @@
 ---
 title: Images
-description: Add images to a page, with their sizes, placeholders and optimization.
+description: Image sizing, placeholders and optimization.
 ---
 
 Images load lazily, and Vuesho reads their width and height when the site builds, so the layout doesn't shift while they load. On a host with an image optimizer, the browser gets each image at the width the screen needs.

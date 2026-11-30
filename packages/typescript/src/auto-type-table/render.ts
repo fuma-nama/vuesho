@@ -9,7 +9,7 @@ import {
   type MarkdownEnv,
 } from "vuesho/markdown";
 import { getFilesRead, type GeneratedDoc, type Generator } from "../generator";
-import { readEntry, renderSearchRow, typeTableToMarkdown, stripLinks } from "./markdown";
+import { readEntry, renderSearchRow, typeTableToMarkdown } from "./markdown";
 import type { AutoTypeTablePluginOptions } from "./plugin";
 
 /** The tags of the element, in the case of HTML and of a Vue component. */
@@ -132,7 +132,7 @@ export function autoTypeTable(
             createElementToken("span", {}, -1),
           ];
         };
-        const parseMarkdown = (text: string) => descriptions.parse(stripLinks(text), {});
+        const parseMarkdown = (text: string) => descriptions.parse(text, {});
 
         const slots: Token[] = [];
         const addSlot = (name: string, content: Token[]) =>
@@ -145,7 +145,7 @@ export function autoTypeTable(
         // The prop `type` of `TypeTable`: the node of each entry, by its name.
         const tableType: Record<string, Record<string, unknown>> = {};
         const entries = doc.entries.map(readEntry);
-        for (const { entry, tags, description } of entries) {
+        for (const { entry, tags } of entries) {
           const node: Record<string, unknown> = {
             type: entry.simplifiedType,
             required: entry.required,
@@ -159,13 +159,13 @@ export function autoTypeTable(
           if (key === undefined) {
             node.typeDescription = entry.type;
             node.default = tags.default;
-            node.description = description || undefined;
-            node.returns = tags.returns && stripLinks(tags.returns);
+            node.description = entry.description || undefined;
+            node.returns = tags.returns;
           } else {
             addSlot(`${key}.type`, createTypeTokens(entry.simplifiedType));
             addSlot(`${key}.typeDescription`, createTypeTokens(entry.type));
             if (tags.default) addSlot(`${key}.default`, createTypeTokens(tags.default));
-            if (description) addSlot(`${key}.description`, parseMarkdown(description));
+            if (entry.description) addSlot(`${key}.description`, parseMarkdown(entry.description));
             if (tags.returns) addSlot(`${key}.returns`, parseMarkdown(tags.returns));
           }
           if (!tags.params) continue;
@@ -176,7 +176,7 @@ export function autoTypeTable(
               addSlot(`${key}.parameters.${param.name}`, parseMarkdown(param.description));
               parameters.push({ name: param.name, description: "" });
             } else {
-              parameters.push({ name: param.name, description: stripLinks(param.description) });
+              parameters.push({ name: param.name, description: param.description });
             }
           }
           node.parameters = parameters;

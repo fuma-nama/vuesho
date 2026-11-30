@@ -31,8 +31,11 @@ export interface SiteConfig<Lang extends string = string> {
   description?: string;
   /** The language tag, for `<html lang>`, `hreflang` and the text direction. @defaultValue "en" */
   lang?: string;
-  /** The site in each `i18n` language, by key, like `{ cn: { lang: "zh-CN", label: "中文" } }`. */
-  languages?: { [L in Lang]?: LanguageConfig };
+  /**
+   * The site in each `i18n` language, by key, like `{ cn: { lang: "zh-CN", label: "中文" } }`. Another key is an external
+   * language, on another site, which the language switch lists with its `label` and `link`, on a site without `i18n` too.
+   */
+  languages?: { [L in Lang]?: LanguageConfig } & { [key: string]: LanguageConfig | undefined };
   /** The deployed site's origin, like `https://docs.example.com`, for canonical links. */
   baseUrl?: string;
   /** The site's repository, which the navbar and each page's `githubUrl` link to. */

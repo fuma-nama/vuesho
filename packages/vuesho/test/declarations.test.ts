@@ -60,3 +60,49 @@ test("only the declarations of the flux layout name `motion-v`", () => {
     .map((file) => path.relative(packages, file));
   expect(found).toEqual([]);
 });
+
+// TypeScript's errors of a name or a module that doesn't resolve: `Cannot find name` (2304, and 2552 with a guess),
+// `Cannot find module` (2307), `Cannot find namespace` (2503), and an export a module doesn't have (2305, 2694, 2724).
+const UNRESOLVED = new Set([2304, 2305, 2307, 2503, 2552, 2694, 2724]);
+
+// A declaration that uses a name it neither declares nor imports gives a site an error type, which accepts anything, even
+// with `skipLibCheck`, under which TypeScript reports nothing of a declaration. The program reads the declarations of
+// `exports` of each package, as a site's does, and reports only the names in the packages' own declarations: the other
+// errors of a declaration, like those of the types of Vue it spells out, and the errors of the dependencies, change no
+// type.
+test("every name in a published declaration resolves", () => {
+  const entries: string[] = [];
+  for (const name of readdirSync(packages)) {
+    const manifest = path.join(packages, name, "package.json");
+    if (!existsSync(manifest)) continue;
+    const { exports = {} } = JSON.parse(readFileSync(manifest, "utf8")) as {
+      exports?: Record<string, string>;
+    };
+    for (const file of Object.values(exports)) {
+      const types = path.join(packages, name, file.replace(/\.js$/, ".d.ts"));
+      if (/^\.\/dist\/.+\.js$/.test(file) && existsSync(types)) entries.push(types);
+    }
+  }
+
+  const own = new Set(declarations());
+  const program = ts.createProgram(entries, {
+    target: ts.ScriptTarget.ES2023,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    lib: ["lib.es2023.d.ts", "lib.dom.d.ts", "lib.dom.iterable.d.ts"],
+    strict: true,
+    noEmit: true,
+  });
+
+  const unresolved = ts
+    .getPreEmitDiagnostics(program)
+    .filter(
+      ({ file, code }) => file && UNRESOLVED.has(code) && own.has(path.resolve(file.fileName)),
+    )
+    .map(({ file, start = 0, messageText }) => {
+      const { line } = file!.getLineAndCharacterOfPosition(start);
+      const message = ts.flattenDiagnosticMessageText(messageText, " ");
+      return `${path.relative(packages, file!.fileName)}:${line + 1}: ${message}`;
+    });
+  expect(unresolved).toEqual([]);
+});

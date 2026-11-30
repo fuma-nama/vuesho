@@ -1,6 +1,6 @@
 ---
 title: Styling
-description: Change the colors, fonts and color mode, and add Tailwind CSS.
+description: Customize colors, fonts and color mode.
 ---
 
 Your stylesheet is `src/theme.css`. Without one, the site uses the `neutral` color preset. With one, the site uses only what the file imports, so start it with a preset:

@@ -1,6 +1,6 @@
 ---
 title: Deploying
-description: Build the site, and deploy it to a static host or a server.
+description: Deploy to a static host or a server.
 ---
 
 `vuesho build` builds the site for a static host or for a server. A site needs a server only when something renders on request, like the pages of a [dynamic source](/dynamic-rendering#dynamic-sources) or the [AI chat](/ai#ai-chat).

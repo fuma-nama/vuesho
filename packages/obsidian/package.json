@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/obsidian",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "An Obsidian vault as a content source of Vuesho, read at runtime",
   "keywords": [
     "Docs",

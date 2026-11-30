@@ -1,6 +1,6 @@
 ---
 title: GraphQL
-description: Reference pages and a playground for queries, mutations and subscriptions, from GraphQL schemas.
+description: Reference pages from GraphQL schemas.
 ---
 
 `@vuesho/graphql` generates reference pages for the operations and types of GraphQL schemas, with code samples and a playground that runs queries, mutations and subscriptions. The [example](/api-docs/graphql/example/queries/customer) documents a store's schema, with a mock endpoint.

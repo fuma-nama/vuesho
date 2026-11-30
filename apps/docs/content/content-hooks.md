@@ -1,6 +1,6 @@
 ---
 title: Content Hooks
-description: Render a custom source's pages, and change page data, frontmatter, the page tree and Markdown from a plugin.
+description: Plugin hooks that render and transform pages.
 ---
 
 Content hooks render the pages of a [content source](/content-sources#custom-sources), and change page data, frontmatter, the page tree and Markdown. `defineDocs()` already renders its pages, so the `getPage*` hooks are for custom sources.

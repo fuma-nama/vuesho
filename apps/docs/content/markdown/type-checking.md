@@ -1,6 +1,6 @@
 ---
 title: Type Checking
-description: Check the config, the theme and the pages with TypeScript, Vue syntax included.
+description: Type-check your config and pages.
 ---
 
 `vue-tsc` checks Markdown pages like `.vue` files. It reports errors like an unknown prop, a wrong value type or an undefined name at their line in the page:

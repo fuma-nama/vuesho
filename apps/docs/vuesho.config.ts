@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { transformerRemoveNotationEscape } from "@shikijs/transformers";
 import { asyncapiPlugin, createAsyncAPI } from "@vuesho/asyncapi";
 import { changelogPlugin } from "@vuesho/changelog";
@@ -44,9 +45,20 @@ const asyncapi = createAsyncAPI({ input: ["asyncapi/scalar-galaxy.yaml"] });
 // The example Python package is python-dotenv, whose JSON `python/generate.ts` writes.
 const python = createPython({ file: "python/dotenv.json", groupBy: "none" });
 
-/** JetBrains Mono is the font of the template of the images, `src/OGImage.vue`. */
-const font = (file: string, weight: number) =>
-  readFile(`fonts/${file}`).then((data) => ({ name: "JetBrainsMono", data, weight }));
+/**
+ * The fonts of the template of the images, `src/OGImage.vue`: Newsreader for the page and Playfair Display for the
+ * wordmark, read from the files their packages export.
+ */
+const imageFonts = [
+  ["Newsreader", 300, "@fontsource/newsreader/files/newsreader-latin-300-normal.woff"],
+  ["Newsreader", 400, "@fontsource/newsreader/files/newsreader-latin-400-normal.woff"],
+  [
+    "Playfair Display",
+    900,
+    "@fontsource/playfair-display/files/playfair-display-latin-900-normal.woff",
+  ],
+] as const;
+const require = createRequire(import.meta.url);
 
 // The `icon` of a page or a folder is the name of an icon of `@lucide/vue`.
 export default createSite(
@@ -137,16 +149,19 @@ export default createSite(
     // The fonts are read once, for the first image.
     ogImagePlugin({
       options: async () => ({
-        fonts: await Promise.all([
-          font("JetBrainsMono-Regular.ttf", 400),
-          font("JetBrainsMono-Bold.ttf", 600),
-        ]),
+        fonts: await Promise.all(
+          imageFonts.map(async ([name, weight, file]) => ({
+            name,
+            weight,
+            data: await readFile(require.resolve(file)),
+          })),
+        ),
       }),
     }),
-    // A server renders the images too, with the fonts in its output.
+    // A server renders the images too, so its output gets the packages of the fonts.
     {
       name: "docs:fonts",
-      serverFiles: () => ["fonts/JetBrainsMono-Regular.ttf", "fonts/JetBrainsMono-Bold.ttf"],
+      nitro: { traceDeps: ["@fontsource/newsreader*", "@fontsource/playfair-display*"] },
     },
     recommendedPreset(),
     stepsPlugin(),
@@ -178,10 +193,14 @@ export default createSite(
     ui: {
       layoutProps: {
         nav: {
+          // The mark and the wordmark, in Playfair Display Black and the ink of the mark.
           title: h(
             "span",
-            { class: "inline-flex items-center gap-2 font-mono font-bold tracking-[-0.02em]" },
-            [h(Mark, { size: 28 }), "Vuesho"],
+            {
+              class:
+                "inline-flex items-center gap-1.5 font-['Playfair_Display'] text-[1.1875rem] font-black text-(--logo-ink)",
+            },
+            [h(Mark, { size: 26 }), "Vuesho"],
           ),
         },
       },

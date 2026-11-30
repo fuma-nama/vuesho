@@ -1,6 +1,6 @@
 ---
 title: Dynamic Rendering
-description: Render pages on request, read content on the server, refresh it without a build, and cache it.
+description: Pages rendered on request, with caching.
 ---
 
 Pages render to HTML when the site builds, unless they need a server. A page rendered on request can show content that changes, like a CMS's pages, without a new build.

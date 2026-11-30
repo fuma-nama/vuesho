@@ -1,6 +1,6 @@
 ---
 title: Using Plugins
-description: Add, configure, replace and order your site's plugins.
+description: Add and configure plugins.
 ---
 
 Every Vuesho feature is a plugin, like search, the sitemap and the API references. You add plugins in the config's `.plugins()`.

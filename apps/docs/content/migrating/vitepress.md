@@ -28,7 +28,7 @@ Like VitePress, Vuesho runs on Vite and compiles Markdown with Vue's template sy
 By default:
 
 - URLs have no `.html`.
-- Links to `.md` files resolve.
+- A relative link to a `.md` file, like `./install.md`, resolves to its page. A link from the root is a URL of the site, and a URL ending in `.md` is a page's [Markdown version](/ai), so VitePress's `/guide/install.md` becomes `./install.md` or `/guide/install`.
 - Dead links fail the build.
 
 ## Converting Pages
@@ -102,6 +102,8 @@ The config lives in `config.ts`.
 ```
 
 `::: info` and `::: tip` become `type="info"`, and `::: danger` becomes `type="error"`.
+
+GitHub alerts (`> [!NOTE]`) don't render either. Convert each alert to a `<Callout>`: `[!NOTE]`, `[!TIP]` and `[!IMPORTANT]` become `type="info"`, `[!WARNING]` becomes `type="warn"`, and `[!CAUTION]` becomes `type="error"`.
 
 ### Code Blocks
 

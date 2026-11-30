@@ -1,6 +1,6 @@
 ---
 title: OpenAPI
-description: Reference pages and a request playground from OpenAPI documents.
+description: Reference pages from OpenAPI documents.
 ---
 
 `@vuesho/openapi` generates reference pages from OpenAPI documents, with schemas, code samples and a playground that sends real requests. The [example](/api-docs/openapi/example/createNote) documents a few httpbin endpoints.

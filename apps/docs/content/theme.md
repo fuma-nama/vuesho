@@ -1,6 +1,6 @@
 ---
 title: Theme
-description: Add your components to the layouts, use or copy the UI, and set up the Vue app.
+description: Customize the layouts and the Vue app.
 ---
 
 The theme is the module that sets a site's layouts, the components in them, and the Vue app setup. Customize it in `src/theme.ts`.

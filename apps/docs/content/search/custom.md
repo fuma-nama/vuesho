@@ -1,6 +1,6 @@
 ---
 title: Custom Search
-description: Write a plugin for another search engine or search service.
+description: Write a custom search plugin.
 ---
 
 A custom search [plugin](/plugin-api) connects another search engine or service to the search dialog. It's built on `vuesho/search` and `vuesho/theme`, like the built-in search and the [search services](/search/services), and takes the same options, like `filter`, `buildIndex` and `tags`. It has two parts:

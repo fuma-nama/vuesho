@@ -3,16 +3,18 @@
 @import "vuesho/css/preset.css";
 @import "@fontsource-variable/jetbrains-mono";
 @import "@fontsource-variable/jetbrains-mono/wght-italic.css";
+/* The wordmark in the nav. */
+@import "@fontsource/playfair-display/900.css";
 
-/* The brand is built from the mark, `src/logo.ts`: a manual bound in weathered copper. Its patina green, at hue 184,
-   is Vue's green turned toward verdigris, and the copper under it is the second color, used in code.
+/* The colors of the site: a patina green, at hue 184, is Vue's green turned toward verdigris, and copper is the second
+   color, used in code.
 
    - Surfaces step cleanly from paper (`background`) to card and secondary wells, with crisp 1px ink hairlines
      (`border` at 13% ink, `--vuesho-rule` at 24% ink) inspired by Fumadocs' paper-and-ink discipline.
    - The primary color is the patina, dark enough for AA text contrast in light mode and luminous in dark mode,
      marking the reader's place: links, active sidebar and TOC items, primary buttons, focus, and selection.
    - Info and success callouts sit near the patina so the page keeps one green family.
-   - Code is set in JetBrains Mono, matching the Open Graph images and the site wordmark. */
+   - Code is set in JetBrains Mono. */
 :root {
   --color-fd-background: oklch(97.5% 0.004 184);
   --color-fd-foreground: oklch(15% 0.012 184);
@@ -111,13 +113,11 @@ code {
   font-variant-ligatures: none;
 }
 
-/* The outline and the shadow of the mark, from `paints` of `src/logo.ts`. */
+/* The ink of the mark and the wordmark, from `inks` of `src/logo.ts`. */
 :root {
-  --logo-outline: #17201f;
-  --logo-shadow: rgb(40 52 50 / 0.18);
+  --logo-ink: #0f7a52;
 }
 
 .dark {
-  --logo-outline: #dfe7e5;
-  --logo-shadow: rgb(0 0 0 / 0.55);
+  --logo-ink: #e3ebe6;
 }

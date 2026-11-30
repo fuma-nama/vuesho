@@ -1,6 +1,6 @@
 ---
 title: Stories
-description: Live previews of Vue components, with controls made from their prop types.
+description: Live previews of Vue components.
 ---
 
 `@vuesho/story` adds a live preview of a Vue component to a page, with controls generated from its prop and slot types. Change a control below:

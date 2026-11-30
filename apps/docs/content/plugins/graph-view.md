@@ -1,6 +1,6 @@
 ---
 title: Graph View
-description: A graph of your pages and the links between them, to explore the docs.
+description: An interactive graph of your pages.
 ---
 
 `@vuesho/graph-view` draws your pages as nodes and the links between them as edges. Hover a node to see its description and highlight its links, and click it to open the page:

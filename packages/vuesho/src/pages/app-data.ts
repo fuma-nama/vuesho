@@ -43,9 +43,18 @@ export type SiteI18n = { translations?: Partial<Record<string, string>> } & (
       locale: string;
       defaultLanguage: string;
       hideLocale: "always" | "default-locale" | "never";
+      /** The languages of the site's pages, whose prefixes its paths have. */
+      languages: string[];
+      /** The items of the language switch: the site's languages, then the external languages. */
       locales: { locale: string; name: string; link?: string }[];
     }
-  | { locale?: undefined; defaultLanguage?: undefined; hideLocale?: undefined; locales?: undefined }
+  | {
+      locale?: undefined;
+      defaultLanguage?: undefined;
+      hideLocale?: undefined;
+      languages?: undefined;
+      locales?: undefined;
+    }
 );
 
 // An icon is its HTML, and a title that isn't a text is its HTML in `{ html }`.

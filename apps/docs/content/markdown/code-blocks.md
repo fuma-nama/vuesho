@@ -1,6 +1,6 @@
 ---
 title: Code Blocks
-description: Code themes, transformers, other highlighters, and tabs for package managers and JavaScript.
+description: Code highlighting, themes and code tabs.
 ---
 
 [Code blocks](/markdown#code-blocks) are highlighted when the site builds. This page covers their themes, other highlighters, and the tabs that a code block can become.

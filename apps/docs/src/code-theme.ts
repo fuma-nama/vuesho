@@ -15,7 +15,7 @@ type Palette = Record<
 >;
 
 /**
- * A code theme from the colors of the brand: keywords in patina, strings in copper, comments in the muted gray of the
+ * A code theme from the colors of `theme.css`: keywords in patina, strings in copper, comments in the muted gray of the
  * UI. A scope that isn't listed takes the color of its parent, like `keyword.import` that of `keyword`. Each color has
  * a contrast of at least 4.5:1 on the card color of `theme.css`, the background of code blocks, and on a highlighted
  * line.

@@ -1,6 +1,6 @@
 ---
 title: From Mintlify
-description: Run a Mintlify project on Vuesho, with its docs.json and its pages.
+description: Move a Mintlify site to Vuesho.
 ---
 
 `@vuesho/mintlify` runs a Mintlify project on Vuesho. It applies the navigation, colors, redirects and analytics from your `docs.json` to the site, and its CLI converts `.mdx` pages to Markdown with Vue syntax.

@@ -1,6 +1,6 @@
 ---
 title: Blog
-description: A blog beside your docs, with post pages, an index, tags and authors.
+description: A blog beside your docs.
 ---
 
 `@vuesho/blog` publishes a content source's pages as blog posts. Each post has a page with its authors, its tags, and links to the newer and older posts. The plugin also adds a post index, a tags page and a page per tag.

@@ -1,6 +1,6 @@
 ---
 title: Python
-description: Reference pages for a Python package, from its source code and docstrings.
+description: Reference pages from Python source code.
 ---
 
 `@vuesho/python` generates reference pages for a Python package's modules and classes, with signatures, types, docstrings and each function's source. The [example](/api-docs/python/example) documents python-dotenv.

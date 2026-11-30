@@ -1,6 +1,6 @@
 ---
 title: Content Sources
-description: Where a site's pages come from, and how a site combines several sources.
+description: Where your pages come from.
 ---
 
 A content source holds your site's pages, and their folders' meta files. The default source is the Markdown in `content/`, which `defineDocs()` from `vuesho/content` reads:

@@ -472,6 +472,7 @@ test("the links of a page lead to the pages in its language", async () => {
             locale: "de",
             defaultLanguage: "en",
             hideLocale: "never",
+            languages: ["en", "de"],
             locales: [
               { locale: "en", name: "English" },
               { locale: "de", name: "Deutsch" },

@@ -1,6 +1,6 @@
 ---
 title: Client API
-description: Composables and components from vuesho/client that read the page, the site and the route, and link between pages.
+description: Composables and components from vuesho/client.
 ---
 
 `vuesho/client` exports the composables and components that your components, layouts and custom pages use to read the current page, the site, the router and the color mode. Call a composable in `<script setup>`. Most composables return refs:
@@ -206,7 +206,7 @@ const { preference, isDark } = useColorMode();
 
 ### `useLayoutProps()`
 
-A computed ref of the layout props for a layout component from `vuesho/ui`, like `DocsLayout`. It merges the props from the config, the themes and the plugins, and keeps only the props that the component declares. The second argument's props override them:
+A computed ref of the layout props for a layout component from `vuesho/ui`, like `DocsLayout`. It merges the props from the config, the themes and the plugins, and keeps only the props that the component declares. The second argument's props win, nested objects merge key by key, and `links` are added after the shared ones:
 
 ```ts
 import { useLayoutProps } from "vuesho/client";

@@ -1,6 +1,6 @@
 ---
 title: Navigation
-description: Organize the sidebar with folders and meta files, and add links to the navbar.
+description: Organize the sidebar and navbar.
 ---
 
 The sidebar lists the pages in `content/`, with a group for each folder. The navbar holds the site title and links.
@@ -23,12 +23,11 @@ content
 
 ### Folders
 
-A `meta.json` in a folder sets the folder's title, its icon and the order of its pages:
+A `meta.json` in a folder sets the folder's title, its [icon](#icons) and the order of its pages:
 
 ```json title="content/guide/meta.json"
 {
   "title": "Guide",
-  "icon": "BookOpen",
   "defaultOpen": true,
   "pages": ["install", "configure", "..."]
 }
@@ -206,7 +205,7 @@ icon: Rocket
 ---
 ```
 
-`lucideIconsPlugin()` renders the names as Lucide icons. A site created by `create-vuesho` has it. Otherwise, install `@lucide/vue` and add the plugin:
+`lucideIconsPlugin()` renders the names as Lucide icons. Install `@lucide/vue` and add the plugin:
 
 ```npm
 npm i @lucide/vue

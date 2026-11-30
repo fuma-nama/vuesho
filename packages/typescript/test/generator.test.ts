@@ -99,6 +99,32 @@ test("the properties of a module that re-exports declarations have their JSDoc",
   ]);
 });
 
+test("the inline links of a doc comment are Markdown", () => {
+  const [doc] = one(
+    `/** Options, see {@link Other}. */
+    export interface Options {
+      /**
+       * Uses {@link Other}, {@linkcode Other}, {@linkplain Other the other}, {@link Other | piped},
+       * {@link https://vuesho.dev}, {@link https://vuesho.dev | the docs} and {@linkcode https://vuesho.dev code}.
+       * @returns the {@linkcode Missing}
+       * @see {@link Missing its text}
+       */
+      run: () => void;
+    }
+    interface Other {}`,
+    "Options",
+  );
+  expect(doc!.description).toBe("Options, see Other.");
+  expect(doc!.entries[0]).toMatchObject({
+    description:
+      "Uses Other, `Other`, the other, piped,\n[https://vuesho.dev](https://vuesho.dev), [the docs](https://vuesho.dev) and [`code`](https://vuesho.dev).",
+    tags: [
+      { name: "returns", text: "the `Missing`" },
+      { name: "see", text: "its text" },
+    ],
+  });
+});
+
 describe("tags", () => {
   const source = `
     export interface Options {
@@ -135,7 +161,7 @@ describe("tags", () => {
       [
         {
           "deprecated": true,
-          "description": "The mode, see {@link Other}.",
+          "description": "The mode, see Other.",
           "name": "mode",
           "required": false,
           "simplifiedType": "union",

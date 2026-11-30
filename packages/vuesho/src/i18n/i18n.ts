@@ -66,7 +66,47 @@ export function resolveLanguages(site: SiteConfig, i18n: I18nConfig | undefined)
     });
   }
 
-  return { i18n, languages, defaultLanguage, findSite: (lang: string) => sites.get(lang)! };
+  // A key that isn't a language of the site is an external language, on another site, which only the language switch
+  // lists.
+  const externalLanguages: ExternalLanguage[] = [];
+  for (const [key, config] of Object.entries(configs)) {
+    if (languages.includes(key) || config === undefined) continue;
+
+    if (config.link === undefined) {
+      const fix = i18n
+        ? "or add it to `languages` of `defineI18n()` to have pages in it"
+        : `or, for the site's own language, write it under "${defaultLanguage}"`;
+      throw new VueshoError(
+        `The language "${key}" of \`site.languages\` isn't a language of the site: give it a \`link\` to the site in that language, which the language switch lists, ${fix}.`,
+      );
+    }
+
+    const fields = (["lang", "name", "description"] as const).filter(
+      (field) => config[field] !== undefined,
+    );
+    if (fields.length > 0) {
+      throw new VueshoError(
+        `The language "${key}" of \`site.languages\` is external, so only its \`label\` and \`link\` apply: remove \`${fields.join("`, `")}\`.`,
+      );
+    }
+
+    externalLanguages.push({ locale: key, name: config.label ?? key, link: config.link });
+  }
+
+  return {
+    i18n,
+    languages,
+    defaultLanguage,
+    externalLanguages,
+    findSite: (lang: string) => sites.get(lang)!,
+  };
+}
+
+/** An external language: a key of `site.languages` on another site, which the language switch links to. */
+export interface ExternalLanguage {
+  locale: string;
+  name: string;
+  link: string;
 }
 
 const listTags = (ctx: Context) =>
@@ -233,20 +273,30 @@ function listLookupKeys(tag: string): string[] {
   return keys;
 }
 
-export function createSiteI18n(ctx: Context, lang: string): SiteI18n | undefined {
+export function createSiteI18n(
+  ctx: Context,
+  lang: string,
+  externalLanguages: readonly ExternalLanguage[],
+): SiteI18n | undefined {
   const own = ctx.translations[lang];
   const translations = own && Object.keys(own).length > 0 ? own : undefined;
-  const { i18n } = ctx;
-  if (!i18n) return translations && { translations };
+  const { i18n, languages } = ctx;
+  if (!i18n && externalLanguages.length === 0) return translations && { translations };
 
   return {
     locale: lang,
-    defaultLanguage: i18n.defaultLanguage,
-    hideLocale: i18n.hideLocale ?? "never",
-    locales: i18n.languages.map((locale) => {
-      const { label, link } = ctx.getSite(locale);
-      return { locale, name: label, ...(link !== undefined && { link }) };
-    }),
+    defaultLanguage: ctx.defaultLanguage,
+    // A site without `i18n` has one language, whose paths have no prefix, and a language switch for those of other
+    // sites.
+    hideLocale: i18n ? (i18n.hideLocale ?? "never") : "default-locale",
+    languages: [...languages],
+    locales: [
+      ...languages.map((locale) => {
+        const { label, link } = ctx.getSite(locale);
+        return { locale, name: label, ...(link !== undefined && { link }) };
+      }),
+      ...externalLanguages,
+    ],
     translations,
   };
 }

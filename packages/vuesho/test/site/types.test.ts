@@ -223,8 +223,10 @@ test("languages are the site's", () => {
   void ({ name: "greeting", translations: { cn: { Hi: "嗨" } } } satisfies typeof greeting);
 
   site.config({ site: { languages: { cn: { lang: "zh-CN", label: "中文", name: "文档" } } } });
-  // @ts-expect-error: a language the site doesn't have
-  site.config({ site: { languages: { fr: { label: "Français" } } } });
+  // A key that isn't a language of the site is a language of another site, whose `link` the site checks when it starts.
+  site.config({
+    site: { languages: { fr: { label: "Français", link: "https://fr.example.com" } } },
+  });
   // @ts-expect-error: not a field of a language
   site.config({ site: { languages: { cn: { dir: "rtl" } } } });
   site.config({
@@ -1508,6 +1510,12 @@ test("the declarations change a site's `hast` and Shiki only with what Vuesho de
   // The program holds only the file, as a site's would. The package's own program imports the declarations of
   // `fumadocs-core/source`, whose augmentations add the nodes of MDX to `hast`.
   expect(diagnosticsOf("../fixtures/declarations/augmentations.ts")).toEqual([]);
+});
+
+test("a theme that extends the default theme has the slots of its docs layout", () => {
+  // The program holds only the theme, as a site's would. The package's own program imports `vuesho/layouts/docs`
+  // elsewhere, which declares the slots.
+  expect(diagnosticsOf("../fixtures/declarations/default-theme.ts")).toEqual([]);
 });
 
 test("the `nitro` key of a Vite config type-checks with `vuesho/vite` alone", () => {

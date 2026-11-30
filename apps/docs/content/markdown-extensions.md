@@ -1,6 +1,6 @@
 ---
 title: Markdown Extensions
-description: Add Markdown syntax from a plugin, with markdown-it rules and Vue elements.
+description: Add Markdown syntax from a plugin.
 ---
 
 A plugin adds syntax to every page with [markdown-it](https://github.com/markdown-it/markdown-it) plugins, and changes code blocks with Shiki transformers. A single site can do the same with the config's `markdown` option, as [markdown-it Plugins](/markdown#markdown-it-plugins) shows.

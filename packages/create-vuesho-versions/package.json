@@ -1,13 +1,12 @@
 {
   "name": "create-vuesho-versions",
-  "version": "0.0.0",
+  "version": "0.1.1",
   "private": true,
   "description": "The versions of the packages that create-vuesho writes into a new site",
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.96",
     "@ai-sdk/vue": "4.0.184",
     "@llmgateway/ai-sdk-provider": "^4.1.0",
-    "@lucide/vue": "^1.83.0",
     "@mixedbread/sdk": "^0.81.0",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "@orama/core": "^1.2.19",

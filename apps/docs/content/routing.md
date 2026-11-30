@@ -1,6 +1,6 @@
 ---
 title: Routing
-description: How file paths become URLs, for Markdown pages and Vue pages.
+description: How file paths become URLs.
 ---
 
 Markdown files in `content/` and `.vue` files in `src/pages/` are served at their file paths. A folder or file name in brackets, like `[framework]`, is a param, and the site has a page for each of its values.
