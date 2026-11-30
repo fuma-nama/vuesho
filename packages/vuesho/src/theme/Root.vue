@@ -53,9 +53,9 @@ const i18n = computed(() => {
 
   // The provider has no `languages` prop: passed to it, the list would fall through as an attribute, which Vue
   // warns about.
-  const { languages: _, ...provider } = state.site.i18n;
+  const { languages: _, ...providerProps } = state.site.i18n;
   return {
-    ...provider,
+    ...providerProps,
     "onUpdate:locale": (lang: string) => {
       void router.push(resolveLanguageLink(state, lang, router.currentRoute.value.path));
     },

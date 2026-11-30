@@ -3,7 +3,7 @@ import type * as PageTree from "vuesho/page-tree";
 import { useTreeContext, useTreePath } from "../../contexts/tree";
 import { useRoute } from "vuesho/client";
 import { isActive } from "../../utils/urls";
-import { renderNode } from "../../layouts/shared/render-node";
+import { renderNode } from "../../utils/render-node";
 import type * as Base from "./base";
 
 export interface SidebarPageTreeComponents {
@@ -48,7 +48,8 @@ export function createPageTreeRenderer({
       const route = useRoute();
       const path = useTreePath();
 
-      const renderList = (nodes: PageTree.Node[]): VNode[] => nodes.map(renderTreeNode);
+      const renderList = (nodes: PageTree.Node[]): VNode[] =>
+        nodes.map((node, i) => renderTreeNode(node, i));
 
       function renderTreeNode(node: PageTree.Node, key: number): VNode {
         const pathname = route.path;

@@ -66,7 +66,7 @@ const shared = createCache<{ outputs?: Outputs }>();
 // Defined outside `loadOutputs()` on purpose: in V8, the closures created in one function call share a single scope
 // with every variable any of them uses, so closures created there would keep the page's render, with its vnodes, alive
 // for as long as the outputs are cached.
-const toWrittenOutputs = (
+const createWrittenOutputs = (
   { toc, headingIds }: Rendered,
   markdown: string,
   structuredData: StructuredData,
@@ -185,7 +185,7 @@ async function loadOutputs(ctx: Context, page: AppShape["page"]): Promise<Output
         write(renderStructuredData),
       ]);
 
-      const outputs = toWrittenOutputs(rendered, markdown, structuredData);
+      const outputs = createWrittenOutputs(rendered, markdown, structuredData);
 
       // Writing the forms can read the request too, which keeps the outputs to this request.
       if (common && !reads.request) common.outputs = outputs;

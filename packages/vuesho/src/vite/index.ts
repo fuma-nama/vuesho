@@ -37,7 +37,6 @@ export default function vuesho(options: VueshoOptions = {}): PluginOption[] {
       return project;
     },
     buildModules: new Map(),
-    imageSizeReads: new Map(),
     components: createPageComponents(() => state.getProject()),
     slug: createSlugModules(() => state.getProject()),
     runsScript: false,

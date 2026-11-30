@@ -18,7 +18,7 @@ import {
 import { useI18n } from "../../../contexts/i18n";
 import { Link } from "vuesho/client";
 import type { BaseLayoutProps } from "..";
-import { renderNode } from "../render-node";
+import { renderNode } from "../../../utils/render-node";
 import {
   LanguageSelect,
   LanguageSelectText,

@@ -12,7 +12,7 @@ import {
   useAppState,
   type BuiltInLayoutSlots,
 } from "vuesho/internal";
-import { renderNode } from "../../ui/layouts/shared/render-node";
+import { renderNode } from "../../ui/utils/render-node";
 
 /** A node of an option of the layout or page props, like `sidebar.banner`, which only some layouts have. */
 export function readOptionNode(

@@ -435,18 +435,18 @@ export async function buildSite(
     // has 4 threads (https://docs.libuv.org/en/v1.x/threadpool.html), so more requests at once would only wait for it,
     // and there are never more than the machine's cores. On the tsdown docs, this took generation from 7.0 s to about
     // 3 s, and 16 requests were no faster unless the pool had 16 threads.
-    const requests = createQueue(Math.min(4, navigator.hardwareConcurrency));
-    await Promise.all(paths.map((path) => requests(() => generatePath(path))));
+    const queueRequest = createQueue(Math.min(4, navigator.hardwareConcurrency));
+    await Promise.all(paths.map((path) => queueRequest(() => generatePath(path))));
 
     // Requests end in any order, so the lists go back to the order of `paths`, which keeps the output the same from one
     // build to the next.
-
-    const order = new Map(paths.map((path, i) => [path, i]));
-    const byOrder = (a: string, b: string) =>
-      (order.get(a) ?? paths.length) - (order.get(b) ?? paths.length);
-    generated.sort((a, b) => byOrder(a.path, b.path));
-    pages.sort((a, b) => byOrder(a.path, b.path));
-    byReaderPaths.sort(byOrder);
+    const pathIndexes = new Map<string, number>();
+    for (const [i, path] of paths.entries()) pathIndexes.set(path, i);
+    const comparePaths = (a: string, b: string) =>
+      (pathIndexes.get(a) ?? paths.length) - (pathIndexes.get(b) ?? paths.length);
+    generated.sort((a, b) => comparePaths(a.path, b.path));
+    pages.sort((a, b) => comparePaths(a.path, b.path));
+    byReaderPaths.sort(comparePaths);
 
     // The not found page of each language, which a host serves at any URL without a file, so its relative links have
     // no single target, and the links of the build leave them out.
@@ -488,7 +488,7 @@ export async function buildSite(
 
       for (const [plugin, paths] of changedBy) {
         warn(
-          `The output is static, so no middleware runs for a request: the middleware of "${plugin}" changed the status or the headers of ${summarizePaths([...paths].sort(byOrder))} while the build generated them, which a file doesn't keep. A middleware runs on a server, for the pages it renders on demand.`,
+          `The output is static, so no middleware runs for a request: the middleware of "${plugin}" changed the status or the headers of ${summarizePaths([...paths].sort(comparePaths))} while the build generated them, which a file doesn't keep. A middleware runs on a server, for the pages it renders on demand.`,
         );
       }
     }

@@ -16,7 +16,7 @@ import {
 } from "./component";
 import {
   BUILD_MODULES,
-  importsBuildModules,
+  isServerBuild,
   toRootId,
   toValueModule,
   type State,
@@ -48,7 +48,7 @@ interface CompiledPage {
  * The code of the `image-sizes` build module: the sizes of each page's remote images, by the page's id. It fails if a
  * read failed.
  */
-async function readImageSizesModule(
+async function createImageSizesModule(
   reads: ReadonlyMap<string, Promise<Record<string, SentSize>>>,
 ): Promise<string> {
   const sizes: Record<string, Record<string, SentSize>> = {};
@@ -74,7 +74,6 @@ export function markdownPagesPlugins({
   components,
   slug,
   buildModules,
-  imageSizeReads,
 }: State): Plugin[] {
   /**
    * One compiler per evaluation's extensions, object of options and slug function, since each holds its own parser and
@@ -83,13 +82,15 @@ export function markdownPagesPlugins({
   const compilers = createCache<MarkdownCompiler>();
   /** The reads of the sizes of images of other sites, which every compiler of the project starts. */
   let imageSizes: ImageSizeReads | undefined;
+  /** In the server's build, the reads of each page's remote image sizes, by page id, for the `image-sizes` module. */
+  const imageSizeReads = new Map<string, Promise<Record<string, SentSize>>>();
   /**
    * Compiles pages four at a time. Compiles run on one thread, so more at once are no faster, while four can still
    * overlap their file reads. Compiling every page at once raised the peak memory of the Vitest docs' build
    * (`scripts/bench`) from 1.37 GB to 1.56 GB, in the same time: V8 sets its next heap limit from what survives a full
    * garbage collection, and one that ran during the compiles found all of them alive.
    */
-  const compiles = createQueue(4);
+  const queueCompile = createQueue(4);
   /** A build compiles each page in the browser's environment and the server's, but only once. */
   const compiled = new Map<string, CompiledPage>();
   /**
@@ -137,15 +138,15 @@ export function markdownPagesPlugins({
       watcher = server.watcher;
     },
     buildStart() {
-      if (importsBuildModules(this.environment, use())) imageSizeReads.clear();
+      if (isServerBuild(this.environment, use())) imageSizeReads.clear();
     },
     buildEnd() {
-      if (!importsBuildModules(this.environment, use())) return;
+      if (!isServerBuild(this.environment, use())) return;
 
       // The module is a promise until every read ends. Page generation awaits it before importing the server, so a size
       // that can't be read fails the build there, and Nitro bundles the finished module into the server. The empty
       // `catch()` only stops the failure from being reported as unhandled before then.
-      const code = readImageSizesModule(imageSizeReads);
+      const code = createImageSizesModule(imageSizeReads);
       code.catch(() => {});
       buildModules.set("image-sizes", code);
     },
@@ -195,7 +196,7 @@ export function markdownPagesPlugins({
               js = ssr ? toServerModule(handed.js, toRootId(config.root, id), true) : handed.js;
             }
           } else {
-            ({ js, data, remoteImages } = await compiles(async () => {
+            ({ js, data, remoteImages } = await queueCompile(async () => {
               // A page compiles with the options of its collection, or else of the site, and their slug module. The
               // files those ran are watched, so editing one compiles the page again.
               const watched = [...(await evaluated.listInputs())];
@@ -306,12 +307,12 @@ export function markdownPagesPlugins({
             // renders right after it compiles, so its module holds the sizes.
             if (remoteImages.length > 0) {
               const read = imageSizes!.readAll(remoteImages);
-              const module = toRootId(config.root, id);
+              const pageId = toRootId(config.root, id);
 
-              if (importsBuildModules(this.environment, use())) {
+              if (isServerBuild(this.environment, use())) {
                 read.catch(() => {});
-                imageSizeReads.set(module, read);
-                code += `\nimport _md_imageSizes from "${BUILD_MODULES}image-sizes";\nexport const imageSizes = _md_imageSizes[${JSON.stringify(module)}];\n`;
+                imageSizeReads.set(pageId, read);
+                code += `\nimport _md_imageSizes from "${BUILD_MODULES}image-sizes";\nexport const imageSizes = _md_imageSizes[${JSON.stringify(pageId)}];\n`;
               } else {
                 code += `\nexport const imageSizes = ${JSON.stringify(await read)};\n`;
               }

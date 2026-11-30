@@ -40,7 +40,7 @@ import {
   SERVER_ROOT,
   type ServerFiles,
 } from "./server-files";
-import { BUILD_MODULES, importsBuildModules, toValueModule, type State } from "./state";
+import { BUILD_MODULES, isServerBuild, toValueModule, type State } from "./state";
 
 /** The options of Nitro that the server of a build reads, as `virtual:vuesho/build/nitro-options`. */
 export interface ServerNitroOptions {
@@ -789,8 +789,7 @@ export function nitroPlugins(state: State): Plugin[] {
       resolveId: {
         filter: { id: prefixRegex(BUILD_MODULES) },
         handler(id) {
-          if (importsBuildModules(this.environment, state.getProject()))
-            return { id, external: true };
+          if (isServerBuild(this.environment, state.getProject())) return { id, external: true };
 
           return `\0${id}`;
         },

@@ -4,7 +4,6 @@ import type { NitroOptions } from "nitro/types";
 import path from "node:path";
 import { normalizePath } from "vite";
 import type { PageComponents, SlugModule } from "../markdown/vite/modules";
-import type { SentSize } from "../markdown/remote-sizes";
 import type { EvaluatedConfig, RunOptions } from "./config";
 import { splitPath } from "../routes/paths";
 import { ifExists } from "../site/file-path";
@@ -28,7 +27,7 @@ export const toValueModule = (value: unknown) => `export default ${JSON.stringif
  * Whether an environment builds the server that page generation runs and Nitro bundles. That server keeps its imports
  * of build modules (`BUILD_MODULES`) external: page generation serves them, and Nitro bundles them.
  */
-export const importsBuildModules = (environment: { name: string }, project: { isDev: boolean }) =>
+export const isServerBuild = (environment: { name: string }, project: { isDev: boolean }) =>
   environment.name === "ssr" && !project.isDev;
 
 /** The options of `vuesho()`. */
@@ -68,11 +67,6 @@ export interface State {
    * `image-sizes`, which page generation awaits.
    */
   buildModules: Map<string, string | Promise<string>>;
-  /**
-   * The reads of the sizes of each page's remote images in the server's build, by the page's id, which make up the
-   * `image-sizes` build module.
-   */
-  imageSizeReads: Map<string, Promise<Record<string, SentSize>>>;
   components: PageComponents;
   slug: SlugModule;
   /** Whether `vuesho run` starts the site, in its own module runner, without Nitro's plugins. */

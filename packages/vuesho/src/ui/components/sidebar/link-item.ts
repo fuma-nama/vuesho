@@ -1,7 +1,7 @@
 import { defineComponent, h, toRef, type Component, type PropType } from "vue";
 import { useRoute } from "vuesho/client";
 import { isLinkItemActive, type LinkItemType } from "../../layouts/shared";
-import { renderNode } from "../../layouts/shared/render-node";
+import { renderNode } from "../../utils/render-node";
 import type * as Base from "./base";
 
 type InternalComponents = Record<

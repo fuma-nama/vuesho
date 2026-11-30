@@ -9,12 +9,11 @@ import {
 } from "vue";
 import * as PageTree from "vuesho/page-tree";
 import { isActive, normalize } from "../../utils/urls";
+import { renderNode } from "../../utils/render-node";
 import type { ThemeSwitchProps } from "./slots/theme-switch";
 import type { FullSearchTriggerProps, SearchTriggerProps } from "./slots/search-trigger";
 
-import { renderNode } from "./render-node";
-
-export { RenderNode } from "./render-node";
+export { RenderNode } from "../../utils/render-node";
 
 export interface NavOptions {
   enabled?: boolean;

@@ -5,7 +5,7 @@ import { VueshoError } from "vuesho/internal";
  * A value of layout data that renders, like the `text` or `icon` of a link item or the name of a page tree node: a
  * string, a number or a component.
  */
-export type DataNode = string | number | Component;
+type DataNode = string | number | Component;
 
 /**
  * Renders a node of layout data from a render function, as `RenderNode` does in a template. A number renders as text.
