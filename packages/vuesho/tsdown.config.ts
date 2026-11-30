@@ -249,6 +249,7 @@ export const entries = {
 };
 const { "highlight/shiki": shiki, ...runtime } = entries;
 const IMAGE = /[\\/]src[\\/]app[\\/]image\.ts$/;
+const OUTPUTS = /[\\/]src[\\/]app[\\/]outputs\.ts$/;
 const entryFiles = new Set(Object.values(entries).map((file) => path.resolve(file)));
 
 export default defineConfig([
@@ -281,12 +282,21 @@ export default defineConfig([
             // chunk of its own, which made the first page 725 B gzip larger. The modules the app imports stay in the
             // chunks they share with the other entries, and the declarations stay with the types. The group holds the
             // modules of `src/app/` and its folders, except the files of the entries above, like those `vuesho/client`
-            // and `vuesho/internal` are built from, and `Image`, below.
+            // and `vuesho/internal` are built from, and `Image` and the output components, below.
             name: "app",
             test: (id) =>
               /[\\/]src[\\/]app[\\/].+(?<!\.d)\.ts$/.test(id) &&
               !IMAGE.test(id) &&
+              !OUTPUTS.test(id) &&
               !entryFiles.has(path.resolve(id)),
+            includeDependenciesRecursively: false,
+          },
+          {
+            // The components that compiled pages render around their content, which `vuesho/internal` exports. Only
+            // pages whose heading ids or outputs depend on their render import them, and `MdHeading` imports
+            // `github-slugger`, which declares no `sideEffects`, so in the app's chunk both would load on every page.
+            name: "outputs",
+            test: OUTPUTS,
             includeDependenciesRecursively: false,
           },
           {
