@@ -1,18 +1,15 @@
 core:changelogs:
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n  \"@vuesho/ai\":\n    type: patch\n---\n\n### Typed Themes\n\n- `vuesho/theme/default`, `baseTheme` and the themes of the search and Open Graph plugins are typed as themes in a site's type check, where they were a type that TypeScript couldn't find.\n- The `renderPart` slot of the AI chat types its `part`, which named a type that TypeScript couldn't find.\n"
-    filename: 2026-11-30-e5b6de.md
+  - content: "---\npackages:\n  \"@vuesho/typescript\":\n    type: patch\n---\n\n### Faster Type Tables\n\n- Type tables take less time to build: on the tsdown docs, 96 tables (53 different ones) generate in about 1.0 s instead of 1.15 s.\n"
+    filename: 2026-11-30-5d2e9b.md
     v: 0.0.0
-  - content: "---\npackages:\n  create-vuesho:\n    type: patch\n---\n\n### New Sites Leave Lucide Out\n\n- A new site no longer installs `@lucide/vue` or adds `lucideIconsPlugin()`: import icons from the library you choose, or add the plugin to use Lucide names.\n"
-    filename: 2026-11-30-308796.md
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Smaller Pages\n\n- The first load of a page on the Vitest docs is smaller: a median of 140.5 KB of gzip instead of 145.0 KB.\n"
+    filename: 2026-11-30-8b41e2.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/typescript\":\n    type: patch\n---\n\n### Links of Doc Comments in Type Tables\n\n- A type table shows `{@linkcode Name}` as code, a `{@link}` or `{@linkplain}` with a text as that text, and a link to a URL as a link, where they showed as written or lost the space before their text.\n"
-    filename: 2026-11-30-397b0c.md
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Faster Builds\n\n- The build renders up to four pages at once (no more than the machine's cores), so while a page waits for its Open Graph image, the others render. On the tsdown docs, which have an image per page, the pages and their images render in about 3 s instead of 7 s.\n- The build reads the sizes of images of other sites while it bundles, so a slow image host holds up less of the build. A size that can't be read still fails the build, as before.\n- The Vitest docs build in 3.4 s instead of about 3.7 s, with peak memory of 1.46 GB instead of 1.52 GB.\n"
+    filename: 2026-11-30-a7f3c1.md
     v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### External Languages\n\n- `site.languages` can have an external language: a key outside the site's languages, with a `label` and a `link`, like a community translation. The language switch lists it after the site's own languages, and it has no pages.\n- A site without `i18n` shows a language switch for external languages too, and its URLs stay the same.\n- An external language without a `link` fails when the site starts, where it was ignored.\n"
-    filename: 2026-11-30-03bd9c.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Slots of the Default Theme\n\n- A theme that extends `vuesho/theme/default` can fill the slots of the docs layout, like `page-bottom`, without importing `vuesho/layouts/docs` for their types.\n"
-    filename: 2026-11-30-2b7de1.md
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Fixes\n\n- A site with `i18n` no longer gets Vue's \"Extraneous non-props attributes (languages)\" warning in development.\n"
+    filename: 2026-11-30-c39f07.md
     v: 0.0.0
 core:packages:
   - id: npm:vuesho-monorepo
@@ -21,23 +18,19 @@ core:packages:
     updated: false
   - id: npm:example-basic
     updated: false
-  - changelogIds:
-      - 2026-11-30-e5b6de.md
-    id: npm:@vuesho/ai
-    updated: true
+  - id: npm:@vuesho/ai
+    updated: false
   - id: npm:@vuesho/algolia
     updated: false
-  - id: npm:@vuesho/asyncapi
-    updated: false
   - id: npm:@vuesho/api-docs
+    updated: false
+  - id: npm:@vuesho/asyncapi
     updated: false
   - id: npm:@vuesho/blog
     updated: false
   - id: npm:@vuesho/changelog
     updated: false
-  - changelogIds:
-      - 2026-11-30-308796.md
-    id: npm:create-vuesho
+  - id: npm:create-vuesho
     updated: true
   - id: npm:create-vuesho-versions
     updated: true
@@ -53,9 +46,9 @@ core:packages:
     updated: false
   - id: npm:@vuesho/local-content
     updated: false
-  - id: npm:@vuesho/meilisearch
-    updated: false
   - id: npm:@vuesho/local-html
+    updated: false
+  - id: npm:@vuesho/meilisearch
     updated: false
   - id: npm:@vuesho/mintlify
     updated: false
@@ -63,9 +56,9 @@ core:packages:
     updated: false
   - id: npm:@vuesho/notion
     updated: false
-  - id: npm:@vuesho/obsidian
-    updated: false
   - id: npm:@vuesho/openapi
+    updated: false
+  - id: npm:@vuesho/obsidian
     updated: false
   - id: npm:@vuesho/orama-cloud
     updated: false
@@ -82,15 +75,15 @@ core:packages:
   - id: npm:@vuesho/twoslash
     updated: false
   - changelogIds:
-      - 2026-11-30-397b0c.md
+      - 2026-11-30-5d2e9b.md
     id: npm:@vuesho/typescript
     updated: true
   - id: npm:@vuesho/typesense
     updated: false
   - changelogIds:
-      - 2026-11-30-03bd9c.md
-      - 2026-11-30-2b7de1.md
-      - 2026-11-30-e5b6de.md
+      - 2026-11-30-8b41e2.md
+      - 2026-11-30-a7f3c1.md
+      - 2026-11-30-c39f07.md
     id: npm:vuesho
     updated: true
 npm:packages:
@@ -99,8 +92,8 @@ npm:packages:
   - id: npm:example-basic
   - id: npm:@vuesho/ai
   - id: npm:@vuesho/algolia
-  - id: npm:@vuesho/asyncapi
   - id: npm:@vuesho/api-docs
+  - id: npm:@vuesho/asyncapi
   - id: npm:@vuesho/blog
   - id: npm:@vuesho/changelog
   - id: npm:create-vuesho
@@ -111,13 +104,13 @@ npm:packages:
   - id: npm:@vuesho/graph-view
   - id: npm:@vuesho/graphql
   - id: npm:@vuesho/local-content
-  - id: npm:@vuesho/meilisearch
   - id: npm:@vuesho/local-html
+  - id: npm:@vuesho/meilisearch
   - id: npm:@vuesho/mintlify
   - id: npm:@vuesho/mixedbread
   - id: npm:@vuesho/notion
-  - id: npm:@vuesho/obsidian
   - id: npm:@vuesho/openapi
+  - id: npm:@vuesho/obsidian
   - id: npm:@vuesho/orama-cloud
   - id: npm:@vuesho/python
   - id: npm:@vuesho/sanity
