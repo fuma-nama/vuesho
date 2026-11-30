@@ -16,29 +16,29 @@ Vuesho is closest to VitePress, which also builds docs with Vue, and to Fumadocs
 
 ### Build Performance
 
-Both tools built the English docs from [Fumadocs](https://fumadocs.dev/docs) and [Vitest](https://vitest.dev), with their default themes and the same component stubs. Vuesho builds the Fumadocs docs in about a third of VitePress's time, and the Vitest docs in a little over half:
+Both tools built the English docs from [Fumadocs](https://fumadocs.dev/docs) and [Vitest](https://vitest.dev), with their default themes and the same component stubs. Vuesho builds the Fumadocs docs in about a third of VitePress's time, and the Vitest docs in under half:
 
 | Site     | Pages | Vuesho | VitePress |
 | -------- | ----- | ------ | --------- |
-| Fumadocs | 450   | 4.62 s | 12.64 s   |
-| Vitest   | 227   | 3.66 s | 6.63 s    |
+| Fumadocs | 450   | 4.87 s | 13.66 s   |
+| Vitest   | 227   | 3.39 s | 6.94 s    |
 
 The Vitest docs have remote images. Vuesho fetches their sizes during the build, so the page doesn't shift as they load, while VitePress leaves remote images without a size.
 
-Peak memory is lower on the Fumadocs docs, and about the same on the Vitest docs:
+Peak memory is lower on the Fumadocs docs, and a little lower on the Vitest docs:
 
 | Site     | Vuesho  | VitePress |
 | -------- | ------- | --------- |
-| Fumadocs | 1.72 GB | 2.67 GB   |
-| Vitest   | 1.52 GB | 1.52 GB   |
+| Fumadocs | 1.76 GB | 2.78 GB   |
+| Vitest   | 1.46 GB | 1.51 GB   |
 
 Vuesho's pages are larger on first load, since Fumadocs UI ships more components than VitePress's default theme. Median gzip size of a first page load:
 
 | Site and tool       | HTML    | JS and data | CSS     | Total    |
 | ------------------- | ------- | ----------- | ------- | -------- |
-| Fumadocs, Vuesho    | 11.8 KB | 125.0 KB    | 18.5 KB | 155.0 KB |
+| Fumadocs, Vuesho    | 11.7 KB | 124.8 KB    | 18.5 KB | 154.8 KB |
 | Fumadocs, VitePress | 5.6 KB  | 73.0 KB     | 18.5 KB | 97.5 KB  |
-| Vitest, Vuesho      | 10.3 KB | 115.2 KB    | 18.5 KB | 145.0 KB |
+| Vitest, Vuesho      | 10.3 KB | 110.7 KB    | 18.5 KB | 140.5 KB |
 | Vitest, VitePress   | 5.8 KB  | 81.0 KB     | 19.4 KB | 106.2 KB |
 
 The build output is larger too:
