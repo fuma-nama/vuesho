@@ -7,16 +7,105 @@ Vuesho ports [Fumapress](https://press.fumadocs.dev) and [Fumadocs UI](https://f
 
 ## Concepts
 
-The config follows Fumapress, with Vue in place of React. `vuesho.config.ts` runs only on the server:
+The config follows Fumapress, with Vue in place of React. `vuesho.config.ts` runs only on the server.
 
-| Fumadocs / Fumapress               | Vuesho                                                                            |
-| ---------------------------------- | --------------------------------------------------------------------------------- |
-| `createPress()` from `fumapress`   | `createSite()` from `vuesho/config`, with `.plugins()` and `.config()`            |
-| `ui.renderPage`, `renderDefault()` | [Layouts](/layouts) in `src/theme.ts`                                             |
-| Views that return React elements   | Views that return props, rendered by a component in the theme                     |
-| A plugin's `slots` hook            | A plugin's [theme module](/plugin-api#theme-module)                               |
-| The default theme, always on       | `extends: defaultTheme` in `defineTheme()`                                        |
-| Custom pages as Server Components  | Vue components in `src/pages/`, with `props` from [`definePage()`](/custom-pages) |
+`createPress()` becomes `createSite()`, with `.plugins()` and `.config()`:
+
+```ts tab="Fumapress"
+import { createPress } from "fumapress";
+
+export default createPress(content)
+  .plugins(search(), sitemap())
+  .config({ site: { name: "My Docs" } });
+```
+
+```ts tab="Vuesho"
+import { createSite, recommendedPreset } from "vuesho/config";
+import { defineDocs } from "vuesho/content";
+
+const docs = defineDocs();
+
+export default createSite(docs.toSource())
+  .plugins(recommendedPreset())
+  .config({ site: { name: "My Docs" } });
+```
+
+The page rendering that `ui.renderPage` and `props.renderDefault()` set up is now a [layout](/layouts) in `src/theme.ts`:
+
+```tsx tab="Fumapress" title="press.config.tsx"
+app.config({
+  ui: {
+    renderPage(props) {
+      return props.renderDefault({ layout: "notebook" });
+    },
+  },
+});
+```
+
+```ts tab="Vuesho" title="src/theme.ts"
+import { defineTheme } from "vuesho/theme";
+import defaultTheme from "vuesho/theme/default";
+import NotebookLayout from "vuesho/layouts/notebook";
+
+export default defineTheme({
+  extends: defaultTheme,
+  layouts: { default: NotebookLayout },
+});
+```
+
+The default theme is opt-in with `extends: defaultTheme`, not always active. Without it, the site has no layouts.
+
+A plugin's `slots` hook returns slot items as an array of objects. In Vuesho, a plugin's components go in its [theme module](/plugin-api#theme-module) instead:
+
+```tsx tab="Fumapress"
+// Plugin hook:
+slots({ page }) {
+  if (!page) return;
+  return [
+    { name: "acme:share", region: "actions", component: ShareButton },
+  ];
+}
+```
+
+```ts tab="Vuesho plugin"
+// Plugin property:
+{ name: "acme:share", theme: "acme-share/theme" }
+```
+
+```ts tab="Vuesho theme module" title="acme-share/theme.ts"
+import { defineAsyncComponent } from "vue";
+import type { PluginTheme } from "vuesho/client";
+
+export default {
+  slots: { actions: defineAsyncComponent(() => import("./ShareButton.vue")) },
+} satisfies PluginTheme;
+```
+
+Custom pages are Vue components in `src/pages/`, with [`definePage()`](/custom-pages) instead of `getConfig()`:
+
+```tsx tab="Fumapress" title="src/pages/about.tsx"
+import type { WakuRouteConfig } from "fumapress";
+
+export function getConfig() {
+  return { data: { title: "About" } } satisfies WakuRouteConfig;
+}
+
+export default function About() {
+  return <h1>About</h1>;
+}
+```
+
+```vue tab="Vuesho" title="src/pages/about.vue"
+<script setup>
+import { definePage } from "vuesho/client";
+
+definePage({ data: { title: "About" } });
+</script>
+
+<template>
+  <h1>About</h1>
+</template>
+```
 
 ## From MDX to Markdown
 
@@ -118,49 +207,47 @@ Collections have different defaults from `fumadocs-mdx`:
 
 ## Packages
 
-Vuesho is the framework, so there's no adapter to install. Each Fumadocs package maps to a part of Vuesho.
+Vuesho is one framework. Install `vuesho` in place of `fumadocs-mdx`, `fumadocs-ui`, `fumadocs-core` and `@fumadocs/tailwind`:
 
-### Content and Authoring
+```json tab="Fumadocs"
+{
+  "fumadocs-mdx": "...",
+  "fumadocs-ui": "...",
+  "fumadocs-core": "...",
+  "@fumadocs/tailwind": "..."
+}
+```
 
-| Fumadocs / Fumapress                                           | Vuesho                                                                             |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `fumadocs-mdx`, `@fumadocs/content-collections`, `local-md`    | Built-in [collections](/markdown/collections)                                      |
-| `@fumadocs/mdx-remote`                                         | [Dynamic sources](/dynamic-rendering)                                              |
-| `fumadocs-core/source` and source plugins                      | [Content Sources](/content-sources), `lucideIconsPlugin()`, `statusBadgesPlugin()` |
-| `@fumadocs/notion`, `@fumadocs/sanity`, `fumadocs-obsidian`    | `@vuesho/notion`, `@vuesho/sanity`, `@vuesho/obsidian`                             |
-| `@fumadocs/basehub`                                            | A [BaseHub source](/content-sources/basehub)                                       |
-| `@fumadocs/local-content`, `@fumadocs/local-html`              | [`@vuesho/local-content`](/content-sources/local-files), `@vuesho/local-html`      |
-| `@fumapress/blog`, `@fumadocs/changelog`, `@fumapress/tegami`  | `@vuesho/blog`, `@vuesho/changelog`                                                |
-| `fumadocs-core/mdx-plugins`, `@fumadocs/satteri`, `image-size` | The built-in [Markdown](/markdown) compiler and image sizes                        |
-| `fumadocs-core/highlight`                                      | `vuesho/highlight`                                                                 |
-| `fumadocs-docgen`                                              | `npm` code blocks, `<include>`, `v-if` and `ts2jsPlugin()`                         |
-| `fumadocs-twoslash`, `@fumadocs/story`                         | `@vuesho/twoslash`, `@vuesho/story`                                                |
+```json tab="Vuesho"
+{
+  "vuesho": "..."
+}
+```
 
-### Features and UI
+It includes [collections](/markdown/collections), [Markdown](/markdown) with image sizing, the [UI](/theme#ui-components) with color presets, [search](/search), [i18n](/i18n) with [language packs](/i18n#language-packs), and [code highlighting](/markdown/code-blocks). The [source plugin system](/content-sources) replaces `fumadocs-core/source`, with `lucideIconsPlugin()` and `statusBadgesPlugin()`. `fumadocs-core/highlight` is `vuesho/highlight`, and the link, TOC and breadcrumb components are in `vuesho/client` and `vuesho/ui`. `fumadocs-docgen` becomes `npm` code blocks, `<include>`, `v-if` and `ts2jsPlugin()`. `@fumadocs/mdx-remote` becomes [dynamic sources](/dynamic-rendering).
 
-| Fumadocs / Fumapress                                          | Vuesho                                                                  |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `fumadocs-openapi`, `@fumadocs/openapi-standalone`            | [`@vuesho/openapi`](/api-docs/openapi)                                  |
-| `@fumadocs/asyncapi`, `@fumadocs/graphql`                     | `@vuesho/asyncapi`, `@vuesho/graphql`                                   |
-| `@fumadocs/json-schema`, `@fumari/stf`                        | `@vuesho/api-docs/json-schema`, `@vuesho/stf`                           |
-| `fumadocs-typescript`, `fumadocs-python`                      | `@vuesho/typescript`, `@vuesho/python`                                  |
-| `fumadocs-ui`, `@fumadocs/base-ui`, `@fumadocs/tailwind`      | The built-in [UI](/theme#ui-components) and color presets               |
-| `fumadocs-core/link`, `toc`, `breadcrumb`                     | `Link` from `vuesho/client`, `vuesho/ui/toc` and `vuesho/ui/breadcrumb` |
-| `@fumadocs/language`, `@fumapress/language`                   | Built-in [language packs](/i18n#language-packs)                         |
-| `fumadocs-core/search`                                        | The built-in [search](/search), and [search services](/search/services) |
-| `fumadocs-core/i18n`                                          | Built-in [internationalization](/i18n)                                  |
-| `@fumadocs/ai-chat`, `@fumapress/ai`, `fumadocs-core/mcp`     | [`@vuesho/ai`](/ai)                                                     |
-| `@fumapress/feedback`, `fumadocs-epub`, `@fumapress/mintlify` | `@vuesho/feedback`, `@vuesho/epub`, `@vuesho/mintlify`                  |
-| `create-fumadocs-app`, `create-fumapress`, `fumadocs-preview` | `create-vuesho`, and `vuesho dev` without a config                      |
+### Integrations
+
+Each integration renames from `@fumadocs/*` or `@fumapress/*` to `@vuesho/*`:
+
+| Fumadocs                                                      | Vuesho                                                                              |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `fumadocs-openapi`, `@fumadocs/openapi-standalone`            | [`@vuesho/openapi`](/api-docs/openapi)                                              |
+| `@fumadocs/asyncapi`, `@fumadocs/graphql`                     | `@vuesho/asyncapi`, `@vuesho/graphql`                                               |
+| `@fumadocs/json-schema`, `@fumari/stf`                        | `@vuesho/api-docs/json-schema`, `@vuesho/stf`                                       |
+| `fumadocs-typescript`, `fumadocs-python`                      | [`@vuesho/typescript`](/markdown/type-tables), [`@vuesho/python`](/api-docs/python) |
+| `fumadocs-twoslash`, `@fumadocs/story`                        | [`@vuesho/twoslash`](/markdown/twoslash), [`@vuesho/story`](/markdown/stories)      |
+| `@fumadocs/notion`, `@fumadocs/sanity`, `fumadocs-obsidian`   | [`@vuesho/notion`](/content-sources/notion), `@vuesho/sanity`, `@vuesho/obsidian`   |
+| `@fumadocs/basehub`                                           | [BaseHub source](/content-sources/basehub)                                          |
+| `@fumadocs/local-content`, `@fumadocs/local-html`             | [`@vuesho/local-content`](/content-sources/local-files), `@vuesho/local-html`       |
+| `@fumapress/blog`, `@fumadocs/changelog`, `@fumapress/tegami` | [`@vuesho/blog`](/plugins/blog), [`@vuesho/changelog`](/plugins/changelog)          |
+| `@fumadocs/ai-chat`, `@fumapress/ai`, `fumadocs-core/mcp`     | [`@vuesho/ai`](/ai)                                                                 |
+| `@fumapress/feedback`, `fumadocs-epub`, `@fumapress/mintlify` | [`@vuesho/feedback`](/plugins/feedback), `@vuesho/epub`, `@vuesho/mintlify`         |
+| `create-fumadocs-app`, `create-fumapress`, `fumadocs-preview` | `create-vuesho`, `vuesho dev`                                                       |
 
 ## Fumadocs CLI
 
-| `@fumadocs/cli`    | Vuesho                                                                |
-| ------------------ | --------------------------------------------------------------------- |
-| `init`             | `npm create vuesho` inside an existing project                        |
-| `add`, `customize` | [`vuesho add`](/cli#vuesho-add), and the `shadcn` color preset        |
-| `feature`          | The feature's plugin in `vuesho.config.ts`, or a `create-vuesho` flag |
-| `tree`             | `<auto-files>`, with `filesPlugin()`                                  |
+`fumadocs init` becomes `npm create vuesho` inside an existing project. `fumadocs add` and `fumadocs customize` become [`vuesho add`](/cli#vuesho-add), with the `shadcn` color preset. A `fumadocs feature` is now the feature's plugin in `vuesho.config.ts`, or a `create-vuesho` flag. `fumadocs tree` becomes `<auto-files>` with `filesPlugin()`.
 
 ## Fumapress Plugins
 
