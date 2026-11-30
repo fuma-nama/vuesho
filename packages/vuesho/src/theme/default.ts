@@ -7,7 +7,9 @@ import DocsLayout from "./layouts/Docs";
  * with `layout: home`. A theme that uses another layout should extend the base theme too, so its site carries no code
  * of the docs layout.
  */
-export default {
+const defaultTheme: Theme = {
   extends: baseTheme,
   layouts: { default: DocsLayout, home: () => import("./layouts/Home.vue") },
-} satisfies Theme;
+};
+
+export default defaultTheme;

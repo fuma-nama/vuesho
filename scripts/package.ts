@@ -96,6 +96,13 @@ export function sourceExports(sources: Record<string, string>): Record<string, s
  * (https://tsdown.dev/recipes/vue-support), so a site compiles none: Vue's compiler needs TypeScript for a props type
  * imported from another file. A module imports an entry of the other build by the package's name, so a page has one
  * copy of it. A stylesheet that a module imports, like the styles of a component, is copied beside it.
+ *
+ * tsdown runs the builds of a config together, after it cleans `dist`, so the declarations of the other build don't
+ * exist while this build writes its own, and its TypeScript can't resolve the package's name. A type it infers through
+ * such an import is written as a name without the import that declares it, like that of `export default { ... }
+ * satisfies Theme`, so an export whose type depends on the other build declares its type, as `isolatedDeclarations`
+ * would require (https://www.typescriptlang.org/tsconfig/#isolatedDeclarations). The declarations test of `vuesho`
+ * checks that their names resolve.
  */
 export function sourcesBuild(sources: Record<string, string>): UserConfig {
   return {

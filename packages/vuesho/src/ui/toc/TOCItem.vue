@@ -9,7 +9,7 @@ const emit = defineEmits<{ activeChange: [v: boolean]; click: [e: MouseEvent] }>
 
 const id = computed(() => (props.href ? getItemId(props.href) : null));
 const scroll = inject(ScrollKey, undefined);
-const anchorRef = useTemplateRef("anchor");
+const anchorRef = useTemplateRef<HTMLAnchorElement>("anchor");
 let isMounted = false;
 const observer = useObserver();
 const active = useObserverValue(

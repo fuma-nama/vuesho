@@ -9,13 +9,14 @@ import {
 } from "vue";
 import type { PluginTheme } from "vuesho/client";
 import { OpenKey } from "../../ui/context";
+import type AIChatPanel from "./AIChat.vue";
 import { AppChatKey } from "./context";
 
 /**
  * The panel of the chat, which loads on the first open: props `suggestions`, slots `description` and `renderPart`,
  * which renders a part other than text, after the parts of the built-in tools.
  */
-export const AIChat = defineAsyncComponent(() => import("./AIChat.vue"));
+export const AIChat: typeof AIChatPanel = defineAsyncComponent(() => import("./AIChat.vue"));
 
 // The shortcuts of `AIChatProvider`, `Ctrl + /` and `Escape`, on every page, from a slot of the root, since the chat
 // itself loads on the first open.
@@ -45,7 +46,7 @@ const ChatShortcuts = defineComponent({
  * The theme of `chatPlugin()`: the open state on the app, which `useAIChat()` of `@vuesho/ai/ui` reads, the panel and
  * a floating Ask AI button in the layouts, and the shortcuts, `Ctrl + /` and `Escape`.
  */
-export default {
+const theme: PluginTheme = {
   slots: { "layout-bottom": ChatShortcuts },
   enhanceApp({ app }) {
     const open = shallowRef(false);
@@ -64,4 +65,6 @@ export default {
       aiChat: { open: open.value, onOpenChange: setOpen, panel: AIChat, trigger: true },
     });
   },
-} satisfies PluginTheme;
+};
+
+export default theme;
