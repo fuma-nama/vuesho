@@ -1510,6 +1510,12 @@ test("the declarations change a site's `hast` and Shiki only with what Vuesho de
   expect(diagnosticsOf("../fixtures/declarations/augmentations.ts")).toEqual([]);
 });
 
+test("a theme that extends the default theme has the slots of its docs layout", () => {
+  // The program holds only the theme, as a site's would. The package's own program imports `vuesho/layouts/docs`
+  // elsewhere, which declares the slots.
+  expect(diagnosticsOf("../fixtures/declarations/default-theme.ts")).toEqual([]);
+});
+
 test("the `nitro` key of a Vite config type-checks with `vuesho/vite` alone", () => {
   // The program holds only the config, as a site's would. The package's own program imports `nitro/vite` elsewhere,
   // which would hide a missing type.
