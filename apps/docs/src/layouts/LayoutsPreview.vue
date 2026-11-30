@@ -1,9 +1,8 @@
 <script setup lang="ts">
-// A preview of each layout of the theme, rendered in the story frame of `/story/layouts` with this site's page tree,
-// as Fumadocs' docs preview their layouts.
+// A preview of each layout of the theme, rendered in the story frame of `/story/layouts` with the page tree of
+// `preview-tree.ts`, as Fumadocs' docs preview their layouts.
 import { computed } from "vue";
-import { useLayoutProps, usePageTree } from "vuesho/client";
-import { flattenTree } from "vuesho/page-tree";
+import { useLayoutProps, useRoute } from "vuesho/client";
 import { Card, Cards } from "vuesho/ui/components/card";
 import type { TOCItemType } from "vuesho/ui/toc";
 import { HomeLayout } from "vuesho/ui/layouts/home";
@@ -18,44 +17,56 @@ import * as notebook from "vuesho/ui/layouts/notebook";
 import * as notebookPage from "vuesho/ui/layouts/notebook/page";
 import * as spacious from "vuesho/ui/layouts/spacious";
 import * as spaciousPage from "vuesho/ui/layouts/spacious/page";
+import { frameUrl, pages, tree } from "./preview-tree";
 
 const props = withDefaults(
   defineProps<{ layout?: "docs" | "notebook" | "glass" | "spacious" | "flux" | "home" }>(),
   { layout: "docs" },
 );
 
-const tree = usePageTree();
+const route = useRoute();
+const page = computed(() => pages.find((item) => item.url === route.path));
+// The title of the navbar leads to the first page of the preview, rather than the home page of the site.
+const nav = { url: frameUrl };
 
 // The parts of each layout of the docs family, which share their names, with the layout's props from the site.
 const families = {
-  docs: { ...docsPage, DocsLayout: docs.DocsLayout, props: useLayoutProps(docs.DocsLayout) },
+  docs: {
+    ...docsPage,
+    DocsLayout: docs.DocsLayout,
+    props: useLayoutProps(docs.DocsLayout, { nav }),
+  },
   notebook: {
     ...notebookPage,
     DocsLayout: notebook.DocsLayout,
     props: useLayoutProps(notebook.DocsLayout, {
       tabMode: "sidebar",
-      nav: { mode: "auto" },
+      nav: { ...nav, mode: "auto" },
     } as const),
   },
-  glass: { ...glassPage, DocsLayout: glass.DocsLayout, props: useLayoutProps(glass.DocsLayout) },
+  glass: {
+    ...glassPage,
+    DocsLayout: glass.DocsLayout,
+    props: useLayoutProps(glass.DocsLayout, { nav }),
+  },
   spacious: {
     ...spaciousPage,
     DocsLayout: spacious.DocsLayout,
-    props: useLayoutProps(spacious.DocsLayout),
+    props: useLayoutProps(spacious.DocsLayout, { nav }),
   },
-  flux: { ...fluxPage, DocsLayout: flux.DocsLayout, props: useLayoutProps(flux.DocsLayout) },
+  flux: {
+    ...fluxPage,
+    DocsLayout: flux.DocsLayout,
+    props: useLayoutProps(flux.DocsLayout, { nav }),
+  },
 };
 const family = computed(() => (props.layout === "home" ? undefined : families[props.layout]));
 
-const featured = computed(() =>
-  flattenTree(tree.value.children)
-    .filter((item) => !item.external)
-    .slice(0, 3),
-);
-const homeProps = useLayoutProps(HomeLayout, () => ({
-  nav: { transparentMode: "top" as const },
-  links: featured.value.map((item) => ({ text: item.name, url: item.url })),
-}));
+const featured = pages.slice(0, 3);
+const homeProps = useLayoutProps(HomeLayout, {
+  nav: { ...nav, transparentMode: "top" as const },
+  links: featured.map((item) => ({ text: item.name, url: item.url })),
+});
 
 const toc: TOCItemType[] = [
   { title: "What a layout wraps", url: "#what-a-layout-wraps", depth: 2 },
@@ -73,10 +84,8 @@ const toc: TOCItemType[] = [
     v-bind="family.props.value"
   >
     <component :is="family.DocsPage" :toc="toc">
-      <component :is="family.DocsTitle">Layouts</component>
-      <component :is="family.DocsDescription">
-        How a page sits beside the sidebar and the table of contents.
-      </component>
+      <component :is="family.DocsTitle"><RenderNode :node="page?.name" /></component>
+      <component :is="family.DocsDescription">{{ page?.description }}</component>
       <component :is="family.DocsBody">
         <p>
           A layout wraps this column with the sidebar and the navbar. The article is the title, the
