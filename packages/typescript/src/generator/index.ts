@@ -4,6 +4,7 @@ import path from "node:path";
 import type * as TS from "typescript";
 import { version } from "../../package.json";
 import { createCachedGenerate, type Generated, type GeneratorCache } from "./cache";
+import { toMarkdown } from "./doc-comment";
 import { getSimpleForm, type TypeSimplifierOptions } from "./simple-form";
 import { createProject, loadTypeScript, type Project } from "./project";
 import { createVueProject, findExport, inferPropsType, type VueProject } from "./vue";
@@ -177,10 +178,23 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
               for (const prop of component.props) {
                 if (prop.global) continue;
 
-                const tags: RawTag[] = prop.tags.map((tag) => ({
-                  name: tag.name,
-                  text: tag.text ?? "",
-                }));
+                // The JSDoc of the prop is read from its symbol, as `vue-component-meta` reads its text, so its links
+                // are Markdown. A prop that the props type lacks keeps the text of `vue-component-meta`.
+                const symbol = props?.getProperty(prop.name);
+                const { description, tags } = symbol
+                  ? {
+                      description: toMarkdown(symbol.getDocumentationComment(checker)),
+                      tags: symbol
+                        .getJsDocTags(checker)
+                        .map((tag): RawTag => ({ name: tag.name, text: toMarkdown(tag.text) })),
+                    }
+                  : {
+                      description: prop.description,
+                      tags: prop.tags.map((tag): RawTag => ({
+                        name: tag.name,
+                        text: tag.text ?? "",
+                      })),
+                    };
                 if (!generateOptions.allowInternal && tags.some((tag) => tag.name === "internal"))
                   continue;
 
@@ -195,7 +209,7 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
                 const type = prop.getTypeObject();
                 const entry: DocEntry = {
                   name: prop.name,
-                  description: prop.description,
+                  description,
                   tags,
                   type: prop.type,
                   simplifiedType: getSimpleForm(type, checker, declaration, {
@@ -207,7 +221,6 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
                 };
                 applyTags(entry);
 
-                const symbol = props?.getProperty(prop.name);
                 if (symbol) generateOptions.transform?.call(context, entry, type, symbol);
                 entries.push(entry);
               }
@@ -324,7 +337,7 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
                   prop.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(prop) : prop;
                 const tags: RawTag[] = resolved
                   .getJsDocTags(checker)
-                  .map((tag) => ({ name: tag.name, text: ts.displayPartsToString(tag.text) }));
+                  .map((tag) => ({ name: tag.name, text: toMarkdown(tag.text) }));
                 if (!generateOptions.allowInternal && tags.some((tag) => tag.name === "internal"))
                   continue;
 
@@ -332,7 +345,7 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
                 const optional = (prop.flags & ts.SymbolFlags.Optional) !== 0;
                 const entry: DocEntry = {
                   name: prop.name,
-                  description: ts.displayPartsToString(resolved.getDocumentationComment(checker)),
+                  description: toMarkdown(resolved.getDocumentationComment(checker)),
                   tags,
                   type: checker.typeToString(
                     subType,
@@ -355,7 +368,7 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
               docs.push({
                 id: unnamedId ?? encodeURI(`${path.basename(root)}-${own}`),
                 name: own,
-                description: ts.displayPartsToString(symbol.getDocumentationComment(checker)),
+                description: toMarkdown(symbol.getDocumentationComment(checker)),
                 entries,
               });
             }

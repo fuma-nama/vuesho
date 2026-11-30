@@ -119,6 +119,13 @@ test("`allowInternal`, `transform` and `typeSimplifier` apply to a component", (
   });
 });
 
+test("the inline links of the JSDoc of a prop are Markdown, as in a TypeScript file", () => {
+  expect(table("Linked.vue")[0]!.entries[0]).toMatchObject({
+    description: "Like `Other`, see [the docs](https://vuesho.dev).",
+    tags: [{ name: "see", text: "the other" }],
+  });
+});
+
 describe("problems", () => {
   test("`type` with a `.vue` file, and an export that isn't there", () => {
     expect(() =>

@@ -84,7 +84,7 @@ When `path` points to a `.vue` file, the table lists the component's props, with
 
 ## Doc Comments
 
-A description is Markdown, and `{@link Name}` renders as `Name`. These tags change a row:
+A description is Markdown. `{@link}` and `{@linkplain}` render as their text, or the name they link. `{@linkcode}` renders as code. A link to a URL renders as a link. These tags change a row:
 
 | Tag                         | Effect                                                                   |
 | --------------------------- | ------------------------------------------------------------------------ |
@@ -95,6 +95,8 @@ A description is Markdown, and `{@link Name}` renders as `Name`. These tags chan
 | `@remarks`                  | Inline code at its start, like ``@remarks `Size` ``, sets the short type |
 | `@fumadocsType`             | Inline code sets the full type                                           |
 | `@fumadocsHref`             | Links the type to a URL                                                  |
+
+`@example` and `@see` aren't shown in the description. `transform` can read them from an entry's tags and append them to it.
 
 ## Custom Pages
 

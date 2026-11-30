@@ -2,21 +2,13 @@ import { md } from "vuesho/client";
 import type { DocEntry, GeneratedDoc } from "../generator";
 import { parseTags } from "./tags";
 
-/** A text of JSDoc with each `{@link x}` written as `x`. */
-export const stripLinks = (text: string) => text.replace(/{@link (?<link>[^}]*)}/g, "$1");
-
-/** An entry with its tags and its description read, once for its node, its row and its search record. */
+/** An entry with its tags read, once for its node, its row and its search record. */
 export interface ReadEntry {
   entry: DocEntry;
   tags: ReturnType<typeof parseTags>;
-  description: string;
 }
 
-export const readEntry = (entry: DocEntry): ReadEntry => ({
-  entry,
-  tags: parseTags(entry.tags),
-  description: stripLinks(entry.description),
-});
+export const readEntry = (entry: DocEntry): ReadEntry => ({ entry, tags: parseTags(entry.tags) });
 
 /**
  * The Markdown of a table: a heading, unless `heading` is `false`, its description, and a table of its properties. It is
@@ -37,8 +29,8 @@ export function typeTableToMarkdown(
 }
 
 /** The row of an entry: the full type in Markdown, for agents, and the short one in search, as the table shows it. */
-function renderRow({ entry, tags, description: written }: ReadEntry, type: string): string[] {
-  let description = written.trim();
+function renderRow({ entry, tags }: ReadEntry, type: string): string[] {
+  let description = entry.description.trim();
   if (tags.default) description += `${description ? " " : ""}Default: ${md.code(tags.default)}`;
   if (entry.deprecated) description = `**Deprecated.** ${description}`;
 
