@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/twoslash",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Twoslash for Vuesho: the types of TypeScript and Vue code blocks in popups",
   "keywords": [
     "Docs",
