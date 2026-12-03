@@ -259,32 +259,28 @@ Every page has an image, including custom pages and plugin pages, unless it has 
 ogImagePlugin({ filter: ({ path }) => !path.startsWith("/internal/") });
 ```
 
-`ogImage.url` sets a page's image, like a file in `public/`, with or without the plugin:
+To use an image of your own on a page, leave the page out with `filter`, and write its tags with [`head`](#head-tags). A social card reads a full URL only:
 
-```md tab="Content page" title="content/index.md"
----
-title: Acme
-ogImage:
-  url: /banner.png
-  width: 1200
-  height: 630
----
+```ts title="vuesho.config.ts"
+createSite(docs.toSource())
+  .plugins(recommendedPreset(), ogImagePlugin({ filter: ({ path }) => path !== "/" }))
+  .config({
+    head({ path }) {
+      if (path !== "/") return [];
+      return [
+        {
+          tag: "meta",
+          attrs: { property: "og:image", content: "https://docs.acme.dev/banner.png" },
+        },
+        { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" } },
+      ];
+    },
+  });
 ```
 
-```vue tab="Custom page" title="src/pages/index.vue"
-<script setup lang="ts">
-import { definePage } from "vuesho/client";
+### Texts
 
-definePage({
-  data: {
-    title: "Acme",
-    ogImage: { url: "/banner.png", width: 1200, height: 630, alt: "The Acme API" },
-  },
-});
-</script>
-```
-
-`ogImage` without `url` keeps the drawn image and replaces its texts:
+The image shows the page's title and description. `ogImage` in the frontmatter replaces them:
 
 ```md title="content/reference/client.md"
 ---
@@ -295,21 +291,20 @@ ogImage:
 ---
 ```
 
-To set the texts of many pages, use a plugin's `transformPage`:
+To set the texts of many pages, use a plugin's `transformPage`, which declares `ogImage` in its types:
 
 ```ts title="vuesho.config.ts"
-createSite(docs.toSource()).plugins(
-  recommendedPreset(),
-  ogImagePlugin(),
-  // [!code ++:7]
-  {
-    name: "site:og",
-    transformPage(data, { page }) {
-      if (!page?.path.startsWith("reference/")) return;
-      return { ogImage: { title: `API: ${data.title}` } };
-    },
+import type { AppShape, Plugin } from "vuesho/config";
+
+const referenceImages: Plugin<AppShape, { pageData: { ogImage?: { title?: string } } }> = {
+  name: "site:og",
+  transformPage(data, { page }) {
+    if (!page?.path.startsWith("reference/")) return;
+    return { ogImage: { title: `API: ${data.title}` } };
   },
-);
+};
+
+createSite(docs.toSource()).plugins(recommendedPreset(), ogImagePlugin(), referenceImages);
 ```
 
 ### Template
@@ -332,10 +327,8 @@ The template renders without your site's CSS, so style its elements with `style`
 <script setup lang="ts">
 import type { OGImageProps } from "vuesho/og";
 
-const { page, site } = defineProps<OGImageProps>();
-// The texts from `ogImage`, when it has no `url`.
-const og = page.pageData.ogImage;
-const texts = og?.url === undefined ? og : undefined;
+// The texts of `ogImage`, or the page's title and description.
+const { title, description, site } = defineProps<OGImageProps>();
 </script>
 
 <template>
@@ -353,10 +346,10 @@ const texts = og?.url === undefined ? og : undefined;
     "
   >
     <p style="margin: 0; font-size: 72px; font-weight: 700">
-      {{ texts?.title ?? page.pageData.title }}
+      {{ title }}
     </p>
     <p style="font-size: 36px; color: #a3a3a3">
-      {{ texts?.description ?? page.pageData.description }}
+      {{ description }}
     </p>
     <p style="margin-top: auto; font-size: 36px">{{ site.name }}</p>
   </div>
@@ -379,7 +372,7 @@ import logo from "./logo.png?inline";
 
 ### Fonts
 
-Takumi includes Geist for Latin text, and reads no system fonts. Add other fonts in `options`, like fonts for Chinese or Japanese:
+Takumi includes Geist for Latin text, and reads no system fonts. An image in a language that uses another script, like Chinese, Japanese, Korean, Arabic, Hebrew, Thai, Hindi, Russian or Greek, draws with that script's Noto font from Google Fonts, loaded on the first image of the language. To use other fonts, or for an offline build, give `fonts` in `options`:
 
 ```ts tab="Google Fonts" title="vuesho.config.ts"
 import { googleFonts } from "takumi-js/helpers";

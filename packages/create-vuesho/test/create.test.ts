@@ -49,7 +49,8 @@ import { ogImagePlugin } from "vuesho/og";
 
 const docs = defineDocs();
 
-export default createSite(docs.toSource())
+// The docs are at /docs, beside the landing page of src/pages/index.vue.
+export default createSite(docs.toSource(), { baseSlugs: ["docs"] })
   .plugins(recommendedPreset(), ogImagePlugin())
   .config({
     site: {
@@ -65,6 +66,11 @@ export default createSite(docs.toSource())
   expect(read(path.join(root, "content/index.md"))).toContain(
     "edit this page in `content/index.md`",
   );
+  // A landing page at `/`, which links to the docs at `/docs`.
+  expect(read(path.join(root, "src/pages/index.vue"))).toContain(
+    '<Link :href="docsUrl" class="action primary">Get Started</Link>',
+  );
+  expect(read(path.join(root, "src/pages/index.vue"))).toContain('const docsUrl = "/docs";');
   for (const file of ["tsconfig.json", ".gitignore", "README.md", "AGENTS.md"]) {
     expect(existsSync(path.join(root, file)), file).toBe(true);
   }
@@ -128,7 +134,13 @@ test("each choice adds its packages, its plugin and the variables it reads", asy
   expect(config).toContain(
     'const model = process.env.OPENROUTER_MODEL ?? "anthropic/claude-sonnet-5.5";',
   );
-  expect(config).toContain("export default createSite(docs.toSource(), { i18n })");
+  expect(config).toContain(
+    'export default createSite(docs.toSource(), { i18n, baseSlugs: ["docs"] })',
+  );
+  // The landing page links to the docs in its language.
+  expect(read(path.join(root, "src/pages/index.vue"))).toContain(
+    'const docsUrl = computed(() => localizePath(lang.value, "/docs"));',
+  );
   expect(config).toContain('cn: { label: "中文", lang: "zh-TW" },');
   expect(read(path.join(root, ".env.local"))).toBe("ALGOLIA_WRITE_API_KEY=\nOPENROUTER_API_KEY=\n");
   expect(existsSync(path.join(root, "biome.json"))).toBe(true);

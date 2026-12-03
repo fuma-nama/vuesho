@@ -204,7 +204,7 @@ export default defineTheme({
 });
 ```
 
-These props can hold Vue components and functions, like `Logo` above. They win over the props that every layout shares, which come from `ui.layoutProps` in the [config](/config) and from the [theme's `layoutProps`](/theme#layout-props), while `links` are added after the shared ones.
+These props can hold Vue components and functions, like `Logo` above. They win over the props that every layout shares, which come from `ui.layoutProps` in the [config](/config) and from the [theme's `layoutProps`](/theme#layout-props), and a list like `links` replaces the shared one. To keep the shared links and add more, read them with [`useLayoutProps()`](/client-api#uselayoutprops).
 
 The tables show the `docs` layout's props. The other layouts have a few more, like `tabMode: "navbar"` in `notebook`.
 
@@ -270,11 +270,13 @@ import { Card, Cards } from "vuesho/ui/components/card";
 </template>
 ```
 
-The landing page uses `/`, which is also the URL of `content/index.md`, so serve the content pages under `/docs` with `baseDir`:
+The landing page uses `/`, which is also the URL of `content/index.md`, so serve the content pages under `/docs` with `baseSlugs`:
 
 ```ts title="vuesho.config.ts"
-export default createSite(docs.toSource({ baseDir: "docs" })); // [!code highlight]
+export default createSite(docs.toSource(), { baseSlugs: ["docs"] }); // [!code highlight]
 ```
+
+Unlike `toSource({ baseDir: "docs" })`, which wraps the whole sidebar in a `docs` folder, `baseSlugs` adds only the URL prefix.
 
 <Callout title="Tailwind Classes">
   The UI stylesheet includes only the classes that the built-in UI uses. For other classes, set up [Tailwind CSS](/styling#tailwind-css), or write the styles in a `<style scoped>` block.

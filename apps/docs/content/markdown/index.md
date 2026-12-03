@@ -18,8 +18,8 @@ full: true # Use the full width, without the table of contents
 draft: true # Show the page in `vuesho dev` only
 date: 2026-11-25 # When the page was written, for feeds
 layout: home # The layout to use, from the theme
-ogImage: # The Open Graph image
-  url: /images/install.png
+ogImage: # The texts of the Open Graph image, with `ogImagePlugin()`
+  title: Install Acme in a Minute
 ---
 ```
 

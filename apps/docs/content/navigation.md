@@ -384,19 +384,27 @@ A text link has these fields, which the other types share:
 
 <auto-type-table name="LinkItem" type='Exclude<import("vuesho/config").LinkItem, { type: "icon" | "button" | "menu" }>' />
 
-### Logo and Languages
+### Logo
 
-`nav.title` and a link's `icon` take text, a Vue component or a VNode. `ui.layoutProps` can also be a function, which receives the page's language as `{ lang }`, for a navbar per [language](/i18n). Inside it, `this.addBasePath()` adds the base path to a URL:
+`site.logo` shows an image before the site name in the navbar, like a file in `public/`. The base path is added:
+
+```ts title="vuesho.config.ts"
+createSite(docs.toSource()).config({
+  site: { name: "Acme", logo: "/logo.svg" },
+});
+```
+
+For a logo per [language](/i18n), or other markup, set `nav.title`, which takes text, a Vue component or a VNode. As a function, `ui.layoutProps` receives the page's language as `{ lang }`, and `this.addBasePath()` adds the base path to a URL:
 
 ```ts title="vuesho.config.ts"
 import { h } from "vue";
 
 createSite(docs.toSource()).config({
   ui: {
-    layoutProps() {
+    layoutProps({ lang }) {
       // [!code word:addBasePath]
-      const logo = h("img", { src: this.addBasePath("/logo.svg"), alt: "Acme", height: 24 });
-      return { nav: { title: logo } };
+      const src = this.addBasePath(lang === "cn" ? "/logo-cn.svg" : "/logo.svg");
+      return { nav: { title: h("img", { src, alt: "Acme", height: 24 }) } };
     },
   },
 });

@@ -5,6 +5,7 @@ import {
   CHATS,
   generateConfigFile,
   generateContentFiles,
+  generateHomePage,
   listDependencies,
   DOCS_URL,
   listEnvKeys,
@@ -95,6 +96,7 @@ export async function scaffold(options: CreateOptions): Promise<Scaffolded> {
   const site: Record<string, string> = {
     "vuesho.config.ts": generateConfigFile(choices),
     ...generateContentFiles(choices.i18n, contentDir.split(path.sep).join("/")),
+    "src/pages/index.vue": generateHomePage(choices.i18n),
   };
   const theme = generateThemeFile(choices);
   if (theme) site["src/theme.ts"] = theme;

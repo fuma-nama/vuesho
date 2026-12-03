@@ -3,12 +3,11 @@ import { defineComponent, h } from "vue";
 import { resolveTheme } from "../../src/app/theme";
 import { toPageDataPath } from "../../src/pages/app-data";
 import { getSiteContext } from "../../src/site/context";
-import type { HeadTag } from "../../src/site/head";
 import { defineI18n } from "../../src/i18n/index";
-import type { CustomPageOptions, Plugin } from "../../src/site/plugin";
+import type { AppShape, CustomPageOptions, Plugin } from "../../src/site/plugin";
 import { createSite, type Site } from "../../src/site/site";
-import type { PageContent, PageData, SourceFile } from "../../src/site/types";
-import { ogImagePlugin, type OGImageProps } from "../../src/plugins/og-image";
+import type { PageContent, SourceFile } from "../../src/site/types";
+import { ogImagePlugin, type OGImageOptions, type OGImageProps } from "../../src/plugins/og-image";
 import type { CustomPageInput } from "../../src/routes/routes";
 import ogTheme from "../../src/theme/og/index";
 import { serve, type ServeOptions } from "@vuesho/testing/serve";
@@ -18,71 +17,6 @@ const page = (path: string, title: string): SourceFile => ({
   type: "page",
   path,
   data: { title },
-});
-
-const withImage = (ogImage: PageData["ogImage"]): Plugin => ({
-  name: "image",
-  transformPage: () => ({ ogImage }),
-});
-
-/** The tags of the Open Graph image in the head of the home page, as the server gives the head to the app. */
-async function imageTagsOf(
-  ogImage: PageData["ogImage"],
-  baseUrl?: string,
-  base = "/",
-): Promise<HeadTag[]> {
-  const app = createSite({ files: [page("index.md", "Home")] })
-    .plugins(withImage(ogImage))
-    .config({ site: { name: "Docs", baseUrl } });
-  const get = serve(app, { base });
-  const content = (await (
-    await get(`${base.slice(0, -1)}${toPageDataPath("/")}`)
-  ).json()) as PageContent;
-  return (content.head ?? []).filter(
-    (tag) =>
-      String(tag.attrs?.property ?? "").startsWith("og:image") ||
-      tag.attrs?.name === "twitter:card",
-  );
-}
-
-const card: HeadTag = {
-  tag: "meta",
-  attrs: { name: "twitter:card", content: "summary_large_image" },
-};
-
-test("the head writes the image of a page with `site.baseUrl`, its size and alt text", async () => {
-  expect(
-    await imageTagsOf(
-      { url: "/og/index.webp", width: 1200, height: 630, alt: "Home" },
-      "https://example.com",
-    ),
-  ).toEqual([
-    { tag: "meta", attrs: { property: "og:image", content: "https://example.com/og/index.webp" } },
-    { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
-    { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
-    { tag: "meta", attrs: { property: "og:image:alt", content: "Home" } },
-    card,
-  ]);
-});
-
-test("the image of a page has the base path, and no tag without `site.baseUrl`, a card resolving no relative URL", async () => {
-  expect(await imageTagsOf({ url: "/index.webp" }, "https://example.com", "/docs/")).toEqual([
-    {
-      tag: "meta",
-      attrs: { property: "og:image", content: "https://example.com/docs/index.webp" },
-    },
-    card,
-  ]);
-  expect(await imageTagsOf({ url: "/index.webp" })).toEqual([]);
-  expect(await imageTagsOf({ url: "index.webp" }, "https://example.com")).toEqual([]);
-});
-
-test("a full URL of an image is written as it is, without `site.baseUrl` too", async () => {
-  const url = "https://cdn.example.com/banner.png?v=2";
-  expect(await imageTagsOf({ url }, undefined, "/docs/")).toEqual([
-    { tag: "meta", attrs: { property: "og:image", content: url } },
-    card,
-  ]);
 });
 
 const Card = defineComponent({
@@ -153,7 +87,12 @@ const filter = ({ path }: { path: string }) => !path.endsWith("/hidden");
 
 const rendered: OGImageProps[] = [];
 const SiteTemplate = defineComponent({
-  props: { page: { type: Object, required: true }, site: { type: Object, required: true } },
+  props: {
+    title: String,
+    description: String,
+    page: { type: Object, required: true },
+    site: { type: Object, required: true },
+  },
   setup(props) {
     rendered.push(props as OGImageProps);
     return () =>
@@ -180,11 +119,18 @@ function serveImages(
     i18n,
     baseUrl = "https://example.com",
     plugins = [],
+    images,
     ...options
-  }: ServeOptions & { i18n?: typeof ja; baseUrl?: string; plugins?: Plugin[] } = {},
+  }: ServeOptions & {
+    i18n?: typeof ja;
+    baseUrl?: string;
+    plugins?: Plugin[];
+    images?: OGImageOptions;
+  } = {},
 ) {
+  // Fonts of their own, so the images in Japanese download no font.
   const app = createSite(content, { i18n })
-    .plugins(ogImagePlugin({ filter }), ...plugins)
+    .plugins(ogImagePlugin({ filter, options: { fonts: [] }, ...images }), ...plugins)
     .config({ site: { name: "Docs", baseUrl } });
   return serve(app as Site, { theme: themeOf(), ...options });
 }
@@ -224,9 +170,7 @@ test("a static output has the image of each page, and none for a fallback, not f
   expect(await ogImageOf(get, "/ja/docs/x")).toBe("https://example.com/ja/docs/x.webp");
   expect(await ogImageOf(get, "/ja/docs/only-en")).toBe("https://example.com/docs/only-en.webp");
   expect(await ogImageOf(get, "/docs/hidden")).toBeUndefined();
-  // The head links the image, while `ogImage` of the page data stays for other writers.
   const data = (await (await get(toPageDataPath("/docs/x"))).json()) as PageContent;
-  expect(data.pageData.ogImage).toBeUndefined();
   expect(data.head).toEqual(
     expect.arrayContaining([
       { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
@@ -283,13 +227,28 @@ test("the image of a page has the base path in its head, not in the files of the
   await imageAt(get, "/docs/index.webp");
 });
 
-test("a custom page has the default image, keeps its own, and renders on demand with its route", async () => {
+test("a custom page has the default image, renders on demand with its route, and a page left out has the tags of the site", async () => {
+  // A page with an image of its own leaves the plugin's out, and its tags come from a `head` hook.
+  const banner: Plugin = {
+    name: "site:banner",
+    head: ({ path }) =>
+      path === "/pricing"
+        ? [
+            {
+              tag: "meta",
+              attrs: { property: "og:image", content: "https://example.com/banner.png" },
+            },
+          ]
+        : undefined,
+  };
   const get = serveImages(
     { files: files.slice(0, 1) },
     {
+      images: { filter: ({ path }) => path !== "/pricing" },
+      plugins: [banner],
       pages: [
         custom("/about", { data: { title: "About" } }),
-        custom("/pricing", { data: { ogImage: { url: "/banner.png", width: 600, height: 315 } } }),
+        custom("/pricing", { data: { title: "Pricing" } }),
         custom("/live/[id]", {
           render: "dynamic",
           data: ({ params }) => ({ title: `Live ${params.id}` }),
@@ -314,6 +273,7 @@ test("the template of the site wins over the plugin's, and receives the page and
   await imageAt(get, "/ja/docs/x.webp");
   expect(rendered).toHaveLength(1);
   expect(rendered[0]!.page.url).toBe("/ja/docs/x");
+  expect(rendered[0]!.title).toBe("エックス");
   expect(rendered[0]!.page.pageData.title).toBe("エックス");
   expect(rendered[0]!.site).toEqual({
     name: "Docs",
@@ -337,20 +297,33 @@ test("the build warns without `site.baseUrl`, the head then naming no image", as
   warn.mockRestore();
 });
 
-test("a content page keeps the image of its frontmatter, which has no file of the plugin", async () => {
-  const ogImage = { url: "/banner.png", width: 600, height: 315, alt: "A banner" };
-  const own: SourceFile<{ pageData: { title: string; ogImage: typeof ogImage }; metaData: {} }> = {
+test("`ogImage` of the frontmatter takes only texts, and a page with another value fails, naming the field", async () => {
+  const own = {
     type: "page",
     path: "own.md",
-    data: { title: "Own", ogImage },
-  };
-  const get = serveImages({ files: [page("index.md", "Home"), own as SourceFile] });
-  const built = await get.build();
-  expect([...built.files.keys()].filter((file) => file.endsWith(".webp"))).toEqual(["/index.webp"]);
-  const content = (await (await get(toPageDataPath("/own"))).json()) as PageContent;
-  expect(content.pageData.ogImage).toEqual(ogImage);
-  expect(await ogImageOf(get, "/own")).toBe("https://example.com/banner.png");
-  expect((await get("/own.webp")).status).toBe(404);
+    data: { title: "Own", ogImage: "/banner.png" },
+  } as SourceFile;
+  const get = serveImages({ files: [page("index.md", "Home"), own] });
+  await expect(get.build()).rejects.toThrow(
+    "own.md doesn't match the frontmatter fields of the plugins:\n  - ogImage: expected an object of the strings `title` and `description`",
+  );
+});
+
+test("an image in Japanese draws with Noto Sans JP from Google Fonts without `fonts`, and a failed download names the fix", async () => {
+  const requests: string[] = [];
+  const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    requests.push(String(input));
+    return new Response(null, { status: 503 });
+  });
+  const get = serveImages({ files }, { i18n: ja, images: { options: {} } });
+  await imageAt(get, "/docs/x.webp");
+  expect(requests).toEqual([]);
+
+  await expect(get("/ja/docs/x.webp")).rejects.toThrow(
+    'The Open Graph images in "ja" need the font "Noto Sans JP", which failed to download from Google Fonts',
+  );
+  expect(requests[0]).toContain("family=Noto+Sans+JP");
+  fetch.mockRestore();
 });
 
 test('`format: "png"` draws PNG images, at `<page>.png`', async () => {
@@ -370,7 +343,7 @@ test('`format: "png"` draws PNG images, at `<page>.png`', async () => {
   ]);
 });
 
-test("`ogImage` without `url` gives the texts the plugin draws, from the frontmatter or a plugin of the site", async () => {
+test("`ogImage` gives the texts the plugin draws, from the frontmatter or a plugin of the site", async () => {
   const texts = { title: "Install Acme", description: "In a minute" };
   const own: SourceFile<{ pageData: { title: string; ogImage: typeof texts }; metaData: {} }> = {
     type: "page",
@@ -378,7 +351,7 @@ test("`ogImage` without `url` gives the texts the plugin draws, from the frontma
     data: { title: "Install", ogImage: texts },
   };
   // The example of Fumapress: a plugin of the site changes the title on the images of the reference.
-  const reference: Plugin = {
+  const reference: Plugin<AppShape, { pageData: { ogImage?: { title?: string } } }> = {
     name: "site:og",
     transformPage(data, { page }) {
       if (page?.path.startsWith("reference/")) return { ogImage: { title: `API: ${data.title}` } };
@@ -386,10 +359,12 @@ test("`ogImage` without `url` gives the texts the plugin draws, from the frontma
   };
   const get = serveImages(
     { files: [page("index.md", "Home"), own as SourceFile, page("reference/client.md", "Client")] },
-    { plugins: [reference] },
+    { plugins: [reference], theme: themeOf(SiteTemplate) },
   );
+  // The page data has the field that the plugin declares.
+  type Content = PageContent & { pageData: { ogImage?: object } };
   const ofPage = async (path: string) =>
-    (await (await get(toPageDataPath(path))).json()) as PageContent;
+    (await (await get(toPageDataPath(path))).json()) as Content;
   const alt = (content: PageContent) =>
     content.head?.find((tag) => tag.attrs?.property === "og:image:alt")?.attrs?.content;
 
@@ -397,17 +372,9 @@ test("`ogImage` without `url` gives the texts the plugin draws, from the frontma
   expect(install.pageData.ogImage).toEqual(texts);
   expect(await ogImageOf(get, "/install")).toBe("https://example.com/install.webp");
   expect(alt(install)).toBe("Install Acme");
+  rendered.length = 0;
   await imageAt(get, "/install.webp");
-  const html = await getSiteContext().getBodyHtml({
-    type: "og-image",
-    props: {
-      page: { url: "/install", pageData: install.pageData },
-      site: { lang: "en", dir: "ltr" },
-    },
-  });
-  expect(html).toContain("Install Acme");
-  expect(html).toContain("In a minute");
-  expect(html).not.toContain(">Install<");
+  expect(rendered[0]).toMatchObject({ title: "Install Acme", description: "In a minute" });
 
   const client = await ofPage("/reference/client");
   expect(client.pageData.ogImage).toEqual({ title: "API: Client" });
@@ -415,7 +382,9 @@ test("`ogImage` without `url` gives the texts the plugin draws, from the frontma
     "https://example.com/reference/client.webp",
   );
   expect(alt(client)).toBe("API: Client");
+  rendered.length = 0;
   await imageAt(get, "/reference/client.webp");
+  expect(rendered[0]!.title).toBe("API: Client");
 });
 
 test("`getPageEnv()` finds the page at a URL as the server does, with its page data", async () => {

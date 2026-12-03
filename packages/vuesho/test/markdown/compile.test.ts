@@ -23,6 +23,7 @@ import { createCompiler, MarkdownError, type MarkdownOptions } from "../../src/m
 import {
   blockId,
   diagnose,
+  admonitionsPlugin,
   filesPlugin,
   mermaidPlugin,
   importBinding,
@@ -1225,6 +1226,59 @@ describe("the plugins of the pipeline", () => {
         options,
       }),
     ).toEqual({ problems: ["E-UNKNOWN-COMPONENT@3:1"] });
+  });
+
+  test("admonitions: the containers of VitePress and Fumadocs, nested with a longer marker, and GitHub's alerts, are callouts with a Markdown title", async () => {
+    const options = await admonitionsPlugin().markdown!();
+    const { html } = await render(
+      [
+        ":::: tip Use `x`",
+        "Some **text**.",
+        "",
+        ":::danger[Careful]",
+        "Inner.",
+        ":::",
+        "::::",
+        "",
+        "::: details",
+        "Hidden.",
+        ":::",
+        "",
+        "> [!WARNING]",
+        "> A warning.",
+        "",
+        "> A quote.",
+        "",
+        "> [!TIP]  ",
+        "> After a hard break.",
+        "",
+        "> [!constructor]",
+        "> Not a type.",
+        "",
+        "::: constructor",
+        ":::",
+        "",
+        "::: code-group",
+        ":::",
+        "",
+        "::: info",
+        "Not closed.",
+      ].join("\n"),
+      options,
+    );
+    expect(html).toBe(
+      [
+        '<aside data-c="Callout" type="info"><span data-slot="title">Use <code>x</code></span><p>Some <strong>text</strong>.</p>',
+        '<aside data-c="Callout" type="error"><span data-slot="title">Careful</span><p>Inner.</p></aside></aside>',
+        "<details><summary>Details</summary><p>Hidden.</p></details>",
+        '<aside data-c="Callout" type="warning"><p>A warning.</p></aside>',
+        "<blockquote><p>A quote.</p></blockquote>",
+        '<aside data-c="Callout" type="info"><p>After a hard break.</p></aside>',
+        "<blockquote><p>[!constructor] Not a type.</p></blockquote>",
+        "<p>::: constructor :::</p>",
+        '<p>::: code-group :::</p><aside data-c="Callout" type="info"><p>Not closed.</p></aside>',
+      ].join(""),
+    );
   });
 
   test("a component of a token a rule adds without lines is at the part of the page before it", async () => {

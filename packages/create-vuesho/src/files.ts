@@ -201,7 +201,8 @@ export function generateConfigFile({ name, search, aiChat, i18n }: SiteChoices):
 
 ${declarations.join("\n\n")}
 
-export default createSite(docs.toSource()${i18n ? ", { i18n }" : ""})
+// The docs are at /docs, beside the landing page of src/pages/index.vue.
+export default createSite(docs.toSource(), { ${i18n ? "i18n, " : ""}baseSlugs: ["docs"] })
 ${pluginsCall}
   .config({
     site: {
@@ -296,6 +297,131 @@ description: 你的第一份文檔
   }
 
   return files;
+}
+
+/**
+ * The landing page, `src/pages/index.vue`, with the parts of VitePress's home layout: a hero with actions, features
+ * and a footer. Its styles use the colors of the theme, so it needs no Tailwind CSS.
+ */
+export function generateHomePage(i18n: boolean): string {
+  const script = i18n
+    ? `const { name, description, lang, localizePath } = useSite();
+const docsUrl = computed(() => localizePath(lang.value, "/docs"));`
+    : `const { name, description } = useSite();
+const docsUrl = "/docs";`;
+
+  return `<script setup lang="ts">
+${i18n ? 'import { computed } from "vue";\n' : ""}import { Link, useSite } from "vuesho/client";
+import HomeLayout from "vuesho/layouts/home";
+
+${script}
+
+const features = [
+  { title: "Markdown", details: "Write pages in Markdown, with Vue components." },
+  { title: "Search", details: "Search every page, with no setup." },
+  { title: "Vite", details: "Start in an instant, and update as you type." },
+];
+</script>
+
+<template>
+  <HomeLayout>
+    <main class="home">
+      <section class="hero">
+        <h1>{{ name }}</h1>
+        <p>{{ description ?? "Documentation built with Vuesho." }}</p>
+        <div class="actions">
+          <Link :href="docsUrl" class="action primary">Get Started</Link>
+          <Link href="${DOCS_URL}" class="action">Learn Vuesho</Link>
+        </div>
+      </section>
+      <section class="features">
+        <div v-for="feature in features" :key="feature.title" class="feature">
+          <h2>{{ feature.title }}</h2>
+          <p>{{ feature.details }}</p>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">Released under the MIT License.</footer>
+  </HomeLayout>
+</template>
+
+<style scoped>
+.home {
+  width: 100%;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 6rem 1.5rem;
+}
+
+.hero {
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: 3rem;
+  font-weight: 700;
+}
+
+.hero p {
+  margin-top: 1rem;
+  font-size: 1.25rem;
+  color: var(--color-fd-muted-foreground);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.action {
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 9999px;
+  font-weight: 500;
+}
+
+.action.primary {
+  border-color: transparent;
+  background: var(--color-fd-primary);
+  color: var(--color-fd-primary-foreground);
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin-top: 4rem;
+}
+
+.feature {
+  padding: 1.5rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.75rem;
+  background: var(--color-fd-card);
+}
+
+.feature h2 {
+  font-weight: 600;
+}
+
+.feature p {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--color-fd-muted-foreground);
+}
+
+.footer {
+  padding: 2rem 1.5rem;
+  border-top: 1px solid var(--color-fd-border);
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-fd-muted-foreground);
+}
+</style>
+`;
 }
 
 /** The variables of the environment that a site reads for its services, without their values. */
@@ -424,7 +550,9 @@ const TSCONFIG = `{
 }
 `;
 // The config of create-fumadocs-app for Vue. Biome leaves the pages as they are written: its formatter of Markdown
-// doesn't know the template syntax of Vue, and adds a blank line at the start of the frontmatter.
+// doesn't know the template syntax of Vue, and adds a blank line at the start of the frontmatter. Its full support of
+// HTML reads the templates of Vue files, so an import that only a template uses isn't unused, and a custom page is
+// named by its URL, like `index.vue`, not with two words.
 const BIOME_CONFIG = `{
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": {
@@ -446,12 +574,27 @@ const BIOME_CONFIG = `{
       "enabled": false
     }
   },
+  "html": {
+    "experimentalFullSupportEnabled": true
+  },
   "linter": {
     "enabled": true,
     "domains": {
       "vue": "recommended"
     }
   },
+  "overrides": [
+    {
+      "includes": ["src/pages/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useVueMultiWordComponentNames": "off"
+          }
+        }
+      }
+    }
+  ],
   "assist": {
     "actions": {
       "source": {

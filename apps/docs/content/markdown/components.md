@@ -27,6 +27,38 @@ A callout holds a note next to the text. `type` sets its color and icon:
 
 For markup in the title or the icon, use the `title` and `icon` slots instead of the props.
 
+#### Containers and Alerts
+
+`admonitionsPlugin()` from `vuesho/markdown` renders VitePress containers (`::: tip`), Fumadocs directives (`:::tip[Title]`) and GitHub alerts (`> [!NOTE]`) as callouts, so migrating pages can keep their syntax:
+
+```ts title="vuesho.config.ts"
+import { admonitionsPlugin } from "vuesho/markdown"; // [!code ++]
+
+createSite(docs.toSource()).plugins(
+  recommendedPreset(),
+  admonitionsPlugin(), // [!code ++]
+);
+```
+
+```md
+::: warning Watch out
+This API is experimental.
+:::
+
+:::tip[Read the guide]
+Start with the installation.
+:::
+
+> [!NOTE]
+> This renders on GitHub too.
+```
+
+- `note`, `tip`, `info` and `important` render as `type="info"`.
+- `warn` and `warning` render as `type="warning"`.
+- `danger` and `caution` render as `type="error"`, and `success` as `type="success"`.
+
+The title is Markdown, like `` ::: tip Use `pnpm` ``. `::: details Title` renders as a `<details>` element, titled "Details" without a title. A name the plugin doesn't recognize, like `::: code-group`, stays as text.
+
 ### Cards
 
 Cards link to other pages in a grid:

@@ -36,17 +36,6 @@ export const pageSchema = z.object({
   draft: z.boolean().optional(),
   date: z.union([z.string(), z.date()]).pipe(z.coerce.date()).optional(),
   layout: z.string().optional(),
-  ogImage: z
-    .union([
-      z.object({
-        url: z.string(),
-        width: z.number().optional(),
-        height: z.number().optional(),
-        alt: z.string().optional(),
-      }),
-      z.strictObject({ title: z.string().optional(), description: z.string().optional() }),
-    ])
-    .optional(),
   noindex: z.boolean().optional(),
   colorMode: z.enum(["light", "dark", "system"]).optional(),
 });

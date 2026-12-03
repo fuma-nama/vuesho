@@ -11,11 +11,12 @@ Like VitePress, Vuesho runs on Vite and compiles Markdown with Vue's template sy
 | ---------------------- | ------------------------------------------------------------------- |
 | `.vitepress/config.ts` | `vuesho.config.ts`, and `vite.config.ts` for Vite's options         |
 | `srcDir`               | `content/`, or [`defineDocs({ dir })`](/markdown/collections)       |
-| `themeConfig.sidebar`  | Folders, ordered by [`meta.json`](/navigation)                      |
-| `themeConfig.nav`      | [Navbar links](/navigation#navbar) in `ui.layoutProps`              |
+| `themeConfig.sidebar`  | Folders and [meta files](#sidebar)                                  |
+| `themeConfig.nav`      | [Navbar links](#navbar)                                             |
+| `themeConfig.logo`     | [`site.logo`](/navigation#logo)                                     |
 | `.vitepress/theme`     | [`src/theme.ts`](/theme)                                            |
 | Default theme slots    | [Layout slots](/theme#slots)                                        |
-| `layout: home`         | `layout: home`, or a [custom page](/custom-pages)                   |
+| `layout: home`         | A [landing page](#home-page)                                        |
 | `useData()`            | `usePage()` and the other [composables](/client-api)                |
 | Data loaders           | `props` in a [custom page](/custom-pages), or a plugin's data route |
 | Dynamic routes         | [Path params](/routing#path-params)                                 |
@@ -31,16 +32,102 @@ By default:
 - A relative link to a `.md` file, like `./install.md`, resolves to its page. A link from the root is a URL of the site, and a URL ending in `.md` is a page's [Markdown version](/ai), so VitePress's `/guide/install.md` becomes `./install.md` or `/guide/install`.
 - Dead links fail the build.
 
+## Layout and Navigation
+
+### Navbar
+
+VitePress shows `themeConfig.nav` in a top navbar beside the sidebar. The `notebook` layout has that shape: links in the header, and in the sidebar only below `lg`. Set it in [`src/theme.ts`](/layouts#built-in-layouts) and list the links in the config:
+
+```ts tab="src/theme.ts"
+import { defineTheme } from "vuesho/theme";
+import defaultTheme from "vuesho/theme/default";
+import NotebookLayout from "vuesho/layouts/notebook";
+
+export default defineTheme({
+  extends: defaultTheme,
+  layouts: { default: NotebookLayout },
+});
+```
+
+```ts tab="vuesho.config.ts"
+export default createSite(docs.toSource()).config({
+  ui: {
+    layoutProps: {
+      links: [
+        { text: "Guide", url: "/guide", active: "nested-url" },
+        { text: "Config", url: "/config" },
+      ],
+    },
+  },
+});
+```
+
+The default `docs` layout puts the links in its sidebar instead.
+
+### Logo
+
+`themeConfig.logo` becomes `site.logo`:
+
+```ts title="vuesho.config.ts"
+createSite(docs.toSource()).config({
+  site: { name: "Acme", logo: "/logo.svg" },
+});
+```
+
+### Sidebar
+
+The folders in `content/` are the sidebar. A `meta.json` (or `meta.ts`) in a folder orders its pages, with separators and links:
+
+```ts title="content/guide/meta.ts"
+export default {
+  title: "Guide",
+  pages: ["---Introduction---", "index", "getting-started", "---Advanced---", "..."],
+};
+```
+
+See [Navigation](/navigation#folders) for the full syntax.
+
+To write the whole sidebar by hand, like VitePress's `sidebar` array, replace the tree with a [page tree transformer](/content-hooks#page-tree) in the options of `createSite()`:
+
+```ts title="vuesho.config.ts"
+createSite(docs.toSource(), {
+  pageTree: {
+    transformers: [
+      {
+        root: (root) => ({
+          ...root,
+          children: [
+            { type: "separator", name: "Guide" },
+            { type: "page", name: "Install", url: "/guide/install" },
+            { type: "page", name: "GitHub", url: "https://github.com/acme/docs", external: true },
+          ],
+        }),
+      },
+    ],
+  },
+});
+```
+
+### Home Page
+
+VitePress's `layout: home` draws a hero, features and a footer from frontmatter. In Vuesho a landing page is a Vue component at `src/pages/index.vue`, as described in [Landing Page](/layouts#landing-page). `create-vuesho` generates one with the same parts, so create a site in another folder and copy the file:
+
+```npm
+npm create vuesho@latest my-docs
+```
+
+The docs then move under `/docs` with `baseSlugs`:
+
+```ts title="vuesho.config.ts"
+export default createSite(docs.toSource(), { baseSlugs: ["docs"] });
+```
+
 ## Converting Pages
 
-Vuesho doesn't read VitePress's `:::` containers, code groups or includes, so convert them:
+Containers and GitHub alerts render with [`admonitionsPlugin()`](/markdown/components#containers-and-alerts), so they need no conversion. Code groups and includes have a different syntax:
 
 ````md tab="VitePress"
 # Installation
-
-::: tip
-Vitest requires Vite 6 or later.
-:::
 
 ::: code-group
 
@@ -64,10 +151,6 @@ pnpm add -D vitest
 title: Installation
 ---
 
-<Callout type="info">
-Vitest requires Vite 6 or later.
-</Callout>
-
 ```npm
 npm i -D vitest
 ```
@@ -77,33 +160,15 @@ npm i -D vitest
 <include>./parts/first-test.md</include>
 ````
 
-### Containers
+### Containers and Alerts
 
-```md tab="VitePress"
-::: warning Watch out
-This API is experimental.
-:::
+Add [`admonitionsPlugin()`](/markdown/components#containers-and-alerts) to keep `::: tip`, `::: warning`, `::: danger`, `::: details` and `> [!NOTE]` alerts as they are:
 
-::: details See the config
-The config lives in `config.ts`.
-:::
+```ts title="vuesho.config.ts"
+import { admonitionsPlugin } from "vuesho/markdown";
+
+createSite(docs.toSource()).plugins(recommendedPreset(), admonitionsPlugin());
 ```
-
-```md tab="Vuesho"
-<Callout type="warn" title="Watch out">
-This API is experimental.
-</Callout>
-
-<Accordions>
-<Accordion title="See the config">
-The config lives in `config.ts`.
-</Accordion>
-</Accordions>
-```
-
-`::: info` and `::: tip` become `type="info"`, and `::: danger` becomes `type="error"`.
-
-GitHub alerts (`> [!NOTE]`) don't render either. Convert each alert to a `<Callout>`: `[!NOTE]`, `[!TIP]` and `[!IMPORTANT]` become `type="info"`, `[!WARNING]` becomes `type="warn"`, and `[!CAUTION]` becomes `type="error"`.
 
 ### Code Blocks
 

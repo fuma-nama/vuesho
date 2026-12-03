@@ -206,7 +206,7 @@ const { preference, isDark } = useColorMode();
 
 ### `useLayoutProps()`
 
-A computed ref of the layout props for a layout component from `vuesho/ui`, like `DocsLayout`. It merges the props from the config, the themes and the plugins, and keeps only the props that the component declares. The second argument's props win, nested objects merge key by key, and `links` are added after the shared ones:
+A computed ref of the layout props for a layout component from `vuesho/ui`, like `DocsLayout`. It merges the props from the config, the themes and the plugins, and keeps only the props that the component declares. The second argument's props win, nested objects merge key by key, and a list like `links` replaces the shared one:
 
 ```ts
 import { useLayoutProps } from "vuesho/client";
