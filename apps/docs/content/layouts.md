@@ -82,17 +82,6 @@ The flux layout is a package of its own. Install it:
 npm i @vuesho/flux
 ```
 
-`fluxPlugin()` adds the layout's styles to the site's stylesheet:
-
-```ts title="vuesho.config.ts"
-import { fluxPlugin } from "@vuesho/flux";
-
-export default createSite(docs.toSource()).plugins(
-  recommendedPreset(),
-  fluxPlugin(), // [!code ++]
-);
-```
-
 Then set it in the theme like the other layouts, from `@vuesho/flux/layout`:
 
 ```ts title="src/theme.ts"
@@ -276,10 +265,6 @@ The landing page uses `/`, which is also the URL of `content/index.md`, so serve
 // Adds the URL prefix `/docs`. Unlike `toSource({ baseDir: "docs" })`, the sidebar keeps its shape.
 export default createSite(docs.toSource(), { baseSlugs: ["docs"] }); // [!code highlight]
 ```
-
-<Callout title="Tailwind Classes">
-  The UI stylesheet includes only the classes that the built-in UI uses. For other classes, set up [Tailwind CSS](/styling#tailwind-css), or write the styles in a `<style scoped>` block.
-</Callout>
 
 ## Custom Layout
 

@@ -8,7 +8,6 @@ export const entries = {
 export const sources = {
   "./theme": "./src/theme/index.ts",
   ...uiModules(import.meta.dirname, [""]),
-  "./css/*": "./src/css/*",
 };
 
 // `internal` holds the types and the helpers of the blocks, which the server and the compiled renderer of `ui/` share.
@@ -19,6 +18,5 @@ export const sources = {
 export default packageBuild({
   entries,
   sources,
-  classes: ["{ui,theme}/**/*"],
   alias: { react: REACT_SHIM },
 });

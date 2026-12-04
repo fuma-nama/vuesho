@@ -4,13 +4,11 @@ import { h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { createSite, recommendedPreset, type Source } from "vuesho/config";
 import { defineI18n } from "vuesho/i18n";
-import { badgeVariants } from "@vuesho/api-docs/ui/components/badge";
 import { createContentApp } from "@vuesho/testing/app";
 import { fetchContent, fetchSentPage, serve } from "@vuesho/testing/serve";
 import { createGraphQL, graphqlPlugin, type GraphQLPageProps } from "../src";
 import type { GraphQLSchemaData } from "../src/route";
 import { KindLabel } from "../src/ui/components/badge";
-import { getKindColor } from "../src/ui/components/badge/colors";
 import { examplesFile, graphqlEntry, storeFile } from "./render";
 
 /** A schema whose descriptions are Markdown, HTML and expressions of the template syntax. */
@@ -149,33 +147,6 @@ describe("a static source", async () => {
     );
     // The pages of types have no badge.
     expect(names["/api/objects/Order"]).toBe("Order");
-  });
-
-  test("the stylesheet of the plugin lists the classes of every badge, which the sidebar of any page shows", async () => {
-    const site = await get.siteData();
-    const classes = new Set(
-      [
-        ...[...JSON.stringify(site.tree).matchAll(/class=\\"([^"\\]+)\\"/g)].map(([, own]) => own!),
-        ...["query", "mutation", "subscription"].map((kind) =>
-          badgeVariants({ color: getKindColor(kind) }),
-        ),
-      ].flatMap((own) => own.split(" ")),
-    );
-    classes.delete("fd-page-tree-item-name");
-    // The stylesheet of the plugin imports the lists of `@vuesho/graphql` and `@vuesho/api-docs`, which the build of
-    // a site compiles.
-    const listed = new Set(
-      ["../dist/classes.css", "../../api-docs/dist/classes.css"].flatMap((file) =>
-        (
-          JSON.parse(
-            /@source inline\((".*")\)/.exec(
-              readFileSync(new URL(file, import.meta.url), "utf8"),
-            )![1]!,
-          ) as string
-        ).split(" "),
-      ),
-    );
-    for (const name of classes) expect(listed, name).toContain(name);
   });
 
   test("the Markdown of a page and `llms-full.txt` have the items, with their types and examples", async () => {

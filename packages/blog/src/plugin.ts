@@ -218,7 +218,6 @@ export function blogPlugin<
   return {
     name: "blog",
     theme: "@vuesho/blog/theme",
-    stylesheet: "@vuesho/blog/css/blog.css",
     translations: packs,
     frontmatter: {
       tags: tagsField.schema,

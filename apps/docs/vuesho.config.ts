@@ -4,7 +4,6 @@ import { transformerRemoveNotationEscape } from "@shikijs/transformers";
 import { asyncapiPlugin, createAsyncAPI } from "@vuesho/asyncapi";
 import { changelogPlugin } from "@vuesho/changelog";
 import { epubPlugin } from "@vuesho/epub";
-import { fluxPlugin } from "@vuesho/flux";
 import { createGraphQL, graphqlPlugin } from "@vuesho/graphql";
 import { graphViewPlugin } from "@vuesho/graph-view";
 import { createOpenAPI, openapiPlugin } from "@vuesho/openapi";
@@ -142,8 +141,6 @@ export default createSite(
     pythonPlugin(),
     // The graph of these pages, on the page of the graph view.
     graphViewPlugin(),
-    // The styles of the flux layout, which the preview of the layouts shows.
-    fluxPlugin(),
     // These docs as a book, at `/docs.epub`.
     epubPlugin({ author: "Fuma Nama" }),
     // The fonts are read once, for the first image.

@@ -91,7 +91,6 @@ export function chatPlugin<C extends AppShape = AppShape>(
   return {
     name: "ai:chat",
     theme: "@vuesho/ai/theme/chat",
-    stylesheet: "@vuesho/ai/css/chat.css",
     translations: packs,
     configure() {
       return pages.check(this);

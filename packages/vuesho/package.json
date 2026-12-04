@@ -22,6 +22,7 @@
     "cli.js",
     "dist",
     "src/css",
+    "src/style",
     "THIRD-PARTY-NOTICES.md"
   ],
   "type": "module",
@@ -161,7 +162,7 @@
     "./ui/utils/use-copy-button": "./dist/ui/utils/use-copy-button.js",
     "./ui/utils/use-footer-items": "./dist/ui/utils/use-footer-items.js",
     "./css/*": "./src/css/*",
-    "./style/*": "./dist/style/*"
+    "./style/*": "./src/style/*"
   },
   "scripts": {
     "build": "tsdown",
@@ -172,6 +173,7 @@
     "@fumari/image-size": "^0.1.1",
     "@pierre/highlights": "^0.6.0",
     "@rolldown/pluginutils": "^1.1.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-vue": "^6.0.11",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
@@ -195,7 +197,6 @@
     "@lucide/vue": "^1.83.0",
     "@orama/core": "^1.2.19",
     "@shikijs/types": "4.6.0",
-    "@tailwindcss/vite": "^4.3.5",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
     "@types/node": "^26.6.6",

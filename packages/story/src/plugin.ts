@@ -25,7 +25,6 @@ export function storyPlugin<C extends AppShape>(
 ): Plugin<C, StoryPluginTypes> {
   return {
     name: "story",
-    stylesheet: "@vuesho/story/css/story.css",
     components: { Story: "@vuesho/story/client" },
     translations: packs,
     async markdown() {

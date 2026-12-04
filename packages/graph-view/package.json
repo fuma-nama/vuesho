@@ -17,8 +17,7 @@
     "directory": "packages/graph-view"
   },
   "files": [
-    "dist",
-    "src/css"
+    "dist"
   ],
   "type": "module",
   "sideEffects": [
@@ -28,8 +27,7 @@
     ".": "./dist/index.js",
     "./package.json": "./package.json",
     "./client": "./dist/client/index.js",
-    "./theme": "./dist/theme/index.js",
-    "./css/*": "./src/css/*"
+    "./theme": "./dist/theme/index.js"
   },
   "publishConfig": {
     "access": "public"

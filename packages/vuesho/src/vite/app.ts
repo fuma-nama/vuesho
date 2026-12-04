@@ -213,9 +213,14 @@ export function appPlugins(state: State): Plugin[] {
       // environment but `ssr`, where Vuesho renders.
       if (type !== "update" || modules.length === 0) return;
 
-      if (!server.environments.client.moduleGraph.getModulesByFile(file)?.size) {
-        server.environments.client.hot.send({ type: "full-reload" });
+      // A file that a plugin only watches, like a source of the classes of Tailwind CSS, is an entry without an id
+      // (`createFileOnlyEntry()` of Vite), which no module of the browser runs.
+      let ofClient = false;
+      for (const mod of server.environments.client.moduleGraph.getModulesByFile(file) ?? []) {
+        if (mod.id !== null) ofClient = true;
       }
+
+      if (!ofClient) server.environments.client.hot.send({ type: "full-reload" });
     },
   };
 

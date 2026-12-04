@@ -15,6 +15,7 @@ import { isMissingPath } from "../site/file-path";
 import type { State } from "./state";
 
 interface Manifest {
+  exports?: unknown;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
   optionalDependencies?: Record<string, string>;
@@ -22,7 +23,7 @@ interface Manifest {
   peerDependenciesMeta?: Record<string, { optional?: boolean }>;
 }
 
-function readManifest(file: string): Manifest | undefined {
+export function readManifest(file: string): Manifest | undefined {
   let text: string;
   try {
     text = readFileSync(file, "utf8");
@@ -69,6 +70,19 @@ export function findInstalledFolder(name: string, from: string): string | undefi
     if (existsSync(path.join(folder, "package.json"))) return folder;
     if (path.dirname(dir) === dir) return;
   }
+}
+
+/** The real folders of `vuesho` and of the packages built on it that the site has, as Vite names their modules. */
+export function listVueshoPackageFolders(builtOnVuesho: ReadonlyMap<string, string>): string[] {
+  // Node resolves the manifest by its real path.
+  const folders = [path.dirname(OWN_MANIFEST)];
+
+  for (const [name, from] of builtOnVuesho) {
+    const folder = findInstalledFolder(name, from);
+    if (folder) folders.push(realpathSync(folder));
+  }
+
+  return folders;
 }
 
 /**

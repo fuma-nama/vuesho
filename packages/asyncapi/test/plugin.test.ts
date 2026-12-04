@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
@@ -88,28 +87,6 @@ describe("a static source", async () => {
     expect(names["/onSaid"]).toContain("text-green-600 dark:text-green-400");
     expect(names["/say"]).toContain('role="img" aria-label="Send" title="Send"');
     expect(names["/say"]).toContain("text-blue-600 dark:text-blue-400");
-  });
-
-  test("the stylesheet of the plugin lists the classes of the icons of the page tree", async () => {
-    const names = await namesOf(get);
-    const listed = new Set(
-      (
-        JSON.parse(
-          /@source inline\((".*")\)/.exec(
-            readFileSync(new URL("../dist/classes.css", import.meta.url), "utf8"),
-          )![1]!,
-        ) as string
-      ).split(" "),
-    );
-    const classes = new Set(
-      [...JSON.stringify(names).matchAll(/class=\\"([^"\\]+)\\"/g)].flatMap(([, own]) =>
-        own!.split(" "),
-      ),
-    );
-    // The classes of Lucide name the icons, and have no styles.
-    for (const name of [...classes].filter((each) => !each.startsWith("lucide"))) {
-      expect(listed, name).toContain(name);
-    }
   });
 
   test("the Markdown of a page and `llms-full.txt` have the operations, with their types", async () => {

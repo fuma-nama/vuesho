@@ -462,7 +462,6 @@ export function obsidianPlugin<C extends AppShape>(): Plugin<C, ObsidianPluginTy
   return {
     name: "obsidian",
     theme: "@vuesho/obsidian/theme",
-    stylesheet: "@vuesho/obsidian/css/obsidian.css",
     ...serveFolders(vaultKey),
     async getPageBody(page) {
       const note = await getRenderedNote(this, page);

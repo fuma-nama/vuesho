@@ -6,11 +6,9 @@ export const sources = {
   "./theme": "./src/theme/index.ts",
   "./theme/text": "./src/theme/text.ts",
   ...uiModules(import.meta.dirname, [""]),
-  "./css/*": "./src/css/*",
 };
 
 export default packageBuild({
   entries,
   sources,
-  classes: ["{ui,theme}/**/*"],
 });

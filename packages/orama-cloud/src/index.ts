@@ -64,7 +64,6 @@ export function oramaCloudPlugin<C extends AppShape = AppShape>(
   return {
     name: "orama-cloud",
     theme: "@vuesho/orama-cloud/theme",
-    stylesheet: "@vuesho/orama-cloud/css/orama-cloud.css",
     rootProps: createSearchRootProps(input, function (lang): OramaCloudValues {
       return {
         projectId,

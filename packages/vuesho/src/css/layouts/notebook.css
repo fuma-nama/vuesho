@@ -1,2 +1,0 @@
-/* The classes of the notebook layout that `shared.css` lacks, which `scripts/build-css.ts` writes. */
-@import "../../../dist/classes/notebook.css";

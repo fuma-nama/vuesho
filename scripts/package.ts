@@ -32,11 +32,6 @@ type BuildOptions = PackageExports &
   Omit<UserConfig, "exports" | "deps"> & {
     exports?: ExportsOptions;
     deps?: Omit<DepsConfig, "neverBundle"> & { neverBundle?: (string | RegExp)[] };
-    /**
-     * Globs of files in `src` whose Tailwind classes the build writes into `dist/classes.css`, which the stylesheet of
-     * the package's plugin imports.
-     */
-    classes?: string[];
   };
 
 const SCRIPT = /\.(ts|vue)$/;
@@ -204,13 +199,12 @@ export const BUILD_DEFAULTS = {
 } satisfies UserConfig;
 
 /**
- * Builds the entries, and the scripts of `sources` with `sourcesBuild()`, then writes `exports`, the third-party notices
- * and the classes.
+ * Builds the entries, and the scripts of `sources` with `sourcesBuild()`, then writes `exports` and the third-party
+ * notices.
  */
 export function packageBuild({
   entries,
   sources = {},
-  classes,
   exports,
   deps,
   ...options
@@ -234,6 +228,25 @@ export function packageBuild({
       ],
     },
   };
+  const sourcesConfig: UserConfig = { ...shared, ...sourcesBuild(sources) };
+  const writeNotices = async ({ cwd }: { cwd: string }) =>
+    (await import("./notices.ts")).writeNotices(cwd);
+
+  // A package of UI alone, like a layout, writes its `exports` from `sources` in the build of `sources`, which exports
+  // none of the modules it builds.
+  if (Object.keys(entries).length === 0) {
+    return [
+      {
+        ...sourcesConfig,
+        clean: true,
+        plugins: [sourcesConfig.plugins, plugins],
+        exports: { exclude: ["**/*"], customExports: sourceExports(sources), ...exports },
+        onSuccess: writeNotices,
+        ...rest,
+      },
+    ];
+  }
+
   return [
     {
       ...shared,
@@ -244,14 +257,10 @@ export function packageBuild({
       plugins: [compileVue({ isProduction: true }), plugins],
       // tsdown writes `exports` from the entries of this build, and the build of `sources` adds none.
       exports: { customExports: sourceExports(sources), ...exports },
-      async onSuccess({ cwd }) {
-        if (classes) await (await import("./classes.ts")).writeClasses(cwd, classes);
-        const { writeNotices } = await import("./notices.ts");
-        await writeNotices(cwd);
-      },
+      onSuccess: writeNotices,
       ...rest,
     },
-    ...(Object.values(sources).some(isBuilt) ? [{ ...shared, ...sourcesBuild(sources) }] : []),
+    ...(Object.values(sources).some(isBuilt) ? [sourcesConfig] : []),
   ];
 }
 

@@ -6,6 +6,7 @@ import {
   type EnvironmentModuleNode,
   type Plugin,
   type ResolvedConfig,
+  type ViteDevServer,
 } from "vite";
 import { PAGE_MODULE, readModuleId } from "../content/module-id";
 import { VueshoError } from "../site/error";
@@ -19,6 +20,7 @@ import {
   toValueModule,
   type State,
 } from "../vite/state";
+import { getStylesheet } from "../vite/theme";
 import type { ClientManifest, ModuleFiles } from "./client-build";
 
 const ID = `${PREFIX}assets`;
@@ -60,20 +62,44 @@ async function ensureTransformed(environment: DevEnvironment, id: string) {
  * - In a build, the browser's environment makes the manifest of its chunks, which the server imports as a module of the
  *   build, with the chunks the build keeps out of its public output once the pages are generated (`vite/nitro.ts`).
  * - In development, `virtual:vuesho/assets?module=…` gives the stylesheets of a module from the graph of the server's
- *   environment, with their CSS, which a page inlines as `<style data-vite-dev-id>`: Vite's client takes over such a
- *   style, and updates it when the module of the style changes, as Astro's `astro:dev-css-content-cache` does.
+ *   environment, with their CSS as the browser's environment compiles it, which a page inlines as
+ *   `<style data-vite-dev-id>`: Vite's client takes over such a style, and updates it when the module of the style
+ *   changes, as Astro's `astro:dev-css-content-cache` does.
  */
 export function assetsPlugins(state: State): Plugin[] {
   const { getProject: use } = state;
-  /** The CSS of each stylesheet that the server's environment compiled in development, by the id of its module. */
+  let server: ViteDevServer | undefined;
+  /** The CSS of each stylesheet that the browser's environment compiled in development, by the id of its module. */
   const compiled = new Map<string, string>();
+  /** The modules of `virtual:vuesho/assets?module=…` that inline each stylesheet, with their environment. */
+  const inlinedBy = new Map<string, Map<string, DevEnvironment>>();
+
   const cssCache: Plugin = {
     name: "vuesho:assets:css",
     apply: "serve",
+    configureServer(devServer) {
+      server = devServer;
+    },
     // In the normal order, after Vite's plugin of CSS compiles a stylesheet, and before its post plugin writes it as
     // JavaScript (`resolvePlugins()` of Vite).
     transform(code, id) {
-      if (this.environment.config.consumer === "server" && isCSSRequest(id)) compiled.set(id, code);
+      if (this.environment.name === "client" && isCSSRequest(id)) compiled.set(id, code);
+    },
+    // A file that a stylesheet read in the browser's environment changed, like a source of the classes of Tailwind CSS
+    // or the stylesheet itself, so the modules that inline it load again.
+    hotUpdate({ modules }) {
+      if (this.environment.name !== "client") return;
+
+      for (const mod of modules) {
+        for (const each of [mod, ...mod.importers]) {
+          const inlining = each.id ? inlinedBy.get(each.id) : undefined;
+
+          for (const [id, environment] of inlining ?? []) {
+            const asset = environment.moduleGraph.getModuleById(id);
+            if (asset) environment.moduleGraph.invalidateModule(asset);
+          }
+        }
+      }
     },
   };
 
@@ -131,15 +157,16 @@ export function assetsPlugins(state: State): Plugin[] {
     load: {
       filter: { id: new RegExp(`^\\0${ID}(\\?.*)?$`) },
       async handler(id) {
-        const { root, isDev } = use();
+        const project = use();
+        const { root, isDev } = project;
         const { config } = this.environment;
-        const app = JSON.stringify(toRootId(config.root, APP_MODULE));
+        const app = toRootId(config.root, APP_MODULE);
 
         if (!isDev) {
           return `import manifest from "${BUILD_MODULES}client-manifest";
 import privateModules from "${BUILD_MODULES}private";
 import { toClientBuild } from ${JSON.stringify(normalizePath(CLIENT_BUILD_RUNTIME))};
-export default toClientBuild(manifest, { entry: ${JSON.stringify(toRootId(config.root, CLIENT_ENTRY))}, app: ${app} }, privateModules);
+export default toClientBuild(manifest, { entry: ${JSON.stringify(toRootId(config.root, CLIENT_ENTRY))}, app: ${JSON.stringify(app)} }, privateModules);
 `;
         }
 
@@ -149,7 +176,7 @@ export default toClientBuild(manifest, { entry: ${JSON.stringify(toRootId(config
           // with the dots of the name encoded, since `@vitejs/plugin-vue` takes an id ending with `.vue`.
           return `export default {
   entry: ${JSON.stringify(config.base + (await toDevUrl(root, CLIENT_ENTRY)))},
-  app: ${app},
+  app: ${JSON.stringify(app)},
   getModuleFiles: (module) => import(/* @vite-ignore */ ${JSON.stringify(`/@id/__x00__${ID}?module=`)} + encodeURIComponent(module).replaceAll(".", "%2E")).then((mod) => mod.default),
 };
 `;
@@ -157,6 +184,7 @@ export default toClientBuild(manifest, { entry: ${JSON.stringify(toRootId(config
 
         const file = path.resolve(config.root, module);
         const environment = this.environment as DevEnvironment;
+        const client = server!.environments.client;
 
         // The stylesheets that the module imports statically in the server's environment, which the browser build puts
         // in the chunks of the module and its imports. An import is static when it is in `deps` of the transform and
@@ -194,16 +222,33 @@ export default toClientBuild(manifest, { entry: ${JSON.stringify(toRootId(config
         await visit(await ensureTransformed(environment, file));
         const css = [...imported];
 
-        // The module is never stale: a change of a file it read loads it again.
-        const read = [...files, ...css.map((style) => style.split("?")[0]!)];
-        for (const each of read) this.addWatchFile(each);
+        // The styles of the app start with the site's stylesheet, which only the browser's environment imports
+        // (`vite/theme.ts`).
+        if (module === app) {
+          const style = await client.pluginContainer.resolveId(
+            getStylesheet(project),
+            path.join(root, "index.html"),
+          );
+          if (style) css.unshift(style.id);
+        }
+
+        // The module is never stale: a change of a file of its graph loads it again, and so does a change of a file that
+        // one of its stylesheets read (`hotUpdate`).
+        for (const each of files) this.addWatchFile(each);
 
         const value: ModuleFiles = {
           url: config.base + (await toDevUrl(root, file)),
           css: await Promise.all(
             css.map(async (style) => {
-              // The CSS of a style in the map is stale until it compiles again.
-              await ensureTransformed(environment, style);
+              let inlining = inlinedBy.get(style);
+              if (!inlining) {
+                inlining = new Map();
+                inlinedBy.set(style, inlining);
+              }
+              inlining.set(id, environment);
+
+              // The CSS of a style in the map is stale until it compiles again, as the browser requests it.
+              await client.transformRequest(`/${await toDevUrl(root, style)}`);
               return { id: style, content: compiled.get(style) ?? "" };
             }),
           ),

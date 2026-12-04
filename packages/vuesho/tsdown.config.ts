@@ -122,6 +122,7 @@ export const sources = {
   "./layouts/home": "./src/theme/layouts/Home.vue",
   ...ui,
   "./css/*": "./src/css/*",
+  "./style/*": "./src/style/*",
 };
 
 // The loader of Fumadocs, which the build bundles, imports `react` and `react-dom/server.edge`, so those resolve to shims.
@@ -130,8 +131,7 @@ const shared: UserConfig = {
   dts: true,
   // tsdown writes `exports` and `inlinedDependencies` of `package.json` from this one object, since it merges those of
   // all the builds. The map lists the entries, except the files that are loaded by path, like by the Vite plugin, the
-  // binary or the preset stylesheet, and adds the paths of `sources`, whose build exports nothing, and the stylesheets
-  // of `scripts/build-css.ts`.
+  // binary or the stylesheet of the UI, and adds the paths of `sources`, whose build exports nothing.
   exports: {
     exclude: [
       "cli",
@@ -148,11 +148,7 @@ const shared: UserConfig = {
       "search/minisearch/modules",
       "search/zbsearch/database",
     ],
-    customExports: (generated) => ({
-      ...generated,
-      ...sourceExports(sources),
-      "./style/*": "./dist/style/*",
-    }),
+    customExports: (generated) => ({ ...generated, ...sourceExports(sources) }),
   },
   alias: {
     react: REACT_SHIM,
@@ -334,7 +330,5 @@ export default defineConfig([
     ...shared,
     ...sourcesBuild(sources),
     deps: { onlyBundle: false, neverBundle: external },
-    // The stylesheets compile the classes of the UI and the theme, which this build holds.
-    onSuccess: async ({ cwd }) => (await import("./scripts/build-css.ts")).buildCss(cwd),
   },
 ]);

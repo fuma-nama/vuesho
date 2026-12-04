@@ -275,7 +275,7 @@ Copy the smallest part you need, so the rest of the UI keeps getting updates:
    });
    ```
 
-3. Edit the files under `src/ui`. To use Tailwind classes that the UI doesn't include, set up [Tailwind CSS](/styling).
+3. Edit the files under `src/ui`, with any [Tailwind CSS](/styling#tailwind-css) class.
 
 ### Copying the Theme
 

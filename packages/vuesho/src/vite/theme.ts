@@ -2,33 +2,42 @@ import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { exactRegex } from "@rolldown/pluginutils";
-import { compile } from "tailwindcss";
-import { normalizePath, type DevEnvironment, type Plugin, type ViteDevServer } from "vite";
-import { getErrorDetail, VueshoError } from "../site/error";
+import tailwindcss from "@tailwindcss/vite";
+import { normalizePath, type Plugin } from "vite";
+import { VueshoError } from "../site/error";
 import type { BuildPlugins, PluginModule } from "./config";
-import { OWN_MANIFEST } from "./deps";
-import { PREFIX, scanPattern, type State } from "./state";
+import { listVueshoPackageFolders, OWN_MANIFEST, readManifest } from "./deps";
+import { PREFIX, scanPattern, type Project, type State } from "./state";
 
 const ID = `${PREFIX}theme`;
 /** The theme module of the site, in place of `vuesho/theme/default`, when the `theme` option names none. */
 export const THEME_FILES = ["src/theme.ts", "src/theme.js"];
 /** The stylesheet of the site, in place of the `neutral` color preset. */
 export const STYLE_FILES = ["src/theme.css"];
-/** The stylesheet of a site without one: the UI compiled in the `neutral` color preset. */
+/** The stylesheet of a site without one: the `neutral` color preset. */
 const DEFAULT_STYLE = "vuesho/style/neutral.css";
 const PACKAGE = path.dirname(OWN_MANIFEST);
-/** What a color preset of `vuesho/style` imports, and what a site with Tailwind CSS imports. */
+/**
+ * What each color preset of `vuesho/style` imports, and a site that imports Tailwind CSS itself, which
+ * `stylesheetPlugins()` writes for the site: the stylesheet of the UI, `src/css/ui.css`, those of the plugins, and the
+ * sources of the classes.
+ */
 const UI = "vuesho/style/ui.css";
-const PRESET = "vuesho/css/preset.css";
-/** What a site with Tailwind CSS imports in place of the preset, with the classes of the layouts it renders. */
-const SHARED = "vuesho/css/shared.css";
+const UI_SOURCE = path.join(PACKAGE, "src/css/ui.css");
+/** A file of a module, which can hold classes, rather than a stylesheet or an asset. */
+const SCRIPT = /\.(?:[cm]?[jt]sx?|vue)$/;
 /**
  * A request of a stylesheet, as `isCSSRequest()` of Vite reads it (`CSS_LANGS_RE`), which no export of Vite gives as a
  * pattern a filter takes.
  */
 const CSS_REQUEST = /\.(css|less|sass|scss|styl|stylus|pcss|postcss|sss)(?:$|\?)/;
+
+/** The stylesheet of the site, as the theme module imports it: its own, or the `neutral` color preset. */
+export function getStylesheet({ find }: Project): string {
+  const style = find(STYLE_FILES);
+  return style ? normalizePath(style) : DEFAULT_STYLE;
+}
 
 /** The file of a module of a plugin, which a package exports or a path from the root names. */
 function resolvePluginModuleFile(root: string, { module }: PluginModule): string {
@@ -77,14 +86,20 @@ export function themePlugin({ options, getProject: use }: State): Plugin {
     load: {
       filter: { id: exactRegex(`\0${ID}`) },
       async handler() {
-        const { root, find, config } = use();
+        const project = use();
+        const { root, find, config } = project;
         const plugins = await config.getBuildPlugins();
 
         for (const input of await config.listInputs()) this.addWatchFile(input);
 
-        const style = find(STYLE_FILES);
         const own = options.theme ? path.resolve(root, options.theme) : find(THEME_FILES);
-        let code = `import ${JSON.stringify(style ? normalizePath(style) : DEFAULT_STYLE)};\n`;
+        let code = "";
+
+        // Only the browser compiles the stylesheet, which a page links in a build and inlines in development
+        // (`assets/vite.ts`).
+        if (this.environment.name === "client") {
+          code += `import ${JSON.stringify(getStylesheet(project))};\n`;
+        }
 
         const entries: string[] = [];
 
@@ -114,185 +129,143 @@ export const built = ${JSON.stringify(plugins.built)};
 
 const toCssImport = (file: string) => `@import ${JSON.stringify(normalizePath(file))};`;
 
-/** A stylesheet that Tailwind CSS imports, by its path or its package, or a module of its plugins. */
-function resolveCss(id: string, base: string): string {
-  if (path.isAbsolute(id)) return id;
-  if (/^\.\.?\//.test(id)) return path.resolve(base, id);
-  // `tailwindcss` exports its stylesheet under the condition `style`, which Node's resolution doesn't read.
-  if (id === "tailwindcss") return createRequire(OWN_MANIFEST).resolve("tailwindcss/index.css");
-  return createRequire(path.join(base, "noop.js")).resolve(id);
+/**
+ * `@source` of a folder by its path, escaped so that Tailwind CSS reads the path as it is. In `@tailwindcss/oxide` 4.3.5
+ * (`scanner/sources.rs`), braces expand over the whole path, and the segments of the path are read as they are up to
+ * the first one with a `*`, from which on they are a glob. Tailwind CSS passes the string on without reading its
+ * escapes, so the quote is one that the path doesn't hold.
+ */
+function toCssSource(folder: string, negated = false): string {
+  const segments = normalizePath(folder).split("/");
+  const globStart = segments.findIndex((each) => each.includes("*"));
+
+  if (globStart !== -1) {
+    for (let i = globStart; i < segments.length; i++) {
+      segments[i] = segments[i]!.replace(/[[\]{}?*\\]/g, "\\$&");
+    }
+
+    // A folder read as a glob would name the folder rather than its files.
+    segments.push("**/*");
+  }
+
+  const pattern = segments.join("/").replace(/[{}\\]/g, "\\$&");
+  const quote = pattern.includes('"') ? "'" : '"';
+  return `@source ${negated ? "not " : ""}${quote}${pattern}${quote};`;
 }
 
 /**
- * Writes the stylesheet of the UI and of the plugins as files of `node_modules/.vuesho/style`, where Vuesho writes the
- * JSON Schemas of the collections too: `vuesho/style/ui.css`, the compiled one that each color preset imports, and the
- * sources that a site with Tailwind CSS compiles itself, each with the stylesheets of the plugins: `vuesho/css/preset.css`
- * and `vuesho/css/shared.css`, which leaves out the classes of the layouts that have their own.
- *
- * They are files under aliases of their names rather than virtual modules, since stylesheets import them with
- * `@import`, which Vite inlines with its own resolver and `fs.readFile`, running no `resolveId` or `load` of a plugin
- * (the `postcss-import` options of `compileCSS()` in Vite 8.3.8). Vite documents that aliases apply to a CSS `@import`
- * (https://vite.dev/guide/features#import-inlining-and-rebasing). For the same reason, a stylesheet that inlined them
- * doesn't follow the config through `addWatchFile()`, so `update()` writes them again after a change of the config.
+ * The folders of the modules that the package in `folder` exports, or its folder when it has no `exports`. An `@source`
+ * of the package's folder would leave out what a `.gitignore` above it lists, like `dist` in a workspace.
  */
-export function stylesheetPlugin({ getProject: use }: State) {
-  let ui = "";
-  let preset = "";
-  let shared = "";
-  let server: ViteDevServer | undefined;
-  /** The stylesheets that the compile read, whose change compiles it again. */
-  let styles = new Set<string>();
-  /** The write for the plugins of an evaluation, which the stylesheets that import the files share. */
-  let written: { plugins: BuildPlugins; done: Promise<boolean> } | undefined;
+function listExportedFolders(folder: string): string[] {
+  const { exports } = readManifest(path.join(folder, "package.json")) ?? {};
+  if (exports === undefined) return [folder];
 
-  async function writeStylesheets(plugins: BuildPlugins): Promise<boolean> {
-    const { root } = use();
-    const stylesheets = plugins.stylesheets.map((each) => {
+  const folders = new Set<string>();
+  const visit = (target: unknown) => {
+    if (typeof target === "string") {
+      // A pattern like `./dist/ui/*.js` names the files of its folder.
+      if (SCRIPT.test(target) || target.endsWith("*")) {
+        folders.add(path.join(folder, path.dirname(target.replace(/\*.*$/, "*"))));
+      }
+    } else if (typeof target === "object" && target !== null) {
+      for (const each of Object.values(target)) visit(each);
+    }
+  };
+
+  visit(exports);
+
+  // A folder in another one is read with it. A folder comes after the folders it is in once they are sorted.
+  const listed: string[] = [];
+  for (const each of [...folders].sort()) {
+    if (!listed.some((parent) => each.startsWith(parent + path.sep))) listed.push(each);
+  }
+
+  return listed;
+}
+
+/**
+ * The stylesheet of the UI and of the plugins of the site, `vuesho/style/ui.css`, which each color preset imports after
+ * `tailwindcss`, and the plugin of Tailwind CSS for Vite, which compiles it with the site's stylesheet and the classes
+ * of its files: one compile, since a class of two compiles would override the other in the order they load, like
+ * `.flex` of a plugin over `md:hidden` of a layout.
+ *
+ * Tailwind CSS reads the classes of the site's files, as it detects them, and the stylesheet names those of `vuesho` and
+ * of the packages built on it: every module they export, which Tailwind CSS doesn't detect in `node_modules`.
+ *
+ * The stylesheet is a file of `node_modules/.vuesho/style`, where Vuesho writes the JSON Schemas of the collections too,
+ * under an alias of its name rather than a virtual module, since Tailwind CSS resolves an `@import` with the resolver of
+ * Vite, which applies the aliases and runs no `resolveId` of a plugin (`@tailwindcss/vite` 4.3.5). A stylesheet that
+ * inlines it follows the config through `addWatchFile()`, and writes it each time it compiles.
+ */
+export function stylesheetPlugins({ getProject: use }: State): Plugin[] {
+  let ui = "";
+  let publicDir = "";
+
+  async function writeStylesheet(plugins: BuildPlugins): Promise<void> {
+    const project = use();
+    const lines = [toCssImport(UI_SOURCE)];
+
+    for (const each of plugins.stylesheets) {
       try {
-        return resolvePluginModuleFile(root, each);
+        lines.push(toCssImport(resolvePluginModuleFile(project.root, each)));
       } catch (error) {
         throw new VueshoError(
           `The plugin "${each.plugin}" has its styles in "${each.module}", which can't be found from the root of the project: install its package, or check that it exports this stylesheet.`,
           { cause: error },
         );
       }
-    });
-
-    // The stylesheet of the UI and of the plugins of the site: one compile of Tailwind CSS, since a class of two
-    // compiles would override the other in the order they load, like `.flex` of a plugin over `md:hidden` of a layout.
-    //
-    // The compile takes 52 ms of a build of 2.0 s of `examples/basic`, and a build that read it compiled beforehand
-    // took as long, with the same peak memory (Node 24, Apple Silicon, five builds of each).
-    const read = new Set<string>();
-    let css: string;
-
-    try {
-      const input = [
-        `@import "tailwindcss" source(none);`,
-        `@import "vuesho/css/lib/default-colors.css";`,
-        `@import "${PRESET}";`,
-        ...stylesheets.map(toCssImport),
-      ].join("\n");
-
-      const compiler = await compile(input, {
-        base: PACKAGE,
-        loadStylesheet: async (id, base) => {
-          const file = resolveCss(id, base);
-          read.add(normalizePath(file));
-
-          return { path: file, base: path.dirname(file), content: readFileSync(file, "utf8") };
-        },
-        loadModule: async (id, base) => {
-          const file = resolveCss(id, base);
-          const module = (await import(pathToFileURL(file).href)) as { default: object };
-
-          return { path: file, base: path.dirname(file), module: module.default };
-        },
-      });
-
-      css = compiler.build([]);
-    } catch (error) {
-      throw new VueshoError(
-        `The stylesheet of the UI and of the plugins fails to compile with Tailwind CSS: ${getErrorDetail(error)}`,
-        { cause: error },
-      );
     }
 
-    styles = read;
+    // The site's static files and Nitro's output are no code of it. Nitro's folder ends with a slash.
+    for (const folder of [publicDir, project.nitroOptions.output.dir]) {
+      if (folder) lines.push(toCssSource(path.resolve(folder), true));
+    }
 
-    const withPlugins = (file: string) =>
-      `${[path.join(PACKAGE, file), ...stylesheets].map(toCssImport).join("\n")}\n`;
-    const contents: [string, string][] = [
-      [ui, css],
-      [preset, withPlugins("src/css/preset.css")],
-      [shared, withPlugins("src/css/shared.css")],
-    ];
+    for (const folder of listVueshoPackageFolders(project.builtOnVuesho)) {
+      for (const each of listExportedFolders(folder)) lines.push(toCssSource(each));
+    }
+
+    // An unchanged file keeps its time, which Tailwind CSS compares to set its compiler up again.
+    const content = `${lines.join("\n")}\n`;
+    if (existsSync(ui) && readFileSync(ui, "utf8") === content) return;
 
     await mkdir(path.dirname(ui), { recursive: true });
-
-    let changed = false;
-
-    for (const [file, content] of contents) {
-      if (existsSync(file) && readFileSync(file, "utf8") === content) continue;
-      await writeFile(file, content);
-      changed = true;
-    }
-
-    return changed;
-  }
-
-  /** Writes the files for the plugins of the current evaluation, once, and tells whether one changed. */
-  async function write(): Promise<boolean> {
-    const plugins = await use().config.getBuildPlugins();
-    if (written?.plugins !== plugins) written = { plugins, done: writeStylesheets(plugins) };
-
-    return written.done;
-  }
-
-  /** Writes the files again, and updates the stylesheets that inlined them. */
-  async function rewrite(): Promise<void> {
-    if (!server) return;
-
-    try {
-      if (!(await write())) return;
-
-      for (const environment of Object.values(server.environments) as DevEnvironment[]) {
-        for (const file of [ui, preset, shared]) {
-          for (const mod of environment.moduleGraph.getModulesByFile(file) ?? []) {
-            await environment.reloadModule(mod);
-          }
-        }
-      }
-    } catch (error) {
-      server.config.logger.error(getErrorDetail(error));
-    }
+    await writeFile(ui, content);
   }
 
   const plugin: Plugin = {
     name: "vuesho:stylesheet",
     enforce: "pre",
     config() {
-      const dir = path.join(use().root, "node_modules/.vuesho/style");
-      ui = path.join(dir, "ui.css");
-      preset = path.join(dir, "preset.css");
-      shared = path.join(dir, "shared.css");
+      ui = path.join(use().root, "node_modules/.vuesho/style/ui.css");
 
-      return {
-        resolve: {
-          alias: [
-            { find: UI, replacement: ui },
-            { find: PRESET, replacement: preset },
-            { find: SHARED, replacement: shared },
-          ],
-        },
-      };
+      return { resolve: { alias: [{ find: UI, replacement: ui }] } };
     },
-    configureServer(dev) {
-      server = dev;
+    configResolved(config) {
+      publicDir = config.publicDir;
     },
     transform: {
       // The stylesheets only.
       filter: { id: CSS_REQUEST },
-      // Before Vite's plugin of CSS inlines the imports, so an error fails the stylesheet that imports the files.
+      // Before Tailwind CSS compiles them, so an error fails the stylesheet that imports the file.
       order: "pre",
       async handler(code, id) {
-        const own = use().find(STYLE_FILES);
-        const imports =
-          code.includes("vuesho/style/") || code.includes(PRESET) || code.includes(SHARED);
-        if (imports || (own && id.split("?", 1)[0] === normalizePath(own))) await write();
+        const { find, config } = use();
+        const own = find(STYLE_FILES);
+        if (
+          !code.includes("vuesho/style/") &&
+          !(own && id.split("?", 1)[0] === normalizePath(own))
+        ) {
+          return;
+        }
+
+        for (const input of await config.listInputs()) this.addWatchFile(input);
+        await writeStylesheet(await config.getBuildPlugins());
       },
     },
-    watchChange(file) {
-      if (!written || !styles.has(file)) return;
-      written = undefined;
-
-      return rewrite();
-    },
   };
 
-  return {
-    plugin,
-    /** Writes the files again after a change of the config, once a stylesheet imported them. */
-    update: async () => void (written && (await rewrite())),
-  };
+  // Tailwind CSS's transform runs after the plugin's.
+  return [plugin, ...tailwindcss()];
 }

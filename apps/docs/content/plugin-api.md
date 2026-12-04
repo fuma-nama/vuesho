@@ -67,7 +67,7 @@ import { z } from "zod";
 createSite(docs.toSource()).plugins({
   name: "acme:example", // Names the plugin in errors.
   theme: "acme-example/theme", // The module of its components.
-  stylesheet: "acme-example/css/example.css", // The Tailwind CSS classes of its components.
+  stylesheet: "acme-example/css/example.css", // CSS for its components, like theme variables.
   components: { Rating: "acme-example/components" }, // Components that pages use by name.
   translations: { ja: { "Rate(example)": "評価" } }, // The texts of its UI, by language.
   markdown: () => ({ markdownItPlugins: [] }), // Markdown syntax for every page.
@@ -175,23 +175,14 @@ A plugin that `.plugins()` receives as a function, like `sanityPlugin()`, needs 
 
 ### Styles
 
-A plugin in the site's project uses the site's [Tailwind CSS setup](/styling#tailwind-css). A published package lists the classes of its components in its `stylesheet`, which Vuesho compiles into the site's stylesheet, so the site needs no Tailwind CSS setup for the package. Generate the list when the package builds, with `@tailwindcss/oxide`:
+The site's [Tailwind CSS](/styling#tailwind-css) compiles the classes of a plugin's components, so a package ships no CSS for them. Tailwind CSS reads every module that the package exports, as long as `vuesho` is in its `dependencies` or `peerDependencies`.
 
-```npm
-npm i -D @tailwindcss/oxide
-```
-
-```js tab="scripts/build-css.mjs"
-import { mkdirSync, writeFileSync } from "node:fs";
-import { Scanner } from "@tailwindcss/oxide";
-
-const scanner = new Scanner({ sources: [{ base: "src", pattern: "**/*", negated: false }] });
-mkdirSync("dist", { recursive: true });
-writeFileSync("dist/classes.css", `@source inline(${JSON.stringify(scanner.scan().join(" "))});\n`);
-```
+`stylesheet` adds CSS that isn't a class, like a theme variable that the classes use. Vuesho compiles it with the site's stylesheet:
 
 ```css tab="css/feedback.css"
-@import "../dist/classes.css";
+@theme {
+  --color-feedback-positive: hsl(150, 60%, 40%); /* text-feedback-positive */
+}
 ```
 
 ```ts tab="index.ts"
@@ -203,10 +194,6 @@ export function feedbackPlugin<C extends AppShape>(): Plugin<C> {
   };
 }
 ```
-
-<Callout type="warn" title="Ship Classes, Not Compiled Tailwind CSS">
-  Compiled Tailwind CSS breaks the order of the site's classes, so a plugin's `.flex` overrides a layout's `md:hidden`. CSS that isn't Tailwind, like a component's `<style>` block, needs no `@source inline()`.
-</Callout>
 
 ### UI Components
 

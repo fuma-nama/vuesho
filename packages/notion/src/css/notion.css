@@ -1,3 +1,0 @@
-/* The stylesheet that `stylesheet` of `notionPlugin()` names: the classes of the renderer of `@vuesho/notion/ui`,
-   which `classes` of `tsdown.config.ts` lists. */
-@import "../../dist/classes.css";

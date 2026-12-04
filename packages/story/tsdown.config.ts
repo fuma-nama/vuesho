@@ -7,7 +7,6 @@ export const entries = {
 export const sources = {
   "./client": "./src/client/index.ts",
   ...uiModules(import.meta.dirname, ["client/frame", "provider"]),
-  "./css/*": "./src/css/*",
 };
 
 // `@ungap/structured-clone`, which serializes the controls of a story since a tree of a recursive type has cycles, is a
@@ -15,5 +14,4 @@ export const sources = {
 export default packageBuild({
   entries,
   sources,
-  classes: ["{ui,client}/**/*"],
 });

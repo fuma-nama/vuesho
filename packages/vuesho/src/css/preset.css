@@ -1,6 +1,0 @@
-/* The stylesheets of the UI and the classes of every layout. */
-@import "./shared.css";
-@import "./layouts/notebook.css";
-@import "./layouts/home.css";
-@import "./layouts/glass.css";
-@import "./layouts/spacious.css";

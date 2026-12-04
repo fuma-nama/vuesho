@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
@@ -15,9 +14,7 @@ import {
   type OpenAPIPageProps,
   type OpenAPIPluginOptions,
 } from "../src";
-import { methodColors } from "../src/ui/components/method-label/colors";
 import { MethodLabel } from "../src/ui/components/method-label";
-import { badgeVariants } from "@vuesho/api-docs/ui/components/badge";
 import type { Document } from "../src/types";
 import type { OpenAPIDocumentData } from "../src/route";
 import { openapiEntry } from "./render";
@@ -190,31 +187,6 @@ describe("a static source", async () => {
     expect(names["/noteCreated"]).toBe(
       '<!--[-->Note created <span class="ms-auto border border-current px-1 rounded-lg text-xs text-nowrap font-mono">Webhook</span><!--]-->',
     );
-  });
-
-  test("the stylesheet of the plugin lists the classes of every badge, which the sidebar of any page shows", async () => {
-    const site = await get.siteData();
-    const classes = new Set(
-      [
-        ...[...JSON.stringify(site.tree).matchAll(/class=\\"([^"\\]+)\\"/g)].map(([, own]) => own!),
-        ...Object.values(methodColors).map((color) => badgeVariants({ color })),
-      ].flatMap((own) => own.split(" ")),
-    );
-    classes.delete("fd-page-tree-item-name");
-    // The stylesheet of the plugin imports the lists of `@vuesho/openapi` and `@vuesho/api-docs`, which the build of
-    // a site compiles.
-    const listed = new Set(
-      ["../dist/classes.css", "../../api-docs/dist/classes.css"].flatMap((file) =>
-        (
-          JSON.parse(
-            /@source inline\((".*")\)/.exec(
-              readFileSync(new URL(file, import.meta.url), "utf8"),
-            )![1]!,
-          ) as string
-        ).split(" "),
-      ),
-    );
-    for (const name of classes) expect(listed, name).toContain(name);
   });
 
   test("the Markdown of a page and `llms-full.txt` have the operations, with their types", async () => {
