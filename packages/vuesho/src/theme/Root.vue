@@ -48,15 +48,19 @@ const search = computed<RootProviderProps["search"]>(() => {
 });
 
 const router = useRouter();
-const i18n = computed(
-  () =>
-    state.site.i18n && {
-      ...state.site.i18n,
-      "onUpdate:locale": (lang: string) => {
-        void router.push(resolveLanguageLink(state, lang, router.currentRoute.value.path));
-      },
+const i18n = computed(() => {
+  if (!state.site.i18n) return;
+
+  // The provider has no `languages` prop: passed to it, the list would fall through as an attribute, which Vue
+  // warns about.
+  const { languages: _, ...providerProps } = state.site.i18n;
+  return {
+    ...providerProps,
+    "onUpdate:locale": (lang: string) => {
+      void router.push(resolveLanguageLink(state, lang, router.currentRoute.value.path));
     },
-);
+  };
+});
 
 // The UI calls the color mode `theme`. Its hot key comes from the color mode of the site, and is `false` when the color
 // mode is fixed, for the site or for the shown page.

@@ -12,6 +12,12 @@ const require = createRequire(import.meta.url);
  */
 export const loadTypeScript = (): typeof TS => require("typescript") as typeof TS;
 
+/**
+ * Whether a file is in `node_modules`. Such a file is taken as unchanged while the process runs: development doesn't
+ * edit it, and no page depends on it.
+ */
+export const isInNodeModules = (file: string): boolean => /(^|[\\/])node_modules[\\/]/.test(file);
+
 export interface Project {
   /**
    * Gives a program whose only root is `file`, with `content` as its text. A program of every file loaded so far would
@@ -68,18 +74,24 @@ export function createProject(ts: typeof TS, tsconfigPath?: string): Project {
 
   // The root's text comes from the caller, since it can be a type written in a page, after the text of a file or alone.
   let root = { file: "", text: "" };
-  // A parsed file is reused while it is the same, so each program after the first reads and parses only what changed: the
-  // root by its text, and any other file by its modification time and size.
+  // A parsed file is reused while it is unchanged, so each program after the first parses only what changed: the root
+  // when its text changes, a file in `node_modules` never, and any other file when its modification time or size
+  // changes.
   const parsed = new Map<string, { version: string; sourceFile: TS.SourceFile }>();
+
+  /** A string that changes when the file changes, or `undefined` for a file that doesn't exist. */
+  function getVersion(file: string): string | undefined {
+    if (file === root.file) return root.text;
+    if (isInNodeModules(file)) return "";
+
+    const stat = statSync(file, { throwIfNoEntry: false });
+    return stat && `${stat.mtimeMs}:${stat.size}`;
+  }
 
   host.readFile = (file) => (path.resolve(file) === root.file ? root.text : readFile(file));
   host.fileExists = (file) => path.resolve(file) === root.file || fileExists(file);
   host.getSourceFile = (file, languageVersion) => {
-    let version: string | undefined = root.text;
-    if (path.resolve(file) !== root.file) {
-      const stat = statSync(file, { throwIfNoEntry: false });
-      version = stat && `${stat.mtimeMs}:${stat.size}`;
-    }
+    const version = getVersion(path.resolve(file));
     if (version === undefined) return;
 
     const cached = parsed.get(file);

@@ -28,7 +28,11 @@ test("the theme module is used as written, and the default theme without one", a
   await byName("vuesho").config({ root }, { command: "build" });
   const plugin = byName("vuesho:theme");
   // The themes of plugins resolve from the root, so the context keeps the id as it is.
-  const context = { resolve: async (id: string) => ({ id }), addWatchFile() {} };
+  const context = {
+    environment: { name: "client", config: { consumer: "client" } },
+    resolve: async (id: string) => ({ id }),
+    addWatchFile() {},
+  };
   const load = (): Promise<string> => plugin.load.handler.call(context, "\0virtual:vuesho/theme");
   const fallback = await load();
   expect(fallback).toContain('export { default } from "vuesho/theme/default"');

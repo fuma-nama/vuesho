@@ -4,7 +4,7 @@ import { parseArgs, styleText } from "node:util";
 import * as prompts from "@clack/prompts";
 import { version } from "../package.json" with { type: "json" };
 import { scaffold } from "./create";
-import { aiChats, DOCS_URL, linters, searches } from "./files";
+import { aiChats, DOCS_URL, searches } from "./files";
 import { runScript } from "./install";
 import { detectPackageManager, packageManagers } from "./package-manager";
 import { hasFiles, resolveTarget, SITE_DIR, type Target } from "./target";
@@ -28,7 +28,7 @@ Options
   --search <name>     a search service: ${searches.filter((name) => name !== "default").join(", ")}
   --ai-chat <name>    an AI chat: ${aiChats.join(", ")}
   --i18n              two languages, en and cn
-  --linter <name>     a linter for a new project: ${linters.join(", ")}
+  --lint              Oxlint for a new project
   --pm <name>         the package manager: ${packageManagers.join(", ")}
   --no-install        write the dependencies without installing them
   --no-git            create no git repository
@@ -71,7 +71,7 @@ async function run() {
     options: {
       search: { type: "string" },
       "ai-chat": { type: "string" },
-      linter: { type: "string" },
+      lint: { type: "boolean" },
       i18n: { type: "boolean" },
       install: { type: "boolean" },
       git: { type: "boolean" },
@@ -88,7 +88,6 @@ async function run() {
 
   const search = parseChoice("search", values.search, searches);
   const aiChat = parseChoice("ai-chat", values["ai-chat"], aiChats);
-  const linter = parseChoice("linter", values.linter, linters);
   const pm = parseChoice("pm", values.pm, packageManagers);
   // Without a terminal, or in CI, the command asks nothing.
   const ask = !values.yes && process.stdin.isTTY && !process.env.CI;
@@ -151,7 +150,7 @@ async function run() {
     dir,
     search,
     aiChat,
-    linter: target.kind === "existing" ? undefined : linter,
+    lint: target.kind !== "existing" && (values.lint ?? false),
     i18n: values.i18n ?? false,
     install,
     git: values.git ?? true,

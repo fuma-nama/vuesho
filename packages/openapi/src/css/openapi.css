@@ -1,5 +1,2 @@
-/* The stylesheet that `stylesheet` of `openapiPlugin()` names: the classes of `@vuesho/openapi`, which
-   `classes` of `tsdown.config.ts` lists, like the badges that the page tree gives the pages of operations, and those of
-   `@vuesho/api-docs`, which its pages render. */
 @import "@vuesho/api-docs/css/api-docs.css";
-@import "../../dist/classes.css";
+@source "../../dist";

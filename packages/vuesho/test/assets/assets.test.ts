@@ -399,6 +399,7 @@ import "./_plain.css";
         "src/shared.ts": "export const shared = 1;\n",
         "src/pages/styles.vue": styles,
         "src/pages/_plain.css": ".plain { color: rgb(0, 0, 1) }\n",
+        "src/tone.ts": 'export const tone = "text-[#112233]";\n',
       },
       cleanup,
     );
@@ -441,6 +442,18 @@ import "./_plain.css";
     )!;
     expect(home.css).toContain(".page-style");
     expect(home.css).not.toContain("title: Home");
+  });
+
+  test("the site's stylesheet is inlined with the classes of the site's files", async () => {
+    const [site] = await stylesOf("/");
+    expect(site!.css).toContain("#112233");
+  });
+
+  test("an edit of a file whose classes only the site's stylesheet has is in the next render of a page", async () => {
+    const file = path.join(root, "src/tone.ts");
+    writeFileSync(file, readFileSync(file, "utf8").replace("#112233", "#445566"));
+    const css = async () => (await stylesOf("/"))[0]!.css;
+    await expect.poll(css, { timeout: 10_000 }).toContain("#445566");
   });
 
   test("each inlined style has the id that the module of the style gives Vite's client", async () => {

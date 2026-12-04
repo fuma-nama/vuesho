@@ -9,12 +9,11 @@ import {
 } from "vue";
 import * as PageTree from "vuesho/page-tree";
 import { isActive, normalize } from "../../utils/urls";
+import { renderNode } from "../../utils/render-node";
 import type { ThemeSwitchProps } from "./slots/theme-switch";
 import type { FullSearchTriggerProps, SearchTriggerProps } from "./slots/search-trigger";
 
-// A node of layout data is a text or a component (`string | Component`), rendered by `RenderNode`.
-import RenderNode from "./RenderNode.vue";
-export { RenderNode };
+export { RenderNode } from "../../utils/render-node";
 
 export interface NavOptions {
   enabled?: boolean;
@@ -106,7 +105,7 @@ const defaultTransform: GetLayoutTabsOptions["transform"] = (option, node) => {
           class:
             "size-full [&_svg]:size-full max-md:p-1.5 max-md:rounded-md max-md:border max-md:bg-fd-secondary",
         },
-        [h(RenderNode, { node: node.icon })],
+        [renderNode(node.icon)],
       ),
   };
 };

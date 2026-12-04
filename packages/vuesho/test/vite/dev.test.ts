@@ -64,6 +64,8 @@ export const list = rule("list", (folder) => \`Files: \${readdirSync(folder).sor
   // A file the config imports with a query, which the theme of the browser follows as an input of the config.
   "src/description.txt": "First.\n",
   "src/other-data.js": 'export default "other";\n',
+  // A file that no module imports, whose classes the site's stylesheet has.
+  "src/classes.ts": 'export const tone = "text-[#112233]";\n',
   "src/pages/about.vue": "<template><p>About</p></template>\n",
   "src/pages/options.vue": `<script setup>
 import { definePage } from "vuesho/client";
@@ -215,6 +217,18 @@ test("an edit of a file the config imports with a query starts the site again wi
   expect(await page()).toContain('<meta name="description" content="Second.">');
 });
 
+test("an edit of a file whose classes only the site's stylesheet has updates the stylesheet, without a reload", async () => {
+  const file = path.join(root, "src/classes.ts");
+  const isStyleUpdate = (payload: HotPayload) =>
+    payload.type === "update" && payload.updates.some((update) => update.path.endsWith(".css"));
+  const payloads = await sentFor(
+    file,
+    () => save(file, 'export const tone = "text-[#445566]";\n'),
+    isStyleUpdate,
+  );
+  expect(payloads.filter(isReload)).toEqual([]);
+});
+
 test("an edit of a module only the server has reloads the browser", async () => {
   const meta = path.join(root, "content/meta.json");
   expect(await reloadsOf(meta, () => save(meta, '{ "pages": ["index", "..."] }\n'), 1)).toBe(1);
@@ -276,9 +290,12 @@ test("an edit of a file a plugin of markdown-it reads updates the page that read
     (payload) => payload.type === "update",
   );
   expect(payloads.filter(isReload)).toEqual([]);
+  // Tailwind CSS reads the classes of the file too, so the stylesheet updates with the page.
   expect(
     payloads.flatMap((payload) =>
-      payload.type === "update" ? payload.updates.map((update) => update.path) : [],
+      payload.type === "update"
+        ? payload.updates.flatMap((update) => (update.path.endsWith(".css") ? [] : [update.path]))
+        : [],
     ),
   ).toEqual(["/content/read.md"]);
   expect(await page()).toContain("Edited.");

@@ -1,6 +1,4 @@
-@import "tailwindcss";
-@import "vuesho/css/neutral.css";
-@import "vuesho/css/preset.css";
+@import "vuesho/style/neutral.css";
 @import "@fontsource-variable/jetbrains-mono";
 @import "@fontsource-variable/jetbrains-mono/wght-italic.css";
 /* The wordmark in the nav. */

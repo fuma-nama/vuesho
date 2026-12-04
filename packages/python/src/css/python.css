@@ -1,6 +1,4 @@
-/* The stylesheet that `stylesheet` of `pythonPlugin()` names: the classes of the badges that the plugin adds to the
-   page tree, which `classes` of `tsdown.config.ts` lists, and their colors, those of `fumadocs-python`. */
-@import "../../dist/classes.css";
+@source "../../dist";
 
 @theme inline {
   --color-fdpy-func: oklch(79.2% 0.209 151.711);

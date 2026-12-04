@@ -13,6 +13,5 @@ export const sources = {
 export default packageBuild({
   entries,
   sources,
-  classes: ["ui/**/*"],
   platform: "node",
 });

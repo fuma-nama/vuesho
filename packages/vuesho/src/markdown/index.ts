@@ -22,7 +22,14 @@ export { parseFrontmatter } from "./syntax";
 export { numberInToc, buildToc } from "./headings";
 export { blockId } from "./block-id";
 export { generateCodeBlockTabs, type CodeBlockTabsOptions, type NpmOptions } from "./code-tabs";
-export { codeTabsPlugin, filesPlugin, mermaidPlugin, npmPlugin, stepsPlugin } from "./plugins";
+export {
+  admonitionsPlugin,
+  codeTabsPlugin,
+  filesPlugin,
+  mermaidPlugin,
+  npmPlugin,
+  stepsPlugin,
+} from "./plugins";
 
 /**
  * The rules of the compiler that a package needs to render the Markdown of a page with its own markdown-it, like the

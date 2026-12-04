@@ -68,9 +68,9 @@ function toUiNames(props: { colorModeSwitch?: unknown } | undefined): object | u
 
 /**
  * The layout props of the site for the layout component `layout` of `vuesho/ui`, like `DocsLayout`: those of the config,
- * of the themes and of the app, with `own` winning, and the color mode switch hidden when the color mode is fixed. Only
- * the props the component declares are kept, so the others don't fall through to its element as attributes, like
- * `aiChat` in a layout without a chat. A layout of the site that renders `layout` binds them.
+ * of the themes and of the app, with `own` winning, its lists too, and the color mode switch hidden when the color mode
+ * is fixed. Only the props the component declares are kept, so the others don't fall through to its element as
+ * attributes, like `aiChat` in a layout without a chat. A layout of the site that renders `layout` binds them.
  */
 export function useLayoutProps<T extends object>(
   layout: Component,
@@ -82,15 +82,12 @@ export function useLayoutProps<T extends object>(
   const keys = new Set(Array.isArray(declared) ? declared : Object.keys(declared ?? {}));
 
   return computed(() => {
-    // The props of the layout win over those of the site, and lists join after the site's.
-    const merged = mergeLayers<object>(
-      [
-        toUiNames(state.layoutProps.value),
-        toUiNames(toValue(own)),
-        state.colorMode.fixed.value ? { themeSwitch: { enabled: false } } : undefined,
-      ],
-      { joinLists: true },
-    );
+    // The props of the layout win over those of the site, lists included, so a layout gives its whole list of links.
+    const merged = mergeLayers<object>([
+      toUiNames(state.layoutProps.value),
+      toUiNames(toValue(own)),
+      state.colorMode.fixed.value ? { themeSwitch: { enabled: false } } : undefined,
+    ]);
 
     return Object.fromEntries(
       Object.entries(merged).filter(([key]) => keys.has(key)),

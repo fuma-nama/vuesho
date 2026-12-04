@@ -19,6 +19,5 @@ export const sources = {
 export default packageBuild({
   entries,
   sources,
-  classes: ["{ui,theme}/**/*"],
   alias: { react: REACT_SHIM },
 });

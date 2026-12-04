@@ -4,12 +4,7 @@
   // One task per core, rather than turbo's default of 10. A package's build peaks at 0.5 to 3 GB, most of it for its
   // declarations, and ten builds at once, which `vuesho`'s dependents become together, overran Vercel's 4 cores and 8 GB.
   "concurrency": "100%",
-  "globalDependencies": [
-    "scripts/package.ts",
-    "scripts/classes.ts",
-    "scripts/notices.ts",
-    "tsconfig.base.json"
-  ],
+  "globalDependencies": ["scripts/package.ts", "scripts/notices.ts", "tsconfig.base.json"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

@@ -1,5 +1,4 @@
-/* The stylesheet that `stylesheet` of `twoslashPlugin()` names, which the build compiles with the classes of the UI.
-   `prose` styles the docs of a popup, and `prose-no-margin` its types, which `renderer.ts` gives these classes. */
+/* The classes that `renderer.ts` writes. */
 @source inline("prose prose-sm prose-no-margin");
 
 /* ===== Basic ===== */

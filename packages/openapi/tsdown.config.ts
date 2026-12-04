@@ -27,7 +27,6 @@ export const sources = {
 export default packageBuild({
   entries,
   sources,
-  classes: ["ui/**/*", "server.ts"],
   // Its entries mark the React modules this build leaves out with "use client".
   inputOptions: { checks: { moduleLevelDirective: false } },
 });

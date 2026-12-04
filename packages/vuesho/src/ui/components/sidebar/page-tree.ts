@@ -1,20 +1,9 @@
-import {
-  defineComponent,
-  Fragment,
-  h,
-  inject,
-  provide,
-  toRef,
-  type Component,
-  type InjectionKey,
-  type PropType,
-  type Ref,
-} from "vue";
+import { defineComponent, Fragment, h, type Component, type PropType, type VNode } from "vue";
 import type * as PageTree from "vuesho/page-tree";
 import { useTreeContext, useTreePath } from "../../contexts/tree";
 import { useRoute } from "vuesho/client";
 import { isActive } from "../../utils/urls";
-import { RenderNode } from "../../layouts/shared";
+import { renderNode } from "../../utils/render-node";
 import type * as Base from "./base";
 
 export interface SidebarPageTreeComponents {
@@ -25,13 +14,6 @@ export interface SidebarPageTreeComponents {
   /** Receives the separator as `item`. */
   Separator: Component;
 }
-
-const RendererKey: InjectionKey<{
-  Item: Readonly<Ref<Component | undefined>>;
-  Folder: Readonly<Ref<Component | undefined>>;
-  Separator: Readonly<Ref<Component | undefined>>;
-  pathname: Readonly<Ref<string>>;
-}> = Symbol.for("fd-sidebar-page-tree");
 
 type InternalComponents = Record<
   keyof Pick<
@@ -56,34 +38,35 @@ export function createPageTreeRenderer({
   SidebarSeparator,
   SidebarItem,
 }: InternalComponents) {
-  function renderList(nodes: PageTree.Node[]) {
-    return nodes.map((node, i) => h(PageTreeNode, { key: i, node }));
-  }
-
-  const PageTreeNode: Component = defineComponent({
-    name: "PageTreeNode",
-    props: { node: { type: Object as PropType<PageTree.Node>, required: true } },
+  // Every node renders in this component's render function instead of in a component of its own, so the sidebar of a
+  // page doesn't create a component instance for each of its nodes.
+  return defineComponent({
+    name: "SidebarPageTree",
+    props: { Item: component, Folder: component, Separator: component },
     setup(props) {
-      const { Separator, Item, Folder, pathname } = inject(RendererKey)!;
+      const { root } = useTreeContext();
+      const route = useRoute();
       const path = useTreePath();
 
-      return () => {
-        const node = props.node;
+      const renderList = (nodes: PageTree.Node[]): VNode[] =>
+        nodes.map((node, i) => renderTreeNode(node, i));
+
+      function renderTreeNode(node: PageTree.Node, key: number): VNode {
+        const pathname = route.path;
 
         if (node.type === "separator") {
-          if (Separator.value) return h(Separator.value, { item: node });
-          return h(SidebarSeparator, null, () => [
-            h(RenderNode, { node: node.icon }),
-            h(RenderNode, { node: node.name }),
-          ]);
+          if (props.Separator) return h(props.Separator, { key, item: node });
+          return h(SidebarSeparator, { key }, () => [renderNode(node.icon), renderNode(node.name)]);
         }
 
         if (node.type === "folder") {
-          if (Folder.value) return h(Folder.value, { item: node }, () => renderList(node.children));
+          if (props.Folder)
+            return h(props.Folder, { key, item: node }, () => renderList(node.children));
 
           return h(
             SidebarFolder,
             {
+              key,
               collapsible: node.collapsible,
               active: path.value.includes(node),
               defaultOpen: node.defaultOpen,
@@ -94,54 +77,35 @@ export function createPageTreeRenderer({
                     SidebarFolderLink,
                     {
                       href: node.index.url,
-                      active: isActive(node.index.url, pathname.value),
+                      active: isActive(node.index.url, pathname),
                       external: node.index.external,
                     },
-                    () => [h(RenderNode, { node: node.icon }), h(RenderNode, { node: node.name })],
+                    () => [renderNode(node.icon), renderNode(node.name)],
                   )
                 : h(SidebarFolderTrigger, null, () => [
-                    h(RenderNode, { node: node.icon }),
-                    h(RenderNode, { node: node.name }),
+                    renderNode(node.icon),
+                    renderNode(node.name),
                   ]),
               h(SidebarFolderContent, null, () => renderList(node.children)),
             ],
           );
         }
 
-        if (Item.value) return h(Item.value, { item: node });
+        if (props.Item) return h(props.Item, { key, item: node });
         return h(
           SidebarItem,
           {
+            key,
             href: node.url,
             external: node.external,
-            active: isActive(node.url, pathname.value),
+            active: isActive(node.url, pathname),
           },
           // Pass the `icon` slot only with an icon, because the slot of `SidebarItem` has a default.
           node.icon
-            ? {
-                icon: () => h(RenderNode, { node: node.icon }),
-                default: () => h(RenderNode, { node: node.name }),
-              }
-            : { default: () => h(RenderNode, { node: node.name }) },
+            ? { icon: () => renderNode(node.icon), default: () => renderNode(node.name) }
+            : { default: () => renderNode(node.name) },
         );
-      };
-    },
-  });
-
-  return defineComponent({
-    name: "SidebarPageTree",
-    props: { Item: component, Folder: component, Separator: component },
-    setup(props) {
-      const { root } = useTreeContext();
-      const route = useRoute();
-      const pathname = toRef(() => route.path);
-
-      provide(RendererKey, {
-        Item: toRef(props, "Item"),
-        Folder: toRef(props, "Folder"),
-        Separator: toRef(props, "Separator"),
-        pathname,
-      });
+      }
 
       return () => h(Fragment, { key: root.value.$id }, renderList(root.value.children));
     },

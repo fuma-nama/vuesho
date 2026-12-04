@@ -16,7 +16,6 @@ export const sources = {
 export default packageBuild({
   entries,
   sources,
-  classes: ["ui/**/*", "server.ts"],
   // The entry of `@fumadocs/asyncapi` that holds its code usages marks its React modules, which this build leaves out,
   // with "use client".
   inputOptions: { checks: { moduleLevelDirective: false } },

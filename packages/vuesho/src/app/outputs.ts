@@ -13,7 +13,7 @@ import {
 } from "vue";
 import { slug as githubSlug } from "github-slugger";
 import { warn } from "../site/error";
-import { appStateKey } from "./composables";
+import { appStateKey, headingIdsKey } from "./composables";
 
 // The components that compiled pages render around their content so that the outputs of a page come from its render:
 // the server renders a page's outputs component, whose recorders keep the vnodes the page rendered, which the walk of
@@ -176,16 +176,8 @@ export const MdComponent = /* @__PURE__ */ defineComponent({
   },
 });
 
-/** The ids of a page's headings with keys, as the server gave them, and the instances of each key that claimed one. */
-interface HeadingIds {
-  ids: Readonly<Record<string, readonly string[]>>;
-  claimed: Map<string, Set<number>>;
-}
-
 /** The ids that headings without an id from the server took, so two of them don't take one. */
 const slugged = new WeakMap<object, Set<string>>();
-
-export const headingIdsKey: InjectionKey<HeadingIds> = Symbol.for("vuesho:heading-ids");
 
 /** The slug of the page's headings, which a heading without an id from the server slugs its text with. */
 export const headingSlugKey: InjectionKey<(text: string) => string> =

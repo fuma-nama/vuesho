@@ -213,22 +213,7 @@ describe("the source", () => {
     expect(site).not.toContain("logger <span");
   });
 
-  test("the stylesheet of the plugin lists the classes of the badges, and gives their colors", async () => {
-    const python = createPython({ file: demo });
-    const get = await serve(createSite(await python.staticSource()).plugins(pythonPlugin()));
-    const site = await namesOf(get);
-    const listed = new Set(
-      (
-        JSON.parse(
-          /@source inline\((".*")\)/.exec(
-            readFileSync(new URL("../dist/classes.css", import.meta.url), "utf8"),
-          )![1]!,
-        ) as string
-      ).split(" "),
-    );
-    const classes = [...site.matchAll(/class="([^"]+)"/g)].flatMap(([, own]) => own!.split(" "));
-    expect(classes).toContain("bg-fdpy-module/10");
-    for (const name of classes) expect(listed, name).toContain(name);
+  test("the stylesheet of the plugin gives the colors of the badges", () => {
     const stylesheet = readFileSync(new URL("../src/css/python.css", import.meta.url), "utf8");
     for (const kind of ["func", "class", "attribute", "module"]) {
       expect(stylesheet).toContain(`--color-fdpy-${kind}:`);

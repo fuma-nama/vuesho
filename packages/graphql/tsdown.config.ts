@@ -16,7 +16,6 @@ export const sources = {
 export default packageBuild({
   entries,
   sources,
-  classes: ["ui/**/*", "client/generate-schema-ui.ts", "server.ts"],
   // The headless parts of the playground and the code usages of `@fumadocs/graphql` are bundled from entries that hold
   // them with React modules, marked with "use client", which this build leaves out.
   inputOptions: { checks: { moduleLevelDirective: false } },

@@ -1,0 +1,18 @@
+@import "./lib/base.css";
+@import "./lib/reka.css";
+@import "./lib/shiki.css";
+
+@plugin "../../dist/typography.js";
+
+@source "../../dist";
+
+@layer base {
+  body {
+    @apply flex flex-col min-h-screen;
+  }
+
+  /* Vue mounts the app in `#app` (`DOCUMENT.root`), which the layouts of Fumadocs don't have. */
+  #app {
+    @apply flex flex-col flex-1;
+  }
+}

@@ -52,7 +52,6 @@ export const sources = {
 export default packageBuild({
   entries,
   sources,
-  classes: ["ui/**/*"],
   alias: {
     // The entry of `@fuma-translate/react` has its React hooks next to what is bundled.
     react: REACT_SHIM,

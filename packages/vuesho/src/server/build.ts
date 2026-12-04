@@ -5,6 +5,7 @@ import { normalizeUrlPath, listServedPaths, toSitePath, toSiteUrl } from "../rou
 import { toNotFoundPath } from "../routes/routes";
 import { createStart, type Context } from "../site/context";
 import { getErrorDetail, VueshoError, warn } from "../site/error";
+import { createQueue } from "../site/queue";
 import type { BuildFile, BuildOutput } from "../site/plugin";
 import { answerRequest, toSiteEnv, type MiddlewareChanges, type ServerOptions } from "./handler";
 import { recordModules } from "../pages/pages";
@@ -237,9 +238,11 @@ export async function buildSite(
     pending += content.length;
 
     if (pending > WRITE_BUDGET) {
-      await Promise.all(writes);
+      // Taken out before it is awaited, so the writes that other requests start in the meantime go into the next batch.
+      const batch = writes;
       writes = [];
       pending = 0;
+      await Promise.all(batch);
     }
 
     return true;
@@ -250,7 +253,7 @@ export async function buildSite(
     new Request(`http://localhost${toUrlPath(path)}`, { headers });
 
   const byReaderPaths: string[] = [];
-  const changedBy = new Map<string, string[]>();
+  const changedBy = new Map<string, Set<string>>();
   // The modules of the pages the files of the build use.
   const used = new Set<string>();
   const get = async (path: string) => {
@@ -264,11 +267,11 @@ export async function buildSite(
           ? (plugin) => {
               let paths = changedBy.get(plugin);
               if (!paths) {
-                paths = [];
+                paths = new Set();
                 changedBy.set(plugin, paths);
               }
 
-              if (paths.at(-1) !== path) paths.push(path);
+              paths.add(path);
             }
           : undefined,
       ),
@@ -374,13 +377,12 @@ export async function buildSite(
 
     const pages: { file: string; path: string }[] = [];
 
-    // One request at a time: rendering runs on this thread, so parallel requests make no build faster.
-    for (const path of paths) {
+    const generatePath = async (path: string) => {
       const { response, use } = await get(path);
 
       if (isPerReader(response)) {
         byReaderPaths.push(path);
-        continue;
+        return;
       }
 
       const location = response.headers.get("Location");
@@ -400,7 +402,7 @@ export async function buildSite(
 
         const file = toOutputFile(path, "text/html", subfolderIndex);
         await write(path, file, redirectPage(ctx, location, choices), `The redirect at "${path}"`);
-        continue;
+        return;
       }
 
       if (response.status !== 200) {
@@ -422,11 +424,29 @@ export async function buildSite(
 
       const file = toOutputFile(path, type, subfolderIndex);
       const bytes = new Uint8Array(await response.arrayBuffer());
-      if (!(await write(path, file, bytes, `"${path}"`, type))) continue;
+      if (!(await write(path, file, bytes, `"${path}"`, type))) return;
 
       use();
       if (type.includes("html")) pages.push({ file, path });
-    }
+    };
+
+    // Pages render on this thread, so rendering several at once is no faster. But while a page waits for work done
+    // elsewhere, like its Open Graph image, which Takumi draws on libuv's thread pool, other pages can render. The pool
+    // has 4 threads (https://docs.libuv.org/en/v1.x/threadpool.html), so more requests at once would only wait for it,
+    // and there are never more than the machine's cores. On the tsdown docs, this took generation from 7.0 s to about
+    // 3 s, and 16 requests were no faster unless the pool had 16 threads.
+    const queueRequest = createQueue(Math.min(4, navigator.hardwareConcurrency));
+    await Promise.all(paths.map((path) => queueRequest(() => generatePath(path))));
+
+    // Requests end in any order, so the lists go back to the order of `paths`, which keeps the output the same from one
+    // build to the next.
+    const pathIndexes = new Map<string, number>();
+    for (const [i, path] of paths.entries()) pathIndexes.set(path, i);
+    const comparePaths = (a: string, b: string) =>
+      (pathIndexes.get(a) ?? paths.length) - (pathIndexes.get(b) ?? paths.length);
+    generated.sort((a, b) => comparePaths(a.path, b.path));
+    pages.sort((a, b) => comparePaths(a.path, b.path));
+    byReaderPaths.sort(comparePaths);
 
     // The not found page of each language, which a host serves at any URL without a file, so its relative links have
     // no single target, and the links of the build leave them out.
@@ -468,7 +488,7 @@ export async function buildSite(
 
       for (const [plugin, paths] of changedBy) {
         warn(
-          `The output is static, so no middleware runs for a request: the middleware of "${plugin}" changed the status or the headers of ${summarizePaths(paths)} while the build generated them, which a file doesn't keep. A middleware runs on a server, for the pages it renders on demand.`,
+          `The output is static, so no middleware runs for a request: the middleware of "${plugin}" changed the status or the headers of ${summarizePaths([...paths].sort(comparePaths))} while the build generated them, which a file doesn't keep. A middleware runs on a server, for the pages it renders on demand.`,
         );
       }
     }

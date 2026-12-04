@@ -11,5 +11,4 @@ export default packageBuild({
   entries,
   sources,
   platform: "node",
-  classes: ["plugin.ts", "ui/**/*"],
 });

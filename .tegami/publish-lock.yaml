@@ -1,18 +1,12 @@
 core:changelogs:
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n  \"@vuesho/ai\":\n    type: patch\n---\n\n### Typed Themes\n\n- `vuesho/theme/default`, `baseTheme` and the themes of the search and Open Graph plugins are typed as themes in a site's type check, where they were a type that TypeScript couldn't find.\n- The `renderPart` slot of the AI chat types its `part`, which named a type that TypeScript couldn't find.\n"
-    filename: 2026-11-30-e5b6de.md
+  - content: "---\npackages:\n  vuesho:\n    type: minor\n  \"@vuesho/flux\":\n    type: patch\n  \"@vuesho/ai\":\n    type: patch\n  \"@vuesho/algolia\":\n    type: patch\n  \"@vuesho/api-docs\":\n    type: patch\n  \"@vuesho/asyncapi\":\n    type: patch\n  \"@vuesho/blog\":\n    type: patch\n  \"@vuesho/changelog\":\n    type: patch\n  \"@vuesho/feedback\":\n    type: patch\n  \"@vuesho/graph-view\":\n    type: patch\n  \"@vuesho/graphql\":\n    type: patch\n  \"@vuesho/notion\":\n    type: patch\n  \"@vuesho/obsidian\":\n    type: patch\n  \"@vuesho/openapi\":\n    type: patch\n  \"@vuesho/orama-cloud\":\n    type: patch\n  \"@vuesho/python\":\n    type: patch\n  \"@vuesho/story\":\n    type: patch\n---\n\n### Tailwind CSS Built In\n\n- A Tailwind CSS class works in any file of a site, like a custom page, a component or a Markdown page, with no setup.\n- `src/theme.css` can use the directives of Tailwind CSS, like `@theme`, after its `@import \"vuesho/style/<preset>.css\"`.\n- A site that set up Tailwind CSS removes `tailwindcss()` from `vite.config.ts`, and imports `vuesho/style/ui.css` in place of `vuesho/css/preset.css`, `shared.css` and `layouts/*`.\n- A plugin package ships no list of its classes: its `stylesheet` names the files that hold them with `@source`.\n"
+    filename: 2026-12-04-038e0c.md
     v: 0.0.0
-  - content: "---\npackages:\n  create-vuesho:\n    type: patch\n---\n\n### New Sites Leave Lucide Out\n\n- A new site no longer installs `@lucide/vue` or adds `lucideIconsPlugin()`: import icons from the library you choose, or add the plugin to use Lucide names.\n"
-    filename: 2026-11-30-308796.md
+  - content: "---\npackages:\n  create-vuesho:\n    type: patch\n---\n\n### Landing Page\n\n- A new site has a landing page at `/`, with its docs under `/docs`.\n\n### Linter\n\n- `--lint` adds Oxlint to a new project, in place of `--linter`. Biome is no longer offered.\n"
+    filename: 2026-12-03-6f3bbf.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/typescript\":\n    type: patch\n---\n\n### Links of Doc Comments in Type Tables\n\n- A type table shows `{@linkcode Name}` as code, a `{@link}` or `{@linkplain}` with a text as that text, and a link to a URL as a link, where they showed as written or lost the space before their text.\n"
-    filename: 2026-11-30-397b0c.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### External Languages\n\n- `site.languages` can have an external language: a key outside the site's languages, with a `label` and a `link`, like a community translation. The language switch lists it after the site's own languages, and it has no pages.\n- A site without `i18n` shows a language switch for external languages too, and its URLs stay the same.\n- An external language without a `link` fails when the site starts, where it was ignored.\n"
-    filename: 2026-11-30-03bd9c.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Slots of the Default Theme\n\n- A theme that extends `vuesho/theme/default` can fill the slots of the docs layout, like `page-bottom`, without importing `vuesho/layouts/docs` for their types.\n"
-    filename: 2026-11-30-2b7de1.md
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Site Logo\n\n- `site.logo` shows an image before the site name in the navbar.\n\n### Layout Links\n\n- The `links` a layout passes in `layoutProps` replace the shared links, instead of adding to them.\n\n### Admonitions Plugin\n\n- `admonitionsPlugin()` renders VitePress containers, Fumadocs directives and GitHub alerts as callouts.\n\n### Open Graph Images\n\n- Images in a language with a non-Latin script use its Noto font, instead of showing boxes.\n- `ogImage` in the frontmatter only sets the texts of the drawn image, and no longer takes a `url`. Write the tags of a page's own image with `head`.\n- The image template receives `title` and `description`.\n"
+    filename: 2026-12-03-791734.md
     v: 0.0.0
 core:packages:
   - id: npm:vuesho-monorepo
@@ -22,75 +16,102 @@ core:packages:
   - id: npm:example-basic
     updated: false
   - changelogIds:
-      - 2026-11-30-e5b6de.md
+      - 2026-12-04-038e0c.md
     id: npm:@vuesho/ai
     updated: true
-  - id: npm:@vuesho/algolia
-    updated: false
-  - id: npm:@vuesho/asyncapi
-    updated: false
-  - id: npm:@vuesho/api-docs
-    updated: false
-  - id: npm:@vuesho/blog
-    updated: false
-  - id: npm:@vuesho/changelog
-    updated: false
   - changelogIds:
-      - 2026-11-30-308796.md
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/algolia
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/api-docs
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/asyncapi
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/blog
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/changelog
+    updated: true
+  - changelogIds:
+      - 2026-12-03-6f3bbf.md
     id: npm:create-vuesho
     updated: true
   - id: npm:create-vuesho-versions
     updated: true
   - id: npm:@vuesho/epub
-    updated: false
-  - id: npm:@vuesho/feedback
-    updated: false
-  - id: npm:@vuesho/flux
-    updated: false
-  - id: npm:@vuesho/graph-view
-    updated: false
-  - id: npm:@vuesho/graphql
-    updated: false
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/feedback
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/flux
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/graph-view
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/graphql
+    updated: true
   - id: npm:@vuesho/local-content
-    updated: false
-  - id: npm:@vuesho/meilisearch
-    updated: false
+    updated: true
   - id: npm:@vuesho/local-html
-    updated: false
+    updated: true
+  - id: npm:@vuesho/meilisearch
+    updated: true
   - id: npm:@vuesho/mintlify
-    updated: false
+    updated: true
   - id: npm:@vuesho/mixedbread
-    updated: false
-  - id: npm:@vuesho/notion
-    updated: false
-  - id: npm:@vuesho/obsidian
-    updated: false
-  - id: npm:@vuesho/openapi
-    updated: false
-  - id: npm:@vuesho/orama-cloud
-    updated: false
-  - id: npm:@vuesho/python
-    updated: false
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/notion
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/obsidian
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/openapi
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/orama-cloud
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/python
+    updated: true
   - id: npm:@vuesho/sanity
-    updated: false
+    updated: true
   - id: npm:@vuesho/stf
     updated: false
-  - id: npm:@vuesho/story
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/story
     updated: true
   - id: npm:@vuesho/testing
     updated: false
   - id: npm:@vuesho/twoslash
-    updated: false
-  - changelogIds:
-      - 2026-11-30-397b0c.md
-    id: npm:@vuesho/typescript
+    updated: true
+  - id: npm:@vuesho/typescript
     updated: true
   - id: npm:@vuesho/typesense
-    updated: false
+    updated: true
   - changelogIds:
-      - 2026-11-30-03bd9c.md
-      - 2026-11-30-2b7de1.md
-      - 2026-11-30-e5b6de.md
+      - 2026-12-03-791734.md
+      - 2026-12-04-038e0c.md
     id: npm:vuesho
     updated: true
 npm:packages:
@@ -99,8 +120,8 @@ npm:packages:
   - id: npm:example-basic
   - id: npm:@vuesho/ai
   - id: npm:@vuesho/algolia
-  - id: npm:@vuesho/asyncapi
   - id: npm:@vuesho/api-docs
+  - id: npm:@vuesho/asyncapi
   - id: npm:@vuesho/blog
   - id: npm:@vuesho/changelog
   - id: npm:create-vuesho
@@ -111,8 +132,8 @@ npm:packages:
   - id: npm:@vuesho/graph-view
   - id: npm:@vuesho/graphql
   - id: npm:@vuesho/local-content
-  - id: npm:@vuesho/meilisearch
   - id: npm:@vuesho/local-html
+  - id: npm:@vuesho/meilisearch
   - id: npm:@vuesho/mintlify
   - id: npm:@vuesho/mixedbread
   - id: npm:@vuesho/notion

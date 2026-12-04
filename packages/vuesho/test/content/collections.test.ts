@@ -72,7 +72,9 @@ async function dev(project: string, cleanup?: Cleanup) {
   /** The id of the module of a file of the project in the graph of the server (`toModuleId()`). */
   const knownId = (name: string, collection?: string) => {
     const file = path.join(root, name.split("?")[0]!);
-    const ids = [...(ssr.moduleGraph.getModulesByFile(file) ?? [])].map(({ id }) => id!);
+    // A file that Tailwind CSS reads the classes of is also an entry without an id.
+    const ids: string[] = [];
+    for (const { id } of ssr.moduleGraph.getModulesByFile(file) ?? []) if (id) ids.push(id);
     return moduleOf(ids, path.join(root, name), collection);
   };
   /**

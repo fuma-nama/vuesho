@@ -183,41 +183,37 @@ fontaine doesn't read CSS variables, so add the fallback font, named `<font name
 
 ## Tailwind CSS
 
-The `vuesho/style` presets are compiled with every class that the built-in UI and the plugins use. You need Tailwind CSS only for other classes, like those in a custom page, a component or a copied part of the UI. Install the Vite plugin:
+The stylesheet compiles with [Tailwind CSS](https://tailwindcss.com), so a Tailwind class works in any file of your site, like a custom page, a component or a Markdown page, with no setup:
 
-```npm
-npm i -D tailwindcss @tailwindcss/vite
+```vue title="src/pages/index.vue"
+<template>
+  <main class="mx-auto grid max-w-5xl gap-6 md:grid-cols-2">...</main>
+</template>
 ```
 
-```ts title="vite.config.ts"
-import tailwindcss from "@tailwindcss/vite"; // [!code ++]
-import { defineConfig } from "vite";
-import vuesho from "vuesho/vite";
-
-export default defineConfig({
-  plugins: [vuesho(), tailwindcss()], // [!code highlight]
-});
-```
-
-Then import Tailwind CSS in your stylesheet, and the preset from `vuesho/css` instead of `vuesho/style`:
-
-```css tab="With Tailwind CSS" title="src/theme.css"
-@import "tailwindcss";
-@import "vuesho/css/ocean.css";
-@import "vuesho/css/preset.css";
-```
-
-```css tab="Without Tailwind CSS" title="src/theme.css"
-@import "vuesho/style/ocean.css";
-```
-
-The preset includes the classes of every layout. To make the stylesheet smaller, import `shared.css`, which every layout needs, and the files of the other layouts you use:
+In `src/theme.css`, use the directives of Tailwind CSS, like `@theme` for a color that your classes use:
 
 ```css title="src/theme.css"
-@import "tailwindcss";
+@import "vuesho/style/ocean.css";
+
+@theme {
+  --color-brand: hsl(160, 84%, 39%); /* bg-brand, text-brand */
+}
+```
+
+Tailwind CSS [detects classes](https://tailwindcss.com/docs/detecting-classes-in-source-files) in your project's files, except those that `.gitignore` lists, and in the modules of Vuesho and its plugins. Add a class that none of those files has with `@source inline()`, like one that a markdown-it plugin from npm writes, and leave out a folder that holds no UI with `@source not`:
+
+```css title="src/theme.css"
+@source inline("bg-red-500 bg-green-500");
+@source not "../public/registry";
+```
+
+To pass options to Tailwind CSS, like `important`, import it yourself, then the colors of a preset from `vuesho/css` and the stylesheet of the UI:
+
+```css title="src/theme.css"
+@import "tailwindcss" important;
 @import "vuesho/css/ocean.css";
-@import "vuesho/css/shared.css"; /* The docs layout, and the parts every layout shares */
-@import "vuesho/css/layouts/notebook.css"; /* Or home, glass or spacious */
+@import "vuesho/style/ui.css";
 ```
 
 ## Layout Width

@@ -23,6 +23,13 @@ export const BUILD_MODULES = `${PREFIX}build/`;
 /** A module of the build whose default export is a value. */
 export const toValueModule = (value: unknown) => `export default ${JSON.stringify(value)};\n`;
 
+/**
+ * Whether an environment builds the server that page generation runs and Nitro bundles. That server keeps its imports
+ * of build modules (`BUILD_MODULES`) external: page generation serves them, and Nitro bundles them.
+ */
+export const isServerBuild = (environment: { name: string }, project: { isDev: boolean }) =>
+  environment.name === "ssr" && !project.isDev;
+
 /** The options of `vuesho()`. */
 export interface VueshoOptions {
   /** The site's theme module. @defaultValue "src/theme.ts" or "src/theme.js" when it exists */
@@ -55,8 +62,11 @@ export interface Project {
 export interface State {
   options: VueshoOptions;
   getProject(): Project;
-  /** The code of each module of `BUILD_MODULES` that the build knows, by its name. */
-  buildModules: Map<string, string>;
+  /**
+   * The code of each build module (`BUILD_MODULES`) by name, or a promise of it while the build still produces it, like
+   * `image-sizes`, which page generation awaits.
+   */
+  buildModules: Map<string, string | Promise<string>>;
   components: PageComponents;
   slug: SlugModule;
   /** Whether `vuesho run` starts the site, in its own module runner, without Nitro's plugins. */

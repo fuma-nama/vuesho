@@ -18,8 +18,9 @@ Vuesho is a docs framework for Vue, on Vite and Nitro. This file holds the rules
   - a type, a registry or a protocol of its own beside the plugin system;
   - a hook with one implementer, or options for one feature over a generic API;
   - a branch on the name of a plugin, or a file convention for one case.
-- **A concept has one meaning and one name** in code, types, errors and docs. When a change makes a concept redundant, remove it in the same change.
-- **A public name exists only when a site, or a package built on Vuesho, can't do a documented thing without it.**
+- **A concept has one meaning and one name** in code, types, errors and docs. When a change makes a concept redundant, remove it in the same change. A new concept takes the term that developers and the codebase already use.
+- **A public name exists only when a site, or a package built on Vuesho, can't do a documented thing without it.** That one of our own packages imports it is no reason on its own.
+- **An API has no hidden state.** What a call uses is passed to it: no implicit `this`, hidden global or hook that wires itself, and no option whose presence silently switches the behavior.
 - **A site with only its pages works.** Every other file is optional, and nothing is registered that the site didn't list.
 - **Types come from the content and the plugins.** A mistake that types can't catch fails when the site starts or builds, naming the file and the fix. Nothing fails silently, and no bug is documented as a caveat. A design where the mistake can't happen comes before a check.
 - **Use Vue, Vite, Nitro, markdown-it and the other dependencies as their docs say.** Don't wrap or redo what they do, use no API they mark private, and check a failure against their documented use before calling it their bug.
@@ -34,7 +35,9 @@ Vuesho is a docs framework for Vue, on Vite and Nitro. This file holds the rules
 - **A comment says only what the code can't,** like the reason for a workaround or a limit of a dependency, with its source. It never records history. A public option or type has a short doc comment.
 - **A change stays inside its task.** A public name, a concept or a behavior the task didn't ask for is proposed, not made.
 - **What a site writes uses one name per concept:** "color mode" for light and dark (the theme is the theme module), "composable" for `useX()`, "hook" only for a hook of a plugin or the router, "slot" only for a Vue slot, and "Vue plugin" for one of `app.use()`. A public API is named after its use, not its mechanism.
-- **Code is TypeScript.** The `src/` of a package is organized by feature, a module sits with what uses it or at the lowest level its users share, and a file holds code for one of the build, the server or the app.
+- **Code is TypeScript,** scripts included, which Node 24 runs by stripping types. The `src/` of a package is organized by feature, a module sits with what uses it or at the lowest level its users share, and a file holds code for one of the build, the server or the app.
+- **Code is plain.** One loop where one loop does, each value computed once, and no chain that builds an array only to walk it again. A body of more than one line has braces, a blank line separates the logical parts of a function, and a helper exists only when its name says more than its code.
+- **A name says which thing it means.** A function is named with a verb, like `getX`, `readX` or `isX`, except a plugin factory, a component or a composable, and no file is a grab bag like `utils.ts`.
 - **Code runs on the server too:** browser APIs only in `onMounted` and event handlers, and no side effect at the top level of a module.
 
 ## Packages

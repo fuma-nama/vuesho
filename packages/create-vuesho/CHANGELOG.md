@@ -1,3 +1,13 @@
+## create-vuesho@0.1.3
+
+### Landing Page
+
+- A new site has a landing page at `/`, with its docs under `/docs`.
+
+### Linter
+
+- `--lint` adds Oxlint to a new project, in place of `--linter`. Biome is no longer offered.
+
 ## create-vuesho@0.1.1
 
 ### New Sites Leave Lucide Out

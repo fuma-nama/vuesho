@@ -122,16 +122,14 @@ export const sources = {
   "./layouts/home": "./src/theme/layouts/Home.vue",
   ...ui,
   "./css/*": "./src/css/*",
+  "./style/*": "./src/style/*",
 };
 
 // The loader of Fumadocs, which the build bundles, imports `react` and `react-dom/server.edge`, so those resolve to shims.
 const shared: UserConfig = {
   ...BUILD_DEFAULTS,
   dts: true,
-  // tsdown writes `exports` and `inlinedDependencies` of `package.json` from this one object, since it merges those of
-  // all the builds. The map lists the entries, except the files that are loaded by path, like by the Vite plugin, the
-  // binary or the preset stylesheet, and adds the paths of `sources`, whose build exports nothing, and the stylesheets
-  // of `scripts/build-css.ts`.
+  // tsdown merges `exports` and `inlinedDependencies` of all the builds, so this one object writes them.
   exports: {
     exclude: [
       "cli",
@@ -148,11 +146,7 @@ const shared: UserConfig = {
       "search/minisearch/modules",
       "search/zbsearch/database",
     ],
-    customExports: (generated) => ({
-      ...generated,
-      ...sourceExports(sources),
-      "./style/*": "./dist/style/*",
-    }),
+    customExports: (generated) => ({ ...generated, ...sourceExports(sources) }),
   },
   alias: {
     react: REACT_SHIM,
@@ -249,6 +243,7 @@ export const entries = {
 };
 const { "highlight/shiki": shiki, ...runtime } = entries;
 const IMAGE = /[\\/]src[\\/]app[\\/]image\.ts$/;
+const OUTPUTS = /[\\/]src[\\/]app[\\/]outputs\.ts$/;
 const entryFiles = new Set(Object.values(entries).map((file) => path.resolve(file)));
 
 export default defineConfig([
@@ -281,12 +276,21 @@ export default defineConfig([
             // chunk of its own, which made the first page 725 B gzip larger. The modules the app imports stay in the
             // chunks they share with the other entries, and the declarations stay with the types. The group holds the
             // modules of `src/app/` and its folders, except the files of the entries above, like those `vuesho/client`
-            // and `vuesho/internal` are built from, and `Image`, below.
+            // and `vuesho/internal` are built from, and `Image` and the output components, below.
             name: "app",
             test: (id) =>
               /[\\/]src[\\/]app[\\/].+(?<!\.d)\.ts$/.test(id) &&
               !IMAGE.test(id) &&
+              !OUTPUTS.test(id) &&
               !entryFiles.has(path.resolve(id)),
+            includeDependenciesRecursively: false,
+          },
+          {
+            // The components that compiled pages render around their content, which `vuesho/internal` exports. Only
+            // pages whose heading ids or outputs depend on their render import them, and `MdHeading` imports
+            // `github-slugger`, which declares no `sideEffects`, so in the app's chunk both would load on every page.
+            name: "outputs",
+            test: OUTPUTS,
             includeDependenciesRecursively: false,
           },
           {
@@ -324,7 +328,5 @@ export default defineConfig([
     ...shared,
     ...sourcesBuild(sources),
     deps: { onlyBundle: false, neverBundle: external },
-    // The stylesheets compile the classes of the UI and the theme, which this build holds.
-    onSuccess: async ({ cwd }) => (await import("./scripts/build-css.ts")).buildCss(cwd),
   },
 ]);

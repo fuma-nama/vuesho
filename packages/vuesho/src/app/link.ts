@@ -1,4 +1,4 @@
-import { computed, defineComponent, h, mergeProps, type AnchorHTMLAttributes } from "vue";
+import { defineComponent, h, mergeProps, type AnchorHTMLAttributes } from "vue";
 import { isExternalHref, sanitizeHref } from "../routes/paths";
 import { useAppRouter } from "./composables";
 
@@ -25,23 +25,12 @@ export interface LinkProps {
 export const Link = /* @__PURE__ */ defineComponent(
   (props: LinkProps & AnchorHTMLAttributes, { slots, attrs }) => {
     const router = useAppRouter();
-    const external = computed(() => props.external ?? isExternalHref(props.href ?? ""));
-
-    // A link to another site or to a hash renders a plain anchor, without a route.
-    const target = computed(() => {
-      const to = props.href ?? "";
-      if (external.value || to === "" || to.startsWith("#")) return undefined;
-      return router.resolve(to);
-    });
-
-    const prefetch = () => {
-      if (props.prefetch && target.value) return router.prefetch(props.href ?? "");
-    };
 
     return () => {
-      const safe = sanitizeHref(props.href ?? "");
+      const href = props.href ?? "";
+      const safe = sanitizeHref(href);
 
-      if (external.value) {
+      if (props.external ?? isExternalHref(href)) {
         // The attributes given to the link win over these, as in the `Link` of Fumadocs.
         return h(
           "a",
@@ -50,19 +39,26 @@ export const Link = /* @__PURE__ */ defineComponent(
         );
       }
 
-      const to = target.value;
-
-      // Without `href`, the anchor has none, like one that only marks a place with its `id`.
+      // A link to a hash renders a plain anchor without routing, and so does a link without `href`, like an anchor
+      // that only marks a place with its `id`.
+      const to = href === "" || href.startsWith("#") ? undefined : router.resolve(href);
       if (!to) {
-        const own = props.href === undefined ? undefined : safe;
-        return h("a", { ...attrs, href: own }, slots.default?.());
+        return h(
+          "a",
+          { ...attrs, href: props.href === undefined ? undefined : safe },
+          slots.default?.(),
+        );
       }
+
+      const prefetch = () => {
+        if (props.prefetch) router.prefetch(href);
+      };
 
       return h(
         "a",
         mergeProps(attrs, {
           // A relative `href` stays as written, since the browser resolves it to the same URL.
-          href: (props.href ?? "").startsWith("/") ? to.href : safe,
+          href: href.startsWith("/") ? to.href : safe,
           "aria-current": to.path === router.currentRoute.value.path ? "page" : undefined,
           onMouseenter: prefetch,
           onFocus: prefetch,
@@ -78,7 +74,7 @@ export const Link = /* @__PURE__ */ defineComponent(
             if (anchor.target && anchor.target !== "_self") return;
 
             event.preventDefault();
-            void router.push(props.href ?? "", { scroll: props.scroll });
+            void router.push(href, { scroll: props.scroll });
           },
         }),
         slots.default?.(),

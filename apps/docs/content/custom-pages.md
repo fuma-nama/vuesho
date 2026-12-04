@@ -23,7 +23,7 @@ definePage({ data: { title: "About", description: "Who writes these docs." } });
 </template>
 ```
 
-A page renders on the server before it runs in the browser, so use browser APIs like `window` only in `onMounted()` or an event handler. Utility classes that the built-in UI doesn't use need [Tailwind CSS](/styling#tailwind-css).
+A page renders on the server before it runs in the browser, so use browser APIs like `window` only in `onMounted()` or an event handler. Style it with [Tailwind CSS](/styling#tailwind-css) classes.
 
 The other examples on this page leave out `HomeLayout`.
 

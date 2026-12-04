@@ -1,6 +1,7 @@
 import { defineComponent, h, toRef, type Component, type PropType } from "vue";
 import { useRoute } from "vuesho/client";
-import { isLinkItemActive, RenderNode, type LinkItemType } from "../../layouts/shared";
+import { isLinkItemActive, type LinkItemType } from "../../layouts/shared";
+import { renderNode } from "../../utils/render-node";
 import type * as Base from "./base";
 
 type InternalComponents = Record<
@@ -16,8 +17,6 @@ type InternalComponents = Record<
 >;
 
 type Item = Exclude<LinkItemType, { type: "icon" }>;
-
-const render = (node: string | Component | undefined) => h(RenderNode, { node });
 
 export function createLinkItemRenderer({
   SidebarFolder,
@@ -36,16 +35,16 @@ export function createLinkItemRenderer({
       return () => {
         const item = props.item;
         const active = isLinkItemActive(item, pathname.value);
-        if (item.type === "custom") return h("div", null, [render(item.children)]);
+        if (item.type === "custom") return h("div", null, [renderNode(item.children)]);
 
         if (item.type === "menu")
           return h(SidebarFolder, null, () => [
             item.url
               ? h(SidebarFolderLink, { href: item.url, active, external: item.external }, () => [
-                  render(item.icon),
-                  render(item.text),
+                  renderNode(item.icon),
+                  renderNode(item.text),
                 ])
-              : h(SidebarFolderTrigger, null, () => [render(item.icon), render(item.text)]),
+              : h(SidebarFolderTrigger, null, () => [renderNode(item.icon), renderNode(item.text)]),
             h(SidebarFolderContent, null, () =>
               item.items.map((child, i) => h(SidebarLinkItem, { key: i, item: child })),
             ),
@@ -56,8 +55,8 @@ export function createLinkItemRenderer({
           { href: item.url, external: item.external, active },
           // Pass the `icon` slot only with an icon, because the slot of `SidebarItem` has a default.
           item.icon
-            ? { icon: () => render(item.icon), default: () => render(item.text) }
-            : { default: () => render(item.text) },
+            ? { icon: () => renderNode(item.icon), default: () => renderNode(item.text) }
+            : { default: () => renderNode(item.text) },
         );
       };
     },

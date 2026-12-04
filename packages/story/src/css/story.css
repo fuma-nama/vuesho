@@ -1,3 +1,1 @@
-/* The stylesheet that `stylesheet` of `storyPlugin()` names: the classes of the panel of `@vuesho/story`, which
-   `classes` of `tsdown.config.ts` lists. */
-@import "../../dist/classes.css";
+@source "../../dist";

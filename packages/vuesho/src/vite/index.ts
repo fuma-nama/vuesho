@@ -18,10 +18,9 @@ import { findPackagesBuiltOnVuesho, optionalPeersPlugin } from "./deps";
 import { loadNitroOptions, nitroPlugins } from "./nitro";
 import { createSiteVitePlugins } from "./site-vite-plugins";
 import { PLUGIN_NAME, type Project, type State, type VueshoApi, type VueshoOptions } from "./state";
-import { STYLE_FILES, stylesheetPlugin, THEME_FILES, themePlugin } from "./theme";
+import { STYLE_FILES, stylesheetPlugins, THEME_FILES, themePlugin } from "./theme";
 import { vaporPlugin } from "./vapor";
 
-/** The files of the config, the theme and its stylesheet, from the root. */
 const RESTART_FILES = new Set([...CONFIG_FILES, ...THEME_FILES, ...STYLE_FILES]);
 
 /** Vuesho: your content as a docs site, served and built by Nitro, whose options are the `nitro` key of the config. */
@@ -50,9 +49,8 @@ export default function vuesho(options: VueshoOptions = {}): PluginOption[] {
     writeEditorFiles: collections.writeEditorFiles,
   };
 
-  const stylesheet = stylesheetPlugin(state);
+  const stylesheet = stylesheetPlugins(state);
   const vitePlugins = createSiteVitePlugins(state);
-  /** The updates of the outputs of the config, one change after another. */
   let updating = Promise.resolve();
 
   return [
@@ -142,7 +140,7 @@ export default function vuesho(options: VueshoOptions = {}): PluginOption[] {
     themePlugin(state),
     ...assetsPlugins(state),
     collections.plugin,
-    stylesheet.plugin,
+    ...stylesheet.plugins,
     state.components.plugin,
     codeThemesPlugin(state),
     vaporPlugin(),

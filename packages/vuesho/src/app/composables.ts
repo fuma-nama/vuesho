@@ -112,6 +112,15 @@ export const imageSizesKey: InjectionKey<Record<string, SentSize>> =
   Symbol.for("vuesho:image-sizes");
 
 /**
+ * The heading ids that the server gave a page, listed by the headings' keys, and the indexes in each list that rendered
+ * headings have taken.
+ */
+export const headingIdsKey: InjectionKey<{
+  ids: Readonly<Record<string, readonly string[]>>;
+  claimed: Map<string, Set<number>>;
+}> = Symbol.for("vuesho:heading-ids");
+
+/**
  * The size of an image of another site on the content, as attributes of the image: none while it is unknown, and
  * `undefined` for an image that the page leaves out.
  */

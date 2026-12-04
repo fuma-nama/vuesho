@@ -14,7 +14,6 @@
     "tegami": "node scripts/tegami.mts"
   },
   "devDependencies": {
-    "@tailwindcss/oxide": "^4.3.5",
     "@types/node": "^26.6.6",
     "@vitejs/plugin-vue": "^6.0.11",
     "@vuesho/changelog": "workspace:*",

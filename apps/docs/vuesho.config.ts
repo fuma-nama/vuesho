@@ -142,7 +142,7 @@ export default createSite(
     pythonPlugin(),
     // The graph of these pages, on the page of the graph view.
     graphViewPlugin(),
-    // The styles of the flux layout, which the preview of the layouts shows.
+    // The classes of the flux layout, which the preview of the layouts shows.
     fluxPlugin(),
     // These docs as a book, at `/docs.epub`.
     epubPlugin({ author: "Fuma Nama" }),

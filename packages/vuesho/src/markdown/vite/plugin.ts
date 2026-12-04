@@ -14,10 +14,23 @@ import {
   toServerModule,
   hashStyleScope,
 } from "./component";
-import { toRootId, type State } from "../../vite/state";
-import { createImageSizeReads, type ImageSizeReads, type RemoteImage } from "../remote-sizes";
+import {
+  BUILD_MODULES,
+  isServerBuild,
+  toRootId,
+  toValueModule,
+  type State,
+} from "../../vite/state";
+import {
+  createImageSizeReads,
+  type ImageSizeReads,
+  type RemoteImage,
+  type SentSize,
+} from "../remote-sizes";
+import { getErrorDetail, VueshoError } from "../../site/error";
 import { mergeExtensions } from "../plugins";
 import { createCache } from "../../site/cache";
+import { createQueue } from "../../site/queue";
 import { PAGE_MODULE, readModuleId } from "../../content/module-id";
 import { ifExists } from "../../site/file-path";
 
@@ -31,11 +44,36 @@ interface CompiledPage {
   component?: GeneratedComponent;
 }
 
+/**
+ * The code of the `image-sizes` build module: the sizes of each page's remote images, by the page's id. It fails if a
+ * read failed.
+ */
+async function createImageSizesModule(
+  reads: ReadonlyMap<string, Promise<Record<string, SentSize>>>,
+): Promise<string> {
+  const sizes: Record<string, Record<string, SentSize>> = {};
+  const failed: unknown[] = [];
+
+  for (const [key, read] of reads) {
+    try {
+      sizes[key] = await read;
+    } catch (error) {
+      failed.push(error);
+    }
+  }
+
+  if (failed.length > 1) throw new VueshoError(failed.map(getErrorDetail).join("\n"));
+  if (failed[0]) throw failed[0];
+
+  return toValueModule(sizes);
+}
+
 export function markdownPagesPlugins({
   options,
   getProject: use,
   components,
   slug,
+  buildModules,
 }: State): Plugin[] {
   /**
    * One compiler per evaluation's extensions, object of options and slug function, since each holds its own parser and
@@ -44,6 +82,15 @@ export function markdownPagesPlugins({
   const compilers = createCache<MarkdownCompiler>();
   /** The reads of the sizes of images of other sites, which every compiler of the project starts. */
   let imageSizes: ImageSizeReads | undefined;
+  /** In the server's build, the reads of each page's remote image sizes, by page id, for the `image-sizes` module. */
+  const imageSizeReads = new Map<string, Promise<Record<string, SentSize>>>();
+  /**
+   * Compiles pages four at a time. Compiles run on one thread, so more at once are no faster, while four can still
+   * overlap their file reads. Compiling every page at once raised the peak memory of the Vitest docs' build
+   * (`scripts/bench`) from 1.37 GB to 1.56 GB, in the same time: V8 sets its next heap limit from what survives a full
+   * garbage collection, and one that ran during the compiles found all of them alive.
+   */
+  const queueCompile = createQueue(4);
   /** A build compiles each page in the browser's environment and the server's, but only once. */
   const compiled = new Map<string, CompiledPage>();
   /**
@@ -89,6 +136,19 @@ export function markdownPagesPlugins({
     enforce: "pre",
     configureServer(server) {
       watcher = server.watcher;
+    },
+    buildStart() {
+      if (isServerBuild(this.environment, use())) imageSizeReads.clear();
+    },
+    buildEnd() {
+      if (!isServerBuild(this.environment, use())) return;
+
+      // The module is a promise until every read ends. Page generation awaits it before importing the server, so a size
+      // that can't be read fails the build there, and Nitro bundles the finished module into the server. The empty
+      // `catch()` only stops the failure from being reported as unhandled before then.
+      const code = createImageSizesModule(imageSizeReads);
+      code.catch(() => {});
+      buildModules.set("image-sizes", code);
     },
     hotUpdate({ type, file, modules }) {
       if (type === "update") return;
@@ -136,105 +196,127 @@ export function markdownPagesPlugins({
               js = ssr ? toServerModule(handed.js, toRootId(config.root, id), true) : handed.js;
             }
           } else {
-            // A page compiles with the options of its collection, or else of the site, and their slug module, so a
-            // change of a file they ran compiles it again.
-            const watched = [...(await evaluated.listInputs())];
-            const [plugins, own] = await Promise.all([
-              evaluated.getBuildPlugins(),
-              evaluated.getPageOptions(id),
-            ]);
-            const markdown = own.markdown ?? plugins.getSiteMarkdown();
-            const ownSlug = await slug.load(markdown?.slug);
+            ({ js, data, remoteImages } = await queueCompile(async () => {
+              // A page compiles with the options of its collection, or else of the site, and their slug module. The
+              // files those ran are watched, so editing one compiles the page again.
+              const watched = [...(await evaluated.listInputs())];
+              const [plugins, own] = await Promise.all([
+                evaluated.getBuildPlugins(),
+                evaluated.getPageOptions(id),
+              ]);
+              const markdown = own.markdown ?? plugins.getSiteMarkdown();
+              const ownSlug = await slug.load(markdown?.slug);
 
-            watched.push(...(ownSlug?.inputs ?? []));
-            for (const input of watched) this.addWatchFile(input);
+              watched.push(...(ownSlug?.inputs ?? []));
+              for (const input of watched) this.addWatchFile(input);
 
-            const extension = await plugins.joinMarkdownExtensions();
-            const compiler = compilers([extension, markdown, ownSlug?.slug, plugins.pageData], () =>
-              // The plugins' extensions go before the options of the collection or of the site.
-              createCompiler(mergeExtensions(extension, markdown), {
-                slug: ownSlug?.slug,
-                pageData: plugins.pageData,
-                imageSizes: (imageSizes ??= createImageSizeReads({ keepFailed: !isDev })),
-              }),
-            );
+              const extension = await plugins.joinMarkdownExtensions();
+              const compiler = compilers(
+                [extension, markdown, ownSlug?.slug, plugins.pageData],
+                () =>
+                  // The plugins' extensions go before the options of the collection or of the site.
+                  createCompiler(mergeExtensions(extension, markdown), {
+                    slug: ownSlug?.slug,
+                    pageData: plugins.pageData,
+                    imageSizes: (imageSizes ??= createImageSizeReads({ keepFailed: !isDev })),
+                  }),
+              );
 
-            const out = await compiler({
-              source,
-              filePath: file,
-              module: toRootId(config.root, id),
-              components: await components.resolve(own.components),
-              params: await evaluated.getParamNames(id),
-              data: ssr || !isDev,
-              templateOptions: options.vue?.template?.compilerOptions,
-              publicDir: config.publicDir || undefined,
-              // The keys of its links are the files they lead to, by their ids from the root, as pages name their
-              // files.
-              root: config.root,
-              display: normalizePath(path.relative(root, file)),
-            });
+              const out = await compiler({
+                source,
+                filePath: file,
+                module: toRootId(config.root, id),
+                components: await components.resolve(own.components),
+                params: await evaluated.getParamNames(id),
+                data: ssr || !isDev,
+                templateOptions: options.vue?.template?.compilerOptions,
+                publicDir: config.publicDir || undefined,
+                // Links are keyed by the file they lead to, as a path from the project's root, the way pages name
+                // their files.
+                root: config.root,
+                display: normalizePath(path.relative(root, file)),
+              });
 
-            // A file is watched as Vite watches a file of a module. A folder is kept with its pages, which a file added
-            // to it or removed from it updates (`hotUpdate`), and is added to the watcher only outside the root, which
-            // the dev server watches already, as Vite's `addWatchFile()` does for a file.
-            for (const pages of folders.values()) pages.delete(id);
+              // A file is watched the way Vite watches a module's file. A folder is recorded with the pages that read
+              // it, which `hotUpdate` updates when a file is added to it or removed from it. The folder is added to
+              // the watcher only outside the root, which the dev server already watches, as Vite's `addWatchFile()`
+              // does for a file.
+              for (const pages of folders.values()) pages.delete(id);
 
-            const configRoot = normalizePath(config.root);
+              const configRoot = normalizePath(config.root);
 
-            for (const dependency of out.dependencies.keys()) {
-              if (!(await ifExists(stat(dependency)))?.isDirectory()) {
-                this.addWatchFile(dependency);
-                watched.push(dependency);
-                continue;
+              for (const dependency of out.dependencies.keys()) {
+                if (!(await ifExists(stat(dependency)))?.isDirectory()) {
+                  this.addWatchFile(dependency);
+                  watched.push(dependency);
+                  continue;
+                }
+
+                const folder = normalizePath(dependency);
+                let pages = folders.get(folder);
+                if (!pages) {
+                  pages = new Set();
+                  folders.set(folder, pages);
+                  if (watcher && folder !== configRoot && !folder.startsWith(`${configRoot}/`))
+                    watcher.add(folder);
+                }
+
+                pages.add(id);
               }
 
-              const folder = normalizePath(dependency);
-              let pages = folders.get(folder);
-              if (!pages) {
-                pages = new Set();
-                folders.set(folder, pages);
-                if (watcher && folder !== configRoot && !folder.startsWith(`${configRoot}/`))
-                  watcher.add(folder);
+              subModules.set(id, out.styles, out.includes, out.outputs, watched);
+
+              const compiledComponent = await compileComponentCode(
+                this.environment,
+                out.component,
+                id,
+                file,
+              );
+              const { data, remoteImages } = out;
+
+              if (!isDev) {
+                const page: CompiledPage = {
+                  source,
+                  environment: name,
+                  watched,
+                  data,
+                  remoteImages,
+                };
+
+                // For a shared component, the server's module is the browser's module with its registration added.
+                if (compiledComponent.shared && !ssr) page.js = compiledComponent.js;
+                // A compile transforms the template's AST, so the other environment parses the template again.
+                else page.component = { ...out.component, ast: undefined };
+
+                compiled.set(id, page);
               }
 
-              pages.add(id);
-            }
-
-            subModules.set(id, out.styles, out.includes, out.outputs, watched);
-
-            const compiledComponent = await compileComponentCode(
-              this.environment,
-              out.component,
-              id,
-              file,
-            );
-            js = compiledComponent.js;
-            data = out.data;
-            remoteImages = out.remoteImages;
-
-            if (!isDev) {
-              const page: CompiledPage = { source, environment: name, watched, data, remoteImages };
-
-              // The server's module of a shared component is the browser's with its registration.
-              if (compiledComponent.shared && !ssr) page.js = js;
-              // The AST of the template serves one compile, which transforms it, so the other environment parses it
-              // again.
-              else page.component = { ...out.component, ast: undefined };
-
-              compiled.set(id, page);
-            }
+              return { js: compiledComponent.js, data, remoteImages };
+            }));
           }
 
           // In development, the page takes its update through Vite's HMR and the router, and an update it can't take
           // reloads. The update names the module of the page by its id from the root, as the body of the page does.
           let code = js;
           if (ssr) {
-            // The server's module holds the sizes of the page's images of other sites, whose reads the compile started,
-            // so a built server reads none, and a size that the page can't render without fails the build here.
-            const sizes =
-              remoteImages.length > 0 ? await imageSizes!.readAll(remoteImages) : undefined;
             code = `${js}\n${data}`;
-            if (sizes) code += `\nexport const imageSizes = ${JSON.stringify(sizes)};\n`;
+
+            // The sizes of the page's remote images, whose reads the compile started, so the server never fetches
+            // them. In the server's build, the module imports them from the `image-sizes` build module (`buildEnd`), so
+            // bundling goes on while the reads run, and that module reports a read that fails. In development, the page
+            // renders right after it compiles, so its module holds the sizes.
+            if (remoteImages.length > 0) {
+              const read = imageSizes!.readAll(remoteImages);
+              const pageId = toRootId(config.root, id);
+
+              if (isServerBuild(this.environment, use())) {
+                read.catch(() => {});
+                imageSizeReads.set(pageId, read);
+                code += `\nimport _md_imageSizes from "${BUILD_MODULES}image-sizes";\nexport const imageSizes = _md_imageSizes[${JSON.stringify(pageId)}];\n`;
+              } else {
+                code += `\nexport const imageSizes = ${JSON.stringify(await read)};\n`;
+              }
+            }
           } else if (isDev) {
             const moduleId = JSON.stringify(toRootId(config.root, id));
 

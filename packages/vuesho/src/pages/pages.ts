@@ -442,13 +442,6 @@ export function createPages({
     };
   }
 
-  /** An image of a page's data, which the content schemas validate, so this only tells an image from its texts. */
-  function readOgImage(value: unknown): PageData["ogImage"] {
-    if (typeof value !== "object" || value === null) return;
-    if ("url" in value || "title" in value || "description" in value)
-      return value as PageData["ogImage"];
-  }
-
   return {
     fromLatestPlugin,
     getPageFile,
@@ -473,7 +466,7 @@ export function createPages({
 
       const page = target;
       const data = page.data as Record<string, unknown>;
-      const { title, description, full, layout, ogImage, noindex, colorMode } = data;
+      const { title, description, full, layout, noindex, colorMode } = data;
 
       const [modified, file] = await Promise.all([
         ctx.getPageLastModified(page),
@@ -489,7 +482,6 @@ export function createPages({
           description: toText(description),
           full: full === true || undefined,
           layout: typeof layout === "string" ? layout : undefined,
-          ogImage: readOgImage(ogImage),
           githubUrl: file === undefined ? undefined : ctx.getFileUrl(file),
           lastModified: modified?.toISOString(),
           noindex: unindexed ? true : undefined,
