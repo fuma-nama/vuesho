@@ -109,7 +109,7 @@ test("each choice adds its packages, its plugin and the variables it reads", asy
     dir: root,
     search: "algolia",
     aiChat: "openrouter",
-    linter: "biome",
+    lint: true,
     i18n: true,
   });
   const manifest = readJson(path.join(root, "package.json"));
@@ -124,8 +124,8 @@ test("each choice adds its packages, its plugin and the variables it reads", asy
       "@openrouter/ai-sdk-provider",
     ]),
   );
-  expect(manifest.devDependencies["@biomejs/biome"]).toBeDefined();
-  expect(manifest.scripts).toMatchObject({ lint: "biome check", format: "biome format --write" });
+  expect(manifest.devDependencies.oxlint).toBeDefined();
+  expect(manifest.scripts.lint).toBe("oxlint");
 
   const config = read(path.join(root, "vuesho.config.ts"));
   expect(config).toContain("recommendedPreset({ search: false }),");
@@ -143,19 +143,19 @@ test("each choice adds its packages, its plugin and the variables it reads", asy
   );
   expect(config).toContain('cn: { label: "中文", lang: "zh-TW" },');
   expect(read(path.join(root, ".env.local"))).toBe("ALGOLIA_WRITE_API_KEY=\nOPENROUTER_API_KEY=\n");
-  expect(existsSync(path.join(root, "biome.json"))).toBe(true);
+  expect(existsSync(path.join(root, ".oxlintrc.json"))).toBe(true);
   expect(read(path.join(root, "content/index.cn.md"))).toContain("你好");
 
   const other = await tempDir();
-  await scaffold({ dir: other, search: "orama-cloud", aiChat: "llmgateway", linter: "oxlint" });
+  await scaffold({ dir: other, search: "orama-cloud", aiChat: "llmgateway" });
   const otherConfig = read(path.join(other, "vuesho.config.ts"));
   expect(otherConfig).toContain("oramaCloudPlugin({");
   expect(otherConfig).toContain("const llmgateway = createLLMGateway({");
   expect(otherConfig).toContain(
     'const model = process.env.LLM_GATEWAY_MODEL ?? "claude-sonnet-5-5";',
   );
-  expect(readJson(path.join(other, "package.json")).scripts.lint).toBe("oxlint");
-  expect(existsSync(path.join(other, ".oxlintrc.json"))).toBe(true);
+  expect(readJson(path.join(other, "package.json")).scripts.lint).toBeUndefined();
+  expect(existsSync(path.join(other, ".oxlintrc.json"))).toBe(false);
 });
 
 test("Inkeep adds its provider, its tool, the theme that shows its sources and its key", async () => {

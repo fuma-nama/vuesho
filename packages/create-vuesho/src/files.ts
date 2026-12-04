@@ -125,7 +125,6 @@ export const tools = {
 
 export type Search = "default" | keyof typeof SERVICES;
 export type AIChat = keyof typeof CHATS;
-export type Linter = keyof typeof LINTERS;
 export const searches = ["default", ...Object.keys(SERVICES)] as Search[];
 export const aiChats = Object.keys(CHATS) as AIChat[];
 
@@ -141,8 +140,8 @@ export interface SiteChoices {
 /** The site of the documentation of Vuesho. Each page is also served as Markdown at its path with `.md`. */
 export const DOCS_URL = "https://vuesho.dev";
 
-// The files are written as Biome formats them, so `biome check` passes on a new site: lines of 80 characters at most,
-// and arguments on one line when they fit there.
+// The files are written as a formatter with its defaults writes them, like Prettier: lines of 80 characters at most, and
+// arguments on one line when they fit there.
 const MAX_LINE = 80;
 
 /** `vuesho.config.ts`. */
@@ -179,7 +178,7 @@ export function generateConfigFile({ name, search, aiChat, i18n }: SiteChoices):
     plugins.push(chat.plugin);
   }
 
-  // Biome sorts the imports by their source.
+  // The imports, sorted by their source.
   imports.sort(([a], [b]) => (a < b ? -1 : 1));
 
   // The plugins on one line when they fit there, and else one per line.
@@ -434,17 +433,13 @@ export function listEnvKeys({ search, aiChat }: SiteChoices): string[] {
 }
 
 /** The packages a site installs, by whether they are dependencies or devDependencies. */
-export function listDependencies(
-  { search, aiChat }: SiteChoices,
-  linter?: Linter,
-  typescript = true,
-) {
+export function listDependencies({ search, aiChat }: SiteChoices, lint = false, typescript = true) {
   const dependencies = ["vuesho", "vue", "takumi-js"];
   const devDependencies = ["vite"];
   if (typescript) devDependencies.push("typescript", "vue-tsc", "@types/node");
   if (search !== "default") dependencies.push(...SERVICES[search].packages);
   if (aiChat) dependencies.push("@vuesho/ai", "ai", "@ai-sdk/vue", "zod", CHATS[aiChat].package);
-  if (linter) devDependencies.push(LINTERS[linter].package);
+  if (lint) devDependencies.push("oxlint");
 
   return { dependencies: getRanges(dependencies), devDependencies: getRanges(devDependencies) };
 }
@@ -458,7 +453,7 @@ export function generateProjectFiles(
   choices: SiteChoices,
   packageName: string,
   packageManager: PackageManager,
-  linter?: Linter,
+  lint = false,
 ) {
   const scripts: Record<string, string> = {
     dev: "vuesho dev",
@@ -507,10 +502,9 @@ This site is built with [Vuesho](${DOCS_URL}), a docs framework for Vue. Its pag
 - Other tasks: ${DOCS_URL}/llms.txt lists every page.
 `,
   };
-  if (linter) {
-    const { scripts: own, config } = LINTERS[linter];
-    Object.assign(scripts, own);
-    files[config[0]] = config[1];
+  if (lint) {
+    scripts.lint = "oxlint";
+    files[".oxlintrc.json"] = OXLINT_CONFIG;
   }
 
   const manifest = {
@@ -518,7 +512,7 @@ This site is built with [Vuesho](${DOCS_URL}), a docs framework for Vue. Its pag
     private: true,
     type: "module",
     scripts,
-    ...listDependencies(choices, linter),
+    ...listDependencies(choices, lint),
   };
   files["package.json"] = `${JSON.stringify(manifest, null, 2)}\n`;
 
@@ -549,61 +543,6 @@ const TSCONFIG = `{
   }
 }
 `;
-// The config of create-fumadocs-app for Vue. Biome leaves the pages as they are written: its formatter of Markdown
-// doesn't know the template syntax of Vue, and adds a blank line at the start of the frontmatter. Its full support of
-// HTML reads the templates of Vue files, so an import that only a template uses isn't unused, and a custom page is
-// named by its URL, like `index.vue`, not with two words.
-const BIOME_CONFIG = `{
-  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "vcs": {
-    "enabled": true,
-    "clientKind": "git",
-    "useIgnoreFile": true
-  },
-  "files": {
-    "ignoreUnknown": true,
-    "includes": ["**", "!node_modules", "!.output"]
-  },
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "space",
-    "indentWidth": 2
-  },
-  "markdown": {
-    "formatter": {
-      "enabled": false
-    }
-  },
-  "html": {
-    "experimentalFullSupportEnabled": true
-  },
-  "linter": {
-    "enabled": true,
-    "domains": {
-      "vue": "recommended"
-    }
-  },
-  "overrides": [
-    {
-      "includes": ["src/pages/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "useVueMultiWordComponentNames": "off"
-          }
-        }
-      }
-    }
-  ],
-  "assist": {
-    "actions": {
-      "source": {
-        "organizeImports": "on"
-      }
-    }
-  }
-}
-`;
 
 const OXLINT_CONFIG = `{
   "$schema": "./node_modules/oxlint/configuration_schema.json",
@@ -614,18 +553,3 @@ const OXLINT_CONFIG = `{
   "ignorePatterns": ["node_modules/", ".output/"]
 }
 `;
-
-/** The linters of a new project, with their scripts and their config. */
-const LINTERS = {
-  biome: {
-    package: "@biomejs/biome",
-    scripts: { lint: "biome check", format: "biome format --write" },
-    config: ["biome.json", BIOME_CONFIG],
-  },
-  oxlint: {
-    package: "oxlint",
-    scripts: { lint: "oxlint" },
-    config: [".oxlintrc.json", OXLINT_CONFIG],
-  },
-} as const;
-export const linters = Object.keys(LINTERS) as Linter[];

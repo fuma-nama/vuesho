@@ -14,7 +14,6 @@ import {
   generateThemeFile,
   type AIChat,
   type Service,
-  type Linter,
   type Search,
   type SiteChoices,
 } from "./files";
@@ -32,8 +31,8 @@ export interface CreateOptions {
   search?: Search;
   /** The provider of the AI chat. Without it, the site has no chat. */
   aiChat?: AIChat;
-  /** The linter and formatter of a new project. */
-  linter?: Linter;
+  /** Adds Oxlint to a new project, with a `lint` script. */
+  lint?: boolean;
   /** Two languages, `en` and `cn`, with a page in each. @defaultValue false */
   i18n?: boolean;
   /** Install the dependencies. @defaultValue false */
@@ -130,7 +129,7 @@ export async function scaffold(options: CreateOptions): Promise<Scaffolded> {
       }
       return Object.keys(out).length > 0 ? out : undefined;
     };
-    const { dependencies, devDependencies } = listDependencies(choices, undefined, false);
+    const { dependencies, devDependencies } = listDependencies(choices, false, false);
     const manifest = {
       ...own,
       scripts,
@@ -162,7 +161,7 @@ export async function scaffold(options: CreateOptions): Promise<Scaffolded> {
 
     kept = await writeFiles(
       target.root,
-      { ...site, ...generateProjectFiles(choices, packageName, packageManager, options.linter) },
+      { ...site, ...generateProjectFiles(choices, packageName, packageManager, options.lint) },
       force,
     );
   }

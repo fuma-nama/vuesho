@@ -66,17 +66,17 @@ test("a new site builds and type-checks", { timeout: 240_000 }, async () => {
 });
 
 test(
-  "a site with a search service, an AI chat, two languages and Biome builds, type-checks and passes Biome",
+  "a site with a search service, an AI chat, two languages and Oxlint builds, type-checks and passes Oxlint",
   { timeout: 240_000 },
   async () => {
     const root = await createSite({
       search: "algolia",
       aiChat: "openrouter",
       i18n: true,
-      linter: "biome",
+      lint: true,
     });
     expectBuilds(root);
-    const lint = run(root, bin("@biomejs/biome", "bin/biome"), ["check"]);
+    const lint = run(root, bin("oxlint", "bin/oxlint"), []);
     expect(lint.status, lint.log).toBe(0);
   },
 );
@@ -88,7 +88,7 @@ test(
     const root = await createSite({
       search: "orama-cloud",
       aiChat: "llmgateway",
-      linter: "oxlint",
+      lint: true,
     });
     expectBuilds(root);
     const lint = run(root, bin("oxlint", "bin/oxlint"), []);
@@ -97,12 +97,12 @@ test(
 );
 
 test(
-  "a site with Inkeep, whose theme shows the sources of an answer, builds, type-checks and passes Biome",
+  "a site with Inkeep, whose theme shows the sources of an answer, builds, type-checks and passes Oxlint",
   { timeout: 240_000 },
   async () => {
-    const root = await createSite({ aiChat: "inkeep", linter: "biome" });
+    const root = await createSite({ aiChat: "inkeep", lint: true });
     expectBuilds(root);
-    const lint = run(root, bin("@biomejs/biome", "bin/biome"), ["check"]);
+    const lint = run(root, bin("oxlint", "bin/oxlint"), []);
     expect(lint.status, lint.log).toBe(0);
   },
 );

@@ -12,8 +12,8 @@ Like VitePress, Vuesho runs on Vite and compiles Markdown with Vue's template sy
 | `.vitepress/config.ts` | `vuesho.config.ts`, and `vite.config.ts` for Vite's options         |
 | `srcDir`               | `content/`, or [`defineDocs({ dir })`](/markdown/collections)       |
 | `themeConfig.sidebar`  | Folders and [meta files](#sidebar)                                  |
-| `themeConfig.nav`      | [Navbar links](#navbar)                                             |
-| `themeConfig.logo`     | [`site.logo`](/navigation#logo)                                     |
+| `themeConfig.nav`      | [Navbar links](#navbar-and-logo)                                    |
+| `themeConfig.logo`     | [`site.logo`](#navbar-and-logo)                                     |
 | `.vitepress/theme`     | [`src/theme.ts`](/theme)                                            |
 | Default theme slots    | [Layout slots](/theme#slots)                                        |
 | `layout: home`         | A [landing page](#home-page)                                        |
@@ -34,23 +34,23 @@ By default:
 
 ## Layout and Navigation
 
-### Navbar
+### Navbar and Logo
 
-VitePress shows `themeConfig.nav` in a top navbar beside the sidebar. The `notebook` layout has that shape: links in the header, and in the sidebar only below `lg`. Set it in [`src/theme.ts`](/layouts#built-in-layouts) and list the links in the config:
-
-```ts tab="src/theme.ts"
-import { defineTheme } from "vuesho/theme";
-import defaultTheme from "vuesho/theme/default";
-import NotebookLayout from "vuesho/layouts/notebook";
-
-export default defineTheme({
-  extends: defaultTheme,
-  layouts: { default: NotebookLayout },
+```ts tab="VitePress" title=".vitepress/config.ts"
+export default defineConfig({
+  themeConfig: {
+    logo: "/logo.svg",
+    nav: [
+      { text: "Guide", link: "/guide/" },
+      { text: "Config", link: "/config" },
+    ],
+  },
 });
 ```
 
-```ts tab="vuesho.config.ts"
+```ts tab="Vuesho" title="vuesho.config.ts"
 export default createSite(docs.toSource()).config({
+  site: { name: "Acme", logo: "/logo.svg" },
   ui: {
     layoutProps: {
       links: [
@@ -62,32 +62,55 @@ export default createSite(docs.toSource()).config({
 });
 ```
 
-The default `docs` layout puts the links in its sidebar instead.
+The `notebook` layout puts the links in its header, like VitePress. Set it in `src/theme.ts`:
 
-### Logo
+```ts title="src/theme.ts"
+import { defineTheme } from "vuesho/theme";
+import defaultTheme from "vuesho/theme/default";
+import NotebookLayout from "vuesho/layouts/notebook";
 
-`themeConfig.logo` becomes `site.logo`:
-
-```ts title="vuesho.config.ts"
-createSite(docs.toSource()).config({
-  site: { name: "Acme", logo: "/logo.svg" },
+export default defineTheme({
+  extends: defaultTheme,
+  // The links are in the header, and in the sidebar below `lg`.
+  layouts: { default: NotebookLayout },
 });
 ```
 
 ### Sidebar
 
-The folders in `content/` are the sidebar. A `meta.json` (or `meta.ts`) in a folder orders its pages, with separators and links:
+The folders in `content/` are the sidebar, and a [meta file](/navigation#folders) in a folder names and orders its pages:
 
-```ts title="content/guide/meta.ts"
+```ts tab="VitePress" title=".vitepress/config.ts"
+export default defineConfig({
+  themeConfig: {
+    sidebar: [
+      {
+        text: "Guide",
+        items: [
+          { text: "Install", link: "/guide/install" },
+          { text: "Getting Started", link: "/guide/getting-started" },
+        ],
+      },
+    ],
+  },
+});
+```
+
+```ts tab="Vuesho" title="content/guide/meta.ts"
 export default {
   title: "Guide",
-  pages: ["---Introduction---", "index", "getting-started", "---Advanced---", "..."],
+  pages: ["install", "getting-started"],
 };
 ```
 
-See [Navigation](/navigation#folders) for the full syntax.
+```files
+content/guide
+├── meta.ts
+├── install.md
+└── getting-started.md
+```
 
-To write the whole sidebar by hand, like VitePress's `sidebar` array, replace the tree with a [page tree transformer](/content-hooks#page-tree) in the options of `createSite()`:
+To write the whole sidebar by hand, replace the tree with a [page tree transformer](/content-hooks#page-tree):
 
 ```ts title="vuesho.config.ts"
 createSite(docs.toSource(), {
@@ -110,13 +133,37 @@ createSite(docs.toSource(), {
 
 ### Home Page
 
-VitePress's `layout: home` draws a hero, features and a footer from frontmatter. In Vuesho a landing page is a Vue component at `src/pages/index.vue`, as described in [Landing Page](/layouts#landing-page). `create-vuesho` generates one with the same parts, so create a site in another folder and copy the file:
+```md tab="VitePress" title="index.md"
+---
+layout: home
+hero:
+  name: Acme Docs
+  actions:
+    - text: Get Started
+      link: /guide/
+---
+```
+
+```vue tab="Vuesho" title="src/pages/index.vue"
+<script setup>
+import HomeLayout from "vuesho/layouts/home";
+</script>
+
+<template>
+  <HomeLayout>
+    <!-- A hero, features and a footer, in your own markup -->
+    <main>...</main>
+  </HomeLayout>
+</template>
+```
+
+`create-vuesho` generates a landing page with the same parts:
 
 ```npm
 npm create vuesho@latest my-docs
 ```
 
-The docs then move under `/docs` with `baseSlugs`:
+The docs move under `/docs` with `baseSlugs`. See [Landing Page](/layouts#landing-page) for the full example:
 
 ```ts title="vuesho.config.ts"
 export default createSite(docs.toSource(), { baseSlugs: ["docs"] });
@@ -124,7 +171,15 @@ export default createSite(docs.toSource(), { baseSlugs: ["docs"] });
 
 ## Converting Pages
 
-Containers and GitHub alerts render with [`admonitionsPlugin()`](/markdown/components#containers-and-alerts), so they need no conversion. Code groups and includes have a different syntax:
+[`admonitionsPlugin()`](/markdown/components#containers-and-alerts) renders containers and GitHub alerts as callouts, so they need no conversion:
+
+```ts title="vuesho.config.ts"
+import { admonitionsPlugin } from "vuesho/markdown";
+
+createSite(docs.toSource()).plugins(recommendedPreset(), admonitionsPlugin());
+```
+
+Code groups and includes have a different syntax:
 
 ````md tab="VitePress"
 # Installation
@@ -159,16 +214,6 @@ npm i -D vitest
 
 <include>./parts/first-test.md</include>
 ````
-
-### Containers and Alerts
-
-Add [`admonitionsPlugin()`](/markdown/components#containers-and-alerts) to keep `::: tip`, `::: warning`, `::: danger`, `::: details` and `> [!NOTE]` alerts as they are:
-
-```ts title="vuesho.config.ts"
-import { admonitionsPlugin } from "vuesho/markdown";
-
-createSite(docs.toSource()).plugins(recommendedPreset(), admonitionsPlugin());
-```
 
 ### Code Blocks
 

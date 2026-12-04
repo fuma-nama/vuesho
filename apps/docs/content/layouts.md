@@ -273,10 +273,9 @@ import { Card, Cards } from "vuesho/ui/components/card";
 The landing page uses `/`, which is also the URL of `content/index.md`, so serve the content pages under `/docs` with `baseSlugs`:
 
 ```ts title="vuesho.config.ts"
+// Adds the URL prefix `/docs`. Unlike `toSource({ baseDir: "docs" })`, the sidebar keeps its shape.
 export default createSite(docs.toSource(), { baseSlugs: ["docs"] }); // [!code highlight]
 ```
-
-Unlike `toSource({ baseDir: "docs" })`, which wraps the whole sidebar in a `docs` folder, `baseSlugs` adds only the URL prefix.
 
 <Callout title="Tailwind Classes">
   The UI stylesheet includes only the classes that the built-in UI uses. For other classes, set up [Tailwind CSS](/styling#tailwind-css), or write the styles in a `<style scoped>` block.

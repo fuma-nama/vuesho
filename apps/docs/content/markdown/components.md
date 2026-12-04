@@ -29,7 +29,7 @@ For markup in the title or the icon, use the `title` and `icon` slots instead of
 
 #### Containers and Alerts
 
-`admonitionsPlugin()` from `vuesho/markdown` renders VitePress containers (`::: tip`), Fumadocs directives (`:::tip[Title]`) and GitHub alerts (`> [!NOTE]`) as callouts, so migrating pages can keep their syntax:
+`admonitionsPlugin()` from `vuesho/markdown` renders the callouts of VitePress, Fumadocs and GitHub:
 
 ```ts title="vuesho.config.ts"
 import { admonitionsPlugin } from "vuesho/markdown"; // [!code ++]
@@ -40,24 +40,36 @@ createSite(docs.toSource()).plugins(
 );
 ```
 
-```md
+```md tab="VitePress"
 ::: warning Watch out
 This API is experimental.
 :::
 
-:::tip[Read the guide]
-Start with the installation.
+::: tip Use `pnpm`
+It's faster.
 :::
 
-> [!NOTE]
-> This renders on GitHub too.
+::: details Changelog
+The list of changes.
+:::
 ```
 
-- `note`, `tip`, `info` and `important` render as `type="info"`.
-- `warn` and `warning` render as `type="warning"`.
-- `danger` and `caution` render as `type="error"`, and `success` as `type="success"`.
+```md tab="Fumadocs"
+:::warning[Watch out]
+This API is experimental.
+:::
 
-The title is Markdown, like `` ::: tip Use `pnpm` ``. `::: details Title` renders as a `<details>` element, titled "Details" without a title. A name the plugin doesn't recognize, like `::: code-group`, stays as text.
+:::tip[Use `pnpm`]
+It's faster.
+:::
+```
+
+```md tab="GitHub"
+> [!WARNING]
+> This API is experimental.
+```
+
+The name sets the callout's `type`, like `tip` for `info` and `danger` for `error`. `::: details` renders as a `<details>` element, and a name the plugin doesn't know, like `::: code-group`, stays as text.
 
 ### Cards
 

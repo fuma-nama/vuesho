@@ -386,21 +386,23 @@ A text link has these fields, which the other types share:
 
 ### Logo
 
-`site.logo` shows an image before the site name in the navbar, like a file in `public/`. The base path is added:
+`site.logo` shows an image before the site name in the navbar:
 
 ```ts title="vuesho.config.ts"
 createSite(docs.toSource()).config({
+  // `public/logo.svg`, with the base path added
   site: { name: "Acme", logo: "/logo.svg" },
 });
 ```
 
-For a logo per [language](/i18n), or other markup, set `nav.title`, which takes text, a Vue component or a VNode. As a function, `ui.layoutProps` receives the page's language as `{ lang }`, and `this.addBasePath()` adds the base path to a URL:
+For a logo per [language](/i18n), or other markup, set `nav.title`:
 
 ```ts title="vuesho.config.ts"
 import { h } from "vue";
 
 createSite(docs.toSource()).config({
   ui: {
+    // As a function, receives `{ lang }`. `nav.title` takes text, a component or a VNode.
     layoutProps({ lang }) {
       // [!code word:addBasePath]
       const src = this.addBasePath(lang === "cn" ? "/logo-cn.svg" : "/logo.svg");

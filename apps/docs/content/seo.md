@@ -372,7 +372,7 @@ import logo from "./logo.png?inline";
 
 ### Fonts
 
-Takumi includes Geist for Latin text, and reads no system fonts. An image in a language that uses another script, like Chinese, Japanese, Korean, Arabic, Hebrew, Thai, Hindi, Russian or Greek, draws with that script's Noto font from Google Fonts, loaded on the first image of the language. To use other fonts, or for an offline build, give `fonts` in `options`:
+The images draw Latin text with Takumi's Geist, and other scripts with their Noto font from Google Fonts. To use other fonts, or for an offline build, give `fonts` in `options`:
 
 ```ts tab="Google Fonts" title="vuesho.config.ts"
 import { googleFonts } from "takumi-js/helpers";

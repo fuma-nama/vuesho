@@ -148,7 +148,9 @@ const version = "24";
 
 ### Other Syntax
 
-Fumadocs directives like `:::warning[Title]` and GitHub alerts like `> [!WARNING]` render as callouts with [`admonitionsPlugin()`](/markdown/components#containers-and-alerts), so they need no conversion. JSX conditions and lists become `v-if` and `v-for`:
+Directives and GitHub alerts render as callouts with [`admonitionsPlugin()`](/markdown/components#containers-and-alerts), so they need no conversion.
+
+JSX conditions and lists become `v-if` and `v-for`:
 
 ```md tab="Fumadocs"
 ### 1. Install
