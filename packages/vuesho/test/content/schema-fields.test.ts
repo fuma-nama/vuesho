@@ -17,7 +17,7 @@ const fumadocsFields = (schema: { shape: object }) =>
   keys(schema.shape).filter((key) => !key.startsWith("_"));
 
 test("the default schemas and the Zod schemas have the fields of Fumadocs and those of Vuesho", () => {
-  const ownPageFields = ["colorMode", "date", "draft", "layout", "noindex", "ogImage"];
+  const ownPageFields = ["colorMode", "date", "draft", "layout", "noindex"];
   expect(keys(pageSchema.shape)).toEqual(
     [...fumadocsFields(fumadocsPageSchema), ...ownPageFields].sort(),
   );
@@ -44,32 +44,6 @@ test("the JSON Schemas of the default schemas are those of the Zod schemas, with
     ...meta,
     properties: { ...meta.properties, icon: { type: "string" } },
   });
-});
-
-test("both page schemas take the image of a page, `ogImage` of its page data, or its texts, with their fields only", async () => {
-  const image = { url: "/banner.png", width: 1200, height: 630, alt: "Acme" };
-  for (const schema of [defaultPageSchema, pageSchema]) {
-    const valid = await schema["~standard"].validate({
-      title: "A",
-      ogImage: { ...image, extra: 1 },
-    });
-    expect(valid).toMatchObject({ value: { ogImage: image } });
-    expect((valid as { value: { ogImage: object } }).value.ogImage).toEqual(image);
-    // Without `url`, the texts of an image that a plugin draws.
-    const texts = { title: "B", description: "C" };
-    expect(await schema["~standard"].validate({ title: "A", ogImage: texts })).toEqual({
-      value: { title: "A", ogImage: texts },
-    });
-    for (const ogImage of [
-      { width: 1200 },
-      { title: "B", width: 1200 },
-      { url: "/a.png", width: "1200" },
-      "/a.png",
-    ]) {
-      const invalid = await schema["~standard"].validate({ title: "A", ogImage });
-      expect(invalid.issues?.[0]?.path?.[0], JSON.stringify(ogImage)).toBe("ogImage");
-    }
-  }
 });
 
 test("both page schemas take `noindex` and `colorMode`, the fields of the page data a page sets", async () => {

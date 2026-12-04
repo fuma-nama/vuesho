@@ -17,6 +17,17 @@ export function mermaidPlugin<C extends AppShape>(): Plugin<C> {
 }
 
 /**
+ * Renders the containers of VitePress, `::: tip Title`, the directives of Fumadocs, `:::warning[Title]`, and GitHub's
+ * alerts, `> [!NOTE]`, as `<Callout>` of the site's components module, and `::: details Title` as `<details>`.
+ */
+export function admonitionsPlugin<C extends AppShape>(): Plugin<C> {
+  return {
+    name: "admonitions",
+    markdown: async () => ({ markdownItPlugins: [(await import("./admonitions")).admonitions] }),
+  };
+}
+
+/**
  * Renders a code block of the language `files` as a tree of `Files`, `Folder` and `File` of the site's components
  * module, and `<auto-files dir pattern>` as the tree of the files its patterns find in the folder `dir`, after
  * `remarkMdxFiles` of Fumadocs.

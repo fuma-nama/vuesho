@@ -125,7 +125,6 @@ export const tools = {
 
 export type Search = "default" | keyof typeof SERVICES;
 export type AIChat = keyof typeof CHATS;
-export type Linter = keyof typeof LINTERS;
 export const searches = ["default", ...Object.keys(SERVICES)] as Search[];
 export const aiChats = Object.keys(CHATS) as AIChat[];
 
@@ -141,8 +140,8 @@ export interface SiteChoices {
 /** The site of the documentation of Vuesho. Each page is also served as Markdown at its path with `.md`. */
 export const DOCS_URL = "https://vuesho.dev";
 
-// The files are written as Biome formats them, so `biome check` passes on a new site: lines of 80 characters at most,
-// and arguments on one line when they fit there.
+// The files are written as a formatter with its defaults writes them, like Prettier: lines of 80 characters at most, and
+// arguments on one line when they fit there.
 const MAX_LINE = 80;
 
 /** `vuesho.config.ts`. */
@@ -179,7 +178,7 @@ export function generateConfigFile({ name, search, aiChat, i18n }: SiteChoices):
     plugins.push(chat.plugin);
   }
 
-  // Biome sorts the imports by their source.
+  // The imports, sorted by their source.
   imports.sort(([a], [b]) => (a < b ? -1 : 1));
 
   // The plugins on one line when they fit there, and else one per line.
@@ -201,7 +200,8 @@ export function generateConfigFile({ name, search, aiChat, i18n }: SiteChoices):
 
 ${declarations.join("\n\n")}
 
-export default createSite(docs.toSource()${i18n ? ", { i18n }" : ""})
+// The docs are at /docs, beside the landing page of src/pages/index.vue.
+export default createSite(docs.toSource(), { ${i18n ? "i18n, " : ""}baseSlugs: ["docs"] })
 ${pluginsCall}
   .config({
     site: {
@@ -298,6 +298,131 @@ description: 你的第一份文檔
   return files;
 }
 
+/**
+ * The landing page, `src/pages/index.vue`, with the parts of VitePress's home layout: a hero with actions, features
+ * and a footer. Its styles use the colors of the theme, so it needs no Tailwind CSS.
+ */
+export function generateHomePage(i18n: boolean): string {
+  const script = i18n
+    ? `const { name, description, lang, localizePath } = useSite();
+const docsUrl = computed(() => localizePath(lang.value, "/docs"));`
+    : `const { name, description } = useSite();
+const docsUrl = "/docs";`;
+
+  return `<script setup lang="ts">
+${i18n ? 'import { computed } from "vue";\n' : ""}import { Link, useSite } from "vuesho/client";
+import HomeLayout from "vuesho/layouts/home";
+
+${script}
+
+const features = [
+  { title: "Markdown", details: "Write pages in Markdown, with Vue components." },
+  { title: "Search", details: "Search every page, with no setup." },
+  { title: "Vite", details: "Start in an instant, and update as you type." },
+];
+</script>
+
+<template>
+  <HomeLayout>
+    <main class="home">
+      <section class="hero">
+        <h1>{{ name }}</h1>
+        <p>{{ description ?? "Documentation built with Vuesho." }}</p>
+        <div class="actions">
+          <Link :href="docsUrl" class="action primary">Get Started</Link>
+          <Link href="${DOCS_URL}" class="action">Learn Vuesho</Link>
+        </div>
+      </section>
+      <section class="features">
+        <div v-for="feature in features" :key="feature.title" class="feature">
+          <h2>{{ feature.title }}</h2>
+          <p>{{ feature.details }}</p>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">Released under the MIT License.</footer>
+  </HomeLayout>
+</template>
+
+<style scoped>
+.home {
+  width: 100%;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 6rem 1.5rem;
+}
+
+.hero {
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: 3rem;
+  font-weight: 700;
+}
+
+.hero p {
+  margin-top: 1rem;
+  font-size: 1.25rem;
+  color: var(--color-fd-muted-foreground);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.action {
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 9999px;
+  font-weight: 500;
+}
+
+.action.primary {
+  border-color: transparent;
+  background: var(--color-fd-primary);
+  color: var(--color-fd-primary-foreground);
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin-top: 4rem;
+}
+
+.feature {
+  padding: 1.5rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.75rem;
+  background: var(--color-fd-card);
+}
+
+.feature h2 {
+  font-weight: 600;
+}
+
+.feature p {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--color-fd-muted-foreground);
+}
+
+.footer {
+  padding: 2rem 1.5rem;
+  border-top: 1px solid var(--color-fd-border);
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-fd-muted-foreground);
+}
+</style>
+`;
+}
+
 /** The variables of the environment that a site reads for its services, without their values. */
 export function listEnvKeys({ search, aiChat }: SiteChoices): string[] {
   const service: Service | undefined = search === "default" ? undefined : SERVICES[search];
@@ -308,17 +433,13 @@ export function listEnvKeys({ search, aiChat }: SiteChoices): string[] {
 }
 
 /** The packages a site installs, by whether they are dependencies or devDependencies. */
-export function listDependencies(
-  { search, aiChat }: SiteChoices,
-  linter?: Linter,
-  typescript = true,
-) {
+export function listDependencies({ search, aiChat }: SiteChoices, lint = false, typescript = true) {
   const dependencies = ["vuesho", "vue", "takumi-js"];
   const devDependencies = ["vite"];
   if (typescript) devDependencies.push("typescript", "vue-tsc", "@types/node");
   if (search !== "default") dependencies.push(...SERVICES[search].packages);
   if (aiChat) dependencies.push("@vuesho/ai", "ai", "@ai-sdk/vue", "zod", CHATS[aiChat].package);
-  if (linter) devDependencies.push(LINTERS[linter].package);
+  if (lint) devDependencies.push("oxlint");
 
   return { dependencies: getRanges(dependencies), devDependencies: getRanges(devDependencies) };
 }
@@ -332,7 +453,7 @@ export function generateProjectFiles(
   choices: SiteChoices,
   packageName: string,
   packageManager: PackageManager,
-  linter?: Linter,
+  lint = false,
 ) {
   const scripts: Record<string, string> = {
     dev: "vuesho dev",
@@ -381,10 +502,9 @@ This site is built with [Vuesho](${DOCS_URL}), a docs framework for Vue. Its pag
 - Other tasks: ${DOCS_URL}/llms.txt lists every page.
 `,
   };
-  if (linter) {
-    const { scripts: own, config } = LINTERS[linter];
-    Object.assign(scripts, own);
-    files[config[0]] = config[1];
+  if (lint) {
+    scripts.lint = "oxlint";
+    files[".oxlintrc.json"] = OXLINT_CONFIG;
   }
 
   const manifest = {
@@ -392,7 +512,7 @@ This site is built with [Vuesho](${DOCS_URL}), a docs framework for Vue. Its pag
     private: true,
     type: "module",
     scripts,
-    ...listDependencies(choices, linter),
+    ...listDependencies(choices, lint),
   };
   files["package.json"] = `${JSON.stringify(manifest, null, 2)}\n`;
 
@@ -423,44 +543,6 @@ const TSCONFIG = `{
   }
 }
 `;
-// The config of create-fumadocs-app for Vue. Biome leaves the pages as they are written: its formatter of Markdown
-// doesn't know the template syntax of Vue, and adds a blank line at the start of the frontmatter.
-const BIOME_CONFIG = `{
-  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "vcs": {
-    "enabled": true,
-    "clientKind": "git",
-    "useIgnoreFile": true
-  },
-  "files": {
-    "ignoreUnknown": true,
-    "includes": ["**", "!node_modules", "!.output"]
-  },
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "space",
-    "indentWidth": 2
-  },
-  "markdown": {
-    "formatter": {
-      "enabled": false
-    }
-  },
-  "linter": {
-    "enabled": true,
-    "domains": {
-      "vue": "recommended"
-    }
-  },
-  "assist": {
-    "actions": {
-      "source": {
-        "organizeImports": "on"
-      }
-    }
-  }
-}
-`;
 
 const OXLINT_CONFIG = `{
   "$schema": "./node_modules/oxlint/configuration_schema.json",
@@ -471,18 +553,3 @@ const OXLINT_CONFIG = `{
   "ignorePatterns": ["node_modules/", ".output/"]
 }
 `;
-
-/** The linters of a new project, with their scripts and their config. */
-const LINTERS = {
-  biome: {
-    package: "@biomejs/biome",
-    scripts: { lint: "biome check", format: "biome format --write" },
-    config: ["biome.json", BIOME_CONFIG],
-  },
-  oxlint: {
-    package: "oxlint",
-    scripts: { lint: "oxlint" },
-    config: [".oxlintrc.json", OXLINT_CONFIG],
-  },
-} as const;
-export const linters = Object.keys(LINTERS) as Linter[];

@@ -21,7 +21,7 @@ The command asks where the site goes, and whether to install the dependencies an
 | `--search <name>`  | The search: default, orama-cloud, algolia, meilisearch, typesense or mixedbread |
 | `--ai-chat <name>` | An AI chat: openrouter, llmgateway or inkeep                                    |
 | `--i18n`           | Two languages, en and cn, with a page each                                      |
-| `--linter <name>`  | A linter for a new project: biome or oxlint                                     |
+| `--lint`           | Adds Oxlint to a new project                                                    |
 | `--pm <name>`      | The package manager: npm, pnpm, yarn or bun                                     |
 | `--no-install`     | Writes the dependencies without installing them                                 |
 | `--no-git`         | Creates no Git repository                                                       |

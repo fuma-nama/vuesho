@@ -1,9 +1,8 @@
 import { h, type FunctionalComponent } from "vue";
 import { encodePath } from "../routes/paths";
 import { toNotFoundPath } from "../routes/routes";
-import type { Context } from "./context";
 import type { Plugin } from "./plugin";
-import type { PageData, SiteConfig } from "./types";
+import type { SiteConfig } from "./types";
 
 /** A tag of `<head>`, with HTML attribute names. A tag `html` or `body` sets attributes of that element. */
 export interface HeadTag {
@@ -81,30 +80,6 @@ export function addBaseToTags(tags: readonly HeadTag[] | undefined, base: string
   });
 }
 
-// Social cards resolve no relative URL, so an image gets tags only when its URL is full or `site.baseUrl` makes it so.
-export function createImageTags(ctx: Context<any>, image: PageData["ogImage"]): HeadTag[] {
-  if (!image?.url) return [];
-
-  const { baseUrl } = ctx.site;
-  const fromSite = /^\/(?!\/)/.test(image.url);
-
-  let url: string | undefined;
-  if (fromSite && baseUrl) url = new URL(ctx.addBasePath(image.url), baseUrl).href;
-  else if (!fromSite && URL.canParse(image.url)) url = image.url;
-  if (!url) return [];
-
-  const createMeta = (property: string, content: string | number | undefined): HeadTag[] =>
-    content === undefined ? [] : [{ tag: "meta", attrs: { property, content: String(content) } }];
-
-  return [
-    ...createMeta("og:image", url),
-    ...createMeta("og:image:width", image.width),
-    ...createMeta("og:image:height", image.height),
-    ...createMeta("og:image:alt", image.alt),
-    { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" } },
-  ];
-}
-
 // The last built-in plugin, so a plugin of the site wins over the tags and the layout props it gives.
 export function sitePlugin(): Plugin {
   return {
@@ -135,7 +110,6 @@ export function sitePlugin(): Plugin {
       pushMeta("property", "og:title", title);
       pushMeta("property", "og:description", description);
       pushMeta("property", "og:site_name", name);
-      tags.push(...createImageTags(this, pageData.ogImage));
       // The not found page shows at every URL without a page, so it has no address and no translations.
       if (route && route.path === toNotFoundPath(this, route.lang)) return tags;
 
@@ -169,8 +143,22 @@ export function sitePlugin(): Plugin {
       return tags;
     },
     layoutProps({ lang }) {
-      const { git } = this.site;
-      const nav = { title: this.getSite(lang).name, url: this.getHomeUrl(lang) };
+      const { git, logo } = this.site;
+      const siteName = this.getSite(lang).name;
+      // The browser receives a title of markup inside one element, so the row and its gap are on the title itself, with
+      // inline styles, since the UI's stylesheet has only the classes of its own sources. The name labels the link, so
+      // the logo has no alt text.
+      const title = logo
+        ? h("span", { style: "display: inline-flex; align-items: center; gap: 0.625rem" }, [
+            h("img", {
+              src: this.addBasePath(logo),
+              alt: "",
+              style: "height: 1.5rem; width: auto",
+            }),
+            siteName,
+          ])
+        : siteName;
+      const nav = { title, url: this.getHomeUrl(lang) };
       if (!git) return { nav };
 
       // The layouts show `githubUrl` with the icon of GitHub, so another host gets a link with its own icon.

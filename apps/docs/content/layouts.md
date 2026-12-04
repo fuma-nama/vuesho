@@ -204,7 +204,7 @@ export default defineTheme({
 });
 ```
 
-These props can hold Vue components and functions, like `Logo` above. They win over the props that every layout shares, which come from `ui.layoutProps` in the [config](/config) and from the [theme's `layoutProps`](/theme#layout-props), while `links` are added after the shared ones.
+These props can hold Vue components and functions, like `Logo` above. They win over the props that every layout shares, which come from `ui.layoutProps` in the [config](/config) and from the [theme's `layoutProps`](/theme#layout-props), and a list like `links` replaces the shared one. To keep the shared links and add more, read them with [`useLayoutProps()`](/client-api#uselayoutprops).
 
 The tables show the `docs` layout's props. The other layouts have a few more, like `tabMode: "navbar"` in `notebook`.
 
@@ -270,10 +270,11 @@ import { Card, Cards } from "vuesho/ui/components/card";
 </template>
 ```
 
-The landing page uses `/`, which is also the URL of `content/index.md`, so serve the content pages under `/docs` with `baseDir`:
+The landing page uses `/`, which is also the URL of `content/index.md`, so serve the content pages under `/docs` with `baseSlugs`:
 
 ```ts title="vuesho.config.ts"
-export default createSite(docs.toSource({ baseDir: "docs" })); // [!code highlight]
+// Adds the URL prefix `/docs`. Unlike `toSource({ baseDir: "docs" })`, the sidebar keeps its shape.
+export default createSite(docs.toSource(), { baseSlugs: ["docs"] }); // [!code highlight]
 ```
 
 <Callout title="Tailwind Classes">

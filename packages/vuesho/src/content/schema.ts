@@ -70,10 +70,6 @@ export interface DefaultPageData {
   date?: Date;
   /** The layout of the theme that renders the page, in place of its source's. */
   layout?: string;
-  /** The image where the page is shared, at `url`, or the texts that a plugin drawing the image shows. */
-  ogImage?:
-    | { url: string; width?: number; height?: number; alt?: string }
-    | { title?: string; description?: string };
   /** Keeps the page out of search engines and of every list of pages, like the sitemap and the search. */
   noindex?: boolean;
   /** The page's color mode, which the reader can't change on it. */
@@ -140,63 +136,6 @@ const icon = createField(
   "a string or a component",
   { type: "string" },
 );
-/** An image at `url`, with its size and `alt`, or the texts of an image that the build generates. */
-function isOgImage(value: unknown): boolean {
-  if (!isObject(value)) return false;
-
-  if (typeof value.url === "string") {
-    const isSize = (each: unknown) =>
-      each === undefined || (typeof each === "number" && Number.isFinite(each));
-    return (
-      isSize(value.width) &&
-      isSize(value.height) &&
-      (value.alt === undefined || typeof value.alt === "string")
-    );
-  }
-
-  for (const [key, item] of Object.entries(value)) {
-    if ((key !== "title" && key !== "description") || typeof item !== "string") return false;
-  }
-
-  return true;
-}
-
-const ogImage = createField(
-  isOgImage,
-  "an object of `url`, with the numbers `width` and `height` and the string `alt`, or of the strings `title` and `description`",
-  {
-    anyOf: [
-      {
-        type: "object",
-        properties: {
-          url: { type: "string" },
-          width: { type: "number" },
-          height: { type: "number" },
-          alt: { type: "string" },
-        },
-        required: ["url"],
-      },
-      {
-        type: "object",
-        properties: { title: { type: "string" }, description: { type: "string" } },
-        additionalProperties: false,
-      },
-    ],
-  },
-  {
-    // Only the known fields of an image at `url` are kept, as by Zod's `z.object()`.
-    parse: (image: Record<string, unknown>) => {
-      if (image.url === undefined) return image;
-
-      const known: Record<string, unknown> = {};
-      for (const key of ["url", "width", "height", "alt"]) {
-        if (image[key] !== undefined) known[key] = image[key];
-      }
-
-      return known;
-    },
-  },
-);
 // YAML gives a date as text, and data in code may give a `Date`.
 const date = createField(
   (value) =>
@@ -223,7 +162,6 @@ const pageFields: Record<keyof DefaultPageData, Field> = {
   draft: boolean,
   date,
   layout: string,
-  ogImage,
   noindex: boolean,
   colorMode,
 };

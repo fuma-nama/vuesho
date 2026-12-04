@@ -96,7 +96,7 @@ async function render(
   };
 }
 
-test("layout props merge the layout's over the themes', a later theme over an earlier one, over the config's, with the config's links first, and a theme injects what the app provides", async () => {
+test("layout props merge the layout's over the themes', a later theme over an earlier one, over the config's, the layout's links replacing the shared ones, and a theme injects what the app provides", async () => {
   const site = themeOf(
     { links: [{ text: "Layout", url: "/layout" }] },
     {
@@ -117,13 +117,16 @@ test("layout props merge the layout's over the themes', a later theme over an ea
   // The chat merges key by key: the panel of the site, and the trigger of the plugin.
   expect(html.match(/<p data-panel>[^<]*<\/p>/g)).toEqual(["<p data-panel>Panel of the site</p>"]);
   expect(html).toMatch(/<\/svg>Ask AI<\/button>/);
-  // The links of the config lead, then those of the themes in their order, then the layout's.
-  expect(links).toEqual(["/server", "/p", "/s", "/layout", "/"]);
+  // The links of the layout replace the shared ones.
+  expect(links).toEqual(["/layout", "/"]);
   // `colorModeSwitch` of a theme is the `themeSwitch` of the layouts of the UI.
   expect(switches).toEqual(["Light", "Dark", "System"]);
 
   // The theme of a plugin goes after the themes of `extends`.
-  expect((await render(themeOf({}))).titles).toEqual(["Plugin theme", "Plugin theme"]);
+  const shared = await render(themeOf({}));
+  expect(shared.titles).toEqual(["Plugin theme", "Plugin theme"]);
+  // Without links of its own, a layout shows the shared ones: the config's first, then the themes' in their order.
+  expect(shared.links).toEqual(["/server", "/p", "/"]);
 });
 
 test("`colorModeSwitch` of the config sets the color mode switch of the layouts, under that of the themes", async () => {
@@ -164,6 +167,26 @@ test("the title of the navbar is a text, or a node the server renders to HTML, l
   const text = await titlesOf({ title: "A & B" });
   expect(text.nav).toEqual({ title: "A & B", url: "/" });
   expect(text.titles).toEqual(["A &amp; B", "A &amp; B"]);
+});
+
+test("`site.logo` shows before the site name in the navbar, with the base path", async () => {
+  const titleOf = async (base: string) => {
+    const site = createSite({
+      files: [{ type: "page", path: "index.md", data: { title: "Home" } }],
+    }).config({ site: { name: "Acme", logo: "/logo.svg" } });
+    const get = serve(site, {
+      base,
+      app: { theme: { extends: baseTheme, layouts: { default: Docs } } },
+    });
+    const data = (await (await get(`${base}${toSiteDataPath("en").slice(1)}`)).json()) as SiteData;
+    return data.layoutProps.nav?.title;
+  };
+
+  const logo = (src: string) => ({
+    html: `<span style="display: inline-flex; align-items: center; gap: 0.625rem"><img src="${src}" alt style="height: 1.5rem; width: auto">Acme</span>`,
+  });
+  expect(await titleOf("/")).toEqual(logo("/logo.svg"));
+  expect(await titleOf("/docs/")).toEqual(logo("/docs/logo.svg"));
 });
 
 test("a fixed color mode has no switch, whatever the layout, the themes and the config give", async () => {

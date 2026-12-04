@@ -28,6 +28,8 @@ export type RouteParams<P extends string = string> =
 export interface SiteConfig<Lang extends string = string> {
   /** Shown in the navbar and in page titles. */
   name?: string;
+  /** An image shown before the name in the navbar, like `/logo.svg` of `public/`. */
+  logo?: string;
   description?: string;
   /** The language tag, for `<html lang>`, `hreflang` and the text direction. @defaultValue "en" */
   lang?: string;
@@ -312,10 +314,6 @@ export interface PageData {
   noindex?: boolean;
   /** The page's color mode, which the reader can't change on it. */
   colorMode?: ColorModePreference;
-  /** The social card image at a full `url`, or the texts that a plugin which draws it shows. */
-  ogImage?:
-    | { url: string; width?: number; height?: number; alt?: string }
-    | { url?: undefined; title?: string; description?: string };
   /** The `layout` from a content page's data, when it's a string. */
   layout?: string;
   /** The paths of the data routes the page reads, which a navigation loads before showing the page. */

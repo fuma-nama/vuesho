@@ -1,16 +1,8 @@
 <script setup lang="ts">
-import { computed } from "vue";
 import type { OGImageProps } from "./types";
 
 // This template ports `generate()` from `og/takumi.tsx` of Fumadocs UI.
-const { page, site } = defineProps<OGImageProps>();
-// A page can give the texts of its image in `ogImage`, in place of its title and description.
-const texts = computed(() => {
-  const own = page.pageData.ogImage;
-  return own?.url === undefined ? own : undefined;
-});
-const title = computed(() => texts.value?.title ?? page.pageData.title);
-const description = computed(() => texts.value?.description ?? page.pageData.description);
+const { title, description, site } = defineProps<OGImageProps>();
 </script>
 
 <template>

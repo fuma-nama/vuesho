@@ -148,13 +148,11 @@ const version = "24";
 
 ### Other Syntax
 
-Directives become components, and JSX conditions and lists become `v-if` and `v-for`. Rewrite a GitHub alert, like `> [!WARNING]`, as a callout too:
+Directives and GitHub alerts render as callouts with [`admonitionsPlugin()`](/markdown/components#containers-and-alerts), so they need no conversion.
+
+JSX conditions and lists become `v-if` and `v-for`:
 
 ```md tab="Fumadocs"
-:::warning[Check the version]
-Node.js 24 or later.
-:::
-
 ### 1. Install
 
 <show when={props.framework === "astro"}>
@@ -171,10 +169,6 @@ Add the adapter.
 ```
 
 ```md tab="Vuesho"
-<Callout type="warn" title="Check the version">
-Node.js 24 or later.
-</Callout>
-
 ### Install [step]
 
 <template v-if="framework === 'astro'">
