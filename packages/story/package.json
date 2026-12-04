@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/story",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Stories of Vue components for Vuesho: a live preview with controls made from the types of its props",
   "keywords": [
     "Docs",
