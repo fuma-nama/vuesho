@@ -68,7 +68,7 @@ export default createSite(docs.toSource(), { baseSlugs: ["docs"] })
   );
   // A landing page at `/`, which links to the docs at `/docs`.
   expect(read(path.join(root, "src/pages/index.vue"))).toContain(
-    '<Link :href="docsUrl" class="action primary">Get Started</Link>',
+    '<Link :href="docsUrl" class="action">Get Started</Link>',
   );
   expect(read(path.join(root, "src/pages/index.vue"))).toContain('const docsUrl = "/docs";');
   for (const file of ["tsconfig.json", ".gitignore", "README.md", "AGENTS.md"]) {
