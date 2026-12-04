@@ -1,3 +1,30 @@
+## vuesho@0.2.0
+
+### Site Logo
+
+- `site.logo` shows an image before the site name in the navbar.
+
+### Layout Links
+
+- The `links` a layout passes in `layoutProps` replace the shared links, instead of adding to them.
+
+### Admonitions Plugin
+
+- `admonitionsPlugin()` renders VitePress containers, Fumadocs directives and GitHub alerts as callouts.
+
+### Open Graph Images
+
+- Images in a language with a non-Latin script use its Noto font, instead of showing boxes.
+- `ogImage` in the frontmatter only sets the texts of the drawn image, and no longer takes a `url`. Write the tags of a page's own image with `head`.
+- The image template receives `title` and `description`.
+
+### Tailwind CSS Built In
+
+- A Tailwind CSS class works in any file of a site, like a custom page, a component or a Markdown page, with no setup.
+- `src/theme.css` can use the directives of Tailwind CSS, like `@theme`, after its `@import "vuesho/style/<preset>.css"`.
+- A site that set up Tailwind CSS removes `tailwindcss()` from `vite.config.ts`, and imports `vuesho/style/ui.css` in place of `vuesho/css/preset.css`, `shared.css` and `layouts/*`.
+- A plugin package ships no list of its classes: its `stylesheet` names the files that hold them with `@source`.
+
 ## vuesho@0.1.2
 
 ### Smaller Pages

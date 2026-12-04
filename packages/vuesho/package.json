@@ -1,6 +1,6 @@
 {
   "name": "vuesho",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "A docs framework for Vue, on Vite and Nitro",
   "keywords": [
     "Docs",

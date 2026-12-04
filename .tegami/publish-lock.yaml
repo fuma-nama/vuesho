@@ -1,15 +1,12 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@vuesho/typescript\":\n    type: patch\n---\n\n### Faster Type Tables\n\n- Type tables take less time to build: on the tsdown docs, 96 tables (53 different ones) generate in about 1.0 s instead of 1.15 s.\n"
-    filename: 2026-11-30-5d2e9b.md
+  - content: "---\npackages:\n  vuesho:\n    type: minor\n  \"@vuesho/flux\":\n    type: patch\n  \"@vuesho/ai\":\n    type: patch\n  \"@vuesho/algolia\":\n    type: patch\n  \"@vuesho/api-docs\":\n    type: patch\n  \"@vuesho/asyncapi\":\n    type: patch\n  \"@vuesho/blog\":\n    type: patch\n  \"@vuesho/changelog\":\n    type: patch\n  \"@vuesho/feedback\":\n    type: patch\n  \"@vuesho/graph-view\":\n    type: patch\n  \"@vuesho/graphql\":\n    type: patch\n  \"@vuesho/notion\":\n    type: patch\n  \"@vuesho/obsidian\":\n    type: patch\n  \"@vuesho/openapi\":\n    type: patch\n  \"@vuesho/orama-cloud\":\n    type: patch\n  \"@vuesho/python\":\n    type: patch\n  \"@vuesho/story\":\n    type: patch\n---\n\n### Tailwind CSS Built In\n\n- A Tailwind CSS class works in any file of a site, like a custom page, a component or a Markdown page, with no setup.\n- `src/theme.css` can use the directives of Tailwind CSS, like `@theme`, after its `@import \"vuesho/style/<preset>.css\"`.\n- A site that set up Tailwind CSS removes `tailwindcss()` from `vite.config.ts`, and imports `vuesho/style/ui.css` in place of `vuesho/css/preset.css`, `shared.css` and `layouts/*`.\n- A plugin package ships no list of its classes: its `stylesheet` names the files that hold them with `@source`.\n"
+    filename: 2026-12-04-038e0c.md
     v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Smaller Pages\n\n- The first load of a page on the Vitest docs is smaller: a median of 140.5 KB of gzip instead of 145.0 KB.\n"
-    filename: 2026-11-30-8b41e2.md
+  - content: "---\npackages:\n  create-vuesho:\n    type: patch\n---\n\n### Landing Page\n\n- A new site has a landing page at `/`, with its docs under `/docs`.\n\n### Linter\n\n- `--lint` adds Oxlint to a new project, in place of `--linter`. Biome is no longer offered.\n"
+    filename: 2026-12-03-6f3bbf.md
     v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Faster Builds\n\n- The build renders up to four pages at once (no more than the machine's cores), so while a page waits for its Open Graph image, the others render. On the tsdown docs, which have an image per page, the pages and their images render in about 3 s instead of 7 s.\n- The build reads the sizes of images of other sites while it bundles, so a slow image host holds up less of the build. A size that can't be read still fails the build, as before.\n- The Vitest docs build in 3.4 s instead of about 3.7 s, with peak memory of 1.46 GB instead of 1.52 GB.\n"
-    filename: 2026-11-30-a7f3c1.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Fixes\n\n- A site with `i18n` no longer gets Vue's \"Extraneous non-props attributes (languages)\" warning in development.\n"
-    filename: 2026-11-30-c39f07.md
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Site Logo\n\n- `site.logo` shows an image before the site name in the navbar.\n\n### Layout Links\n\n- The `links` a layout passes in `layoutProps` replace the shared links, instead of adding to them.\n\n### Admonitions Plugin\n\n- `admonitionsPlugin()` renders VitePress containers, Fumadocs directives and GitHub alerts as callouts.\n\n### Open Graph Images\n\n- Images in a language with a non-Latin script use its Noto font, instead of showing boxes.\n- `ogImage` in the frontmatter only sets the texts of the drawn image, and no longer takes a `url`. Write the tags of a page's own image with `head`.\n- The image template receives `title` and `description`.\n"
+    filename: 2026-12-03-791734.md
     v: 0.0.0
 core:packages:
   - id: npm:vuesho-monorepo
@@ -18,72 +15,103 @@ core:packages:
     updated: false
   - id: npm:example-basic
     updated: false
-  - id: npm:@vuesho/ai
-    updated: false
-  - id: npm:@vuesho/algolia
-    updated: false
-  - id: npm:@vuesho/api-docs
-    updated: false
-  - id: npm:@vuesho/asyncapi
-    updated: false
-  - id: npm:@vuesho/blog
-    updated: false
-  - id: npm:@vuesho/changelog
-    updated: false
-  - id: npm:create-vuesho
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/ai
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/algolia
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/api-docs
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/asyncapi
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/blog
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/changelog
+    updated: true
+  - changelogIds:
+      - 2026-12-03-6f3bbf.md
+    id: npm:create-vuesho
     updated: true
   - id: npm:create-vuesho-versions
     updated: true
   - id: npm:@vuesho/epub
-    updated: false
-  - id: npm:@vuesho/feedback
-    updated: false
-  - id: npm:@vuesho/flux
-    updated: false
-  - id: npm:@vuesho/graph-view
-    updated: false
-  - id: npm:@vuesho/graphql
-    updated: false
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/feedback
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/flux
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/graph-view
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/graphql
+    updated: true
   - id: npm:@vuesho/local-content
-    updated: false
+    updated: true
   - id: npm:@vuesho/local-html
-    updated: false
+    updated: true
   - id: npm:@vuesho/meilisearch
-    updated: false
+    updated: true
   - id: npm:@vuesho/mintlify
-    updated: false
+    updated: true
   - id: npm:@vuesho/mixedbread
-    updated: false
-  - id: npm:@vuesho/notion
-    updated: false
-  - id: npm:@vuesho/openapi
-    updated: false
-  - id: npm:@vuesho/obsidian
-    updated: false
-  - id: npm:@vuesho/orama-cloud
-    updated: false
-  - id: npm:@vuesho/python
-    updated: false
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/notion
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/obsidian
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/openapi
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/orama-cloud
+    updated: true
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/python
+    updated: true
   - id: npm:@vuesho/sanity
-    updated: false
+    updated: true
   - id: npm:@vuesho/stf
     updated: false
-  - id: npm:@vuesho/story
+  - changelogIds:
+      - 2026-12-04-038e0c.md
+    id: npm:@vuesho/story
     updated: true
   - id: npm:@vuesho/testing
     updated: false
   - id: npm:@vuesho/twoslash
-    updated: false
-  - changelogIds:
-      - 2026-11-30-5d2e9b.md
-    id: npm:@vuesho/typescript
+    updated: true
+  - id: npm:@vuesho/typescript
     updated: true
   - id: npm:@vuesho/typesense
-    updated: false
+    updated: true
   - changelogIds:
-      - 2026-11-30-8b41e2.md
-      - 2026-11-30-a7f3c1.md
-      - 2026-11-30-c39f07.md
+      - 2026-12-03-791734.md
+      - 2026-12-04-038e0c.md
     id: npm:vuesho
     updated: true
 npm:packages:
@@ -109,8 +137,8 @@ npm:packages:
   - id: npm:@vuesho/mintlify
   - id: npm:@vuesho/mixedbread
   - id: npm:@vuesho/notion
-  - id: npm:@vuesho/openapi
   - id: npm:@vuesho/obsidian
+  - id: npm:@vuesho/openapi
   - id: npm:@vuesho/orama-cloud
   - id: npm:@vuesho/python
   - id: npm:@vuesho/sanity
