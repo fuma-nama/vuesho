@@ -82,6 +82,17 @@ The flux layout is a package of its own. Install it:
 npm i @vuesho/flux
 ```
 
+`fluxPlugin()` adds the layout's classes to the site's stylesheet:
+
+```ts title="vuesho.config.ts"
+import { fluxPlugin } from "@vuesho/flux";
+
+export default createSite(docs.toSource()).plugins(
+  recommendedPreset(),
+  fluxPlugin(), // [!code ++]
+);
+```
+
 Then set it in the theme like the other layouts, from `@vuesho/flux/layout`:
 
 ```ts title="src/theme.ts"

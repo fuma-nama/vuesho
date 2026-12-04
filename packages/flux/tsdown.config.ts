@@ -1,6 +1,6 @@
 import { packageBuild, uiModules } from "../../scripts/package.ts";
 
-export const entries = {};
+export const entries = { index: "src/index.ts" };
 export const sources = {
   "./layout": "./src/theme/Flux.ts",
   ...uiModules(import.meta.dirname, [
@@ -14,6 +14,7 @@ export const sources = {
     "layouts/flux/slots/sidebar",
     "layouts/flux/slots/tab-dropdown",
   ]),
+  "./css/*": "./src/css/*",
 };
 
 // It bundles nothing: the layout imports `motion-v`, its dependency, and the UI of `vuesho` by its entries.

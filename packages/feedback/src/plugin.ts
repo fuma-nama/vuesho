@@ -66,6 +66,7 @@ export function feedbackPlugin<C extends AppShape>(
   return {
     name: "feedback",
     theme: onTextFeedbackAction ? "@vuesho/feedback/theme/text" : "@vuesho/feedback/theme",
+    stylesheet: "@vuesho/feedback/css/feedback.css",
     translations: packs,
     // The popup of text feedback opens in a block with an id and `data-block="feedback"`.
     markdown: onTextFeedbackAction

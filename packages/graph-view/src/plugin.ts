@@ -30,6 +30,7 @@ export function graphViewPlugin<C extends AppShape = AppShape>(): Plugin<C> {
     name: "graph-view",
     theme: "@vuesho/graph-view/theme",
     components: { SiteGraph: "@vuesho/graph-view/client" },
+    stylesheet: "@vuesho/graph-view/css/graph-view.css",
     routes({ createDataRoute }) {
       for (const lang of this.languages) {
         createDataRoute({

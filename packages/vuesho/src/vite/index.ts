@@ -21,7 +21,6 @@ import { PLUGIN_NAME, type Project, type State, type VueshoApi, type VueshoOptio
 import { STYLE_FILES, stylesheetPlugins, THEME_FILES, themePlugin } from "./theme";
 import { vaporPlugin } from "./vapor";
 
-/** The files of the config, the theme and its stylesheet, from the root. */
 const RESTART_FILES = new Set([...CONFIG_FILES, ...THEME_FILES, ...STYLE_FILES]);
 
 /** Vuesho: your content as a docs site, served and built by Nitro, whose options are the `nitro` key of the config. */
@@ -50,8 +49,8 @@ export default function vuesho(options: VueshoOptions = {}): PluginOption[] {
     writeEditorFiles: collections.writeEditorFiles,
   };
 
+  const stylesheet = stylesheetPlugins(state);
   const vitePlugins = createSiteVitePlugins(state);
-  /** The updates of the outputs of the config, one change after another. */
   let updating = Promise.resolve();
 
   return [
@@ -116,7 +115,10 @@ export default function vuesho(options: VueshoOptions = {}): PluginOption[] {
         state.slug.invalidate(file);
         // Adding or removing the config restarts the server (`hotUpdate`), which would evaluate a removed config here.
         if (!ofConfig || event !== "update") return;
-        updating = updating.then(collections.update).then(vitePlugins.update);
+        updating = updating
+          .then(collections.update)
+          .then(stylesheet.update)
+          .then(vitePlugins.update);
 
         return updating;
       },
@@ -138,7 +140,7 @@ export default function vuesho(options: VueshoOptions = {}): PluginOption[] {
     themePlugin(state),
     ...assetsPlugins(state),
     collections.plugin,
-    ...stylesheetPlugins(state),
+    ...stylesheet.plugins,
     state.components.plugin,
     codeThemesPlugin(state),
     vaporPlugin(),

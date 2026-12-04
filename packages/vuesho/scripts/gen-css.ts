@@ -1,15 +1,9 @@
-// Generates the stylesheets of `src/css` from those of Fumadocs UI, with their comments, so a change of the source
-// shows in the diff of `src/css`. The source is the folder of Fumadocs UI, `packages/base-ui` of a checkout of
-// Fumadocs or the package `@fumadocs/base-ui`.
+// Copies the stylesheets of `css/` and `css/lib/` of Fumadocs UI into `src/css`, and writes `src/style/<preset>.css`
+// for each color preset:
 //
-//   node scripts/gen-css.ts <folder of Fumadocs UI>
+//   node scripts/gen-css.ts <folder of @fumadocs/base-ui>
 //
-// It copies the color presets of `css/` and the files of `css/lib/`, removes a copy whose source is gone, and writes
-// `src/style/<preset>.css` for each color preset, which a site imports: Tailwind CSS, the colors, then the stylesheet of
-// the UI, as a site of Fumadocs imports `tailwindcss`, a color preset and `preset.css`. The stylesheet of the UI stays
-// Vuesho's own, `ui.css`, in place of the source's `preset.css`, whose lists of classes Vuesho gets from the modules a
-// site renders (`stylesheetPlugins()` of `src/vite/theme.ts`). `lib/reka.css` has the animations of the primitives of
-// Reka UI. The `style.css` of the source isn't copied: it is the stylesheet of a site, which Vuesho's theme gives.
+// `preset.css` lists the classes of the React UI, so Vuesho has its own `ui.css`, and `style.css` is a site's.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

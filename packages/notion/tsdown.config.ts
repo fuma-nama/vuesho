@@ -8,6 +8,7 @@ export const entries = {
 export const sources = {
   "./theme": "./src/theme/index.ts",
   ...uiModules(import.meta.dirname, [""]),
+  "./css/*": "./src/css/*",
 };
 
 // `internal` holds the types and the helpers of the blocks, which the server and the compiled renderer of `ui/` share.

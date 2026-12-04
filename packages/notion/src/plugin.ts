@@ -154,6 +154,7 @@ export function notionPlugin<C extends AppShape>(): Plugin<C, NotionPluginTypes>
   return {
     name: "notion",
     theme: "@vuesho/notion/theme",
+    stylesheet: "@vuesho/notion/css/notion.css",
     routes({ createApi }) {
       // The data sources with the same path of their files share its route, where the IDs of the pages tell them apart.
       const paths = new Set<string>();

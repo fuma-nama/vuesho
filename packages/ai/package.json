@@ -19,6 +19,7 @@
   },
   "files": [
     "dist",
+    "src/css",
     "THIRD-PARTY-NOTICES.md"
   ],
   "type": "module",
@@ -32,7 +33,8 @@
     "./package.json": "./package.json",
     "./theme/chat": "./dist/theme/chat/index.js",
     "./theme/webmcp": "./dist/theme/webmcp.js",
-    "./ui": "./dist/ui/index.js"
+    "./ui": "./dist/ui/index.js",
+    "./css/*": "./src/css/*"
   },
   "publishConfig": {
     "access": "public"

@@ -1,5 +1,4 @@
-/* The theme of `@vuesho/api-docs/ui/*`. The stylesheet of a package that renders this UI, like `@vuesho/openapi`,
-   imports this one. */
+@source "../../dist";
 
 /* The exits of `DialogPopup`, which the source gives as `data-ending-style`: the popup scales to 0.98 and fades over
    150 ms, and the backdrop fades over 200 ms. Reka UI unmounts the content once an animation of the closed state ends,

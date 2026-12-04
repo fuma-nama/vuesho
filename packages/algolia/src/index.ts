@@ -46,6 +46,7 @@ export function algoliaPlugin<C extends AppShape = AppShape>(
   return {
     name: "algolia",
     theme: "@vuesho/algolia/theme",
+    stylesheet: "@vuesho/algolia/css/algolia.css",
     rootProps: createSearchRootProps(input, function (lang): AlgoliaValues {
       return {
         appId,

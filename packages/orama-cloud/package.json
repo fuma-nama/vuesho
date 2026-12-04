@@ -19,6 +19,7 @@
   },
   "files": [
     "dist",
+    "src/css",
     "THIRD-PARTY-NOTICES.md"
   ],
   "type": "module",
@@ -27,7 +28,8 @@
     ".": "./dist/index.js",
     "./package.json": "./package.json",
     "./theme": "./dist/theme/index.js",
-    "./ui": "./dist/ui/index.js"
+    "./ui": "./dist/ui/index.js",
+    "./css/*": "./src/css/*"
   },
   "publishConfig": {
     "access": "public"

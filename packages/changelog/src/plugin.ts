@@ -89,6 +89,7 @@ export function changelogPlugin<
   return {
     name: "changelog",
     theme: "@vuesho/changelog/theme",
+    stylesheet: "@vuesho/changelog/css/changelog.css",
     frontmatter: { packages: packagesField.schema },
     routes({ createView }) {
       if (indexPath === false) return;

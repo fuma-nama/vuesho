@@ -6,6 +6,7 @@ export const sources = {
   ...uiModules(import.meta.dirname, [""]),
   // The data types, which the server and the UI share, and which a copy of the UI made by `vuesho add` imports by name.
   "./types": "./src/types.ts",
+  "./css/*": "./src/css/*",
 };
 
 export default packageBuild({

@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { readFile, realpath } from "node:fs/promises";
 import { isBuiltin } from "node:module";
 import path from "node:path";
@@ -29,7 +30,7 @@ import { VueshoError } from "../site/error";
 import { mergeLayers } from "../site/merge";
 import { SERVER_ENTRY } from "./app";
 import type { BuildPlugins } from "./config";
-import { listVueshoPackageFolders, OWN_MANIFEST, parsePackageName, resolveBuiltFile } from "./deps";
+import { resolveBuiltFile, findInstalledFolder, OWN_MANIFEST, parsePackageName } from "./deps";
 import { ON_CLOUDFLARE, ON_CLOUDFLARE_WORKERS, ON_NETLIFY, ON_VERCEL } from "../host-presets";
 import { applyGeneratedFiles, applyNegotiations, writeNetlifyEdgeFunctions } from "./host-config";
 import {
@@ -635,9 +636,14 @@ export function nitroPlugins(state: State): Plugin[] {
         ];
 
         const folders = [
-          ...listVueshoPackageFolders(builtOnVuesho),
+          path.dirname(OWN_MANIFEST),
           path.dirname(fileURLToPath(import.meta.resolve("nitro/package.json"))),
         ];
+
+        for (const [name, from] of builtOnVuesho) {
+          const folder = findInstalledFolder(name, from);
+          if (folder) folders.push(realpathSync(folder));
+        }
 
         const isAllowed = (workspace: string) =>
           allowed.some((dir) => {

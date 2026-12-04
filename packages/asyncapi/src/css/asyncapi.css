@@ -1,3 +1,2 @@
-/* The stylesheet that `stylesheet` of `asyncapiPlugin()` names: the theme of `@vuesho/api-docs`, which its pages
-   render. */
 @import "@vuesho/api-docs/css/api-docs.css";
+@source "../../dist";

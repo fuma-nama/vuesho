@@ -67,7 +67,7 @@ import { z } from "zod";
 createSite(docs.toSource()).plugins({
   name: "acme:example", // Names the plugin in errors.
   theme: "acme-example/theme", // The module of its components.
-  stylesheet: "acme-example/css/example.css", // CSS for its components, like theme variables.
+  stylesheet: "acme-example/css/example.css", // The sources of its classes, and CSS like theme variables.
   components: { Rating: "acme-example/components" }, // Components that pages use by name.
   translations: { ja: { "Rate(example)": "評価" } }, // The texts of its UI, by language.
   markdown: () => ({ markdownItPlugins: [] }), // Markdown syntax for every page.
@@ -175,11 +175,13 @@ A plugin that `.plugins()` receives as a function, like `sanityPlugin()`, needs 
 
 ### Styles
 
-The site's [Tailwind CSS](/styling#tailwind-css) compiles the classes of a plugin's components, so a package ships no CSS for them. Tailwind CSS reads every module that the package exports, as long as `vuesho` is in its `dependencies` or `peerDependencies`.
+The site's [Tailwind CSS](/styling#tailwind-css) compiles the classes of a plugin's components, so a package ships no CSS for them. Tailwind CSS reads the files of the site, so a plugin in the site's project needs no setup.
 
-`stylesheet` adds CSS that isn't a class, like a theme variable that the classes use. Vuesho compiles it with the site's stylesheet:
+A published package names the files with its classes in its `stylesheet`, with `@source` and a path relative to the stylesheet. Vuesho compiles the stylesheet with the site's, so it can add CSS too, like a theme variable that the classes use:
 
 ```css tab="css/feedback.css"
+@source "../dist";
+
 @theme {
   --color-feedback-positive: hsl(150, 60%, 40%); /* text-feedback-positive */
 }

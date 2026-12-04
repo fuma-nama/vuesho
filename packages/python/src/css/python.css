@@ -1,5 +1,4 @@
-/* The stylesheet that `stylesheet` of `pythonPlugin()` names: the colors of the badges that the plugin adds to the page
-   tree, those of `fumadocs-python`. */
+@source "../../dist";
 
 @theme inline {
   --color-fdpy-func: oklch(79.2% 0.209 151.711);

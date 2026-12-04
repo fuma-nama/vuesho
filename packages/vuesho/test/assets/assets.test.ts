@@ -399,7 +399,6 @@ import "./_plain.css";
         "src/shared.ts": "export const shared = 1;\n",
         "src/pages/styles.vue": styles,
         "src/pages/_plain.css": ".plain { color: rgb(0, 0, 1) }\n",
-        // A file that no module imports, whose classes the site's stylesheet has.
         "src/tone.ts": 'export const tone = "text-[#112233]";\n',
       },
       cleanup,
@@ -445,10 +444,9 @@ import "./_plain.css";
     expect(home.css).not.toContain("title: Home");
   });
 
-  test("the site's stylesheet is inlined as the browser's environment compiles it, which the server's doesn't", async () => {
+  test("the site's stylesheet is inlined with the classes of the site's files", async () => {
     const [site] = await stylesOf("/");
     expect(site!.css).toContain("#112233");
-    expect([...(server.environments.ssr.moduleGraph.getModulesByFile(site!.id) ?? [])]).toEqual([]);
   });
 
   test("an edit of a file whose classes only the site's stylesheet has is in the next render of a page", async () => {

@@ -201,10 +201,11 @@ In `src/theme.css`, use the directives of Tailwind CSS, like `@theme` for a colo
 }
 ```
 
-Tailwind CSS finds classes in your project's files, except `public/`, and in the modules of Vuesho and its plugins. List a class that none of those files has, like one built from parts at runtime or one that a markdown-it plugin from npm writes:
+Tailwind CSS [detects classes](https://tailwindcss.com/docs/detecting-classes-in-source-files) in your project's files, except those that `.gitignore` lists, and in the modules of Vuesho and its plugins. Add a class that none of those files has with `@source inline()`, like one that a markdown-it plugin from npm writes, and leave out a folder that holds no UI with `@source not`:
 
 ```css title="src/theme.css"
 @source inline("bg-red-500 bg-green-500");
+@source not "../public/registry";
 ```
 
 To pass options to Tailwind CSS, like `important`, import it yourself, then the colors of a preset from `vuesho/css` and the stylesheet of the UI:

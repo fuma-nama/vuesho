@@ -1,22 +1,17 @@
-/* The stylesheet of the UI, which `vuesho/style/ui.css` imports with those of the plugins and the sources of the classes
-   (`stylesheetPlugins()` of `src/vite/theme.ts`). */
 @import "./lib/base.css";
 @import "./lib/reka.css";
 @import "./lib/shiki.css";
 
 @plugin "../../dist/typography.js";
 
-/* The compiler of Markdown writes this class on the heading of footnotes, and Tailwind CSS reads the pages' sources,
-   not what they compile to. */
-@source inline("sr-only");
+@source "../../dist";
 
 @layer base {
   body {
     @apply flex flex-col min-h-screen;
   }
 
-  /* The element the app mounts in, which a layout of Fumadocs doesn't have, so the layout fills the column of the body
-     through it. Its id is `DOCUMENT.root` of `src/pages/app-data.ts`, which a stylesheet can't import. */
+  /* Vue mounts the app in `#app` (`DOCUMENT.root`), which the layouts of Fumadocs don't have. */
   #app {
     @apply flex flex-col flex-1;
   }

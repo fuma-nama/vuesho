@@ -9,6 +9,7 @@ export const sources = {
   "./theme/chat": "./src/theme/chat/index.ts",
   "./theme/webmcp": "./src/theme/webmcp.ts",
   "./ui": "./src/ui/index.ts",
+  "./css/*": "./src/css/*",
 };
 
 // An entry per feature, since each imports optional peers, which a site without the feature doesn't install: `chat`
