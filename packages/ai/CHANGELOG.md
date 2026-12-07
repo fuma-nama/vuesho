@@ -1,3 +1,35 @@
+## @vuesho/ai@0.3.0
+
+### Language Packs in 77 Languages
+
+- The UI, AI chat, API docs and story panel have texts in 77 languages.
+- The server loads only the packs of the site's languages.
+- A plugin's `translations` accepts lazy loaders, like `ja: () => import("./ja.json").then((pack) => pack.default)`.
+- `apiDocumentsPlugin()` accepts the same lazy format.
+
+### Links to Files
+
+- Links to pages with `#` or `?` in the file name, written encoded like `./c%23.md`, resolve correctly.
+- The WebMCP `read_page` tool reads these pages.
+
+### Blocked Storage
+
+- Banners, tabs with a `groupId` and the AI chat's draft work in browsers that block storage.
+
+### Page Actions
+
+- The page actions send the page URL without its query and hash.
+
+### WebMCP `list_pages`
+
+- `webmcpPlugin()` registers a `list_pages` tool that lists pages in the current language with descriptions.
+- Tools have titles and cancel in-flight requests when the agent cancels a call.
+
+### AI Chat
+
+- Code blocks in MDX highlight as MDX in the chat's answers.
+- Works with `ai` 7.1.
+
 ## @vuesho/ai@0.2.0
 
 ### Tailwind CSS Built In

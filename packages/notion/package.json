@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/notion",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Notion as a content source of Vuesho",
   "keywords": [
     "Docs",

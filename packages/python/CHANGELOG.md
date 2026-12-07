@@ -1,3 +1,16 @@
+## @vuesho/python@0.3.0
+
+### Python Docstrings
+
+- `Raises`, `Warns`, `Yields` and `Receives` sections render as typed lists.
+- `*args` and `**kwargs` parameters keep their descriptions.
+- Keyword-only parameters after `*args` no longer get an extra `*` or `/`, and positional-only parameters keep their `/`.
+
+### Code Blocks of Markdown-it Sources
+
+- `highlightCodeBlocks()` from `vuesho/markdown` highlights code blocks of a markdown-it document with the site's code themes.
+- Code blocks in Obsidian notes and Python docstrings keep their info string meta, like `title="app.ts"`, and support notations like `// [!code highlight]`.
+
 ## @vuesho/python@0.2.0
 
 ### Tailwind CSS Built In
