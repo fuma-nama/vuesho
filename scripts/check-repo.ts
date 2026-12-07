@@ -108,13 +108,26 @@ for (const file of files) {
   }
 }
 
+// The release commits as GitHub Actions, in the version pull request and in its merge, which a pull request from `dev`
+// to `main` carries too.
+const RELEASE_AUTHOR = "github-actions[bot]";
 const base = process.env.GITHUB_BASE_REF;
-const head = process.env.GITHUB_HEAD_REF ?? "";
-if (base && !head.startsWith("tegami/")) {
-  for (const file of git("diff", "--name-only", `origin/${base}...HEAD`)) {
-    if (file === ".tegami/publish-lock.yaml" || path.basename(file) === "CHANGELOG.md") {
-      problems.push(`${file}: only the release writes it. Add a note under .tegami/ instead.`);
+if (base) {
+  const releaseFiles = new Set<string>();
+  let author = "";
+  for (const line of git("log", "--format=%x00%an", "--name-only", `origin/${base}..HEAD`)) {
+    if (line.startsWith("\0")) {
+      author = line.slice(1);
+    } else if (
+      author !== RELEASE_AUTHOR &&
+      (line === ".tegami/publish-lock.yaml" || path.basename(line) === "CHANGELOG.md")
+    ) {
+      releaseFiles.add(line);
     }
+  }
+
+  for (const file of releaseFiles) {
+    problems.push(`${file}: only the release writes it. Add a note under .tegami/ instead.`);
   }
 }
 

@@ -1,4 +1,3 @@
-import { BookOpen, Rocket } from "@lucide/vue";
 import { createSite, recommendedPreset, type Source } from "vuesho/config";
 import { defineCollections, defineDocs } from "vuesho/content";
 import { defineI18n } from "vuesho/i18n";
@@ -49,11 +48,9 @@ const i18n = defineI18n({
   hideLocale: "default-locale",
 });
 
-const icons: Record<string, typeof Rocket> = { BookOpen, Rocket };
-
 export default createSite(
   { docs: docs.toSource(), blog: blog.toSource({ baseDir: "blog" }), changelog },
-  { i18n, icon: (name) => (name === undefined ? undefined : (icons[name] ?? name)) },
+  { i18n },
 )
   .plugins(
     {
