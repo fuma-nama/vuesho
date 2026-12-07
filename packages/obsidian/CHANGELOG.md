@@ -1,3 +1,18 @@
+## @vuesho/obsidian@0.3.0
+
+### Obsidian Syntax
+
+- A callout without a title, like `> [!note]`, shows its body without an empty title.
+- Callout types with hyphens, like `[!Custom-Question-Type]`, are recognized.
+- A block ID must follow a space or start a line, so `10^-3` stays text.
+- Links to headings with encoded characters, like `#R%26D`, reach `## R&D`.
+- Links find notes and files regardless of case.
+
+### Code Blocks of Markdown-it Sources
+
+- `highlightCodeBlocks()` from `vuesho/markdown` highlights code blocks of a markdown-it document with the site's code themes.
+- Code blocks in Obsidian notes and Python docstrings keep their info string meta, like `title="app.ts"`, and support notations like `// [!code highlight]`.
+
 ## @vuesho/obsidian@0.2.0
 
 ### Tailwind CSS Built In

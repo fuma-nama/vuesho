@@ -1,3 +1,12 @@
+## @vuesho/blog@0.3.0
+
+### Language Packs in 77 Languages
+
+- The UI, AI chat, API docs and story panel have texts in 77 languages.
+- The server loads only the packs of the site's languages.
+- A plugin's `translations` accepts lazy loaders, like `ja: () => import("./ja.json").then((pack) => pack.default)`.
+- `apiDocumentsPlugin()` accepts the same lazy format.
+
 ## @vuesho/blog@0.2.0
 
 ### Tailwind CSS Built In

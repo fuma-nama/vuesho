@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/changelog",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A changelog of Vuesho: the release notes that Tegami writes as pages, and the releases of a GitHub repository",
   "keywords": [
     "Changelog",

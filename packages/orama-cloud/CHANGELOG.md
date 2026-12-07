@@ -1,3 +1,10 @@
+## @vuesho/orama-cloud@0.3.0
+
+### Orama Cloud `locale` Option
+
+- Deprecated the `locale` option, which never had an effect. Each language has its own index, searched through `params.datasources`.
+- The search dialog no longer passes `locale`.
+
 ## @vuesho/orama-cloud@0.2.0
 
 ### Tailwind CSS Built In

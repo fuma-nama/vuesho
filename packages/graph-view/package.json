@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/graph-view",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A graph of the pages of a Vuesho site and the links between them",
   "keywords": [
     "Docs",

@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/asyncapi",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "AsyncAPI documents as pages of Vuesho",
   "keywords": [
     "AsyncAPI",

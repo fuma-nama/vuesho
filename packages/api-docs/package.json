@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/api-docs",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "What the API docs integrations of Vuesho share: JSON Schema, forms, code samples and translations",
   "keywords": [
     "Docs",

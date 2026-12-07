@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/epub",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The pages of a Vuesho site as an EPUB book",
   "keywords": [
     "Docs",
