@@ -77,7 +77,7 @@ The built-ins run first, then the site's plugins in their order in `.plugins()`.
 
 Built into `vuesho`, besides the recommended preset:
 
-- `lucideIconsPlugin()` for [icon names](/navigation#icon-names), and `statusBadgesPlugin()` for [status badges](/navigation#status-badges)
+- `statusBadgesPlugin()` for [status badges](/navigation#status-badges)
 - `stepsPlugin()`, `filesPlugin()` and `mermaidPlugin()` for [Steps](/markdown/components#steps), [Files](/markdown/components#files) and [Mermaid](/markdown/mermaid)
 - `admonitionsPlugin()` for [containers and alerts](/markdown/components#containers-and-alerts)
 - `ogImagePlugin()` for [Open Graph images](/seo#open-graph-images)

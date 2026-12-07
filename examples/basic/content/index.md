@@ -1,8 +1,13 @@
 ---
 title: Introduction
 description: A docs site on Vue, from Markdown files.
-icon: Rocket
 ---
+
+<script>
+import { Rocket } from "@lucide/vue";
+
+export const frontmatter = { icon: Rocket };
+</script>
 
 Vuesho turns the Markdown files of `content/` into a docs site. This one runs on **Vue**, with [Nitro](https://nitro.build) as its server.
 

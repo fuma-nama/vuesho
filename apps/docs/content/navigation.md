@@ -169,7 +169,7 @@ On `/v1/guide`, picking `v2` opens `/v2/guide`. When `/v2/guide` doesn't exist, 
 
 ## Icons
 
-A page or a folder shows an icon beside its name in the sidebar. Import the icon from an icon library, like [Lucide](https://lucide.dev/icons), and set it as `icon` in code, so the site loads only the icons it uses:
+A page or a folder shows an icon beside its name in the sidebar. Import the icon in a `meta.ts` or a page's [computed frontmatter](/markdown#computed-frontmatter), so the site bundles only the icons it uses:
 
 ```ts tab="content/guide/meta.ts"
 import { BookOpen } from "@lucide/vue";
@@ -192,7 +192,7 @@ export const frontmatter = { icon: Rocket };
 </script>
 ```
 
-Any Vue component works. A `meta.ts` can define its own, like an icon with a custom color:
+Any Vue component works, from any library. A `meta.ts` can define its own, like an icon with a custom color:
 
 ```ts title="content/guide/meta.ts"
 import { h } from "vue";
@@ -206,52 +206,19 @@ export default {
 
 ### Icon Names
 
-`icon` in a page's frontmatter or in a `meta.json` can also be the name of a Lucide icon:
-
-```md title="content/getting-started.md"
----
-title: Getting Started
-icon: Rocket
----
-```
-
-`lucideIconsPlugin()` renders the names as Lucide icons. Install `@lucide/vue` and add the plugin:
-
-```npm
-npm i @lucide/vue
-```
-
-```ts title="vuesho.config.ts"
-import { createSite, recommendedPreset } from "vuesho/config";
-import { defineDocs } from "vuesho/content";
-import { lucideIconsPlugin } from "vuesho/lucide-icons"; // [!code ++]
-
-const docs = defineDocs();
-
-export default createSite(docs.toSource()).plugins(
-  recommendedPreset(),
-  // `defaultIcon` is the icon of a page or a folder without one.
-  lucideIconsPlugin({ defaultIcon: "File" }), // [!code ++]
-);
-```
-
-A name that Lucide doesn't have shows no icon, and `vuesho dev` logs a warning. The server keeps every Lucide icon to look the names up, so a site that doesn't use names can leave the plugin out.
-
-### Custom Names
-
-Without the plugin, set `icon` in `createSite()` to a function that returns the icon for a name: a component, or text like an emoji:
+To use a string as `icon` in YAML frontmatter or `meta.json`, set the `icon` option of `createSite()` to a function that returns a component or text for the name:
 
 ```ts title="vuesho.config.ts"
 import { BookOpen, Rocket } from "@lucide/vue";
+import type { Component } from "vue";
 import { createSite, recommendedPreset } from "vuesho/config";
 import { defineDocs } from "vuesho/content";
 
 const docs = defineDocs();
-const icons = { BookOpen, Rocket };
+const icons: Record<string, Component> = { BookOpen, Rocket };
 
 export default createSite(docs.toSource(), {
-  // A name of `icons` is its component, and any other name is shown as text.
-  icon: (name) => (name === undefined ? undefined : (icons[name as keyof typeof icons] ?? name)),
+  icon: (name) => (name === undefined ? undefined : (icons[name] ?? name)), // [!code highlight]
 }).plugins(recommendedPreset());
 ```
 
@@ -261,6 +228,8 @@ title: Introduction
 icon: 🚀
 ---
 ```
+
+A name that isn't in the map renders as text, so an emoji works directly.
 
 ## Status Badges
 

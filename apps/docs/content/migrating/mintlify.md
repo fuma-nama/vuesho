@@ -82,7 +82,7 @@ Change three patterns by hand:
 
 - Replace `<CodeGroup>` with [code tabs](/markdown#code-tabs).
 - Move a `<Card>`'s `icon` into its `#icon` slot.
-- Write frontmatter icons as [Lucide names](/navigation#icon-names), like `BookOpen` for `book-open`.
+- Write frontmatter icons as [computed frontmatter](/markdown#computed-frontmatter) that imports the icon.
 
 ````md tab="Converted"
 ---
@@ -110,7 +110,6 @@ pnpm add acme
 ````md tab="Updated"
 ---
 title: Introduction
-icon: BookOpen
 ---
 
 <Card title="Quickstart" href="/quickstart">
@@ -128,6 +127,12 @@ pnpm add acme
 
 <script setup>
 import { Rocket } from "@lucide/vue";
+</script>
+
+<script>
+import { BookOpen } from "@lucide/vue";
+
+export const frontmatter = { icon: BookOpen };
 </script>
 ````
 
@@ -225,7 +230,6 @@ const m = "/src/mintlify.ts"; // [!code ++]
 
 export default createSite(docs.toSource()).plugins(
   recommendedPreset(),
-  lucideIconsPlugin(),
   ogImagePlugin(),
   mintlify.plugin(), // [!code ++]
   // [!code ++:4]

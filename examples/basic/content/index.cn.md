@@ -1,8 +1,13 @@
 ---
 title: 简介
 description: 用 Markdown 文件在 Vue 上搭建文档站。
-icon: Rocket
 ---
+
+<script>
+import { Rocket } from "@lucide/vue";
+
+export const frontmatter = { icon: Rocket };
+</script>
 
 Vuesho 把 `content/` 里的 Markdown 文件变成文档站。这个站点运行在 **Vue** 上，用 [Nitro](https://nitro.build) 作为服务器。
 

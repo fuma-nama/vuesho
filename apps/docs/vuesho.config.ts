@@ -19,7 +19,6 @@ import {
 } from "@vuesho/typescript";
 import { createSite, recommendedPreset } from "vuesho/config";
 import { defineCollections, defineDocs } from "vuesho/content";
-import { lucideIconsPlugin } from "vuesho/lucide-icons";
 import { filesPlugin, stepsPlugin } from "vuesho/markdown";
 import { ogImagePlugin } from "vuesho/og";
 import { ArrowLeft, Braces, Code, FileJson, Radio } from "@lucide/vue";
@@ -105,7 +104,6 @@ export default createSite(
   },
 )
   .plugins(
-    lucideIconsPlugin(),
     twoslashPlugin(),
     autoTypeTablePlugin({
       generator: createGenerator({ cache: generatorFileCache() }),
