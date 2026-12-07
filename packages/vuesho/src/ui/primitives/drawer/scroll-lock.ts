@@ -1,5 +1,4 @@
-// A port of `useScrollLock` of Base UI (`@base-ui/utils/useScrollLock`). It locks the scroll of the page and keeps the
-// scrollbar gutter, so that the page doesn't shift.
+// A port of `useScrollLock` of Base UI (`@base-ui/utils/useScrollLock`).
 
 let originalHtmlStyles: Partial<CSSStyleDeclaration> = {};
 let originalBodyStyles: Partial<CSSStyleDeclaration> = {};
@@ -25,7 +24,6 @@ function isOverflowElement(element: Element) {
   );
 }
 
-// The viewport's overflow comes from <html> when it establishes its own scroll container, and from <body> otherwise.
 function getViewportScroller(html: HTMLElement, body: HTMLElement) {
   return isOverflowElement(html) ? html : body;
 }
@@ -108,7 +106,6 @@ function preventScrollInsetScrollbars() {
     // The values can be negative in Firefox.
     const scrollbarWidth = Math.max(0, window.innerWidth - body.clientWidth);
     const scrollbarHeight = Math.max(0, window.innerHeight - body.clientHeight);
-    // Avoid a shift caused by the default margin of `<body>`.
     const marginY = parseFloat(bodyStyles.marginTop) + parseFloat(bodyStyles.marginBottom);
     const marginX = parseFloat(bodyStyles.marginLeft) + parseFloat(bodyStyles.marginRight);
     const elementToLock = getViewportScroller(html, body);
@@ -205,7 +202,6 @@ class ScrollLocker {
     const html = document.documentElement;
     const body = document.body;
 
-    // The page is already locked by something else: wait for that lock to clear before taking over.
     if (isPageScrollLocked(html, body)) {
       const observer = new MutationObserver(() => {
         if (isPageScrollLocked(html, body)) return;

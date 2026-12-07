@@ -9,7 +9,6 @@ import { MessageName } from "../../components/message-name";
 const props = defineProps<{ item: OperationMessage; depth: number }>();
 const tag = computed(() => `h${Math.min(props.depth, 6)}`);
 const id = useAnchorId(() => []);
-// The chevron is centered on the first line.
 </script>
 
 <template>

@@ -28,7 +28,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @fumadocs/json-schema 0.3.6
+## @fumadocs/json-schema 0.3.9
 
 ```text
 MIT License
@@ -102,7 +102,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @scalar/json-magic 0.21.1
+## @scalar/json-magic 0.24.2
 
 ```text
 MIT License

@@ -9,7 +9,6 @@ import { listenDev, startDev, writeProject } from "@vuesho/testing/project";
 const png = readFileSync(new URL("../fixtures/image.png", import.meta.url));
 
 test("`vuesho dev` reads the size of an image of another site once, when its page is requested", async () => {
-  // A site of images, whose `/a.png` is an image of 3 by 2 pixels.
   let reads = 0;
   const images = createServer((request, response) => {
     if (request.url === "/a.png") {
@@ -27,13 +26,10 @@ test("`vuesho dev` reads the size of an image of another site once, when its pag
   const image = [...html.matchAll(/<img [^>]*>/g)].find(([tag]) => tag.includes(url))?.[0];
   expect(image).toContain('width="3"');
   expect(image).toContain('height="2"');
-  // The compile read it, and the server's module of the page holds the size, which Nitro's dev runner, in another
-  // thread, imports.
   expect(reads).toBe(1);
 });
 
 test("the build fails on a page whose image of another site has a size that can't be read, naming its file and line, though the page renders on demand", async () => {
-  // Nothing listens on the port, so the read fails at once.
   const url = "http://127.0.0.1:9/a.png";
   const root = await writeProject({
     "content/index.md": "---\ntitle: Home\n---\n\nHello.\n",
@@ -61,8 +57,6 @@ test("the build fails on a page it generates, whose image of another site has a 
 });
 
 test("the build reads the size of an image of another site once, though the read fails and the page renders twice", async () => {
-  // A site of images in a process of its own, since the build blocks this one, which prints each request and answers
-  // 404.
   const images = spawn(process.execPath, [
     "-e",
     `const server = require("node:http")
@@ -86,7 +80,6 @@ export default createSite(docs.toSource()).config({ markdown: { imageSize: { onE
   });
   const { status, log } = runVuesho(["build", root]);
   expect(status, log).toBe(0);
-  // The document and the data of the page each render it.
   await vi.waitFor(() => expect(printed).toContain("/b.png"));
   expect(printed.split("\n").filter((line) => line === "/b.png")).toHaveLength(1);
 });

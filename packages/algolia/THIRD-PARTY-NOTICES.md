@@ -2,7 +2,7 @@
 
 `@vuesho/algolia` publishes code of these packages, bundled into `dist` or copied into its source, under their licenses.
 
-## fumadocs-core 16.19.7
+## fumadocs-core 16.20.0
 
 ```text
 MIT License

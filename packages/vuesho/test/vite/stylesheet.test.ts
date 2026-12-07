@@ -24,7 +24,6 @@ const at = (css: string, selector: string) =>
     (match) => match.index,
   );
 
-// The class of the plugin once, and `.flex` once, before `.md:hidden` of the docs layout.
 function expectOneCompile(css: string) {
   expect(at(css, ".text-\\[\\#123456\\]")).toHaveLength(1);
   const [flex, ...more] = at(css, ".flex");
@@ -44,7 +43,6 @@ test("in development, one compile has the classes of the UI, of the plugins and 
   const server = await startDev(root);
   const css = (await server.environments.client.transformRequest(`${DEFAULT_STYLE}?direct`))!.code;
   expectOneCompile(css);
-  // A class of the glass layout, which the default theme doesn't render.
   expect(css).toContain("grid-area: left");
 });
 
@@ -103,12 +101,10 @@ test("in development, a change of the plugins writes the JSON Schemas before the
     "content.docs.json",
     "content.meta.json",
   ]);
-  // The server of the test watches no file.
   server.environments.client.moduleGraph.invalidateAll();
   const css = (await server.environments.client.transformRequest(`${DEFAULT_STYLE}?direct`))!.code;
   expect(readFileSync(ui, "utf8")).toContain(`@import "${path.join(root, "src/more.css")}";`);
   expect(at(css, ".text-\\[\\#fedcba\\]")).toHaveLength(1);
-  // Removing the config restarts the server, which `vuesho dev` does from `hotUpdate`.
   const errors = vi.spyOn(server.config.logger, "error");
   rmSync(path.join(root, "vuesho.config.ts"));
   await server.environments.client.pluginContainer.watchChange(

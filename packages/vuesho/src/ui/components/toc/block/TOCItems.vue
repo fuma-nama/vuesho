@@ -16,7 +16,6 @@ onMounted(() => {
       if (!block) return;
 
       const container = block.parentElement!;
-      // Positions are measured on resize only, so a change of the active items never reads layout.
       const positions = new Map<string, [top: number, bottom: number]>();
       let height = 0;
 
@@ -36,8 +35,9 @@ onMounted(() => {
           return;
         }
         block.style.clipPath = `inset(${top}px 0 ${height - bottom}px round 8px)`;
-        if (!block.hasAttribute("data-ready"))
+        if (!block.hasAttribute("data-ready")) {
           requestAnimationFrame(() => block.setAttribute("data-ready", ""));
+        }
       };
 
       const observer = new ResizeObserver(() => {

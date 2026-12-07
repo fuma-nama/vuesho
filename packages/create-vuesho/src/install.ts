@@ -8,7 +8,6 @@ interface RunResult {
   output: string;
 }
 
-/** Runs a command and resolves with its exit code, and its output unless it prints to the terminal. */
 function run(
   command: string,
   args: string[],
@@ -38,7 +37,6 @@ function run(
   });
 }
 
-/** Installs the dependencies of a project, printing the output of the package manager. */
 export async function installDependencies(manager: PackageManager, cwd: string): Promise<void> {
   // A `NODE_ENV` of `production` would leave out the devDependencies, like Vite.
   const env = { ...process.env, NODE_ENV: "development" };
@@ -46,10 +44,6 @@ export async function installDependencies(manager: PackageManager, cwd: string):
   if (code !== 0) throw new Error(`\`${manager} install\` failed${output ? `: ${output}` : "."}`);
 }
 
-/**
- * Creates a git repository with a first commit, as create-next-app does, unless git is missing or the folder is in a
- * repository already. A failed commit, like one without a name and an email for git, removes the repository.
- */
 export async function initGit(cwd: string): Promise<boolean> {
   if ((await run("git", ["--version"], cwd)).code !== 0) return false;
   if ((await run("git", ["rev-parse", "--is-inside-work-tree"], cwd)).code === 0) return false;
@@ -71,9 +65,9 @@ export async function initGit(cwd: string): Promise<boolean> {
   return true;
 }
 
-/** Runs a script of `package.json` in the terminal, like the dev server, until it exits. */
 export async function runScript(manager: PackageManager, script: string, cwd: string) {
   const { code, output } = await run(manager, ["run", script], cwd, { inherit: true });
-  if (code !== 0)
+  if (code !== 0) {
     throw new Error(`\`${manager} run ${script}\` failed${output ? `: ${output}` : "."}`);
+  }
 }

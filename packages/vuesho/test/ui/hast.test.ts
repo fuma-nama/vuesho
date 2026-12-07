@@ -4,7 +4,6 @@ import { createSSRApp, h, type VNode } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { toVNodes } from "../../src/ui/hast";
 
-// A highlighted code block, as Shiki gives it.
 const tree: Root = {
   type: "root",
   children: [

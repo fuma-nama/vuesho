@@ -11,11 +11,9 @@ const paper = tegami({
         base: "dev",
       },
     }),
-    // The release notes as the pages of the changelog of the docs.
     changelogPages({ dir: "apps/docs/content/changelog" }),
   ],
   npm: {
-    // `pnpm tegami npm pretrust` links new packages to the release workflow, for trusted publishing.
     trustedPublish: {
       provider: "github",
       workflow: "release.yml",
@@ -36,8 +34,6 @@ const paper = tegami({
       }
     },
   },
-  // `create-vuesho` writes the versions of the private `create-vuesho-versions`, which depends on the packages of Vuesho
-  // that a new site lists, so a release of one of them releases the command, as in Fumapress.
   groups: {
     create: {
       syncBump: true,

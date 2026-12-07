@@ -36,11 +36,6 @@ async function loadNotFound(state: AppState): Promise<PageContent> {
   return content;
 }
 
-/**
- * The data of a page names the modules of its build, whose chunks import that build's copy of Vue and of the theme. The
- * app of another build, like in a tab opened before a deployment, would run them with its own copies, so it fails the
- * navigation, which then loads the document.
- */
 function checkSameBuild(
   state: AppState,
   content: PageContent | undefined,
@@ -56,10 +51,6 @@ function checkSameBuild(
   );
 }
 
-/**
- * The files of the modules of the bodies a page renders, which a hot update of one forgets the page with in
- * development, and the stylesheets that a navigation applies before it shows the page.
- */
 function collectBodyModules(
   url: string,
   bodies: readonly PageBodyContent[],
@@ -88,18 +79,11 @@ function collectBodyModules(
   return { files, css };
 }
 
-/**
- * The component provides what the server resolved for the content, so it goes with the content wherever it renders,
- * like in a page that renders the content of others: the URLs of its links to files, the sizes of its images of other
- * sites, and the ids of its headings that the render gives. With `toc`, the table of contents of the page, the module
- * that renders the content gives it its components, a compiled page or a body of the theme.
- */
 async function loadContentComponent(
   state: AppState,
   { url, body, links, imageSizes, headingIds, params }: PageBodyContent,
   toc?: readonly TOCEntry[],
 ): Promise<Component> {
-  // A page without content is rendered by its layout, from its page data.
   if (!body) return () => null;
   if ("html" in body) return () => h("div", { innerHTML: body.html });
 
@@ -116,13 +100,9 @@ async function loadContentComponent(
     return () => h(component, props);
   }
 
-  // In development, a page whose module took a hot update renders the new module.
   let mod = body.file !== undefined && !body.load ? hotUpdatedModules.get(body.file) : undefined;
 
   if (!mod) {
-    // Preloads the stylesheets and chunks of the module with it, so they load at once rather than as the module finds
-    // its imports. A stylesheet is only preloaded, since a prefetch loads the page too, and the style of a page that a
-    // reader only pointed at mustn't apply.
     if (typeof document !== "undefined") {
       for (const href of body.js ?? []) addLink("modulepreload", href);
       for (const href of body.css ?? []) addLink("preload", href, "style");
@@ -143,7 +123,6 @@ async function loadContentComponent(
     setup(_, { attrs, slots }) {
       if (links) provide(linksKey, links);
       if (imageSizes) provide(imageSizesKey, imageSizes);
-      // Each render of the content claims the ids of its headings again.
       if (headingIds) provide(headingIdsKey, { ids: headingIds, claimed: new Map() });
 
       return () => h(Content, hasParams ? { ...params, ...attrs } : attrs, slots);
@@ -161,14 +140,9 @@ export async function loadPage(
 
   if (fallback) content = await loadNotFound(state);
   else {
-    // The server decides which page renders a URL, so a path like `/v1.2/guide` or `/a.b` is a page when the server
-    // says so. A URL the server answers otherwise, like a file of `public/` or a redirect, gives nothing, so the
-    // browser requests it as a document.
     content = checkSameBuild(state, await state.load<PageContent>(toPageDataPath(url)));
 
-    // Loading the document on every 404 would show a static host's root `404.html`, in the default language, so the
-    // app asks the server about the path with a `HEAD` request first. When this request fails, the app loads the
-    // document, and the browser reports the error. The server answers every path itself.
+    // Loading the document on every 404 would show a static host's root `404.html`, in the default language.
     if (!content && !(await state.load.canAnswer(url).catch(() => true))) {
       content = await loadNotFound(state);
     }
@@ -209,7 +183,6 @@ export async function loadPage(
     let component: Promise<Component>;
 
     if (content.kind === "custom") {
-      // The server decides which page renders a URL, so the custom page is the one its answer names.
       const { route } = content;
       const record = state.routes.find((each) => each.path === route);
       if (!record) {
@@ -238,7 +211,6 @@ export async function loadPage(
 
     shown = Promise.all([
       component,
-      // The components of the content of other pages that the page shows, by their keys.
       Promise.all(
         Object.entries(bodies).map(
           async ([key, each]) => [key, await loadContentComponent(state, each)] as const,
@@ -255,8 +227,6 @@ export async function loadPage(
     const { layouts } = theme;
     const { layout } = pageData;
 
-    // The `layout` of the page data names the layout, and otherwise the page takes the layout of its source, or the
-    // default one.
     const ofSource = type !== undefined && Object.hasOwn(layouts, type) ? type : "default";
     const key = layout ?? ofSource;
 
@@ -283,7 +253,6 @@ export async function loadPage(
     }));
   }
 
-  // The data routes that the page data names load too, so the content has their values when it mounts.
   const [page] = await Promise.all([
     shown,
     Promise.all((pageData.dataRoutes ?? []).map((path) => state.load(path))),

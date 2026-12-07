@@ -1,6 +1,3 @@
-// Preloaded with `--import` in every Node process and worker thread of a measured build. It samples
-// `process.memoryUsage()` every 25 ms and writes the peaks to `$HEAPWATCH_OUT.<pid>.<thread>.json` when the process or
-// the thread exits, so the runner can tell the processes of a build apart.
 import { writeFileSync } from "node:fs";
 import { threadId } from "node:worker_threads";
 

@@ -1,4 +1,4 @@
-// A port of `test/playground.test.tsx` of `shared-api`: the fields of the playground render on the server.
+// A port of `test/playground.test.tsx` of `shared-api`.
 import { expect, test } from "vitest";
 import { createSSRApp, defineComponent, h } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -7,7 +7,6 @@ import { StfProvider, useStf } from "@vuesho/stf";
 import { FieldRows } from "@vuesho/api-docs/ui/components/playground/fields";
 import { SchemaProvider } from "@vuesho/api-docs/ui/components/playground/schema";
 
-/** Renders the fields of `schema` on the server, in a form of `defaultValues`, without the comments of fragments. */
 async function renderFields(schema: JsonSchema, defaultValues: Record<string, unknown>) {
   const Harness = defineComponent({
     setup() {
@@ -34,7 +33,6 @@ test("renders playground fields of circular schemas", async () => {
           required: ["name"],
           properties: {
             name: { type: "string" },
-            // Union types trigger the validation of the schema in `useFieldInfo`.
             description: { type: ["string", "null"] },
             satellites: {
               type: "array",
@@ -103,7 +101,6 @@ test("renders a union of const members and string as an input suggesting their t
 });
 
 test("the row that shows a hidden property has a bottom border only when a row for a new property follows", async () => {
-  /** The classes of the trigger that shows a hidden property. */
   const triggerClass = (html: string) =>
     html.match(/<button[^>]*class="([^"]*)"[^>]*>(?:(?!<\/button>)[^])*Show Property/)?.[1];
   const schema = (dynamic: boolean) =>

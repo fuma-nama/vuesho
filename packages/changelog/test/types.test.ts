@@ -9,8 +9,6 @@ import { changelogPages } from "@vuesho/changelog/tegami";
 import { ChangelogIndexView, ChangelogPagination, ChangelogTimeline } from "@vuesho/changelog/ui";
 import changelogTheme from "@vuesho/changelog/theme";
 
-// These are the types a site reads, from the declarations of the build.
-
 const page = (path: string) => ({ type: "page" as const, path, data: { title: path } });
 
 test("the plugin types the field of the frontmatter and the view", () => {
@@ -25,7 +23,6 @@ test("the plugin types the field of the frontmatter and the view", () => {
     ChangelogEntry[]
   >();
   void (changelogTheme satisfies PluginTheme);
-  // The theme of the site replaces the component of the view.
   defineTheme<typeof site>({
     views: {
       "changelog.index": (props: { page: PageOf<typeof site, "changelog.index"> }) =>

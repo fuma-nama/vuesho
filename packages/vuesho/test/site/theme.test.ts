@@ -21,7 +21,6 @@ import {
 } from "@vuesho/testing/serve";
 import { collection, customPages, noteFiles, serveWithTheme, theme } from "../sites";
 
-/** The inline script of the color mode, as the head of a page has it. */
 const scriptOf = (options: ColorModeOptions) =>
   /<script[^>]*>[^<]*<\/script>/.exec(
     renderHtmlDocument([createColorModeScript(resolveColorMode(options))], ""),
@@ -38,8 +37,6 @@ test("the head of the theme is in the head of every page, under the tags of the 
     site,
     base: "/docs/",
     assets: createClientBuild(),
-    // The theme runs in Vite, where a URL has the base path, like an imported file's URL, or a file of `public/` with
-    // `import.meta.env.BASE_URL`.
     head: [
       { tag: "meta", attrs: { name: "theme-color", content: "blue" } },
       { tag: "script", attrs: { src: "/docs/analytics.js" } },
@@ -139,7 +136,6 @@ test("the plugins give `layoutProps`, where lists concatenate, a later plugin's 
     );
   const get = site({ links: [{ text: "Home", url: "/" }] }, props("a", "A"), props("b"));
   const data: SiteData = await (await get(toSiteDataPath("en"))).json();
-  // `core:site` gives the title of the navbar too, and the plugins apply over it.
   expect(data.layoutProps.nav).toEqual({ title: "A", url: "/" });
   expect(data.layoutProps.links?.map((link) => link.text)).toEqual(["Home", "a", "b"]);
   const later: SiteData = await (
@@ -160,7 +156,6 @@ test("the site's own links lead the navbar, before those of the built-ins and of
     createSite(collection.toSource())
       .plugins(props("a"), props("b"))
       .config({
-        // `core:site` links the repository on a host other than GitHub.
         site: { git: { user: "acme", repo: "docs", provider: "gitlab" } },
         ui: { layoutProps: { links: [{ text: "Home", url: "/" }] } },
       }),
@@ -188,7 +183,6 @@ test("a theme with a dialog and no search plugin renders the root without the op
   expect(response.status).toBe(200);
   const html = await response.text();
   expect(html).toContain("<main>page</main>");
-  // The dialog renders once the reader opens it.
   expect(html).not.toContain("<dialog>");
 });
 
@@ -204,7 +198,6 @@ test("a server whose plugins differ from those the app was built with fails when
   const notes = content.plugins(recommendedPreset());
   expect((await start(notes)).status).toBe(200);
 
-  // The server's plugins, with their themes, are those the app was built with.
   const withTheme = content.plugins(
     { name: "feedback", theme: "acme-feedback/theme" },
     recommendedPreset(),
@@ -225,7 +218,6 @@ test("a server whose plugins differ from those the app was built with fails when
   expect((await start(withTheme)).status).toBe(200);
   await expect(start(notes, [])).rejects.toThrow("and the app was built with none");
 
-  // The fields of the page data and of the frontmatter that the build reads of a plugin are the server's too.
   const field = {
     "~standard": { version: 1, vendor: "test", validate: (value: unknown) => ({ value }) },
   } as const;
@@ -256,7 +248,6 @@ test("a plugin created from the site gets its sources, once per start of the sit
     created++;
     return { name: "acme", theme: site.getSources().has("notes") ? "acme/notes" : "acme/none" };
   }, recommendedPreset());
-  // The test harness reads the plugins with the sources of the site, as the build does.
   const built = await listBuiltPlugins(site);
   expect(built[0]).toEqual({ plugin: "acme", module: "acme/notes" });
   created = 0;
@@ -290,7 +281,6 @@ test("an icon of the layout props, HTML in the browser, renders as a component i
     app: { theme: { extends: baseTheme, layouts: { default: Docs as never } } },
   });
   const html = await (await get("/")).text();
-  // The links of the sidebar, each with its icon then its text, without the comments of Vue's fragments.
   const links = html.replace(/<!--[^>]*-->/g, "").matchAll(/href="(\/docs|\/emoji)">(.*?)<\/a>/g);
   expect([...links].map(([, url, content]) => [url, content])).toEqual([
     ["/docs", "<span><svg data-icon></svg></span>Docs"],
@@ -377,12 +367,10 @@ test("a plugin gives the color mode in `rootProps`, under `ui.colorMode` of the 
     hotKey: false,
     attribute: "class",
   });
-  // The color mode has a place of its own in the data of the site.
   expect(data.rootProps).toEqual({});
   const head = /<head>([\s\S]*)<\/head>/.exec(await (await dark("/")).text())![1]!;
   expect(head).toContain(scriptOf({ default: "dark", fixed: true }));
 
-  // The config wins key by key over the plugins.
   const light = site([mode("a", { default: "dark" }), mode("b", { default: "dark" })], {
     default: "light",
   });
@@ -393,7 +381,6 @@ test("a plugin gives the color mode in `rootProps`, under `ui.colorMode` of the 
     storageKey: "vuesho-color-mode",
     attribute: "class",
   });
-  // A later plugin wins.
   const later = site([mode("a", { default: "dark" }), mode("b", { default: "light" })]);
   expect((await dataOf(later)).colorMode).toMatchObject({ default: "light" });
 });

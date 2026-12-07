@@ -6,7 +6,6 @@ export const GraphViewKey: InjectionKey<boolean> = Symbol.for("vuesho:graph-view
 
 /** The theme of `graphViewPlugin()`. */
 export default {
-  // `SiteGraph` checks for it on the server, which renders every page the build generates.
   enhanceApp({ app }) {
     if (import.meta.env.SSR) app.provide(GraphViewKey, true);
   },

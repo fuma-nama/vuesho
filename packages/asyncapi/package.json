@@ -52,8 +52,8 @@
     "reka-ui": "^2.11.0"
   },
   "devDependencies": {
-    "@fumadocs/asyncapi": "0.6.3",
-    "@fumadocs/language": "^0.2.21",
+    "@fumadocs/asyncapi": "0.6.7",
+    "@fumadocs/language": "^0.2.22",
     "@lucide/vue": "^1.83.0",
     "@types/node": "^26.6.6",
     "@vuesho/testing": "workspace:*",
@@ -72,6 +72,6 @@
     "node": ">=24"
   },
   "inlinedDependencies": {
-    "@fumadocs/asyncapi": "0.6.3"
+    "@fumadocs/asyncapi": "0.6.7"
   }
 }

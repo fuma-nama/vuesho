@@ -4,40 +4,31 @@ import { strToU8, zipSync, type Zippable } from "fflate/browser";
 
 export interface BookFile {
   bytes: Uint8Array;
-  /** The media type, like `image/png`. */
   type: string;
 }
 
 export interface Book {
-  /** The identifier of the book, which stays the same across its builds, like `urn:uuid:…`. */
   id: string;
-  /** When the book last changed. */
   modified: Date;
   title: string;
   authors: string[];
   description?: string;
   publisher: string;
-  /** The language tag of the book, like `en`. */
   lang: string;
   css: string;
-  /** The chapters in order, each with its title and its content as XHTML. */
   chapters: { title: string; html: string }[];
-  /** The images of the chapters, by the file name the chapters link them with, like `images/0.png`. */
   images: Map<string, BookFile>;
   cover?: BookFile;
 }
 
-/** The extension of a file of an image by its type, like `png` for `image/png`. */
 export const getImageExtension = (type: string) =>
   type === "image/jpeg"
     ? "jpg"
     : type.slice(type.indexOf("/") + 1).replace(/\+.*$|[^a-z0-9]/gi, "");
 
-/** Escapes a text for XML, in an element or in a quoted attribute. */
 export const escapeXml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** A document of XHTML, like a chapter, with the stylesheet of the book. */
 const renderXhtml = (lang: string, title: string, body: string) =>
   `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
@@ -58,14 +49,9 @@ ${body}
 // `fs/promises` and `node-fetch`, and it renders its templates with `ejs`, which compiles them with `new Function()`,
 // which Cloudflare Workers refuse.
 
-/** The file of the chapter at `index` in the book. */
 export const getChapterFile = (index: number) => `chapter-${index}.xhtml`;
 
-/**
- * Writes an EPUB 3 book, with the files that `epub-gen-memory` writes for `fumadocs-epub`: a table of contents with the
- * numbered titles of the chapters, its NCX for older readers, each chapter starting with its title, the images, the
- * cover and the stylesheet.
- */
+// The files that `epub-gen-memory` writes for `fumadocs-epub`.
 export function writeBook(book: Book): Uint8Array<ArrayBuffer> {
   // EPUB writes the date in seconds.
   const modified = book.modified.toISOString().replace(/\.\d+Z$/, "Z");
@@ -73,7 +59,6 @@ export function writeBook(book: Book): Uint8Array<ArrayBuffer> {
   const coverFile = book.cover && `cover.${getImageExtension(book.cover.type)}`;
   const tocTitle = "Table of Contents";
 
-  // The package document: the metadata, every file of the book, and the order of reading.
   const manifest = [
     '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml" />',
     '<item id="toc" href="toc.xhtml" media-type="application/xhtml+xml" properties="nav" />',

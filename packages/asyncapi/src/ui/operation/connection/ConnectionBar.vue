@@ -17,7 +17,7 @@ import ServerRow from "./ServerRow.vue";
 
 /**
  * The channel address of the operation and which way its messages go, with the server below. The default slot goes at
- * the end of its first row.
+ * the end of the first row.
  */
 const props = defineProps<{ class?: HTMLAttributes["class"] } & /* @vue-ignore */ HTMLAttributes>();
 const slots = useSlots();
@@ -53,11 +53,9 @@ const className = computed(() =>
     props.class,
   ),
 );
-// It reads the slots, which aren't reactive, so it runs on each render.
-const addressClassName = () =>
+const getAddressClassName = () =>
   cn(
     "flex min-w-0 flex-1 items-center overflow-x-auto font-mono text-[0.8125rem] [scrollbar-width:none]",
-    // A narrow bar gives the address its own line under the actions.
     slots.default && "@max-lg:order-last @max-lg:basis-full @max-lg:pt-1.5 @max-lg:pb-1",
   );
 </script>
@@ -66,7 +64,7 @@ const addressClassName = () =>
   <div :class="className">
     <div class="flex min-h-11 flex-wrap items-center gap-x-1.5 p-1.5 ps-3.5">
       <DirectionBadge :action="operation.action" :title="title" class="me-1.5" />
-      <div :class="addressClassName()">
+      <div :class="getAddressClassName()">
         <AddressLabel
           v-if="schema && !isUrlProtocol(schema.protocol) && parts.path"
           :protocol="schema.protocol"

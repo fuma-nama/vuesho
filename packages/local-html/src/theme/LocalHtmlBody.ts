@@ -15,10 +15,8 @@ const Anchor = defineComponent({
 const components = { a: Anchor, img, pre, table, h1, h2, h3, h4, h5, h6 };
 
 /**
- * Renders a page of a folder of HTML. The renderer of `@fumadocs/local-html` renders an element with the component of
- * its tag among those it is given, and the HTML parser writes every tag in lowercase, so an element renders with the
- * Markdown element of `vuesho/components` of its tag, like `a`, `img`, `pre`, `table` and the headings, and another,
- * like `<callout>`, as it is written.
+ * Renders a page of a folder of HTML, with the Markdown element of `vuesho/components` for the tags that have one, like
+ * `a`, `img` and `pre`.
  */
 export default defineComponent({
   name: "LocalHtmlBody",

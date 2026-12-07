@@ -5,10 +5,7 @@ import { a, h1, h2, h3, h4, h5, h6, img, pre, table } from "vuesho/components";
 import { toVNodes } from "vuesho/ui/hast";
 import { ObsidianCallout, ObsidianCalloutBody, ObsidianCalloutTitle } from "../ui";
 
-/**
- * Renders a note with the Markdown elements of `vuesho/components` and the callouts of Obsidian, as the renderer of
- * `fumadocs-obsidian` renders its tree with the components it is given. The tree has the tags of HTML, in lowercase.
- */
+/** Renders a note with the Markdown elements of `vuesho/components` and the callouts of Obsidian. */
 const props = defineProps<{ tree: Root }>();
 const components = {
   a,

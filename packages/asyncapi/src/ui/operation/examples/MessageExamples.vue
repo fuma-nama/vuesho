@@ -11,9 +11,7 @@ import type { OperationMessage } from "@vuesho/asyncapi/client";
 import { ClientCodeBlock } from "../../components/codeblock";
 import type { Part } from "./types";
 
-/**
- * The examples of a message beside its schemas, one at a time, with its name and summary on top.
- */
+/** The examples of a message beside its schemas, one at a time, with its name and summary on top. */
 const props = defineProps<{ item: OperationMessage }>();
 const t = useTranslations({ note: "message example" });
 const selected = shallowRef(0);
@@ -35,8 +33,6 @@ const shown = computed(() => {
   const json = typeof value !== "string";
   return { json, code: json ? JSON.stringify(value, null, 2) : value };
 });
-// An example generated from the schemas has no name of its own, and the header is as tall as the first row of the
-// cards of the schemas beside it.
 const exampleItems = computed(() =>
   examples.value.map((item, i) => ({
     value: String(i),

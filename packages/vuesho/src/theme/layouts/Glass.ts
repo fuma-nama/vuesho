@@ -12,7 +12,6 @@ import type { LayoutSlots, PartSlots, ThemeSlotsOf } from "./layout-slots";
 
 type Parts = PartSlots<DocsSlots, "layout">;
 
-// The sidebar of the glass layout of Fumadocs has no banner or footer, so the layout has no slot for them.
 declare module "vuesho/client" {
   interface ThemeSlots extends ThemeSlotsOf<
     Omit<LayoutSlots, "sidebar-banner" | "sidebar-footer">,

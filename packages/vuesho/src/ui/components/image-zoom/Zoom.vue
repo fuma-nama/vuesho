@@ -1,6 +1,5 @@
 <script setup lang="ts">
-// A port of the uncontrolled `Zoom` of `react-medium-image-zoom`: the state of its `Uncontrolled` component around its
-// `Controlled` component, in one file.
+// A port of the uncontrolled `Zoom` of `react-medium-image-zoom`.
 import {
   computed,
   h,
@@ -46,14 +45,12 @@ const emit = defineEmits<{
   zoomChange: [value: boolean, data: { event: Event }];
 }>();
 
-// The part from `Uncontrolled`.
 const isZoomed = shallowRef(false);
 function onZoomChange(value: boolean, data: { event: Event }) {
   isZoomed.value = value;
   emit("zoomChange", value, data);
 }
 
-// The part from `Controlled`.
 const defaultBodyAttrs = {
   overflow: "",
   width: "",
@@ -405,7 +402,6 @@ function UNSAFE_handleSvg() {
   }
 }
 
-// What `render()` of `Controlled` computes.
 const view = computed(() => {
   void renders.value;
   const { a11yNameButtonZoom, zoomImg, zoomMargin } = props;
@@ -518,7 +514,6 @@ function zoomContentProps() {
   };
 }
 
-// This is `componentDidUpdate` of `Controlled`.
 watch(
   () => state.modalState,
   (_, prevModalState) => handleModalStateChange(prevModalState),

@@ -6,9 +6,6 @@ import { renderToString } from "vue/server-renderer";
 import { transformerTwoslash } from "../src/transformer";
 import { compilePage, importPage } from "@vuesho/testing/pages";
 
-// A page with a code block of Twoslash renders on the server and hydrates without a mismatch. Its popups open on hover
-// after a delay, one at a time, and on click.
-
 // A test in jsdom runs as code of the browser, where Vite rewrites `new URL(path, import.meta.url)` into a URL of its
 // server, so the fixtures are found through `import.meta.dirname`.
 const fixtures = path.join(import.meta.dirname, "fixtures");
@@ -23,7 +20,6 @@ const source = [
 ].join("\n");
 
 const syntax = { highlight: { transformers: [transformerTwoslash()] } };
-/** The page compiled for the server or for the browser. */
 async function component(ssr: boolean) {
   const compiled = await compilePage({
     source,
@@ -55,7 +51,6 @@ afterEach(() => vi.useRealTimers());
 const triggers = () => [...root.querySelectorAll<HTMLButtonElement>("button.twoslash-hover")];
 const popups = () => [...document.body.querySelectorAll<HTMLElement>(".fd-twoslash-popover")];
 const popup = () => popups().find((element) => element.dataset.state === "open");
-/** Dispatches the pointer entering or leaving an element as a browser does, from or to the outside of the code. */
 const pointer = (
   target: Element,
   type: "over" | "out" | "enter" | "leave",
@@ -77,7 +72,6 @@ test("the server renders the triggers of the popups, without their content", () 
   );
   expect(first!.id).toMatch(/^twoslash-[0-9a-f]{8}-0-0$/);
   expect(popups()).toEqual([]);
-  // The text of the code is what a copy gives.
   expect(root.querySelector("code")!.textContent).toBe(
     "/** The number of players */\nconst players = 2;\nconst teams = players / 2;",
   );
@@ -94,13 +88,11 @@ test("a popup opens on hover after a delay, and closes after the pointer leaves"
   expect(popup()?.className).toBe("fd-twoslash-popover nd-copy-ignore");
   expect(popup()?.textContent).toContain("const players: 2");
   expect(popup()?.textContent).toContain("The number of players");
-  // The trigger and the popup name each other, as those of Reka's popover do.
   expect(first!.getAttribute("aria-expanded")).toBe("true");
   expect(first!.getAttribute("data-state")).toBe("open");
   expect(first!.getAttribute("aria-controls")).toBe(popup()!.id);
   expect(popup()!.getAttribute("aria-labelledby")).toBe(first!.id);
 
-  // The pointer on the popup keeps it open.
   pointer(first!, "out");
   pointer(popup()!, "enter");
   await vi.advanceTimersByTimeAsync(300);
@@ -158,7 +150,6 @@ test("Escape closes a popup", async () => {
 });
 
 test("a pointer down outside a popup closes it, and on its trigger the click toggles it", async () => {
-  /** Opens a popup, and waits until the popover listens to the pointer outside it. */
   const open = async (trigger: HTMLElement) => {
     trigger.click();
     await nextTick();
@@ -177,7 +168,6 @@ test("a pointer down outside a popup closes it, and on its trigger the click tog
   await down(document.body);
   expect(first!.getAttribute("aria-expanded")).toBe("false");
 
-  // With the pointer on the trigger, the popup stays open until a click toggles it.
   await open(first!);
   await down(first!);
   expect(first!.getAttribute("aria-expanded")).toBe("true");

@@ -8,7 +8,7 @@ import Row from "./Row.vue";
 import { fieldConstraints, type Schema } from "./shared";
 import TypePill from "./TypePill.vue";
 
-/** An object or array, opened in its own panel. `type` is also a slot, and `action` is a slot. */
+/** An object or array, opened in its own panel. `type` and `action` are also slots. */
 const props = defineProps({
   name: { type: String, required: true },
   type: { type: String, default: undefined },

@@ -1,5 +1,3 @@
-// The data of the blog, which the plugin gives on the server and the UI renders in the app, as JSON.
-
 export interface BlogAuthor {
   /** The author's display name. */
   name: string;

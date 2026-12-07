@@ -1,4 +1,3 @@
-// The `vuesho` command, run from the build of the package as a site runs it, and the servers it starts or builds.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -8,7 +7,6 @@ import { expect, onTestFinished } from "vitest";
 const pkg = path.resolve(import.meta.dirname, "../../vuesho");
 export const cli = path.join(pkg, "cli.js");
 
-/** Runs `vuesho` with `args` and returns its status and what it printed. The package must be built first. */
 export function runVuesho(
   args: string[],
   options: { cwd?: string; env?: NodeJS.ProcessEnv; timeout?: number } = {},
@@ -21,7 +19,6 @@ export function runVuesho(
   return { status: result.status, signal: result.signal, log: result.stdout + result.stderr };
 }
 
-/** Runs `vuesho build` on a project and expects it to succeed. */
 export function build(root: string, env?: NodeJS.ProcessEnv): string {
   const { status, log } = runVuesho(["build", root], { env: { ...process.env, ...env } });
   expect(status, log).toBe(0);
@@ -33,10 +30,6 @@ const EXIT_WITH_PARENT = `data:text/javascript,${encodeURIComponent(
   'import { isMainThread } from "node:worker_threads"; if (isMainThread) process.stdin.on("close", () => process.exit(1)).resume();',
 )}`;
 
-/**
- * Starts a Node process that serves a site, like the built server or `vuesho preview`, and stops it after the test.
- * A built server listens on a port the system picks, and this resolves to the URL the process prints once it listens.
- */
 export function listen(args: string[], env?: NodeJS.ProcessEnv): Promise<URL> {
   // srvx, the server of Nitro, prints its URL only without `TEST` in the environment, which Vitest sets.
   const { TEST: _, ...inherited } = process.env;
@@ -65,7 +58,6 @@ export function listen(args: string[], env?: NodeJS.ProcessEnv): Promise<URL> {
   });
 }
 
-/** The paths of the files of a folder and its folders. */
 export function listFiles(dir: string): string[] {
   const files: string[] = [];
   for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {

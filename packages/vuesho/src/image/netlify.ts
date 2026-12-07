@@ -3,8 +3,6 @@ import { toRemotePatternSource, type RemotePattern } from "./patterns";
 import { ON_NETLIFY } from "../host-presets";
 import { DEVICE_SIZES } from "./sizes";
 
-// The Image CDN serves images without a function, so the static preset of Netlify has it too.
-
 /** The options of Netlify's Image CDN (https://docs.netlify.com/build/image-cdn/overview/). */
 export interface NetlifyImageOptions {
   /**

@@ -9,9 +9,6 @@ import { runScript } from "./install";
 import { detectPackageManager, packageManagers } from "./package-manager";
 import { hasFiles, resolveTarget, SITE_DIR, type Target } from "./target";
 
-// The command asks only what it must to give a working site: where it goes, and whether to install it and start it.
-// The rest has a default that works without an account or a key, and is chosen with a flag, or added to the site later
-// as the docs describe.
 const help = `Creates a Vuesho site, or adds one to a project.
 
 Usage
@@ -38,7 +35,6 @@ Options
   -h, --help
 `;
 
-/** The value of an option, which is one of `choices` or none. */
 function parseChoice<T extends string>(
   name: string,
   value: string | undefined,
@@ -48,7 +44,6 @@ function parseChoice<T extends string>(
   throw new Error(`--${name} takes ${choices.join(", ")}, not "${value}".`);
 }
 
-/** The answer of a prompt, or the end of the command when the reader cancels. */
 function answer<T>(value: T | symbol): Exclude<T, symbol> {
   if (prompts.isCancel(value)) {
     prompts.cancel("Stopped.");
@@ -57,7 +52,6 @@ function answer<T>(value: T | symbol): Exclude<T, symbol> {
   return value as Exclude<T, symbol>;
 }
 
-/** The question that confirms adding the site to a project, which changes its files. */
 function addQuestion(target: Exclude<Target, { kind: "new" }>) {
   return target.kind === "package"
     ? `Add the site to the workspace ${target.name}, as the package ${SITE_DIR}?`
@@ -89,13 +83,10 @@ async function run() {
   const search = parseChoice("search", values.search, searches);
   const aiChat = parseChoice("ai-chat", values["ai-chat"], aiChats);
   const pm = parseChoice("pm", values.pm, packageManagers);
-  // Without a terminal, or in CI, the command asks nothing.
   const ask = !values.yes && process.stdin.isTTY && !process.env.CI;
 
   prompts.intro(styleText(["bgCyan", "black"], " create-vuesho "));
 
-  // The folder of the site. In a project, the first question offers the project itself. A folder the command is given
-  // that is a project is confirmed, since the site changes its files.
   let dir = positionals[0];
   if (!ask) {
     dir ??= "my-docs";

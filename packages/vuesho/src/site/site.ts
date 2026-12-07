@@ -49,14 +49,13 @@ type MetaOfInput<I extends ContentInput> =
 export type InferAppShape<I extends ContentInput, Lang extends string | undefined> = {
   page: PageOfInput<I>;
   meta: MetaOfInput<I>;
-  // A site without `i18n` has one language, `site.lang`.
   lang: Lang extends string ? Lang : string;
   source: I extends Record<infer K, Source> ? K : undefined;
 };
 
 /** The options of `createSite()`: the languages of the site and the options of the Fumadocs loader. */
 export type ContentOptions<I extends ContentInput, Lang extends string | undefined> = LoaderOptions<
-  ContentStorage<PageOfInput<NoInfer<I>>, MetaOfInput<NoInfer<I>>>
+  NoInfer<ContentStorage<PageOfInput<I>, MetaOfInput<I>>>
 > & {
   /** The site's languages, each with its pages, page tree and URLs. */
   i18n?: [Lang] extends [undefined]
@@ -152,8 +151,6 @@ export type SiteViewName<A extends Site<any, any>> = keyof Declared<PluginsOf<A>
 /** The props of the bodies a site's plugins give its pages, by type. */
 export type SiteBodies<A extends Site<any, any>> = Declared<PluginsOf<A>, "bodies">;
 
-// A page as the app gives it to a layout: without what only loading it reads, like its head, the build it is of, and the
-// modules and sizes of its content, which `Content` renders with.
 type Sent<K extends PageContent["kind"]> = Omit<
   Extract<PageContent, { kind: K }>,
   "head" | "build"

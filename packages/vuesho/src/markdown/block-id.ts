@@ -26,10 +26,8 @@ export function blockId(
     generateId,
     shouldGenerate = (token) => {
       switch (token.type) {
-        // Fumadocs skips the elements of MDX, and looks into the step of a `[step]` heading, a plain node there.
         case "vue_open":
           return (token.meta as ElementMeta).generated ? false : "skip";
-        // MDX reads a line of only elements as an element rather than a paragraph.
         case "paragraph_open":
           return isFlowParagraph(token) ? "skip" : true;
         case "list_item_open":
@@ -42,11 +40,9 @@ export function blockId(
     addDataAttribute = "default",
   }: BlockIdOptions = {},
 ): void {
-  // After the include, so the blocks of included files get ids too.
   md.core.ruler.push("block_id", (state) => {
     const slugger = new Slugger();
 
-    // The nodes left, the next last, without recursion, since elements nest deeper than a call stack.
     const left = buildTree(state.tokens).reverse();
 
     while (left.length > 0) {
@@ -56,10 +52,8 @@ export function blockId(
         token.type === "inline" || token.attrGet("id") ? false : shouldGenerate(token);
       if (resolved === "skip") continue;
 
-      // The text Fumadocs hashes, so the ids match.
       const text = resolved ? toText(toTextParts(flattenTree([node]))).trim() : "";
       if (text) {
-        // The hidden paragraph of an item of a tight list takes an id too, as in Fumadocs, whose HTML drops it.
         const id = generateId
           ? generateId({ token, text })
           : createHash("sha256").update(text).digest("base64url");

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { extractCodeRegion } from "fumadocs-core/mdx-plugins/remark-include";
 import type { MarkdownIt, StateCore, Token } from "markdown-it";
-import { collectHeadingIds } from "./headings";
+import { collectHeadingIds, getDepth } from "./headings";
 import type { Slug } from "./heading-ids";
 import { flattenTree, buildTree, type Node } from "./token-tree";
 import { diagnoseAt, getLineStart, findOffset, type PageEnv, type Source } from "./env";
@@ -34,7 +34,6 @@ function resolveLines({ start, end }: { start: number; end: number }, count: num
   return `has the lines {${start},${end === Infinity ? "" : end}}, while it selects ${count} lines`;
 }
 
-/** The lines that tokens span, from 0, the last one excluded. */
 function measureSpan(tokens: readonly Token[]): [number, number] {
   let first = Infinity;
   let last = 0;
@@ -199,7 +198,6 @@ export function include(md: MarkdownIt, { cwd, slug }: { cwd: string; slug?: Slu
         return [code];
       }
 
-      // The environment of the page holds the file's `file` and source while it is parsed.
       const saved = { file: env.file, source: env.source };
 
       env.file = file;
@@ -219,8 +217,6 @@ export function include(md: MarkdownIt, { cwd, slug }: { cwd: string; slug?: Slu
         Object.assign(env, saved);
       }
 
-      // The props the include gives its file, by name as Vue reads it, each as the code of its value where the include
-      // is: text, a bound expression, or `true` for a name alone. A repeated name gives its last value.
       const props = new Map<string, string>();
 
       for (const { name, value } of attributes) {
@@ -240,7 +236,6 @@ export function include(md: MarkdownIt, { cwd, slug }: { cwd: string; slug?: Slu
         props.set(camelize(prop), code);
       }
 
-      // The file's blocks are those of its component, wherever its content is selected.
       const blocks: IncludeSite["blocks"] = [];
       let tokens: Token[] = [];
       for (const token of parsed.tokens) {
@@ -249,16 +244,17 @@ export function include(md: MarkdownIt, { cwd, slug }: { cwd: string; slug?: Slu
         else tokens.push(token);
       }
 
-      // The lines of a range count from the first line of the selection.
       let base = 0;
 
       if (parts.section) {
         // The section is the first in document order of a heading with the id, with what follows it until the next
-        // heading, and a `<section id>`, with its content, as `extractSection()` of Fumadocs' `remark-include` finds it.
+        // heading of the same or a higher level, and a `<section id>`, with its content, as `extractSection()` of
+        // Fumadocs' `remark-include` finds it.
         // The levels of its tokens start at 0, like those of a whole file.
         const id = parts.section;
         const index = collectHeadingIds(tokens, slug).find((heading) => heading.id === id)?.index;
         const heading = index === undefined ? undefined : tokens[index];
+        const depth = heading ? getDepth(heading) : 0;
         let section: Node[] | undefined;
         let capturing = false;
 
@@ -269,7 +265,9 @@ export function include(md: MarkdownIt, { cwd, slug }: { cwd: string; slug?: Slu
             const { token } = each;
 
             if (token.type === "heading_open") {
-              if (capturing) {
+              if (capturing && getDepth(token) > depth) {
+                section!.push(each);
+              } else if (capturing) {
                 capturing = false;
               } else if (token === heading) {
                 section = [each];
@@ -318,7 +316,6 @@ export function include(md: MarkdownIt, { cwd, slug }: { cwd: string; slug?: Slu
           return [];
         }
 
-        // Markdown is parsed into blocks, so a range takes those that start in it.
         const kept: Node[] = [];
 
         for (const node of buildTree(tokens)) {
@@ -329,8 +326,6 @@ export function include(md: MarkdownIt, { cwd, slug }: { cwd: string; slug?: Slu
         tokens = flattenTree(kept);
       }
 
-      // The Markdown of the page writes the file from its first block, after its frontmatter and the blank lines after
-      // it, to its end, and a selection to its last line.
       const [first, last] = measureSpan(tokens);
 
       included.embed = {
@@ -349,7 +344,6 @@ export function include(md: MarkdownIt, { cwd, slug }: { cwd: string; slug?: Slu
       const site: IncludeSite = { source: included, offset, blocks };
       (open.meta as { include?: IncludeSite }).include = site;
       (close.meta as { include?: IncludeSite }).include = site;
-      // The element has no lines of its own, so the Markdown of the page writes the included file where the include was.
       open.map = null;
       close.map = null;
       open.level = level;

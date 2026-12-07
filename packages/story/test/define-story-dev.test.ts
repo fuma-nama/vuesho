@@ -1,5 +1,3 @@
-// A story of `defineStory()` in `vuesho dev` and in Chrome: the page renders it and hydrates, and an edit of the
-// component's types gives the open page its new controls. Run `pnpm build` first, since the server runs the builds.
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -67,7 +65,6 @@ export const NoticeStory = defineStory(Notice, { displayName: "Notice", args: { 
     expect(await page.evaluate(`!!document.querySelector('[title="level"]')`)).toBe(true);
     expect(page.problems).toEqual([]);
 
-    // A new prop of the component is a new control of the story, once the module of the story compiles again.
     writeFileSync(
       path.join(root, "src/Notice.vue"),
       notice.replace("  text: string;\n", "  text: string;\n  tone?: string;\n"),

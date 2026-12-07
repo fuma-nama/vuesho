@@ -4,6 +4,7 @@ import type { CompilerError, CompilerOptions } from "vue/compiler-sfc";
 import type { HighlightOptions } from "../highlight/highlighter";
 import { createBlurPlaceholder } from "../image/placeholder";
 import { describeValue, VueshoError } from "../site/error";
+import type { PageLink } from "../site/types";
 import { BUILT_IN, isComponent, isDynamic } from "../vue-template";
 import { codeBlocks } from "./code";
 import { createPageEnv, diagnoseAt, findOffset, toPosition, type Diagnostic } from "./env";
@@ -11,6 +12,7 @@ import {
   assignHeadingKeys,
   readHeading,
   headings,
+  tocMarkers,
   collectTitleComponents,
   buildToc,
 } from "./headings";
@@ -83,7 +85,6 @@ interface CompileInput extends PageOptions {
   data: boolean;
   templateOptions?: CompilerOptions;
   publicDir?: string;
-  /** The file errors name. */
   display: string;
 }
 
@@ -112,8 +113,9 @@ function findNonJson(value: unknown, at: string): { at: string; value: unknown }
   if (value === null || typeof value === "string" || typeof value === "boolean") return;
   if (typeof value === "number") return Number.isFinite(value) ? undefined : { at, value };
   if (typeof value !== "object") return { at, value };
-  if (typeof (value as { toJSON?: unknown }).toJSON === "function")
+  if (typeof (value as { toJSON?: unknown }).toJSON === "function") {
     return findNonJson((value as { toJSON(): unknown }).toJSON(), at);
+  }
 
   // JSON leaves an undefined field out, and writes an undefined item of a list as `null`.
   if (Array.isArray(value)) {
@@ -134,7 +136,6 @@ function findNonJson(value: unknown, at: string): { at: string; value: unknown }
   }
 }
 
-/** The images of other sites of a page, each once, with the place of the first, where an error names it. */
 function listRemoteImages(templates: readonly { written: Written }[]): RemoteImage[] {
   const remoteImages = new Map<string, RemoteImage>();
 
@@ -147,7 +148,6 @@ function listRemoteImages(templates: readonly { written: Written }[]): RemoteIma
   return [...remoteImages.values()];
 }
 
-/** A compiler of pages. One per options, since it holds the parser and the highlighter. */
 export function createCompiler(
   options: MarkdownOptions = {},
   {
@@ -157,16 +157,17 @@ export function createCompiler(
   }: {
     slug?: { module: string; slug: Slug };
     pageData?: readonly string[];
-    /** The reads of the sizes of images of other sites, which the server module of a page awaits. */
     imageSizes?: ImageSizeReads;
   } = {},
 ) {
   const pageDataFields = new Set(pageData);
   // The include comes after the plugins whose core rules follow `inline`, like the ids of headings and the footnote
-  // tail, so its rule is the first after `inline`, and theirs read the included files with the page.
+  // tail, so its rule is the first after `inline`, and theirs read the included files with the page. The TOC markers
+  // come after it, so their rule reads each included file, like the rules of the plugins.
   const md = createSyntaxParser()
     .use(headings, slug?.slug)
-    .use(include, { cwd: process.cwd(), slug: slug?.slug });
+    .use(include, { cwd: process.cwd(), slug: slug?.slug })
+    .use(tocMarkers);
   // The renderer's rules go first, since the rule of inline code falls back to the plain one.
   md.use(renderRules);
   const compiler = loadTemplateCompiler();
@@ -212,9 +213,6 @@ export function createCompiler(
 
     const tokens = md.parse(source, env);
 
-    // The page data that rules give, as JSON. A field that no plugin names, or a value that JSON can't hold, is a
-    // problem of the page, since the page data would lose it without a word, as `toJson()` fails on one that
-    // `transformPage` gives.
     let fine = true;
     const report = (field: string, problem: string) => {
       fine = false;
@@ -234,17 +232,16 @@ export function createCompiler(
       }
 
       const found = findNonJson(value, key);
-      if (found)
+      if (found) {
         report(
           found.at,
           `is ${describeValue(found.value)}, which JSON can't hold: give it a JSON value.`,
         );
+      }
     }
 
-    // A page with a problem fails, so its data isn't written.
     const pageDataJson = fine ? JSON.stringify(env.pageData) : "{}";
 
-    // The problems of the syntax come before the plugins read the wrong tokens they make.
     check();
 
     const options: PageOptions = page;
@@ -266,16 +263,18 @@ export function createCompiler(
       const component = sfc.findComponent(source);
 
       for (const name of collectTitleComponents(heading.title)) {
-        if (heading.toc === "only")
+        if (heading.toc === "only") {
           takeComponent(sfc, component, name, source, findOffset(source, token));
+        }
 
         const root = name.split(".")[0]!;
         const { declared, moduleNames } = component.scripts;
         const usable = isComponent(name) && !BUILT_IN.has(root) && !isDynamic(root);
         if (heading.toc === false || !usable) continue;
         // A component of the pages and one of `<script>` are bindings of the module, unlike one of `<script setup>`.
-        if (declared.has(root) ? moduleNames.has(root) : sfc.options.components.get(root))
+        if (declared.has(root) ? moduleNames.has(root) : sfc.options.components.get(root)) {
           tocComponents.add(root);
+        }
       }
     }
 
@@ -304,7 +303,6 @@ export function createCompiler(
 
     check();
 
-    // A heading the server didn't render slugs its text in the browser with the site's slug.
     const slugged = slug !== undefined && layout.keyed.size > 0;
     const setup = slugged
       ? [
@@ -331,7 +329,6 @@ export function createCompiler(
       return { file: own.file, component, styles: code.styles };
     });
 
-    // A page that declares its own props must include its params in them.
     const pageProps = sfc.page.scripts.ownProps && params.length > 0 ? params : undefined;
     const component: GeneratedComponent = {
       scripts,
@@ -347,9 +344,6 @@ export function createCompiler(
 
     let dataModule: string | undefined;
     let remoteImages: RemoteImage[] = [];
-    // For the server, the components of the page's outputs: the page's and each include's, from the same tokens, with
-    // their elements as they are, so the render of the page, its tags given to the components of the module, comes
-    // first.
     let outputs: GeneratedComponent[] | undefined;
 
     if (data) {
@@ -361,13 +355,16 @@ export function createCompiler(
       if (!layout.dynamic) lines.push(`export const toc = ${toCode(buildToc(tokens))};`);
       if (slugged) lines.push(`export { default as slug } from ${JSON.stringify(slug.module)};`);
 
-      if (pageDataJson !== "{}")
+      if (pageDataJson !== "{}") {
         lines.push(`export const pageData = JSON.parse(${toCode(pageDataJson)});`);
+      }
 
-      const links = new Set<string>();
-      for (const { written } of templates) for (const link of written.links) links.add(link);
+      const links = new Map<string, PageLink>();
+      for (const { written } of templates) {
+        for (const link of written.links) links.set(link.file + link.suffix, link);
+      }
 
-      lines.push(`export const links = ${toCode([...links])};`, "");
+      lines.push(`export const links = ${toCode([...links.values()])};`, "");
       dataModule = lines.join("\n");
       remoteImages = listRemoteImages(templates);
 
@@ -396,7 +393,6 @@ export function createCompiler(
     return {
       component,
       data: dataModule,
-      /** The images of other sites of the page, whose sizes the server's module of the page holds. */
       remoteImages,
       outputs,
       styles,

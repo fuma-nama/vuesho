@@ -5,7 +5,6 @@ import MintlifyBanner from "./Banner.vue";
 import { MINTLIFY_DATA_ROUTE, type MintlifyData } from "./data";
 import MintlifyFooter from "./Footer.vue";
 
-/** The banner or the footer of the language of the page, which follows a switch of the language. */
 const props = defineProps<{ part: "banner" | "footer" }>();
 
 const data = useDataRoute<MintlifyData>(MINTLIFY_DATA_ROUTE);

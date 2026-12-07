@@ -41,7 +41,6 @@ function descriptionOf(field: Schema) {
 }
 function isNested(field: Schema) {
   const type = getType(field);
-  // Their unions are selected in their own panels.
   return type === "object" || type === "array";
 }
 function unset() {

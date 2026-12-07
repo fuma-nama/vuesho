@@ -37,31 +37,29 @@ const components = computed<NotionComponents>(() => ({
   ...props.components,
 }));
 
-// The server highlighted the code blocks by their ID, which keeps the code out of the keys of what the page receives,
-// while the renderer asks for the code and its language.
-const highlighted = computed(() => {
+const codeKey = (language: string, code: string) => `${language}\0${code}`;
+const highlightedByCode = computed(() => {
   const out = new Map<string, HighlightedCode>();
   walkBlocks(props.blocks, (block) => {
     if (block.type !== "code") return;
 
     const value = props.code[block.id];
     if (value) {
-      out.set(`${block.code.language}\0${richTextToPlainText(block.code.rich_text)}`, value);
+      out.set(codeKey(block.code.language, richTextToPlainText(block.code.rich_text)), value);
     }
   });
 
   return out;
 });
 
-// The HTML of the server, with the attributes of its `<pre>`, like the class `shiki`, on the `<code>` that holds it. Its
-// `tabindex` stays off, since the viewport of the code block is the one that takes the focus.
 const highlightCode = computed<NotionCodeHighlighter | false>(
   () =>
-    highlighted.value.size > 0 &&
+    highlightedByCode.value.size > 0 &&
     ((code, language) => {
-      const value = highlighted.value.get(`${language}\0${code}`);
+      const value = highlightedByCode.value.get(codeKey(language, code));
       if (!value) return code;
 
+      // The viewport of the code block takes the focus, so `tabindex` stays off.
       const { tabindex: _, ...pre } = value.pre;
       return h("code", {
         ...pre,

@@ -392,7 +392,7 @@ To build the page with a custom UI, use the headless entries:
 
 ## Translations
 
-The generated pages are in each of your site's languages. The UI has language packs for `ja`, `zh-CN` and `zh-TW`, and [`ui.translations`](/i18n#ui-translations) replaces any of its texts:
+The generated pages follow the site's languages. The UI supports [language packs](/i18n#language-packs), and [`ui.translations`](/i18n#ui-translations) replaces any text:
 
 ```ts title="vuesho.config.ts"
 createSite(sources, { i18n }).config({

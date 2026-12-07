@@ -2,7 +2,6 @@ import { inject, type InjectionKey } from "vue";
 
 export interface TypeContextType {
   open: (name: string, $ref: string) => void;
-  /** Set for the root property, whose types toggle the card below it. */
   isExpanded?: (name: string, $ref: string) => boolean;
 }
 
@@ -19,7 +18,6 @@ export const crumbClassName =
 
 export const chevronClassName = "size-3.5 shrink-0 text-fd-muted-foreground/60";
 
-/** Keeps a target below the sticky headers of docs layouts. */
 export const scrollMarginClassName = "scroll-mt-[calc(var(--fd-docs-row-3,0px)+1rem)]";
 
 export const tagClassName =
@@ -30,24 +28,24 @@ export const motionClassNames = {
   back: "motion-safe:starting:-translate-x-6",
 };
 
-/** Shortens the names of items and additional properties, like `[index]`. */
 export function formatName(name: string): string {
   const match = /^\[(\w+): \w+]$/.exec(name);
   return match ? `[${match[1]}]` : name;
 }
 
-/** Counts the crumbs after the first one to collapse, measured from the hidden copy of all crumbs. */
 export function countCollapsed(copy: HTMLElement, available: number): number {
-  const widths = Array.from(copy.children, (child) => child.getBoundingClientRect().width);
-  // The menu is measured last.
-  const menu = widths.pop()!;
+  const crumbWidths = Array.from(copy.children, (child) => child.getBoundingClientRect().width);
+  const menuWidth = crumbWidths.pop()!;
   let total = 0;
-  for (const width of widths) total += width;
+  for (const width of crumbWidths) total += width;
   if (total <= available) return 0;
 
-  // The crumbs closest to the last one stay.
+  const crumbsBetweenFirstAndLast = crumbWidths.length - 2;
   let count = 0;
-  total += menu;
-  while (count < widths.length - 2 && total > available) total -= widths[++count]!;
+  total += menuWidth;
+  while (count < crumbsBetweenFirstAndLast && total > available) {
+    count++;
+    total -= crumbWidths[count]!;
+  }
   return count;
 }

@@ -23,9 +23,6 @@ import { createPageCompilerOptions } from "./render";
 import { readSfcBlock, createSyntaxParser } from "./syntax";
 import { readTag } from "./vue-elements";
 
-// Pages for Vue's language tools, which type-check them in the editor and in `vue-tsc`. The tools read the code of a
-// block by its place in the file, so the template of a page keeps each tag and `{{ }}` of Vue where the file has it.
-
 /** The entry of the plugin in `vueCompilerOptions.plugins` of `tsconfig.json`. */
 interface Config {
   /**
@@ -53,6 +50,19 @@ function insertAt(code: Code[], source: string, offset: number, text: string) {
     offset,
     data,
   ]);
+}
+
+// markdown-it reads `\|` in a table cell as `|`.
+const toPatternAllowingEscapedPipes = (piece: string) =>
+  new RegExp(
+    piece.replace(/[\\^$.*+?()[\]{}|]/g, (char) => (char === "|" ? "\\\\?\\|" : `\\${char}`)),
+    "g",
+  );
+
+function toFileOffset(text: string, start: number, content: string, index: number): number {
+  let offset = start;
+  for (let i = 0; i < index; i++) offset += content[i] === "|" && text[offset] === "\\" ? 2 : 1;
+  return offset;
 }
 
 /**
@@ -95,7 +105,6 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
   }
 
   const pages = new Map<string, { template: string; includes: [name: string, file: string][] }>();
-  /** How many pages have each template, so `compileSFCTemplate` knows a template of a page. */
   const templates = new Map<string, number>();
   const count = (template: string, by: number) => {
     const next = (templates.get(template) ?? 0) + by;
@@ -108,7 +117,6 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
 
   const written = path.join(root, PAGE_COMPONENTS_FILE);
 
-  // The components come from the config, which only Vuesho runs, so the check doesn't start without them.
   if (!existsSync(written)) {
     throw new VueshoError(
       `\`vuesho/type-check\` reads the components of the pages from ${PAGE_COMPONENTS_FILE}, which isn't written yet: run \`vuesho prepare\` before the check, like \`vuesho prepare && vue-tsc --noEmit\`.`,
@@ -117,12 +125,12 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
 
   let read: { mtime?: number; components: Record<string, ComponentSource> } = { components: {} };
 
-  /** The components of the pages, as the build resolved them. */
   function readComponents() {
     // The editor's language server outlives a run of `vuesho dev`, which writes the file again when they change.
     const mtime = statSync(written, { throwIfNoEntry: false })?.mtimeMs ?? read.mtime;
-    if (mtime !== read.mtime)
+    if (mtime !== read.mtime) {
       read = { mtime, components: JSON.parse(readFileSync(written, "utf8")) };
+    }
     return read.components;
   }
 
@@ -134,10 +142,6 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
       order: -1,
       parseSFC2(fileName, languageId, text) {
         if (languageId !== "markdown") return;
-        // The template and the blocks of the page, each as long as the file: the template has the tags and the `{{ }}`
-        // of Vue that the compiler reads, the blocks have `<script>`, `<script setup>` and `<style>`, and the rest of
-        // each is blank. Text and code are blank, so nothing that a page writes as text, like `\{{` or a code block,
-        // reads as Vue.
         const env = createPageEnv(fileName);
 
         const tokens = md.parse(text, env);
@@ -149,18 +153,10 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
           for (let i = 0; i < piece.length; i++) into[at + i] = piece[i]!;
         };
 
-        /**
-         * Writes a piece at `at` where the file has it: a rule that changes a content, like one that cuts the `[!NOTE]`
-         * of an alert, moves its pieces from where the parse places them.
-         */
         const copy = (piece: string, at: number) => {
           if (source.text.startsWith(piece, at)) put(templateChars, at, piece);
         };
 
-        /**
-         * Copies the lines of a block from `line`, as the block has them without the markers of its containers, like
-         * the `>` of a quote: each ends its line in the file, or ends at `end`.
-         */
         const copyLines = (content: string, line: number, end = source.text.length) => {
           for (const [i, piece] of content.split("\n").entries()) {
             const stop = Math.min(end, getLineEnd(source, line + i));
@@ -168,27 +164,14 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
           }
         };
 
-        /**
-         * Where each line has the end of the last content found on it, so the cells of a row are found in their order.
-         */
-        const ends: number[] = [];
-        /**
-         * Where `line` next has `piece`, for a content that markdown-it doesn't place, like a cell or an inline note.
-         * markdown-it reads `\|` in a cell as `|`, so the line may have `\|` for a `|` of the piece.
-         */
-        const find = (piece: string, line: number) => {
-          const pattern = new RegExp(
-            piece.replace(/[\\^$.*+?()[\]{}|]/g, (char) =>
-              char === "|" ? "\\\\?\\|" : `\\${char}`,
-            ),
-            "g",
-          );
-
-          pattern.lastIndex = ends[line] ?? getLineStart(source, line);
+        const searchStartByLine: number[] = [];
+        const findOnLine = (piece: string, line: number) => {
+          const pattern = toPatternAllowingEscapedPipes(piece);
+          pattern.lastIndex = searchStartByLine[line] ?? getLineStart(source, line);
 
           const match = pattern.exec(source.text.slice(0, getLineEnd(source, line)));
           if (!match) return -1;
-          ends[line] = pattern.lastIndex;
+          searchStartByLine[line] = pattern.lastIndex;
 
           return match.index;
         };
@@ -198,13 +181,10 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
           const sfcBlock = readSfcBlock(token, source);
 
           if (token.type === "inline") {
-            // Copy the spans of the tags and `{{ }}` of the content where the parse places them. A content without
-            // lines of its own, like a cell, is where its line next has its text, and an index of it moves past each
-            // `\|` that the file has for its `|`. A piece of a content without lines over several lines, like an inline
-            // note, is found on its line.
             const { content } = token;
             const line = token.map ? undefined : readContentLine(token);
-            const start = line !== undefined && !content.includes("\n") ? find(content, line) : -1;
+            const start =
+              line !== undefined && !content.includes("\n") ? findOnLine(content, line) : -1;
 
             for (const child of token.children ?? []) {
               const span = (child.meta as { at?: ContentSpan } | null)?.at;
@@ -215,15 +195,10 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
                 const to = newline < 0 || newline > span[1] ? span[1] : newline;
                 const piece = content.slice(from, to);
                 const at = findContentOffset(source, token, from);
-                const found = line === undefined ? at : find(piece, findLine(source, at));
+                const found = line === undefined ? at : findOnLine(piece, findLine(source, at));
 
                 if (start >= 0) {
-                  let offset = start;
-
-                  for (let i = 0; i < from; i++)
-                    offset += content[i] === "|" && source.text[offset] === "\\" ? 2 : 1;
-
-                  put(templateChars, offset, piece);
+                  put(templateChars, toFileOffset(source.text, start, content, from), piece);
                 } else if (found >= 0) copy(piece, found);
 
                 from = to + 1;
@@ -234,10 +209,6 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
           else if (token.type === "html_block" && token.map) copyLines(token.content, token.map[0]);
         }
 
-        // Give each include of a Markdown file in the template the component of the file, as the compiler renders it,
-        // so the tools check the props it gives. Its tag becomes a name of the same length, which the script imports,
-        // and the attributes of the include itself, `cwd`, `lang` and `meta`, are blank. An include of code stays an
-        // element.
         const includes: [name: string, file: string][] = [];
         const written = templateChars.join("");
         const tags = /<include\b([^>]*)>|<\/include\s*>/g;
@@ -268,13 +239,16 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
           const name = `Inc${String(includes.length).padStart(4, "0")}`;
           includes.push([name, path.resolve(from, specifier)]);
 
-          for (const at of [start + 1, match.index + 2])
+          for (const at of [start + 1, match.index + 2]) {
             for (let i = 0; i < name.length; i++) templateChars[at + i] = name[i]!;
+          }
 
           const own = /(\s)(cwd|lang|meta)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/g;
-          for (const attribute of attributes.matchAll(own))
-            for (let i = 1; i < attribute[0].length; i++)
+          for (const attribute of attributes.matchAll(own)) {
+            for (let i = 1; i < attribute[0].length; i++) {
               templateChars[start + "<include".length + attribute.index + i] = " ";
+            }
+          }
         }
 
         // markdown-it reads every line ending as `\n`, and the tools map offsets of the file.
@@ -311,14 +285,12 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
 
         return sfc;
       },
-      // A tag that isn't a component's is an element, as in the compiler, while a `.vue` file keeps Vue's resolution.
       compileSFCTemplate(lang, template, options) {
         if (lang !== "html" || !templates.has(template)) return;
 
         const own = createPageCompilerOptions(options, dom.parserOptions.isNativeTag!);
         const ast = core.compileTemplate(template, own);
 
-        // The element of a plugin, like `<auto-files>`, reads its attributes as a list, where a name can repeat.
         for (const node of core.forEachElementNode(ast)) {
           if (!own.isCustomElement!(node.tag)) continue;
 
@@ -355,9 +327,6 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
 
         const page = pages.get(fileName);
         if (!page) return;
-        // The params of a page, from the `[param]` segments of its path from the folder of `tsconfig.json`. A file whose
-        // name starts with `_` is no page (`isNotAPage()`) but a file that pages include, which takes what its includes
-        // give.
         const params = isNotAPage(path.basename(fileName))
           ? []
           : parseParamNames(path.relative(path.dirname(tsconfig), fileName));
@@ -370,8 +339,6 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
           ? core.parseScriptRanges(ts, ir.script.ast, vueCompilerOptions)
           : undefined;
 
-        // A param is a prop by the name Vue gives it. The compiler declares a page's params as props unless its
-        // `<script setup>` declares props of its own, and a name the page declares itself is the page's.
         const declared: string[] = [];
 
         if (!setup?.defineProps) {
@@ -398,9 +365,6 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
           return comment - 1;
         };
 
-        // The components of the pages are the page's global components, as in the build, where a component that the
-        // page imports or declares itself wins over one of the same name. A lowercase name replaces an element of
-        // Markdown, which a tag of the page isn't. A module is named by the JavaScript file a TypeScript file becomes.
         const globals = findAliasType(core.names.GlobalComponents);
         if (globals >= 0 && typeof code[globals] === "string") {
           const types: string[] = [];
@@ -415,7 +379,6 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
         }
 
         if (references >= 0 && page.includes.length > 0) {
-          // The components of the includes are local components of the template, which their imports give.
           const at = findAliasType(core.names.LocalComponents);
 
           if (at >= 0 && typeof code[at] === "string") {
@@ -446,19 +409,17 @@ const plugin: VueLanguagePlugin<Config> = (context) => {
           );
         }
 
-        // The build calls a function of `frontmatter` with the params, by the names of the path. It is the
-        // `export const frontmatter` of the `<script>`, unless it or the params of its function have a type of their
-        // own: where its statement starts, after its comments, and where its name ends. `vue-tsc` gives a plugin the
-        // compiler's bundle of TypeScript, whose nodes have no methods and which lacks the guards the compiler doesn't
-        // use, so this reads kinds and comments.
+        // `vue-tsc` gives a plugin the compiler's bundle of TypeScript, whose nodes have no methods and which lacks the
+        // guards the compiler doesn't use, so this reads kinds and comments.
         let frontmatter: { statement: number; name: number } | undefined;
 
         for (const statement of ir.script?.ast.statements ?? []) {
           if (statement.kind !== ts.SyntaxKind.VariableStatement) continue;
 
           const variables = statement as TS.VariableStatement;
-          if (!variables.modifiers?.some((each) => each.kind === ts.SyntaxKind.ExportKeyword))
+          if (!variables.modifiers?.some((each) => each.kind === ts.SyntaxKind.ExportKeyword)) {
             continue;
+          }
 
           const declaration = variables.declarationList.declarations.find(
             ({ name }) =>

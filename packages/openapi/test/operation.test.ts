@@ -41,7 +41,6 @@ type Extend = (item: { operation: OperationObject; pathItem: PathItemObject }) =
   pathItem: PathItemObject;
 };
 
-/** Renders an operation of `document`, the museum by default, with `Harness` under its provider. */
 async function render(
   path: string,
   method: HttpMethods,
@@ -109,7 +108,6 @@ test("derives the operation view model", async () => {
   expect(operation.requestBody).toMatchObject({ required: true });
   expect(Object.keys(operation.requestBody!.content)).toEqual(["application/json"]);
   expect(operation.parameters).toEqual([]);
-  // The security of the document applies when the operation defines none.
   expect(operation.security).toEqual([
     [{ key: "MuseumPlaceholderAuth", scopes: [], scheme: { type: "http", scheme: "basic" } }],
   ]);
@@ -167,7 +165,6 @@ test("operation parameters override the path item", async () => {
   ]);
 });
 
-/** Reads the response examples of the museum hours with these `responses`. */
 async function readTabs(responses: OperationObject["responses"]) {
   let tabs: ResponseTab[] = [];
   await render(
@@ -189,7 +186,7 @@ test("keeps falsy response examples", async () => {
   expect(tabs[0].examples?.[0].sample).toBe(0);
 });
 
-test("skips response examples without a value", async () => {
+test("skips response examples without a value, and keeps `null`", async () => {
   const tabs = await readTabs({
     "200": {
       description: "ok",
@@ -200,13 +197,18 @@ test("skips response examples without a value", async () => {
             Default: {},
             Populated: { value: { id: "1" } },
             Data: { dataValue: { id: "2" } },
+            Null: { dataValue: null },
           },
         },
       },
     },
   });
 
-  expect(tabs[0].examples?.map((example) => example.sample)).toEqual([{ id: "1" }, { id: "2" }]);
+  expect(tabs[0].examples?.map((example) => example.sample)).toEqual([
+    { id: "1" },
+    { id: "2" },
+    null,
+  ]);
 });
 
 test("generated response examples leave out writeOnly properties, like the response schema", async () => {
@@ -356,7 +358,6 @@ test("`generateCodeSamples` adds samples to an operation", async () => {
     },
   );
 
-  // The registry, then the samples of the function, then those of `x-codeSamples` of the document.
   const registry = ["curl", "js", "go", "python", "java", "csharp", "rust", "ruby"];
   expect(codeUsages).toEqual([...registry, "sdk", "bash"]);
   expect(code).toBe('client.get("/museum-hours")');
@@ -408,7 +409,6 @@ test("`mediaAdapters` encode the bodies of other media types in the code samples
       "})",
     ].join("\n"),
   );
-  // A language the adapter returns no code for has a sample without the body.
   expect(go).toBe(
     [
       "package main",
@@ -484,6 +484,37 @@ test("encodes auth fields with their providers", async () => {
   ]);
 });
 
+test("example requests start with the auth of playgrounds", async () => {
+  let curl: string | undefined;
+  let header: unknown;
+
+  await render(
+    "/museum-hours",
+    "get",
+    () => {
+      curl = useCodeUsage("curl").value;
+      header = useExampleRequests().items.value[0]!.data.header;
+    },
+    undefined,
+    museum,
+    {
+      playground: {
+        authProviders: [
+          {
+            on: "MuseumPlaceholderAuth",
+            onRequest(data) {
+              data.header["X-API-Key"] = "YOUR-API-KEY";
+            },
+          },
+        ],
+      },
+    },
+  );
+
+  expect(curl).toContain(`-H 'X-API-Key: YOUR-API-KEY'`);
+  expect(header).toEqual({});
+});
+
 test("the built-in providers render the rows of their schemes with the `Value` they receive", async () => {
   let field: AuthField | undefined;
   await render("/museum-hours", "get", () => {
@@ -491,7 +522,6 @@ test("the built-in providers render the rows of their schemes with the `Value` t
     field = useAuthFields(new DataEngine(), { operation }).fields.value[0];
   });
 
-  // A playground of your own renders `render` of each field, with its own `Value` and `Panel`.
   const rows: unknown[] = [];
   const Value = (props: object) => {
     rows.push(props);
@@ -542,6 +572,41 @@ test("operations of methods `fetch()` forbids have no playground", async () => {
   expect(html).not.toContain("playground trace");
 });
 
+test("lists parameters described with `content`", async () => {
+  const SchemaUI = (props: { client: { name?: string } }) => h("i", props.client.name);
+  const OpenAPIPage = createOpenAPIRenderer({
+    components: { ...components, Operation, SchemaUI, Playground: () => null },
+  });
+  const bundled: Document = {
+    openapi: "3.2.0",
+    info: { title: "Search", version: "1.0.0" },
+    paths: {
+      "/products": {
+        get: {
+          parameters: [
+            { name: "limit", in: "query", schema: { type: "integer" } },
+            {
+              name: "filter",
+              in: "query",
+              required: true,
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+          ],
+          responses: {},
+        },
+      },
+    },
+  };
+  const html = await renderPage(
+    OpenAPIPage,
+    { document: "search", operations: [{ path: "/products", method: "get" }] },
+    await documentData(bundled),
+  );
+
+  expect(html).toContain("<i>limit</i>");
+  expect(html).toContain("<i>filter</i>");
+});
+
 describe("the example requests of an operation", () => {
   const petId: ParameterObject = {
     name: "petId",
@@ -555,7 +620,6 @@ describe("the example requests of an operation", () => {
     },
   };
 
-  /** A document whose operation has the examples of `petId` and these examples of its body. */
   const pets = (examples: Record<string, { value: unknown }>): Document => ({
     openapi: "3.2.0",
     info: { title: "Pets", version: "1.0.0" },
@@ -599,13 +663,53 @@ describe("the example requests of an operation", () => {
     ]);
   });
 
+  test.each([false, 0, "", null])("keeps the JSON body example %j", async (example) => {
+    const document: Document = {
+      openapi: "3.2.0",
+      info: { title: "Flags", version: "1.0.0" },
+      paths: {
+        "/flag": {
+          put: {
+            requestBody: {
+              content: {
+                "application/json": {
+                  schema: { type: ["boolean", "integer", "string", "null"] },
+                  example,
+                },
+              },
+            },
+            responses: {},
+          },
+        },
+      },
+    };
+    let item: ExampleRequest | undefined;
+    let curl: string | undefined;
+    let js: string | undefined;
+    await render(
+      "/flag",
+      "put",
+      () => {
+        item = useExampleRequests().items.value[0];
+        curl = useCodeUsage("curl").value;
+        js = useCodeUsage("js").value;
+      },
+      undefined,
+      document,
+    );
+
+    const text = JSON.stringify(example);
+    expect(item!.data.body).toBe(example);
+    expect(curl).toContain(`-d '${text}'`);
+    expect(js).toContain(`const body = JSON.stringify(${text})`);
+  });
+
   test("the example of a body under an empty key is an example request", async () => {
     const [item] = await examplesOf(pets({ "": { value: { name: "nemo" } } }));
     expect(item!.data.body).toEqual({ name: "nemo" });
   });
 
   test("without an example of a parameter with its key, each takes the first one", async () => {
-    // An inherited property, like `constructor`, is not an example of the parameter.
     const items = await examplesOf(pets({ bird: { value: {} }, constructor: { value: {} } }));
     expect(items.map((item) => [item.id, item.pathname])).toEqual([
       ["bird", "/pets/tom"],
@@ -682,6 +786,5 @@ test("the content of a media type with only `itemSchema` is the array of its ite
     items: itemSchema,
   });
   expect(tabs[0]!.examples?.[0]!.sample).toEqual([{ event: "tick", data: "string" }]);
-  // An NDJSON body sends one item per line.
   expect(curl).toContain('{"event":"tick","data":"string"}');
 });

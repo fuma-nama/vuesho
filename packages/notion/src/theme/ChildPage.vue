@@ -4,7 +4,7 @@ import type { NotionBlockOfType } from "@vuesho/notion/internal";
 import { NotionLinkCard, NotionPageLink } from "../ui/components/link-card";
 import { useSitePage } from "./context";
 
-// A child page that is in the source leads to its page of the site, with its title, and any other one to Notion.
+/** A child page that is in the source leads to its page of the site, with its title, and any other one to Notion. */
 defineProps({
   block: { type: Object as PropType<NotionBlockOfType<"child_page">>, required: true },
 });

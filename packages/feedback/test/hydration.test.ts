@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The forms of a content page render on the server in the docs layout, as the page data of the plugin names them, and
-// hydrate in the browser without a warning. `hydration/server-entry.ts` does the server half.
 import { expect, test, vi } from "vitest";
 import { createContentSite } from "@vuesho/testing/app";
 import { hydrate, setupHydration } from "@vuesho/testing/hydrate";
@@ -8,12 +6,10 @@ import { entryOf } from "./hydration/entry";
 
 setupHydration();
 
-/** The forms of page feedback, which come after the content. */
 const formsOf = (container: Element) =>
   [...container.querySelectorAll(".border-y.py-3")].filter((element) =>
     element.textContent?.includes("How is this guide?"),
   );
-/** Whether text feedback wraps the content, in `page-content`. */
 const wrapped = (container: Element) =>
   container.querySelector("#run")!.closest(".prose-no-margin") !== null;
 

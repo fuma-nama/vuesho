@@ -20,7 +20,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ "update:value": [value: string] }>();
 const filled = computed(() => props.items.some((item) => item.value === props.value));
-// The suggestions are filtered as in Fumadocs, and all of them show once the value is a suggestion.
 const shown = computed(() =>
   filled.value ? props.items : props.items.filter((item) => matchesSuggestion(item, props.value)),
 );

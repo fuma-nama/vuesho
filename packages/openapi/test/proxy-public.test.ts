@@ -1,4 +1,3 @@
-// `allowedOrigins: "public"` sends requests with `node:http`, against a server that this file counts as public.
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { gzipSync } from "node:zlib";

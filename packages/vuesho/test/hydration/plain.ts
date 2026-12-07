@@ -1,4 +1,3 @@
-// An app of components without a site, which a package's hydration test creates on both sides.
 import { createSSRApp, defineComponent, h, onMounted, shallowRef } from "vue";
 
 const Counter = defineComponent({

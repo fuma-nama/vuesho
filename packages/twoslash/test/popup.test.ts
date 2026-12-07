@@ -4,9 +4,6 @@ import { createSSRApp, h, nextTick } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { Popup, PopupContent, PopupTrigger } from "../src/ui";
 
-// The popup of Fumadocs Twoslash, one per trigger: it hydrates, opens on hover after its delay, and the next popup to
-// open closes it.
-
 afterEach(() => {
   vi.useRealTimers();
   document.body.innerHTML = "";
@@ -45,11 +42,9 @@ test("each popup opens on hover after its delay, and the next one closes it", as
   await vi.advanceTimersByTimeAsync(200);
   const popup = document.querySelector(".fd-twoslash-popover");
   expect(popup?.textContent).toBe("type of a");
-  // The attributes of `PopupContent` reach the popup, as the source spreads its props on it.
   expect(popup?.getAttribute("data-name")).toBe("a");
   expect(a!.getAttribute("aria-expanded")).toBe("true");
 
-  // While one is open, the next opens at once and closes it.
   hover(b!, "pointerenter");
   await nextTick();
   expect(b!.getAttribute("aria-expanded")).toBe("true");

@@ -11,14 +11,13 @@ const credentialsSchema: JsonSchema = {
   properties: { username: stringSchema, password: secretSchema },
 };
 
-/** The input of a scheme, `undefined` when the transport can't apply it. */
 function getAuthEntry(
   { id, scheme }: SecurityRequirement,
   transport: PlaygroundTransport | undefined,
 ): FieldEntry | undefined {
-  // An API key in the query is a part of the URL.
-  if (scheme.type === "httpApiKey" && scheme.in === "query" && scheme.name)
+  if (scheme.type === "httpApiKey" && scheme.in === "query" && scheme.name) {
     return { fieldName: ["query", scheme.name], name: scheme.name, schema: secretSchema };
+  }
   if (!transport?.auth?.(scheme)) return;
   const credentials =
     scheme.type === "userPassword" ||
@@ -61,7 +60,6 @@ const selected = shallowRef(
     props.items.findIndex((item) => getAuthEntry(item, props.transport)),
   ),
 );
-// The selected server can change to one with fewer schemes.
 const index = computed(() => (selected.value < props.items.length ? selected.value : 0));
 const item = computed(() => props.items[index.value]!);
 const entry = computed(() => getAuthEntry(item.value, props.transport));
@@ -71,7 +69,6 @@ const options = computed(() =>
 
 function select(value: unknown) {
   if (value === null) return;
-  // The value of the previous scheme isn't sent anymore.
   if (entry.value) engine.value.delete(entry.value.fieldName);
   selected.value = Number(value);
 }

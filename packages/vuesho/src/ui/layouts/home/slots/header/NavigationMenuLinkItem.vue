@@ -28,7 +28,6 @@ const pathname = toRef(() => route.path);
 const active = computed(() => isLinkItemActive(props.item, pathname.value));
 const itemClass = computed(() => cn("list-none", props.class));
 const triggerClass = cn(navItemVariants(), "rounded-md");
-// The contents share one viewport, which takes the height of the open content.
 const contentClass = cn(
   "absolute inset-x-0 top-0 p-3",
   "transition-[opacity,transform,translate] duration-(--duration) ease-(--easing)",

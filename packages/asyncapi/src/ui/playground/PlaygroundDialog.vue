@@ -15,7 +15,6 @@ import { ConnectionPanel, useConnectionInputs } from "./connection";
 import { MessagesPanel } from "./messages";
 import UrlBar from "./UrlBar.vue";
 
-/** It renders again with every entry of the log, which only the panel of messages reads. */
 const props = defineProps<{ playground: Playground }>();
 const t = useTranslations({ note: "playground" });
 const asyncapi = useAsyncAPI();
@@ -28,7 +27,6 @@ const hasInputs = computed(
     inputs.value.parameters.length > 0 ||
     inputs.value.query.length > 0,
 );
-// Reopened while connected, the messages matter.
 const selectedView = shallowRef(
   hasInputs.value && status.value === "closed" ? "connection" : "messages",
 );
@@ -50,7 +48,6 @@ const messagesClassName = computed(() =>
   cn(hasInputs.value && "md:border-s", view.value !== "messages" && "max-md:hidden"),
 );
 
-// One form, so Enter in any input connects.
 function onSubmit(e: Event) {
   e.preventDefault();
   if (status.value !== "closed") return props.playground.disconnect();

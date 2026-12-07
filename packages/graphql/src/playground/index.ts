@@ -24,9 +24,6 @@ export {
   type PlaygroundResponse,
 } from "./use-playground";
 
-/**
- * The JSON Schema of an input type, for the form of its variables. Its type is the one of `@vuesho/api-docs`, so the
- * declarations of the build don't hold a copy of the types of JSON Schema.
- */
+/** The JSON Schema of an input type, for the form of its variables. */
 export const inputTypeToJsonSchema: (type: GraphQLInputType) => Exclude<JsonSchema, boolean> =
   toJsonSchema;

@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 item",
+  "Add Item(story arguments form)": "Tambah Item",
+  "Back(story controls)": "Kembali",
+  "Breadcrumb(story controls)": "Jejak Navigasi",
+  "Encountered error when rendering the component.(story error boundary)": "Ralat berlaku semasa merender komponen.",
+  "Enter value(story arguments form)": "Masukkan nilai",
+  "Fullscreen(story controls)": "Skrin Penuh",
+  "Not set(story arguments form)": "Belum ditetapkan",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Buang Item",
+  "Remove(story arguments form)": "Buang",
+  "Reset(story controls)": "Tetapkan Semula",
+  "Reset(story error boundary)": "Tetapkan Semula",
+  "Select(story arguments form)": "Pilih",
+  "Show Property(story arguments form)": "Tunjukkan Property",
+  "Switch Field(story controls)": "Tukar Medan",
+  "Type(story arguments form)": "Jenis",
+  "Unset(story arguments form)": "Nyah tetapan",
+  "Variant(story controls)": "Varian",
+  "{count} items(story arguments form)": "{count} item"
+}

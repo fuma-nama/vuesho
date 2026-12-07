@@ -9,7 +9,6 @@ import CopyAction from "./CopyAction.vue";
 import { Markdown } from "./markdown";
 import { textOf, useChatState } from "./context";
 
-// A component of its own, so a settled message skips re-rendering while an answer streams.
 const props = defineProps<{ message: UIMessage; live: boolean; last: boolean }>();
 const emit = defineEmits<{ retry: [] }>();
 const { options } = useChatState();

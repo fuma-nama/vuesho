@@ -1,10 +1,9 @@
-/** Runs `refresh` on each call, one run at a time, with one more run after it for the calls made meanwhile. */
 function createSerialRunner(refresh: () => Promise<void>): () => void {
   let running = false;
-  let again = false;
+  let rerunRequested = false;
   const run = () => {
     if (running) {
-      again = true;
+      rerunRequested = true;
       return;
     }
 
@@ -13,9 +12,9 @@ function createSerialRunner(refresh: () => Promise<void>): () => void {
       .catch((error: unknown) => console.error(error))
       .finally(() => {
         running = false;
-        if (!again) return;
+        if (!rerunRequested) return;
 
-        again = false;
+        rerunRequested = false;
         run();
       });
   };
@@ -23,41 +22,28 @@ function createSerialRunner(refresh: () => Promise<void>): () => void {
   return run;
 }
 
-/**
- * Opens the stream of the changes of the documents in a preview (`streamLiveEvents()` of `../preview.ts`), and loads the page
- * again on each change, one load at a time, as `<SanityLive>` of next-sanity refreshes the router. The stream ends with
- * its response, like when a host ends a function, and `EventSource` opens it again, so the page loads again then too,
- * for a change made while it was closed. It returns a function that closes the stream.
- */
+/** Opens the stream of the changes of a preview, and loads the page again on each change. It returns a function that closes the stream. */
 export function listen(url: string, refresh: () => Promise<void>): () => void {
   const source = new EventSource(url);
   const run = createSerialRunner(refresh);
 
-  let opened = false;
+  let openedBefore = false;
+  // `EventSource` opens the stream again when its response ends, like when a host ends a function, and a change may
+  // have come meanwhile.
   source.addEventListener("open", () => {
-    if (opened) run();
-    opened = true;
+    if (openedBefore) run();
+    openedBefore = true;
   });
   source.addEventListener("change", run);
 
   return () => source.close();
 }
 
-/** How often a page loads itself again once Sanity refuses its stream, as `<SanityLive>` of next-sanity does. */
+// As `<SanityLive>` of next-sanity 13.4 (`dist/SanityLive.js`): `restart` loads the page again, and after `goaway` the
+// page loads itself again every 30 seconds until Sanity sends `welcome`.
 const POLL_INTERVAL = 30_000;
 
-/**
- * Follows the changes of the published documents on the page of any reader, from the stream of the Live Content API of
- * each dataset at `events`, as `<SanityLive>` of next-sanity does: the browser listens to Sanity itself, so the server
- * keeps no connection per reader. The tags of each event go to `route`, the route of `sanityPlugin()`, which marks the
- * documents stale and answers `200` when the page should load again, one load at a time.
- *
- * `EventSource` opens a stream again after a network error, with the ID of the last event, and Sanity sends the events
- * that the page missed, or `restart` when it can't, which loads the page again, as `onRestart` of `<SanityLive>` does by
- * default. Sanity sends `goaway` when the project has too many connections, after which the page loads itself again
- * every 30 seconds until Sanity welcomes the stream again, as `onGoAway` does (`dist/SanityLive.js` of next-sanity
- * 13.4).
- */
+/** Follows the changes of the published documents from the Live Content API, and loads the page again when one changes it. */
 export function follow(
   events: readonly string[],
   route: string,
@@ -69,7 +55,7 @@ export function follow(
     const source = new EventSource(url);
     let polling: ReturnType<typeof setInterval> | undefined;
 
-    // The tags of a change come as a message without a type of event, which the page posts to the route.
+    // Sanity sends the tags of a change as a message without a type of event.
     source.addEventListener("message", (event) => {
       const { tags } = JSON.parse(event.data) as { tags?: unknown };
       fetch(route, {

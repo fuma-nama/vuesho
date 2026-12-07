@@ -4,7 +4,6 @@ import { NavigationMenuContent } from "reka-ui";
 import { cn } from "cn";
 
 const props = defineProps<{ class?: HTMLAttributes["class"] } & /* @vue-ignore */ HTMLAttributes>();
-// The contents share one viewport, which takes the height of the open content.
 const className = computed(() =>
   cn(
     "absolute inset-x-0 top-0 p-3",

@@ -8,7 +8,6 @@ test("the Nitro module keeps the route rules that set `prerender`, and turns off
     setupNitro({ externals: new Map(), nitroImports: new Map() } satisfies Build, {
       ...options,
       routeRules: { "/internal/**": { prerender: false }, "/api/**": { cors: true } },
-      // A preset sets this, like `crawlLinks` of the `static` preset, though the config files of the site don't.
       prerender: { crawlLinks: true },
     });
   const serverOptions = (isStatic: boolean) =>
@@ -20,14 +19,11 @@ test("the Nitro module keeps the route rules that set `prerender`, and turns off
 
   const plain = nitroOf({});
   expect(plain.modules.get("nitro-options")).toBe(serverOptions(false));
-  // No secret of Vercel, like a `bypassToken`, which the ISR routes and Nitro's would get.
   expect((plain.options as { vercel?: object }).vercel).toBeUndefined();
-  // Vuesho generates the paths of the site, so Nitro's list is emptied and its crawler turned off.
   expect(plain.options.prerender.crawlLinks).toBe(false);
   const routes = new Set(["/", "/404.html"]);
   plain.hooks["prerender:routes"]!(routes as never);
   expect(routes.size).toBe(0);
-  // A static output has no server, but development is one, so the pages render on demand there.
   expect(nitroOf({ dev: true }).modules.get("nitro-options")).toBe(serverOptions(false));
   expect(nitroOf({ static: true }).modules.get("nitro-options")).toBe(serverOptions(true));
   expect(nitroOf({ dev: true, static: true }).modules.get("nitro-options")).toBe(
@@ -47,7 +43,6 @@ test("a `prerender` option of Nitro that Vuesho doesn't read fails, where the si
   expect(() => setup(undefined, { prerender: { ignore: ["/a"], concurrency: 4 } })).toThrow(
     '[Vuesho] `prerender.ignore`, `prerender.concurrency` of Nitro, in nitro.config.ts, are not read by Vuesho: the build generates the files of the site itself, every page and route that renders `static`, and fails on one that fails. To generate another path, give its route `render: "static"`, or add a route rule like `routeRules: { "/feed.xml": { prerender: true } }`; to render a path on demand, a rule like `routeRules: { "/internal/**": { prerender: false } }`. Remove these options.',
   );
-  // `autoSubfolderIndex` sets how the file of a page is named, which Vuesho reads, so it doesn't fail.
   expect(() => setup({ prerender: { autoSubfolderIndex: false } }, {})).not.toThrow();
 });
 
@@ -59,7 +54,6 @@ test("a `cache` rule of pages applies to the data the browser loads for them, un
     "/live": { cache: false },
     "/internal/**": { prerender: false },
     "/**": { cache: { maxAge: 1 } },
-    // The site's own rule of the data of a page wins.
     "/_vuesho/pages/about.json": { cache: false },
   };
   setupNitro({ externals: new Map(), nitroImports: new Map() }, { routeRules });
@@ -126,7 +120,6 @@ test("a static output on a Worker of Cloudflare writes a page for a redirect of 
     'The output is static, and the files that Nitro writes for its host keep only some of its route rules, so no file keeps the `redirect` of "/legacy/**": set them in the config of the host. A redirect of an exact path is written as a page that redirects.',
   ]);
 
-  // Cloudflare Pages reads the `_redirects` that Nitro writes.
   const pages = setup("cloudflare-pages-static");
   expect(pages.modules.get("nitro-options")).toBe(
     toValueModule({ routeRules: {}, static: true, preset: "cloudflare-pages-static" }),
@@ -156,7 +149,6 @@ test("a static output names each route rule that the files of its host don't kee
   expect(setup("github-pages").warnings).toEqual([
     'The output is static, and its host reads none of Nitro\'s route rules, so no file keeps the `proxy` of "/api/**", the `cors` of "/data/**", the `headers` of "/**": set them in the config of the host. A redirect of an exact path is written as a page that redirects.',
   ]);
-  // Netlify reads the redirects and the headers that Nitro writes, and Nitro writes no proxy there.
   expect(setup("netlify-static").warnings).toEqual([
     'The output is static, and the files that Nitro writes for its host keep only some of its route rules, so no file keeps the `proxy` of "/api/**": set them in the config of the host. A redirect of an exact path is written as a page that redirects.',
   ]);

@@ -13,9 +13,6 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { build, cli, listen, listFiles } from "@vuesho/testing/cli";
 import { createProject } from "@vuesho/testing/project";
 
-// A site of two vaults on a built Node server: `vault`, relative to the root, and a vault outside the project, given by
-// its absolute path, which the server reads again on each request.
-
 const note = (title: string) => `---\ntitle: ${title}\n---\n\nA note.\n`;
 
 let root: string;
@@ -29,7 +26,6 @@ beforeAll(async () => {
       "vault/near.md": note("Near"),
       "vault/meta.json": '{ "title": "Notes" }',
       "vault/diagram.png": "png",
-      // Outside `include`, so neither listed nor served.
       "vault/notes.txt": "Notes",
       "vault/.obsidian/app.json": "{}",
       "vuesho.config.ts": `import { createSite } from "vuesho/config";
@@ -64,7 +60,6 @@ test("a copy of the output serves the notes and the media of a relative vault, w
   const image = await fetch(new URL("/obsidian-files/diagram.png", url));
   expect(image.headers.get("Content-Type")).toBe("image/png");
   expect(await image.text()).toBe("png");
-  // The output has the files of `include`, and no other.
   const vault = path.join(copies, "server/vault");
   for (const file of ["near.md", "meta.json", "diagram.png"]) {
     expect(existsSync(path.join(vault, file)), file).toBe(true);

@@ -11,8 +11,6 @@ import chatTheme, { AIChat } from "@vuesho/ai/theme/chat";
 import webmcpTheme from "@vuesho/ai/theme/webmcp";
 import { useAIChat } from "@vuesho/ai/ui";
 
-// the types a site reads
-
 test("the plugins join a site, with `this` of `tools` the context of the site", () => {
   const i18n = defineI18n({ languages: ["en", "ja"], defaultLanguage: "en" });
   const site = createSite({ files: [] }, { i18n })

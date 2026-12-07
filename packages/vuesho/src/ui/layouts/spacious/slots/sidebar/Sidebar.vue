@@ -11,12 +11,11 @@ import TabsMenus from "./TabsMenus.vue";
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{ class?: HTMLAttributes["class"] } & /* @vue-ignore */ HTMLAttributes>();
-// Not rendered when `mode` isn't `full`, because the drawer is used instead.
 const { collapsed, mode } = Base.useSidebar();
 const { slots } = useSpaciousLayout();
 const className = computed(() =>
   cn(
-    "[grid-area:sidebar] flex min-h-0 overflow-clip text-sm md:layout:[--fd-sidebar-width:268px] max-md:hidden",
+    "[grid-area:sidebar] sticky top-(--fd-banner-height,0px) z-20 flex h-(--fd-layout-height) overflow-clip text-sm md:layout:[--fd-sidebar-width:268px] max-md:hidden",
     collapsed.value && "md:layout:[--fd-sidebar-col:--spacing(2)]",
     props.class,
   ),

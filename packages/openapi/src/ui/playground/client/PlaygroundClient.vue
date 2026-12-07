@@ -47,7 +47,6 @@ const playground = usePlayground(() => ({
   transformAuthInputs: props.transformAuthInputs,
   fetchOptions: props.fetchOptions,
 }));
-// A page rendered in the browser reads the returned flow on its first render.
 const open = shallowRef(playground.auth.flowReturned.value);
 
 watch(playground.auth.flowReturned, (returned) => {

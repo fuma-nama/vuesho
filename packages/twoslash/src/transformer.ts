@@ -40,15 +40,11 @@ export interface TransformerTwoslashOptions
 
 const RE_CODE_FENCE = /^[ \t>]*(?:`{3,}|~{3,})[ \t]*([^\s`{]+)/gm;
 
-/** Modules of a code block resolve as Vite resolves them. */
+const MAX_RECENT_RESULTS = 1000;
+
 const defaultCompilerOptions = { moduleResolution: 100 /* "bundler" */ } as const;
-/** A block of JSX has the JSX of Vue. */
 const jsxCompilerOptions = { jsx: 1 /* "preserve" */, jsxImportSource: "vue" } as const;
 
-/**
- * The transformer that `twoslashPlugin()` gives the highlighter of every page. It shows the types of the code blocks
- * with `twoslash` in their meta.
- */
 export function transformerTwoslash(options: TransformerTwoslashOptions = {}): ShikiTransformer {
   const {
     jsdoc,
@@ -68,8 +64,6 @@ export function transformerTwoslash(options: TransformerTwoslashOptions = {}): S
     compilerOptions: { ...defaultCompilerOptions, ...twoslashOptions.compilerOptions },
   };
 
-  // Without `throws`, a failed block shows its code with the notations removed, since the twoslasher didn't remove
-  // them.
   const onTwoslashError =
     options.onTwoslashError ??
     ((error: unknown, code: string): string => {
@@ -81,60 +75,52 @@ export function transformerTwoslash(options: TransformerTwoslashOptions = {}): S
       return removeTwoslashNotations(code, resolvedOptions.customTags);
     });
 
-  // `_fd_prepare` runs a block before the page renders, to give the languages of its popups, and keeps the outcome of
-  // its twoslasher on the meta of the block, which the render receives again, so the render takes it rather than run
-  // the block twice, as `fumadocs-twoslash` does. Only the render reports an error.
+  // `_fd_prepare` keeps the outcome of a block on its meta, which the render receives again, so the block doesn't run
+  // twice, as in `fumadocs-twoslash`. Only the render reports an error.
   let instance: TwoslashShikiFunction | undefined;
   let outcome: Outcome | undefined;
   let preparing = false;
   typesCache?.init?.();
 
-  // A dev server compiles a page again on each edit, so the results of the blocks are kept, the 1,000 used last, and an
-  // edit runs TypeScript only for the blocks that changed.
-  const results = new Map<string, TwoslashShikiReturn>();
-  /** The twoslasher of the transformer: the outcome that `_fd_prepare` kept for the block, or a run of it. */
+  const recentResults = new Map<string, TwoslashShikiReturn>();
+  const rememberResult = (key: string, result: TwoslashShikiReturn) => {
+    // A key set again moves to the end of the map, so the first key is the one used least recently.
+    recentResults.delete(key);
+    recentResults.set(key, result);
+    if (recentResults.size > MAX_RECENT_RESULTS) {
+      recentResults.delete(recentResults.keys().next().value!);
+    }
+  };
+
+  const createVueTwoslasher = (): TwoslashShikiFunction => {
+    const { createTwoslasher } = requireTwoslash<typeof import("twoslash-vue")>();
+    const twoslasher = createTwoslasher(resolvedOptions);
+    const jsx = {
+      compilerOptions: { ...jsxCompilerOptions, ...resolvedOptions.compilerOptions },
+    };
+
+    return (code, lang) => {
+      const run = twoslasher(code, lang, lang === "tsx" || lang === "jsx" ? jsx : undefined);
+      return { code: run.code, nodes: run.nodes, meta: { extension: run.meta.extension } };
+    };
+  };
   const resolveResult = (
     ...[code, lang, options, meta]: Parameters<TwoslashTypesCache["read"]>
   ) => {
     if (!outcome) {
       try {
-        // A run of the block, through the results kept and the cache of types, which the render then doesn't read
-        // again.
         code = typesCache?.preprocess?.(code, lang, options, meta) ?? code;
         const key = `${lang}\0${code}`;
 
-        let result = results.get(key) ?? typesCache?.read(code, lang, options, meta) ?? undefined;
+        let result =
+          recentResults.get(key) ?? typesCache?.read(code, lang, options, meta) ?? undefined;
         if (!result) {
-          instance ??= custom;
-
-          if (!instance) {
-            // The twoslasher of `twoslash-vue` on the TypeScript it resolves. A block of JSX gets the compiler options
-            // of the JSX of Vue, under those of the site.
-            const { createTwoslasher } = requireTwoslash<typeof import("twoslash-vue")>();
-            const twoslasher = createTwoslasher(resolvedOptions);
-            const jsx = {
-              compilerOptions: { ...jsxCompilerOptions, ...resolvedOptions.compilerOptions },
-            };
-
-            instance = (code, lang) => {
-              const run = twoslasher(
-                code,
-                lang,
-                lang === "tsx" || lang === "jsx" ? jsx : undefined,
-              );
-              // The details of the run that nothing reads are left out.
-              return { code: run.code, nodes: run.nodes, meta: { extension: run.meta.extension } };
-            };
-          }
-
+          instance ??= custom ?? createVueTwoslasher();
           result = instance(code, lang, options);
           typesCache?.write(code, result, lang, options, meta);
         }
 
-        // The result kept moves to the end, and the one used least long ago goes past 1,000.
-        results.delete(key);
-        results.set(key, result);
-        if (results.size > 1000) results.delete(results.keys().next().value!);
+        rememberResult(key, result);
 
         outcome = { result };
       } catch (error) {
@@ -168,9 +154,7 @@ export function transformerTwoslash(options: TransformerTwoslashOptions = {}): S
     ...transformer,
     name: "vuesho:twoslash",
     _fd_prepare(code, codeOptions) {
-      // The context of Shiki's hooks, with what a block has before it is highlighted: its options, which the
-      // highlighter gives its code themes later, and the meta its transformers share. The hook receives no
-      // highlighter, so the context has no `codeToHast` and `codeToTokens`.
+      // The hook receives no highlighter, so the context of Shiki's hooks has no `codeToHast` and `codeToTokens`.
       const context: Omit<ShikiTransformerContextCommon, "codeToHast" | "codeToTokens"> = {
         meta: {},
         options: { ...codeOptions } as CodeToHastOptions,
@@ -194,7 +178,6 @@ export function transformerTwoslash(options: TransformerTwoslashOptions = {}): S
       const result = context.meta.twoslash;
       if (!result) return;
 
-      // The popups of the block need the language of its types and those of the code blocks in their docs.
       const langs = new Set([toTypesLang(context.options.lang)]);
       for (const node of result.nodes) {
         if (node.type !== "hover" && node.type !== "query") continue;
@@ -225,16 +208,11 @@ export function transformerTwoslash(options: TransformerTwoslashOptions = {}): S
   };
 }
 
-/** What the twoslasher of a block gave: its result or its error. */
 type Outcome = { result: TwoslashShikiReturn } | { error: unknown };
 
-/** The meta of a code block, which keeps the outcome of `_fd_prepare` for the render. */
 type BlockMeta = { _twoslash?: Outcome };
 
-/**
- * Loads `twoslash-vue`, or a module it depends on, like `twoslash/fallback`, on the first block that needs it, which
- * keeps it out of the start of a site.
- */
+// A module that `twoslash-vue` depends on, like `twoslash/fallback`, resolves from it.
 function requireTwoslash<T>(specifier = "twoslash-vue"): T {
   const require = createRequire(import.meta.url);
   if (specifier === "twoslash-vue") return require(specifier);

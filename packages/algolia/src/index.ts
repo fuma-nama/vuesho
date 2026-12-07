@@ -34,7 +34,7 @@ export interface AlgoliaPluginOptions<C extends AppShape = AppShape> extends Omi
 
 /**
  * Search with Algolia, a hosted search service: the dialog searches the index with the search key, and a build with
- * `writeApiKey` fills the index with the pages, as `sync()` of Fumadocs does.
+ * `writeApiKey` fills the index with the pages.
  */
 export function algoliaPlugin<C extends AppShape = AppShape>(
   input: AlgoliaPluginOptions<NoInfer<C>>,
@@ -66,9 +66,8 @@ export function algoliaPlugin<C extends AppShape = AppShape>(
           return {
             ...document,
             _id: id,
-            // A facet of Algolia matches a value of a list too.
+            // Algolia's facets match each value of a list, though `sync()` types `tag` as a string.
             tag: document.tag as string | undefined,
-            // The other fields `buildIndex` returns, which `sync()` adds to each record of the page.
             extra_data: extra,
           };
         });

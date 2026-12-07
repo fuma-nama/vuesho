@@ -17,17 +17,10 @@ import type { GenerateOptions } from "../../src/server/generate";
 import { resolveBuiltFile } from "../../src/vite/deps";
 import { writeFiles } from "@vuesho/testing/files";
 
-// A build for Node runs the server's dependencies left out of the bundle, which `node-server.test.ts` builds with one
-// of Vuesho, in a route and in a `build` hook. The generation of the files resolves them as its server does.
 describe("the generation of the files of a build", () => {
-  /**
-   * Generates the files of a built server, in a thread of Node, whose loader resolves the imports of the server, rather
-   * than Vitest's. Node can't find `dep` from the site, as when pnpm installs a dependency.
-   */
   async function generate(externals: (dir: string) => [string, string][]) {
     const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "vuesho-generate-")));
     const files = {
-      // `dep` has a build for Node and one for Workers, and sits next to the package that imports it.
       "package/node_modules/dep/package.json": JSON.stringify({
         name: "dep",
         type: "module",
@@ -37,7 +30,6 @@ describe("the generation of the files of a build", () => {
       "package/node_modules/dep/node.js": 'export const runtime = "node";',
       "package/node_modules/dep/default.js": 'export const runtime = "default";',
       "package/dist/index.js": 'export { runtime } from "dep";',
-      // `other`, which the package installs too, has another version of `dep`, next to it.
       "package/node_modules/other/package.json": JSON.stringify({
         name: "other",
         type: "module",
@@ -105,7 +97,6 @@ import(workerData.module)
     ]);
     expect(result.paths).toEqual(["/runtime.txt", "/own.txt"]);
     expect(runtime).toBe("node");
-    // A dependency resolves its own imports, of its own version of a package that the server imports too.
     expect(own).toBe("own");
   });
 
@@ -130,7 +121,6 @@ import(workerData.module)
       externals: new Map(),
       modules: new Map([["note", 'export default "first";\n']]),
     };
-    // The second build changes a chunk of the server and a module of the build, as a build of a changed site does.
     const worker = new Worker(
       `const { parentPort, workerData } = require("node:worker_threads");
 const { writeFileSync } = require("node:fs");

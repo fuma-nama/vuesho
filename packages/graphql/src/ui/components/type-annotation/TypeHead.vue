@@ -12,7 +12,7 @@ import { getNamedTypeKind } from "@vuesho/graphql/client";
 import { getKindColor } from "../badge";
 import TypeList from "./TypeList.vue";
 
-/** The head of the SDL of a named type, like `type Customer implements Node`, whose other types link to their pages. */
+/** The head of the SDL of a named type, like `type Customer implements Node`, with links to its other types. */
 const props = defineProps<{ type: GraphQLNamedType }>();
 const kind = computed(() => getNamedTypeKind(props.type));
 </script>

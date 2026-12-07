@@ -11,7 +11,6 @@ const className = computed(() =>
     props.class,
   ),
 );
-// The route splits around its variables, runtime expressions like `{$request.body#/url}` included, and its slashes.
 const parts = computed(() => props.route.split(/(\{[^}]*\}|\/)/));
 </script>
 

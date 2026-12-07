@@ -10,10 +10,7 @@ import { SchemaUI } from "../../components/schema";
 import { SectionHeader } from "../section";
 import ObjectParameters from "./ObjectParameters.vue";
 
-/**
- * The parameters of the channel address, and the query and the headers of a connection from the bindings of the
- * selected server.
- */
+/** The parameters of the channel address, and the query and headers of a connection from the server's bindings. */
 defineProps<{ headingLevel: number }>();
 const t = useTranslations({ note: "operation page" });
 const operation = useOperation();

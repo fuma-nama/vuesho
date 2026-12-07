@@ -1,6 +1,4 @@
 <script setup lang="ts">
-// A preview of each layout of the theme, rendered in the story frame of `/story/layouts` with the page tree of
-// `preview-tree.ts`, as Fumadocs' docs preview their layouts.
 import { computed } from "vue";
 import { useLayoutProps, useRoute } from "vuesho/client";
 import { Card, Cards } from "vuesho/ui/components/card";
@@ -26,10 +24,8 @@ const props = withDefaults(
 
 const route = useRoute();
 const page = computed(() => pages.find((item) => item.url === route.path));
-// The title of the navbar leads to the first page of the preview, rather than the home page of the site.
 const nav = { url: frameUrl };
 
-// The parts of each layout of the docs family, which share their names, with the layout's props from the site.
 const families = {
   docs: {
     ...docsPage,

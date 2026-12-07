@@ -50,15 +50,15 @@
     "markdown-it": "^15.0.3",
     "markdown-it-footnote": "^4.0.0",
     "reka-ui": "^2.11.0",
-    "remend": "^1.5.0"
+    "remend": "^1.5.1"
   },
   "devDependencies": {
-    "@ai-sdk/vue": "4.0.184",
-    "@fumadocs/language": "^0.2.21",
+    "@ai-sdk/vue": "4.0.191",
+    "@fumadocs/language": "^0.2.22",
     "@modelcontextprotocol/server": "^2.4.0",
     "@types/node": "^26.6.6",
     "@vuesho/testing": "workspace:*",
-    "ai": "7.0.184",
+    "ai": "7.1.1",
     "tsdown": "0.23.7",
     "typescript": "^6.0.3",
     "vite": "^8.3.8",

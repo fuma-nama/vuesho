@@ -20,7 +20,6 @@ const options = computed(() => getOptions(props.field));
 const optionItems = computed(() =>
   options.value?.map((option, i) => ({
     value: String(i),
-    // The labels are literal values, as the cell shows them.
     label: literalLabel(option.label),
   })),
 );
@@ -34,7 +33,6 @@ const isNumber = computed(() => props.field.type === "integer" || props.field.ty
 const isSecret = computed(() => props.field.format === "password");
 const placeholder = computed(() => {
   const hint = props.field.default ?? props.field.examples?.[0];
-  // A secret is empty until entered, not an empty string.
   if (value.value === "" && !isSecret.value) return '""';
   if (hint !== undefined && typeof hint !== "object") return String(hint);
   return t("Enter value");

@@ -13,10 +13,11 @@ export const LayoutKey: InjectionKey<LayoutContext> = Symbol.for("fd-flux-layout
 
 export function useFluxLayout() {
   const context = inject(LayoutKey, null);
-  if (!context)
+  if (!context) {
     throw new Error(
       "Please use Flux layout components under <DocsLayout /> (`vuesho/ui/layouts/flux`).",
     );
+  }
   return context;
 }
 

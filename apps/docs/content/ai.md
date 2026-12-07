@@ -205,7 +205,7 @@ createSite(docs.toSource()).plugins(
 
 - `mcpPlugin()` serves an [MCP](https://modelcontextprotocol.io) server, which coding agents like Claude Code and Cursor use to search and read the pages.
 - `chatPlugin()` adds an AI chat to the docs layouts. The chat answers questions from the pages.
-- `webmcpPlugin()` registers tools for agents in the browser to search, read and open the pages.
+- `webmcpPlugin()` registers tools for browser agents to search, list, read and open pages.
 
 ```npm
 npm i @vuesho/ai
@@ -506,7 +506,7 @@ INKEEP_API_KEY=...
 
 ### Translations
 
-The chat has language packs for `ja`, `zh-CN` and `zh-TW`, and `ui.translations` changes any of its texts, as [UI Translations](/i18n#ui-translations) shows:
+The chat supports [language packs](/i18n#language-packs). `ui.translations` replaces any of its texts, as [UI Translations](/i18n#ui-translations) shows:
 
 ```ts title="vuesho.config.ts"
 createSite(docs.toSource(), { i18n }).config({
@@ -542,11 +542,12 @@ chatPlugin({
   [WebMCP](https://webmachinelearning.github.io/webmcp/) is an early browser standard. Chrome supports it behind the flag `#enable-webmcp-testing`.
 </Callout>
 
-`webmcpPlugin()` registers three tools for an agent in the browser, on a static site or a server:
+`webmcpPlugin()` registers four tools for browser agents, on a static site or a server:
 
 | Tool          | What it does                                              |
 | ------------- | --------------------------------------------------------- |
 | `search_docs` | Searches the pages in the page's language, with summaries |
+| `list_pages`  | Lists the pages in the page's language, with descriptions |
 | `read_page`   | Reads a page's Markdown, by its URL                       |
 | `open_page`   | Opens a page in the browser                               |
 

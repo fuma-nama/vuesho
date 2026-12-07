@@ -12,10 +12,8 @@ const props = defineProps({
   reset: { type: Function as PropType<() => void>, required: true },
 });
 
-/** The language to highlight a text body in, or `null` for a binary body. */
 function getTextFormat(mime: string): string | null {
   switch (mime) {
-    // https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/MIME_types/Common_types
     case "application/json":
       return "json";
     case "text/html":
@@ -58,7 +56,6 @@ onMounted(() => {
   watch(
     () => [props.data.body, type.value] as const,
     ([body, mediaType], _, onCleanup) => {
-      // No element shows an empty body.
       if (body.byteLength === 0) return;
       const url = URL.createObjectURL(new Blob([body], { type: mediaType }));
       bodyUrl.value = url;

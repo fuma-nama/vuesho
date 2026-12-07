@@ -12,10 +12,8 @@ const t = useTranslations({ note: "security scheme" });
 const scopes = computed(() => props.scheme.scopes ?? []);
 const row = computed(() => {
   const { scheme } = props;
-  /** Where the credential is sent, like `header` or `query`. */
   let location: string | undefined;
   let name: string;
-  /** The format of the value. */
   let format: string | undefined;
 
   switch (scheme.type) {

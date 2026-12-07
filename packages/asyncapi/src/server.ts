@@ -10,8 +10,7 @@ import {
   type SourceOptions,
 } from "@vuesho/api-docs/server";
 import { DirectionIcon } from "./ui/components/direction";
-import type { Translations } from "./.translations";
-import packs from "./.translations/packs.json";
+import { packs, type Translations } from "./.translations";
 import { loadDocument } from "./document/load";
 import {
   fromSchema,
@@ -25,7 +24,6 @@ import { toStaticData } from "./pages/to-static-data";
 import type { AsyncAPIDocumentData } from "./route";
 import type { AsyncAPIObject } from "./types";
 
-/** What the page tree shows of the operation of a page: its action, whose direction it shows. */
 interface InternalAsyncAPIMeta {
   action?: "send" | "receive";
 }
@@ -61,9 +59,8 @@ export function createAsyncAPI(options: CreateAsyncAPIOptions): AsyncAPIServer {
       fromSchema(id, document, createAutoPreset(options)),
     page(entry) {
       const props = getPageProps(entry);
-      // The description of an operation is the description of its page, and a page of several operations has theirs in
-      // its body.
-      if (entry.type !== "page") props.showDescription = false;
+      const describedByPage = entry.type !== "page";
+      if (describedByPage) props.showDescription = false;
 
       const meta: InternalAsyncAPIMeta = {
         action: entry.type === "operation" ? entry.item.action : undefined,
@@ -92,7 +89,6 @@ export function asyncapiPlugin<C extends AppShape>(): Plugin<C, AsyncAPIPluginTy
     badge({ action }: InternalAsyncAPIMeta) {
       if (!action) return;
 
-      // The page tree renders apart from the app, so the icon gets the texts of the language here.
       return h(TranslationProvider, { translations: this.texts }, () =>
         h(DirectionIcon, { action, class: "ms-auto text-[0.6875rem]" }),
       );

@@ -4,7 +4,6 @@ import type { BlogPost } from "../../../types";
 import BlogDate from "./BlogDate.vue";
 
 defineProps<{ post: BlogPost }>();
-// The component that renders every image, which the `image` slot of the theme replaces.
 const Image = useReplacingSlot("image") ?? DefaultImage;
 </script>
 

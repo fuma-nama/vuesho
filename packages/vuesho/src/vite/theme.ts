@@ -23,14 +23,12 @@ function resolvePluginModuleFile(root: string, { module }: PluginModule): string
     : createRequire(path.join(root, "package.json")).resolve(module);
 }
 
-/** The themes and components of the plugins, which Vite doesn't scan in the packages it doesn't pre-bundle. */
 export async function listScannedThemes({ options, getProject }: State): Promise<string[]> {
   const { root, config } = getProject();
   const files = options.theme
     ? [scanPattern(root, path.resolve(root, options.theme))]
     : [...THEME_FILES];
 
-  // A plugin the build can't create fails where the theme loads.
   const themes = await config.getBuildPlugins().then(
     ({ themes, components }) => [...themes, ...components.values()],
     () => [],
@@ -41,7 +39,6 @@ export async function listScannedThemes({ options, getProject }: State): Promise
     try {
       file = resolvePluginModuleFile(root, theme);
     } catch {
-      // A package the site doesn't have fails where the theme loads.
       continue;
     }
 
@@ -68,7 +65,6 @@ export function themePlugin({ options, getProject: use }: State): Plugin {
         const own = options.theme ? path.resolve(root, options.theme) : find(THEME_FILES);
         let code = "";
 
-        // The server of a build links the stylesheet that the browser's build emits.
         if (isDev || this.environment.config.consumer === "client") {
           code += `import ${JSON.stringify(style ? normalizePath(style) : DEFAULT_STYLE)};\n`;
         }
@@ -98,11 +94,6 @@ export const built = ${JSON.stringify(plugins.built)};
   };
 }
 
-/**
- * `vuesho/style/ui.css` imports the stylesheets of the UI and of the plugins, so Tailwind CSS compiles them in one
- * stylesheet. It is a file behind an alias rather than a virtual module, since Tailwind CSS resolves `@import` with
- * Vite's resolver, which runs no plugin's `resolveId` (`@tailwindcss/vite` 4.3.5).
- */
 export function stylesheetPlugins({ getProject: use }: State) {
   let file = "";
   let started: Promise<void> | undefined;
@@ -133,7 +124,6 @@ export function stylesheetPlugins({ getProject: use }: State) {
       return { resolve: { alias: [{ find: UI, replacement: file }] } };
     },
     async buildStart() {
-      // In development, a config that fails to evaluate fails where the site reads it.
       started ??= writeStylesheet().catch((error: unknown) => {
         if (!use().isDev) throw error;
       });

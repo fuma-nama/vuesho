@@ -13,7 +13,6 @@ test("a note has the frontmatter Obsidian tolerates, and the plugin brings the t
     string[] | undefined
   >();
   expectTypeOf(obsidianTheme).toExtend<PluginTheme<ObsidianPluginTypes>>();
-  // The site has the types of the plugin.
   expectTypeOf<NonNullable<(typeof site)["~types"]>["plugins"]["bodies"]>().toEqualTypeOf<
     ObsidianPluginTypes["bodies"]
   >();

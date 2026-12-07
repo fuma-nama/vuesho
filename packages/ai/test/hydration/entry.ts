@@ -7,7 +7,6 @@ import { baseTheme } from "vuesho/theme";
 import type { TestSite } from "@vuesho/testing/app";
 import theme, { AIChat } from "../../src/theme/chat";
 
-/** The layouts that dock the chat. */
 export const layouts = {
   docs: Docs,
   notebook: Notebook,
@@ -15,7 +14,6 @@ export const layouts = {
   spacious: Spacious,
 };
 
-/** the theme of `chatPlugin()`, as the site receives it, with the layouts that dock the chat */
 export const entry = {
   plugin: "ai:chat",
   module: "@vuesho/ai/theme/chat",
@@ -25,7 +23,6 @@ export const entry = {
 const suggestions = ["How do I deploy?", "What is a plugin?"];
 const description = () => "Answers come from the Acme docs.";
 
-/** A site whose theme replaces the panel of the plugin through its layout props, as the docs show. */
 export const customSite: TestSite = {
   theme: {
     extends: baseTheme,

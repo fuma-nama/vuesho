@@ -9,10 +9,6 @@ import {
   type PageCase,
 } from "@vuesho/testing/pages";
 
-// The behaviors of pages of Markdown, each through what a site sees of a page: its HTML, its table of contents, its
-// search data and its Markdown for each value of its props, or its problems, as the build compiles it. A code block's
-// HTML is its text here.
-
 describe("the content of an element is Markdown, indented freely, and ends at its closing tag", () => {
   test("a closing tag indented in a list item ends the element around the list", async () => {
     const page: PageCase = {
@@ -584,6 +580,21 @@ describe("the syntax of a page", () => {
     expect(await buildPage(page)).toEqual(expected);
   });
 
+  test("an empty frontmatter block", async () => {
+    const page: PageCase = { source: "---\n---\n\n## H\n" };
+    const expected = {
+      pages: [
+        {
+          html: '<h2 id="h">H</h2>',
+          toc: [{ title: "H", depth: 2, url: "#h" }],
+          structuredData: { headings: [{ id: "h", content: "H" }], contents: [] },
+          markdown: "## H [#h]\n",
+        },
+      ],
+    };
+    expect(await buildPage(page)).toEqual(expected);
+  });
+
   test("an escape is text, escaped braces are text beside an interpolation, `{{ }}` is Vue's, and code is literal", async () => {
     const page: PageCase = {
       source:
@@ -853,7 +864,7 @@ describe("headings", () => {
     const expected = {
       pages: [
         {
-          html: '<h2 id="hello-code-em-link-">Hello <code>code</code> <em>em</em> <a data-c="a" href="/x">link</a> <span data-c="Badge" text="hi"></span></h2><h2 id="my-id">Custom</h2><h2 id="no-toc-toc">No toc</h2><h2 id="hello-code-em-link--1">Hello <code>code</code> <em>em</em> <a data-c="a" href="/x">link</a> <span data-c="Badge" text="hi"></span></h2>',
+          html: '<h2 id="hello-code-em-link-">Hello <code>code</code> <em>em</em> <a data-c="a" href="/x">link</a> <span data-c="Badge" text="hi"></span></h2><h2 id="my-id">Custom</h2><h2 id="no-toc">No toc</h2><h2 id="hello-code-em-link--1">Hello <code>code</code> <em>em</em> <a data-c="a" href="/x">link</a> <span data-c="Badge" text="hi"></span></h2>',
           toc: [
             {
               title: [
@@ -868,7 +879,7 @@ describe("headings", () => {
               depth: 2,
             },
             { title: "Custom", url: "#my-id", depth: 2 },
-            { title: "Only toc", url: "#only-toc-toc", depth: 2 },
+            { title: "Only toc", url: "#only-toc", depth: 2 },
             {
               title: [
                 "Hello ",
@@ -886,13 +897,13 @@ describe("headings", () => {
             headings: [
               { id: "hello-code-em-link-", content: "Hello `code` *em* link" },
               { id: "my-id", content: "Custom" },
-              { id: "no-toc-toc", content: "No toc" },
+              { id: "no-toc", content: "No toc" },
               { id: "hello-code-em-link--1", content: "Hello `code` *em* link" },
             ],
             contents: [],
           },
           markdown:
-            '## Hello `code` *em* [link](/x) <Badge text="hi" /> [#hello-code-em-link-]\n\n## Custom [#my-id]\n\n## No toc [#no-toc-toc]\n\n## Only toc [#only-toc-toc]\n\n## Hello `code` *em* [link](/x) <Badge text="hi" /> [#hello-code-em-link--1]\n',
+            '## Hello `code` *em* [link](/x) <Badge text="hi" /> [#hello-code-em-link-]\n\n## Custom [#my-id]\n\n## No toc [#no-toc]\n\n## Only toc [#only-toc]\n\n## Hello `code` *em* [link](/x) <Badge text="hi" /> [#hello-code-em-link--1]\n',
         },
       ],
     };
@@ -1753,24 +1764,24 @@ describe("steps and code tabs", () => {
     const expected = {
       pages: [
         {
-          html: '<ol data-c="Steps"><div data-c="Step"><h3 id="one-step">One</h3><p>a</p></div><div data-c="Step"><h3 id="two-step">Two</h3><p>b</p></div></ol><h2 id="other">Other</h2>',
+          html: '<ol data-c="Steps"><div data-c="Step"><h3 id="one">One</h3><p>a</p></div><div data-c="Step"><h3 id="two">Two</h3><p>b</p></div></ol><h2 id="other">Other</h2>',
           toc: [
-            { title: "One", url: "#one-step", depth: 3, _step: 1 },
-            { title: "Two", url: "#two-step", depth: 3, _step: 2 },
+            { title: "One", url: "#one", depth: 3, _step: 1 },
+            { title: "Two", url: "#two", depth: 3, _step: 2 },
             { title: "Other", url: "#other", depth: 2 },
           ],
           structuredData: {
             headings: [
-              { id: "one-step", content: "One" },
-              { id: "two-step", content: "Two" },
+              { id: "one", content: "One" },
+              { id: "two", content: "Two" },
               { id: "other", content: "Other" },
             ],
             contents: [
-              { heading: "one-step", content: "a" },
-              { heading: "two-step", content: "b" },
+              { heading: "one", content: "a" },
+              { heading: "two", content: "b" },
             ],
           },
-          markdown: "### One [#one-step]\n\na\n\n### Two [#two-step]\n\nb\n\n## Other [#other]\n",
+          markdown: "### One [#one]\n\na\n\n### Two [#two]\n\nb\n\n## Other [#other]\n",
         },
       ],
     };
@@ -1788,44 +1799,43 @@ describe("steps and code tabs", () => {
     const expected = {
       pages: [
         {
-          html: '<ol data-c="Steps"><div data-c="Step"><h3 id="one-step">One</h3><p>a</p></div><div data-c="Step"><h3 id="two-step">Two</h3><p>b</p></div><div data-c="Step"><h3 id="three-step">Three</h3><p>c</p></div></ol>',
+          html: '<ol data-c="Steps"><div data-c="Step"><h3 id="one">One</h3><p>a</p></div><div data-c="Step"><h3 id="two">Two</h3><p>b</p></div><div data-c="Step"><h3 id="three">Three</h3><p>c</p></div></ol>',
           toc: [
-            { title: "One", url: "#one-step", depth: 3, _step: 1 },
-            { title: "Two", url: "#two-step", depth: 3, _step: 2 },
-            { title: "Three", url: "#three-step", depth: 3, _step: 3 },
+            { title: "One", url: "#one", depth: 3, _step: 1 },
+            { title: "Two", url: "#two", depth: 3, _step: 2 },
+            { title: "Three", url: "#three", depth: 3, _step: 3 },
           ],
           structuredData: {
             headings: [
-              { id: "one-step", content: "One" },
-              { id: "two-step", content: "Two" },
-              { id: "three-step", content: "Three" },
+              { id: "one", content: "One" },
+              { id: "two", content: "Two" },
+              { id: "three", content: "Three" },
             ],
             contents: [
-              { heading: "one-step", content: "a" },
-              { heading: "two-step", content: "b" },
-              { heading: "three-step", content: "c" },
+              { heading: "one", content: "a" },
+              { heading: "two", content: "b" },
+              { heading: "three", content: "c" },
             ],
           },
-          markdown:
-            "### One [#one-step]\n\na\n\n### Two [#two-step]\n\nb\n\n### Three [#three-step]\n\nc\n",
+          markdown: "### One [#one]\n\na\n\n### Two [#two]\n\nb\n\n### Three [#three]\n\nc\n",
         },
         {
-          html: '<ol data-c="Steps"><div data-c="Step"><h3 id="one-step">One</h3><p>a</p></div><div data-c="Step"><h3 id="three-step">Three</h3><p>c</p></div></ol>',
+          html: '<ol data-c="Steps"><div data-c="Step"><h3 id="one">One</h3><p>a</p></div><div data-c="Step"><h3 id="three">Three</h3><p>c</p></div></ol>',
           toc: [
-            { title: "One", url: "#one-step", depth: 3, _step: 1 },
-            { title: "Three", url: "#three-step", depth: 3, _step: 2 },
+            { title: "One", url: "#one", depth: 3, _step: 1 },
+            { title: "Three", url: "#three", depth: 3, _step: 2 },
           ],
           structuredData: {
             headings: [
-              { id: "one-step", content: "One" },
-              { id: "three-step", content: "Three" },
+              { id: "one", content: "One" },
+              { id: "three", content: "Three" },
             ],
             contents: [
-              { heading: "one-step", content: "a" },
-              { heading: "three-step", content: "c" },
+              { heading: "one", content: "a" },
+              { heading: "three", content: "c" },
             ],
           },
-          markdown: "### One [#one-step]\n\na\n\n### Three [#three-step]\n\nc\n",
+          markdown: "### One [#one]\n\na\n\n### Three [#three]\n\nc\n",
         },
       ],
     };
@@ -1840,25 +1850,24 @@ describe("steps and code tabs", () => {
     const expected = {
       pages: [
         {
-          html: '<ol data-c="Steps"><div data-c="Step"><h3 id="one-step">One</h3><ul><li>a <ul><li>b</li></ul></li></ul></div><div data-c="Step"><h3 id="two-step">Two</h3><p>Text<sup><a data-c="a" href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref aria-describedby="footnote-label">1</a></sup></p></div></ol><section data-footnotes class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2><ol><li id="user-content-fn-1"><p>n <a data-c="a" href="#user-content-fnref-1" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p></li></ol></section>',
+          html: '<ol data-c="Steps"><div data-c="Step"><h3 id="one">One</h3><ul><li>a <ul><li>b</li></ul></li></ul></div><div data-c="Step"><h3 id="two">Two</h3><p>Text<sup><a data-c="a" href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref aria-describedby="footnote-label">1</a></sup></p></div></ol><section data-footnotes class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2><ol><li id="user-content-fn-1"><p>n <a data-c="a" href="#user-content-fnref-1" data-footnote-backref aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p></li></ol></section>',
           toc: [
-            { title: "One", url: "#one-step", depth: 3, _step: 1 },
-            { title: "Two", url: "#two-step", depth: 3, _step: 2 },
+            { title: "One", url: "#one", depth: 3, _step: 1 },
+            { title: "Two", url: "#two", depth: 3, _step: 2 },
           ],
           structuredData: {
             headings: [
-              { id: "one-step", content: "One" },
-              { id: "two-step", content: "Two" },
+              { id: "one", content: "One" },
+              { id: "two", content: "Two" },
             ],
             contents: [
-              { heading: "one-step", content: "a" },
-              { heading: "one-step", content: "b" },
-              { heading: "two-step", content: "Text[^1]" },
-              { heading: "two-step", content: "n" },
+              { heading: "one", content: "a" },
+              { heading: "one", content: "b" },
+              { heading: "two", content: "Text[^1]" },
+              { heading: "two", content: "n" },
             ],
           },
-          markdown:
-            "### One [#one-step]\n\n- a\n  - b\n\n### Two [#two-step]\n\nText[^1]\n\n[^1]: n\n",
+          markdown: "### One [#one]\n\n- a\n  - b\n\n### Two [#two]\n\nText[^1]\n\n[^1]: n\n",
         },
       ],
     };
@@ -2105,6 +2114,20 @@ describe("includes, footnotes, images and links", () => {
       ],
     };
     expect(await buildPage(page)).toEqual(expected);
+  });
+
+  test("a section of an included heading keeps its sub-headings, up to a heading of the same or a higher level", async () => {
+    const result = await buildPage({
+      source: "<include>./_p.md#usage</include>\n\n",
+      files: {
+        "_p.md":
+          "# Guide\n\n## Usage\n\nU text.\n\n### Options\n\nO text.\n\n## Setup\n\nS text.\n",
+      },
+    });
+    if (!("pages" in result)) throw new Error(JSON.stringify(result));
+    expect(result.pages[0]!.markdown).toBe(
+      "## Usage [#usage]\n\nU text.\n\n### Options [#options]\n\nO text.\n",
+    );
   });
 
   test("a section of an included file by `<section id>`", async () => {
@@ -2841,9 +2864,11 @@ describe("the outputs have the values of what renders, wherever the page writes 
     // its Markdown don't have it.
     const alerts = (md: MarkdownIt) =>
       md.core.ruler.after("block", "alerts", (state) => {
-        for (const token of state.tokens)
-          if (token.type === "inline" && token.content.startsWith("[!NOTE]\n"))
+        for (const token of state.tokens) {
+          if (token.type === "inline" && token.content.startsWith("[!NOTE]\n")) {
             token.content = token.content.slice("[!NOTE]\n".length);
+          }
+        }
       });
     expect(
       await markdown({
@@ -2876,8 +2901,9 @@ describe("the outputs have the values of what renders, wherever the page writes 
     ).toEqual(["Hi 2\n"]);
     const greet = (md: MarkdownIt) =>
       md.core.ruler.after("block", "greet", (state) => {
-        for (const token of state.tokens)
+        for (const token of state.tokens) {
           if (token.type === "inline") token.content = token.content.replace("Hi", "Hello");
+        }
       });
     const pages = await outputs({
       source: "Hi {{ 1 + 1 }}.\n",

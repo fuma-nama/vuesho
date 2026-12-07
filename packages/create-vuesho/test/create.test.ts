@@ -6,7 +6,7 @@ import { expect, onTestFinished, test, vi } from "vitest";
 import { create, scaffold } from "../src/create";
 import { detectPackageManager } from "../src/package-manager";
 import { resolveTarget } from "../src/target";
-import { clearGitEnv, createTempDir, writeFiles } from "@vuesho/testing/files";
+import { createTempDir, writeFiles } from "@vuesho/testing/files";
 
 const tempDir = () => createTempDir("create-vuesho-");
 
@@ -38,7 +38,6 @@ test("a new site has its pages, its config and the files of a project", async ()
     "vite",
     "vue-tsc",
   ]);
-  // The packages of Vuesho are at their versions, and the others at the ranges the repository tests with.
   expect(manifest.dependencies.vuesho).toMatch(/^\^\d+\.\d+\.\d+/);
   expect(manifest.devDependencies.typescript).toMatch(/^\^6\./);
 
@@ -66,7 +65,6 @@ export default createSite(docs.toSource(), { baseSlugs: ["docs"] })
   expect(read(path.join(root, "content/index.md"))).toContain(
     "edit this page in `content/index.md`",
   );
-  // A landing page at `/`, which links to the docs at `/docs`.
   expect(read(path.join(root, "src/pages/index.vue"))).toContain(
     '<Link :href="docsUrl" class="action">Get Started</Link>',
   );
@@ -76,16 +74,13 @@ export default createSite(docs.toSource(), { baseSlugs: ["docs"] })
   }
   expect(read(path.join(root, "README.md"))).toContain("```sh\npnpm dev\n```");
   expect(read(path.join(root, "README.md"))).toContain("```sh\npnpm build\npnpm preview\n```");
-  // The docs that an agent reads are the Markdown of the pages of the docs site.
   expect(read(path.join(root, "AGENTS.md"))).toContain("https://vuesho.dev/markdown.md");
-  // Without a service, the site reads no variable of the environment.
   expect(existsSync(path.join(root, ".env.local"))).toBe(false);
   expect(steps).toEqual([`cd ${path.relative(process.cwd(), root)}`, "pnpm install", "pnpm dev"]);
   expect(notes.at(-1)).toBe("Docs: https://vuesho.dev");
 });
 
 test("a failed install leaves the site written, with the install in the next steps", async () => {
-  // No package manager is found without a `PATH`.
   vi.stubEnv("PATH", "");
   onTestFinished(() => void vi.unstubAllEnvs());
   const root = path.join(await tempDir(), "site");
@@ -137,7 +132,6 @@ test("each choice adds its packages, its plugin and the variables it reads", asy
   expect(config).toContain(
     'export default createSite(docs.toSource(), { i18n, baseSlugs: ["docs"] })',
   );
-  // The landing page links to the docs in its language.
   expect(read(path.join(root, "src/pages/index.vue"))).toContain(
     'const docsUrl = computed(() => localizePath(lang.value, "/docs"));',
   );
@@ -221,11 +215,9 @@ test("a project gets the site in docs, with its dependencies and scripts merged 
     "pnpm-lock.yaml": "",
   });
   expect(resolveTarget(project).kind).toBe("existing");
-  // The package manager of the steps is the one of the lockfile.
   const { steps, notes, dev } = await scaffold({ dir: project, aiChat: "openrouter" });
 
   const manifest = readJson(path.join(project, "package.json"));
-  // What the project has stays: its scripts and the version of each package it lists.
   expect(manifest.scripts).toEqual({
     build: "tsc",
     "docs:dev": "echo mine",
@@ -236,7 +228,6 @@ test("a project gets the site in docs, with its dependencies and scripts merged 
   expect(Object.keys(manifest.dependencies)).toEqual(
     expect.arrayContaining(["vuesho", "takumi-js", "@vuesho/ai"]),
   );
-  // A project keeps its own tools, so the site adds none.
   expect(Object.keys(manifest.devDependencies)).toEqual(["vite"]);
   expect(manifest.type).toBeUndefined();
   expect(notes).toContain("Kept the script `docs:dev` of package.json, which exists.");
@@ -312,7 +303,6 @@ test("a new site fails in a folder with files, unless `force` is set", async () 
 });
 
 test("a new site is a git repository with a first commit, unless it is in one", async () => {
-  clearGitEnv();
   for (const role of ["AUTHOR", "COMMITTER"]) {
     vi.stubEnv(`GIT_${role}_NAME`, "Test");
     vi.stubEnv(`GIT_${role}_EMAIL`, "test@example.com");
@@ -326,7 +316,6 @@ test("a new site is a git repository with a first commit, unless it is in one", 
   const status = spawnSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" });
   expect(status.stdout).toBe("");
 
-  // Inside the repository, a second site adds no repository of its own.
   const nested = path.join(root, "nested");
   await scaffold({ dir: nested, git: true });
   expect(existsSync(path.join(nested, ".git"))).toBe(false);
@@ -337,7 +326,6 @@ test("the package manager is the one of the project, or the one that runs the co
   await writeFile(path.join(project, "package.json"), "{}");
   await writeFile(path.join(project, "yarn.lock"), "");
   expect(detectPackageManager(project)).toBe("yarn");
-  // A new site in a folder of a project, like a package of its workspace, takes the lockfile of the project.
   expect(detectPackageManager(path.join(project, "packages/docs"))).toBe("yarn");
   vi.stubEnv("npm_config_user_agent", "bun/1.3.0 npm/? node/v24.0.0 darwin arm64");
   onTestFinished(() => void vi.unstubAllEnvs());

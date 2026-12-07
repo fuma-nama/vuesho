@@ -4,6 +4,7 @@ import { normalizePath, type PluginOption } from "vite";
 // Nitro's types of the `nitro` key of a Vite config, which the declarations of `vuesho/vite` bring to a site.
 import "nitro/vite";
 import { assetsPlugins } from "../assets/vite";
+import { frontmatterModulePlugin } from "../content/data-in-code";
 import { collectionsPlugin } from "../content/vite";
 import { customPagesPlugin } from "../custom-pages/vite";
 import { codeThemesPlugin } from "../highlight/vite";
@@ -96,8 +97,6 @@ export default function vuesho(options: VueshoOptions = {}): PluginOption[] {
           find,
         };
 
-        // `addBasePath()` of `vuesho/client` has no app to read an option from, so it is a constant of the build, which
-        // Vite gives every environment, like `import.meta.env.BASE_URL`.
         return {
           resolve: { dedupe },
           define: {
@@ -105,10 +104,7 @@ export default function vuesho(options: VueshoOptions = {}): PluginOption[] {
           },
         };
       },
-      // The one place that follows a change of what the config or the slug module ran: the runs that read the file are
-      // dropped, then the outputs that aren't modules are written again, in order. Vite runs this hook once per change
-      // and awaits it before it updates the modules, which follow the config through `addWatchFile()` and so read the
-      // new evaluation.
+      // Vite awaits this hook before it updates the modules, so they read the new evaluation.
       watchChange(file, { event }) {
         const ofConfig = state.getProject().config.invalidate(file);
 
@@ -123,8 +119,6 @@ export default function vuesho(options: VueshoOptions = {}): PluginOption[] {
         return updating;
       },
       hotUpdate({ type, file, server }) {
-        // Adding or removing the config, the theme, its stylesheet or a component of a folder of the components of the
-        // pages changes the modules that every page compiled or rendered with, so the server restarts.
         const name = normalizePath(path.relative(state.getProject().root, file));
         const restarts = RESTART_FILES.has(name) || state.components.hasFolder(path.dirname(file));
         if (type === "update" || !restarts) return;
@@ -140,6 +134,7 @@ export default function vuesho(options: VueshoOptions = {}): PluginOption[] {
     themePlugin(state),
     ...assetsPlugins(state),
     collections.plugin,
+    frontmatterModulePlugin(),
     ...stylesheet.plugins,
     state.components.plugin,
     codeThemesPlugin(state),

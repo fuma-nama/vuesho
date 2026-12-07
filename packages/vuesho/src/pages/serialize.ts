@@ -6,9 +6,6 @@ import type { LayoutProps } from "../site/plugin";
 import type { PageTree, SerializedPageTree } from "../site/types";
 import { mapIcons, type SerializedLayoutProps } from "./app-data";
 
-// The browser receives JSON, so the server renders the Vue nodes of a value to HTML. A field with a symbol key stays on
-// the server, which is where a source keeps what only the server reads.
-
 function isNode(value: unknown): value is VNode | Component {
   if (typeof value === "function" || isVNode(value)) return true;
   if (typeof value !== "object" || value === null) return false;
@@ -17,7 +14,6 @@ function isNode(value: unknown): value is VNode | Component {
   return typeof setup === "function" || typeof render === "function";
 }
 
-// An icon is often one component on many nodes, so a component renders once. A VNode can't be shared between renders.
 const rendered = createCache<Promise<string>>();
 
 export async function renderNode(node: VNode | Component): Promise<string> {
@@ -28,7 +24,6 @@ export async function renderNode(node: VNode | Component): Promise<string> {
   return rendered([node], () => renderComponent(node));
 }
 
-// A node is written into its parent once its HTML is ready, so a value without nodes converts at once.
 export async function toJson<T = Record<string, unknown>>(
   value: unknown,
   owner: string,
@@ -91,14 +86,11 @@ export async function toJson<T = Record<string, unknown>>(
   return out as T;
 }
 
-// The browser shows a name or an icon as HTML, so a text is escaped.
 const toHtml = async (value: unknown, owner: string, field: string): Promise<unknown> =>
   typeof value === "string" || typeof value === "number"
     ? escapeUTF8(String(value))
     : toJson(value, owner, field);
 
-// The result of `serializePageTree()` of Fumadocs, which keeps the files of the nodes (`$ref`) that `selectTreeRoot()`
-// and `findProjection()` read in the browser.
 export async function serializePageTree(tree: PageTree.Root): Promise<SerializedPageTree> {
   const serializeNode = async (item: Record<string, unknown>): Promise<Record<string, unknown>> => {
     const name = typeof item.name === "string" ? ` "${item.name}"` : "";
@@ -115,14 +107,13 @@ export async function serializePageTree(tree: PageTree.Root): Promise<Serialized
 
     for (const [key, value] of Object.entries(item)) {
       if (value === undefined) continue;
-      if (key === "children")
+      if (key === "children") {
         out[key] = await Promise.all((value as Record<string, unknown>[]).map(serializeNode));
-      else if (key === "index" || key === "fallback")
+      } else if (key === "index" || key === "fallback") {
         out[key] = await serializeNode(value as Record<string, unknown>);
-      // As in Fumadocs, an empty name or icon stays as it is.
-      else if (key === "name" || key === "icon")
+      } else if (key === "name" || key === "icon") {
         out[key] = value && (await toHtml(value, owner, key));
-      else out[key] = await toJson(value, owner, key);
+      } else out[key] = await toJson(value, owner, key);
     }
 
     return out;

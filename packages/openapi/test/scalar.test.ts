@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// `withScalar()` replaces the playground of each operation with a card, whose button opens Scalar's API client on the
-// operation. The client is a Vue app that mounts at the end of the body once the first card is mounted.
 import { expect, onTestFinished, test, vi } from "vitest";
 import { createApp, h, nextTick } from "vue";
 import { mount as mountApp, stubBrowser } from "@vuesho/testing/dom";
@@ -63,12 +61,10 @@ test("a card of each operation opens the client on it, which mounts once at the 
   const [{ name, document: added }] = addDocument.mock.calls[0]!;
   expect(added).toEqual(bundled);
 
-  // The client is ready once the document has joined its workspace.
   await nextTick();
   buttons(container)[1]!.click();
   expect(open).toHaveBeenCalledWith({ documentSlug: name, path: "/pets", method: "post" });
 
-  // Another page of the document uses the same client and document.
   await mount();
   await nextTick();
   expect(createApiClientModal).toHaveBeenCalledTimes(1);
@@ -78,7 +74,6 @@ test("a card of each operation opens the client on it, which mounts once at the 
 test("the body has the class of the color mode once the app knows it, for the styles of Scalar's modal", async () => {
   const { container, unmount, state } = await mount();
   expect(document.body.className).not.toContain("-mode");
-  // The app starts its color mode once it is mounted.
   const stopColorMode = state.colorMode.start();
   onTestFinished(stopColorMode);
   state.colorMode.preference.value = "dark";
@@ -91,7 +86,6 @@ test("the body has the class of the color mode once the app knows it, for the st
   expect(document.body.classList).toContain("light-mode");
   expect(document.body.classList).not.toContain("dark-mode");
 
-  // The class leaves with the last card.
   unmount();
   stopColorMode();
   expect(document.body.className).not.toContain("-mode");

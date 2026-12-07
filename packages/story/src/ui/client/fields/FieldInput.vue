@@ -16,7 +16,6 @@ import { formatDate, inputClassName, isFixed } from "./shared";
 const props = defineProps<{ id: string; node: TypeNode; value: unknown; required: boolean }>();
 const emit = defineEmits<{ change: [value: unknown] }>();
 const t = useTranslations({ note: "story arguments form" });
-// The placeholder of an empty string, which tells it from an unset value.
 const EMPTY_TEXT = '""';
 
 const unsetLabel: Component = () =>
@@ -49,7 +48,7 @@ function onEnumChange(i: unknown) {
 
 function onDateInput(event: Event) {
   const { value } = event.target as HTMLInputElement;
-  // A date at local midnight, like `new Date(year, month, day)`.
+  // A date-only string parses as UTC midnight, and one with a time as local time.
   emit("change", value ? new Date(`${value}T00:00`) : undefined);
 }
 

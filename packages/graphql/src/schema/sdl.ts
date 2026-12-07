@@ -1,4 +1,4 @@
-// Copied from `packages/graphql/src/utils/sdl.ts` of Fumadocs at `@fumadocs/graphql@0.5.3`.
+// Copied from `packages/graphql/src/utils/sdl.ts` of Fumadocs.
 
 import {
   GraphQLDirective,

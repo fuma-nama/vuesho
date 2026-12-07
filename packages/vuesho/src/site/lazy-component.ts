@@ -1,12 +1,8 @@
 import type { Component } from "vue";
 
-// A component of the theme, like a layout or a body, is the component or a function that imports it, as a lazy route
-// component of Vue Router is. As there, a functional component declares its props to be told from such a function.
+// As with a lazy route component of Vue Router, a functional component declares its props to be told from a function
+// that imports one.
 
-/**
- * The module of a component of the theme. A body's module can export more than its component, like the components of
- * the table of contents of the page it renders.
- */
 type ComponentModule = { default: Component; tocComponents?: Readonly<Record<string, unknown>> };
 
 export async function loadComponentModule(value: object): Promise<ComponentModule> {

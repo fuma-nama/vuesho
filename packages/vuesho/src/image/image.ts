@@ -1,6 +1,4 @@
-// `Image` ports `Image` of Fumapress (`packages/fumapress/src/components/image.tsx`), which took reference from the
-// `Image` of Next.js for the cases of production. The license of Next.js, a legal comment, which the build keeps
-// (https://rolldown.rs/reference/OutputOptions.comments):
+// Ported from `Image` of Fumapress (`packages/fumapress/src/components/image.tsx`), which follows `Image` of Next.js.
 /*!
 The MIT License (MIT)
 
@@ -42,7 +40,6 @@ import type { ImageOptimizer } from "../site/plugin";
 import { createBlurSvg } from "./blur";
 import { toLocalPatternSource, toRemotePatternSource } from "./patterns";
 
-/** The patterns of an optimizer as regular expressions, which every image it serves checks. */
 interface CompiledPatterns {
   remotePatterns?: RegExp[];
   localPatterns?: RegExp[];
@@ -50,7 +47,6 @@ interface CompiledPatterns {
 
 const compiledPatterns = new WeakMap<ImageOptimizer, CompiledPatterns>();
 
-/** The patterns of an optimizer, compiled once for the images of its site. */
 function compilePatterns(optimizer: ImageOptimizer): CompiledPatterns {
   let compiled = compiledPatterns.get(optimizer);
   if (!compiled) {
@@ -116,6 +112,15 @@ function parseLength(value: number | string | undefined): number | undefined {
 const FIX =
   "give the options to the plugin of the optimizer, listed after `recommendedPreset({ image: false })` for one of the preset, or give the image `unoptimized`";
 
+const isInlineUrl = (url: string) => /^(?:data|blob):/i.test(url);
+
+function findClosestQuality(qualities: readonly number[] | undefined, asked: number): number {
+  if (!qualities?.length) return asked;
+  return qualities.reduce((closest, each) =>
+    Math.abs(each - asked) < Math.abs(closest - asked) ? each : closest,
+  );
+}
+
 /**
  * An image, optimized by the image optimizer of the site, as `rootProps.image` of a plugin gives it: its `srcset` lists
  * the widths that `sizes`, or `width` without it, needs. Without an optimizer, it renders a plain `<img>`. It loads
@@ -123,11 +128,9 @@ const FIX =
  */
 export const Image = /* @__PURE__ */ defineComponent(
   (props: ImageProps & ImgHTMLAttributes, { attrs }) => {
-    // Optional, since `getBodyHtml()` of the context renders a body without the app.
     const state = inject(appStateKey, null);
     const router = inject(routerKey, null);
     const buildError = useBuildError();
-    // The placeholder goes once the image has loaded and decoded, or failed, as in `next/image`.
     const element = ref<HTMLImageElement | null>(null);
     const loaded = ref(false);
     const markLoaded = () => {
@@ -150,10 +153,8 @@ export const Image = /* @__PURE__ */ defineComponent(
     return () => {
       const width = parseLength(props.width);
       const height = parseLength(props.height);
-      // The URL in the address bar, which the browser resolves a relative path from.
       const page = router ? router.currentRoute.value.href : import.meta.env.BASE_URL;
 
-      // A path relative to the page becomes a path of the site, while a URL stays as it is.
       let src = props.src || undefined;
       if (src && !/^(?:https?|data|blob):/i.test(src)) {
         const base = new URL(page, "http://localhost");
@@ -174,16 +175,11 @@ export const Image = /* @__PURE__ */ defineComponent(
         src,
       };
 
-      // A remote image goes to the optimizer too, which fetches it only from the hosts its options list, as with
-      // `next/image`. An SVG image and one in a `data:` or `blob:` URL stay as they are.
-      const plain =
-        /^(?:data|blob):/i.test(src ?? "") ||
+      const servedAsIs =
+        isInlineUrl(src ?? "") ||
         (!optimizer?.dangerouslyAllowSVG && /\.svg$/i.test(splitPath(src ?? "")[0]));
 
-      if (src && optimizer && !props.unoptimized && !plain) {
-        // An image that the optimizer refuses, by the `remotePatterns` or the `localPatterns` it gives, fails the build
-        // that generates its page, as `next/image` fails for a host its config lacks, since the image would only fail
-        // to load once deployed. Vite replaces `import.meta.env.SSR`, so the browser's build leaves out the check.
+      if (src && optimizer && !props.unoptimized && !servedAsIs) {
         if (import.meta.env.SSR) {
           const { remotePatterns, localPatterns } = compilePatterns(optimizer);
 
@@ -206,25 +202,15 @@ export const Image = /* @__PURE__ */ defineComponent(
           }
         }
 
-        // The quality that the optimizer serves closest to the one asked, as `findClosestQuality()` of Next.js picks it.
-        const { qualities } = optimizer;
-        const asked = props.quality ?? 75;
-        const quality = qualities?.length
-          ? qualities.reduce((closest, each) =>
-              Math.abs(each - asked) < Math.abs(closest - asked) ? each : closest,
-            )
-          : asked;
+        const quality = findClosestQuality(optimizer.qualities, props.quality ?? 75);
 
-        // The widths of the `srcset`, ascending, with `w` descriptors or as densities, `x`.
         const { deviceSizes, imageSizes } = optimizer;
-        // Every width the optimizer serves, or none for an optimizer that serves any width.
         const served = imageSizes && [...imageSizes, ...deviceSizes].sort((a, b) => a - b);
         let widths = deviceSizes;
         let kind: "w" | "x" = "w";
 
         if (props.sizes) {
           widths = served ?? deviceSizes;
-          // The smallest share of the screen that `sizes` gives in `vw` leaves out the widths that no screen needs.
           const shares = [...props.sizes.matchAll(/(^|\s)(1?\d?\d)vw/g)].map((match) =>
             Number(match[2]),
           );
@@ -235,7 +221,7 @@ export const Image = /* @__PURE__ */ defineComponent(
             if (below !== -1) widths = widths.slice(below + 1);
           }
         } else if (width !== undefined) {
-          // A density of 2 is the most that a screen shows, while a third one costs more data for no visible detail
+          // A third density costs more data for no visible detail
           // (https://blog.twitter.com/engineering/en_us/topics/infrastructure/2019/capping-image-fidelity-on-ultra-high-resolution-devices.html).
           kind = "x";
 
@@ -245,10 +231,9 @@ export const Image = /* @__PURE__ */ defineComponent(
           } else widths = [width, width * 2];
         }
 
-        // The source is a value of the query when the template has it there, and a path otherwise.
         const query = optimizer.url.indexOf("?");
-        const inQuery = query !== -1 && query < optimizer.url.indexOf("{src}");
-        const value = inQuery ? encodeURIComponent(src) : src.replace(/^\//, "");
+        const srcGoesInQuery = query !== -1 && query < optimizer.url.indexOf("{src}");
+        const value = srcGoesInQuery ? encodeURIComponent(src) : src.replace(/^\//, "");
 
         const formatUrl = (each: number) =>
           optimizer.url
@@ -266,7 +251,6 @@ export const Image = /* @__PURE__ */ defineComponent(
         };
       }
 
-      // The background of the `<img>` until it loads, as `getImgProps()` of `next/image` gives it.
       const { placeholder, blurDataURL } = props;
       let background: Record<string, string> | undefined;
 
@@ -290,7 +274,6 @@ export const Image = /* @__PURE__ */ defineComponent(
         };
       }
 
-      // With a placeholder, the image tells when it loads, which removes the placeholder.
       const placeholderProps = background
         ? {
             ref: element,
@@ -306,10 +289,9 @@ export const Image = /* @__PURE__ */ defineComponent(
         "img",
         mergeProps({ ...base, alt: props.alt, width, height, ...optimized }, placeholderProps),
       );
-      if (!props.preload || !optimized.src || /^(?:data|blob):/i.test(optimized.src)) return img;
+      if (!props.preload || !optimized.src || isInlineUrl(optimized.src)) return img;
 
-      // A preload where the image is, as React renders one when it can't hoist `preload()` of `react-dom` into the
-      // `<head>`. Without `href`, a browser that reads no `imagesrcset` preloads nothing, rather than the wrong width.
+      // Without `href`, a browser that reads no `imagesrcset` preloads nothing rather than the wrong width.
       const preload = h("link", {
         rel: "preload",
         as: "image",

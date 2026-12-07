@@ -1,4 +1,4 @@
-// Ported from `packages/openapi/src/playground/use-playground.tsx` of Fumadocs at `fumadocs-openapi@12.6.7`.
+// Ported from `packages/openapi/src/playground/use-playground.tsx` of Fumadocs.
 
 import {
   computed,
@@ -20,19 +20,12 @@ import {
   requestOAuthToken,
   useAuthFields,
   usePlaygroundAuth,
-  type AuthField,
-  type AuthProvider,
-  type AuthRequirement,
   type OAuthFlowInput,
   type OAuthFlowType,
 } from "./auth";
-import {
-  createBrowserFetcher,
-  type BrowserFetcherOptions,
-  type FetchResult,
-} from "fumadocs-openapi/playground";
+import type { AuthField, AuthProvider, AuthRequirement } from "./auth-fields";
+import { createBrowserFetcher, type BrowserFetcherOptions, type FetchResult } from "./fetcher";
 
-/** The form of a playground, whose `auth` is the auth values of the page. */
 class PlaygroundForm extends DataEngine {
   private readonly auth: DataEngine;
 
@@ -130,10 +123,8 @@ export function usePlayground(options: MaybeRefOrGetter<PlaygroundOptions> = {})
   const operation = useOperation();
   const { items: examples, selected, update } = useExampleRequests();
   const { resolveUrl } = useServer();
-  // OAuth flows return to the playground of this origin.
   const origin = () => `${operation.value.method} ${operation.value.path}`;
   const page = usePlaygroundAuth();
-  // The scheme of a flow that left this playground and returned.
   const returnedScheme = computed(() =>
     page.returned.value?.origin === origin() ? page.returned.value.scheme : undefined,
   );
@@ -153,7 +144,7 @@ export function usePlayground(options: MaybeRefOrGetter<PlaygroundOptions> = {})
       query: data?.query ?? {},
       header: data?.header ?? {},
       cookie: data?.cookie ?? {},
-      body: data?.body ?? {},
+      body: data?.body === undefined ? {} : data.body,
     };
 
     return { dataEngine: new PlaygroundForm(defaultValues, page.stf.dataEngine) };
@@ -175,10 +166,8 @@ export function usePlayground(options: MaybeRefOrGetter<PlaygroundOptions> = {})
     );
   }
 
-  // Code usages show the request without its secrets.
   const syncExample = () => update(getRequestData(true));
 
-  // The requirement of the returned flow is selected.
   watch(
     returnedScheme,
     (scheme) => {
@@ -191,7 +180,6 @@ export function usePlayground(options: MaybeRefOrGetter<PlaygroundOptions> = {})
     { immediate: true },
   );
 
-  // Once mounted, the auth values are restored, then the edits are synced with a delay.
   onMounted(() => {
     watch(
       [() => stf.value.dataEngine, auth.fields],
@@ -199,7 +187,6 @@ export function usePlayground(options: MaybeRefOrGetter<PlaygroundOptions> = {})
         const reset = auth.init();
         syncExample();
         let timer: number | undefined;
-        // An edit of the form, or of the auth values of the page.
         const stop = watch(
           () => [engine.get([]), engine.get(["auth"])],
           () => {

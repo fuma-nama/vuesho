@@ -3,7 +3,7 @@ import { computed, provide, shallowRef } from "vue";
 import { SelectRoot as Root } from "reka-ui";
 import { SelectKey, type SelectItemData } from "./context";
 
-// Like `<Select.Root />` of Base UI, it takes `items`, whose labels `SelectValue` shows, on the server too.
+/** Takes `items`, whose labels `SelectValue` shows, on the server too. */
 const props = withDefaults(
   defineProps<{
     items?: readonly SelectItemData[];

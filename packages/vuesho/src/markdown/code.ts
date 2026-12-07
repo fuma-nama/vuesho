@@ -2,6 +2,7 @@ import {
   rehypeCodeDefaultOptions,
   transformerIcon,
 } from "fumadocs-core/mdx-plugins/rehype-code.core";
+import type { ShikiTransformer } from "@shikijs/types";
 import type { Element, ElementContent, Root } from "hast";
 import type { MarkdownIt, Token } from "markdown-it";
 import {
@@ -23,11 +24,7 @@ import { isComponent, isVoid } from "../vue-template";
 const hasComponent = (node: ElementContent): boolean =>
   node.type === "element" && (isComponent(node.tagName) || node.children.some(hasComponent));
 
-/**
- * The HTML of a part without components is a constant that `v-html` sets, so whitespace and `{{` stay as they are.
- * Around an element a transformer names as a component, like a popup of a type, the code is template, and its text a
- * string that Vue renders.
- */
+// The HTML of a part without components is a constant that `v-html` sets, so whitespace and `{{` stay as they are.
 function toCodeTemplate(node: ElementContent, env: RenderEnv, parent?: Schema): string {
   if (node.type === "text") return `{{ ${env.toLiteral(node.value)} }}`;
   if (node.type !== "element") return "";
@@ -93,13 +90,18 @@ export function inlineCodeLanguage(md: MarkdownIt): void {
   });
 }
 
+export function getCodeBlockTransformers(options: HighlightOptions): ShikiTransformer[] {
+  const { transformers: notations = [] } = rehypeCodeDefaultOptions();
+  return [...notations, ...(options.transformers ?? []), transformerIcon()];
+}
+
 /**
  * Rendering is synchronous, so `prepare` runs first: it calls the `_fd_prepare` hooks of the transformers, then loads
  * every language the page and the hooks need.
  */
 export function codeBlocks(md: MarkdownIt, options: HighlightOptions = {}) {
-  const { transformers: notations = [], parseMetaString } = rehypeCodeDefaultOptions();
-  const transformers = [...notations, ...(options.transformers ?? []), transformerIcon()];
+  const { parseMetaString } = rehypeCodeDefaultOptions();
+  const transformers = getCodeBlockTransformers(options);
   const highlighter = createHighlighter(options, transformers);
   const blocks = new WeakMap<Token, Block>();
   const toBlock = (token: Token, position?: number): Block => {
@@ -138,7 +140,6 @@ export function codeBlocks(md: MarkdownIt, options: HighlightOptions = {}) {
   md.renderer.rules.fence = (tokens, i, _, env) => {
     const own = env as RenderEnv;
 
-    // The outputs read the code and the info of the block, which the Markdown writes as a fence.
     if (own.outputs) {
       const token = tokens[i]!;
       const code = own.hoist(token.content.replace(/\n$/, ""));
@@ -218,8 +219,7 @@ export function codeBlocks(md: MarkdownIt, options: HighlightOptions = {}) {
     }
     if (list.length === 0) return;
 
-    // The hooks start in the order of the code blocks, as their protocol requires. A block reports the first failure of
-    // its hooks when it renders.
+    // The hooks start in the order of the code blocks, as their protocol requires.
     const tasks: Promise<void>[] = [];
 
     for (const block of list) {

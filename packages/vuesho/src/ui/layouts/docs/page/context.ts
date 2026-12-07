@@ -51,9 +51,10 @@ export const PageKey: InjectionKey<PageContext> = Symbol.for("fd-docs-page");
 
 export function useDocsPage() {
   const context = inject(PageKey, null);
-  if (!context)
+  if (!context) {
     throw new Error(
       "Please use page components under <DocsPage /> (`vuesho/ui/layouts/docs/page`).",
     );
+  }
   return context;
 }

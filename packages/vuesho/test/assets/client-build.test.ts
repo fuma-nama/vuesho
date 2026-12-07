@@ -19,9 +19,6 @@ import { serve } from "@vuesho/testing/serve";
 import { payloadOf } from "../sites";
 import { createProject } from "@vuesho/testing/project";
 
-// The browser build of a site with three pages: the chunk of the app, the chunk of each page in its folder, and in
-// that folder too, the chunks of three components that only pages load. The pages of the section import `_internal`, the
-// home page and the team page import `_shared`, and the team page loads `_lazy` with `import()`.
 const manifest: ClientManifest = {
   chunks: [
     ["/assets/app.js", [], [], [], false],
@@ -48,7 +45,6 @@ const chunkFiles = ["index", "team", "_internal", "_shared", "handbook", "_lazy"
   (name): [string, string] => [`_vuesho/m/${name}-1.js`, code(name)],
 );
 
-/** The site of three pages, with a session check of the section of the last two, a new site for each start. */
 const memorySite = (guarded = true) =>
   createSite(
     collectionOf({
@@ -70,7 +66,6 @@ const memorySite = (guarded = true) =>
     },
   );
 
-/** Builds the site of three pages into memory, with its route rules, and gives what the build kept out of its output. */
 const buildInMemory = (
   options: Pick<ServerOptions, "static" | "routeRules">,
   assets = toClientBuild(manifest, { entry: "app.ts", app: "app.ts" }),
@@ -91,13 +86,11 @@ test("the build keeps the chunks of the pages it doesn't generate out of its pub
     { file: "handbook-1.js", code: code("handbook") },
     { file: "_lazy-1.js", code: code("_lazy") },
   ]);
-  // The home page imports `_shared`, so it stays public.
   expect([...files.keys()].filter((file) => file.startsWith("/_vuesho/m/"))).toEqual([
     "/_vuesho/m/index-1.js",
     "/_vuesho/m/_shared-1.js",
   ]);
 
-  // The server built with those chunks serves each one for a page that loads it, through the middleware of the page.
   const server = serve(memorySite(), {
     routeRules,
     assets: toClientBuild(
@@ -119,14 +112,11 @@ test("the build keeps the chunks of the pages it doesn't generate out of its pub
   const home = await (await get(toPageDataPath("/"))).json();
   expect(home.body.module).toBe("/_vuesho/m/index-1.js");
 
-  // The server serves the component for each page of the section, and the middleware refuses it without a session.
   for (const page of ["/internal/team", "/internal/handbook"]) {
     const internal = formatPrivateModuleUrl("/", page, "_internal-1.js");
     expect((await get(internal)).status).toBe(401);
     expect(await (await get(internal, "session=ok")).text()).toBe(code("_internal"));
   }
-  // The team page imports the public component from its own folder too, where a module exports the public chunk, so the
-  // browser runs one copy of it. The home page and the handbook load nothing of it from the server.
   expect(
     await (
       await get(formatPrivateModuleUrl("/", "/internal/team", "_shared-1.js"), "session=ok")
@@ -140,8 +130,6 @@ test("the build keeps the chunks of the pages it doesn't generate out of its pub
   expect((await get(formatPrivateModuleUrl("/", "/", "_internal-1.js"), "session=ok")).status).toBe(
     404,
   );
-  // The team page loads `_lazy` with `import()`, so the server serves it in the folder of the page, which doesn't
-  // preload it.
   const lazy = formatPrivateModuleUrl("/", "/internal/team", "_lazy-1.js");
   expect(await (await get(lazy, "session=ok")).text()).toBe(code("_lazy"));
   expect(
@@ -149,7 +137,6 @@ test("the build keeps the chunks of the pages it doesn't generate out of its pub
       .status,
   ).toBe(404);
 
-  // The page preloads the files it loads from the server, from the folder that names it.
   const html = await (await get("/internal/team", "session=ok")).text();
   const preloads = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(
     (match) => match[1],
@@ -188,13 +175,11 @@ test("a page rendered on demand fails the build when `experimental.renderBuiltUr
   );
 });
 
-// A file with params, which is a page for each of two values.
 const { files: deployFiles } = collectionOf({
   "[framework]/meta.json": { staticParams: [{ framework: "waku" }, { framework: "astro" }] },
   "[framework]/deploy.md": { title: "Deploy" },
 }).toSource();
 
-/** Builds a site with the file of `deployFiles` into memory, with the route rules of a test. */
 function buildFile(
   routeRules: ServerOptions["routeRules"],
   site: ServerOptions["site"] = createSite({ files: deployFiles }),
@@ -220,13 +205,11 @@ test("the pages of a file with params that a route rule renders some of on deman
   await expect(buildFile({ "/astro/**": { prerender: false } })).rejects.toThrow(
     `The route rule "/astro/**" renders "/astro/deploy" on demand, while the build generates "/waku/deploy", ${fix}`,
   );
-  // The pages of a dynamic source render on demand, unless a rule generates them.
   const dynamic = createSite({ files: () => deployFiles });
   await expect(buildFile({ "/waku/deploy": { prerender: true } }, dynamic)).rejects.toThrow(
     `The route rule "/waku/deploy" generates "/waku/deploy", while "/astro/deploy" renders on demand, ${fix}`,
   );
 
-  // A page of another language that shows the file with the params of a page the build generates has its content.
   const i18n = defineI18n({
     languages: ["en", "cn"],
     defaultLanguage: "en",
@@ -240,10 +223,6 @@ test("the pages of a file with params that a route rule renders some of on deman
   expect(paths).not.toContain("/cn/astro/deploy");
 });
 
-// A section behind a session check, as the docs of deploying show it: a route rule renders it on demand, and the
-// middleware of the site answers without the cookie. The build keeps the modules of its pages out of the public output,
-// with the components that only they import, one of them with `import()`. The home page imports the other component, which
-// stays public.
 const files: Record<string, string> = {
   "content/index.md": `---\ntitle: Home\n---\n\nWelcome. See [the team](/internal/team).\n\n<Shared />\n\n<script setup>\nimport Shared from "./_shared.vue";\n</script>\n`,
   "content/_shared.vue": "<template><p>Shared by every page.</p></template>\n",
@@ -293,21 +272,15 @@ describe("a site built with a section behind a session check", () => {
 
   const session = { headers: { cookie: "session=ok" } };
 
-  /** Starts the built server for a test, with a function that requests a path of it. */
   async function server() {
     const url = await listen([path.join(root, ".output/server/index.mjs")]);
     const get = (pathname: string, init?: RequestInit) => fetch(new URL(pathname, url), init);
-    /** The URL of the module of a page, as its data gives it. */
     const moduleOf = async (page: string, init?: RequestInit) => {
       const data = await (
         await get(`/_vuesho/pages${page === "/" ? "/index" : page}.json`, init)
       ).json();
       return (data as { body: { module: string } }).body.module;
     };
-    /**
-     * The files that the module of a page rendered on demand imports from its own folder, each with its URL there and
-     * its code.
-     */
     const ownImports = async (page: string) => {
       const module = await moduleOf(page, session);
       const folder = module.slice(0, module.lastIndexOf("/") + 1);
@@ -353,10 +326,8 @@ describe("a site built with a section behind a session check", () => {
     expect(allowed.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
     const code = await allowed.text();
     expect(code).toContain(SECRET);
-    // The chunk imports the chunks of the app with the same URLs from where the server serves it.
     expect(code).toMatch(/from"\.\.\/\.\.\/assets\//);
 
-    // The middleware guards the page, its data and its module with one check.
     expect((await get("/internal/team")).status).toBe(401);
     expect((await get("/_vuesho/pages/internal/team.json")).status).toBe(401);
     expect((await get(module)).status).toBe(401);
@@ -367,11 +338,9 @@ describe("a site built with a section behind a session check", () => {
     const team = await ownImports("/internal/team");
     const internal = team.find(({ code }) => code.includes(INTERNAL))!;
     expect(internal, JSON.stringify(team)).toBeDefined();
-    // The handbook imports it from its own folder.
     const handbook = await ownImports("/internal/handbook");
     expect(handbook.find(({ file }) => file === internal.file)?.code).toBe(internal.code);
 
-    // The team page imports the component of the home page from its folder too, where a module exports the public chunk.
     const shared = team.find(({ code }) => code.startsWith("export * from"))!;
     expect(shared.code).toBe(`export * from "/_vuesho/m/${shared.file}";\n`);
     expect(
@@ -383,7 +352,6 @@ describe("a site built with a section behind a session check", () => {
     const { get, moduleOf } = await server();
     const module = await moduleOf("/internal/team", session);
     const file = module.slice(module.lastIndexOf("/") + 1);
-    // A page the content doesn't have, and a module that isn't the page's.
     expect(
       (await get(formatPrivateModuleUrl("/", "/internal/missing", file), session)).status,
     ).toBe(404);
@@ -399,7 +367,6 @@ describe("a site built with a section behind a session check", () => {
     expect(team).toContain(`<link rel="modulepreload" href="${module}">`);
     for (const { url, file, code } of await ownImports("/internal/team")) {
       expect(team).toContain(`<link rel="modulepreload" href="${url}">`);
-      // The public component is preloaded from the public output too, where the module of the folder imports it.
       const preloaded = team.includes(`<link rel="modulepreload" href="/_vuesho/m/${file}">`);
       expect(preloaded, file).toBe(code.startsWith("export * from"));
     }
@@ -427,12 +394,9 @@ describe("a site built with a section behind a session check", () => {
       try {
         const page = await browser.open();
         await page.goto(new URL("/", url).href);
-        // Before the app mounts, the browser follows a link as a new document.
         await page.waitFor(`!!document.getElementById("app").__vue_app__`, "the app to mount");
         await page.evaluate(`document.cookie = "session=ok; path=/"; window.__document = true`);
         await page.click('a[href="/internal/team"]');
-        // The page shows its components, which its module imports from the server, the last one with `import()`, whose
-        // dependencies Vite preloads from the folder of the module too.
         await page.waitFor(
           `[${[SECRET, INTERNAL, SHARED, LAZY].map((text) => JSON.stringify(text)).join(", ")}].every((text) => document.body.textContent.includes(text))`,
           "the content of the page rendered on demand",
@@ -442,9 +406,7 @@ describe("a site built with a section behind a session check", () => {
           `performance.getEntriesByType("resource").map((entry) => ({ pathname: new URL(entry.name).pathname, status: entry.responseStatus }))`,
         );
         const fromServer = loaded.filter(({ pathname }) => pathname.startsWith("/_vuesho/p-"));
-        // The page, its three components and the helper that `@vitejs/plugin-vue` gives them.
         expect(new Set(fromServer.map(({ pathname }) => pathname)).size).toBe(5);
-        // The browser requests the favicon by itself, and the site has none.
         const failed = loaded.filter(
           ({ pathname, status }) => status >= 400 && pathname !== "/favicon.ico",
         );

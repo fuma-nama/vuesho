@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 આઇટમ",
+  "Add Item(story arguments form)": "આઇટમ ઉમેરો",
+  "Back(story controls)": "પાછા",
+  "Breadcrumb(story controls)": "બ્રેડક્રમ્બ",
+  "Encountered error when rendering the component.(story error boundary)": "કમ્પોનન્ટ રેન્ડર કરતી વખતે ભૂલ આવી.",
+  "Enter value(story arguments form)": "મૂલ્ય દાખલ કરો",
+  "Fullscreen(story controls)": "પૂર્ણ સ્ક્રીન",
+  "Not set(story arguments form)": "સેટ કરેલું નથી",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "આઇટમ દૂર કરો",
+  "Remove(story arguments form)": "દૂર કરો",
+  "Reset(story controls)": "રીસેટ કરો",
+  "Reset(story error boundary)": "રીસેટ કરો",
+  "Select(story arguments form)": "પસંદ કરો",
+  "Show Property(story arguments form)": "Property બતાવો",
+  "Switch Field(story controls)": "ફીલ્ડ બદલો",
+  "Type(story arguments form)": "પ્રકાર",
+  "Unset(story arguments form)": "સેટ કરેલું મૂલ્ય દૂર કરો",
+  "Variant(story controls)": "પ્રકારાંતર",
+  "{count} items(story arguments form)": "{count} આઇટમ"
+}

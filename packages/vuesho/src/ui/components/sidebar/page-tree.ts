@@ -38,8 +38,6 @@ export function createPageTreeRenderer({
   SidebarSeparator,
   SidebarItem,
 }: InternalComponents) {
-  // Every node renders in this component's render function instead of in a component of its own, so the sidebar of a
-  // page doesn't create a component instance for each of its nodes.
   return defineComponent({
     name: "SidebarPageTree",
     props: { Item: component, Folder: component, Separator: component },
@@ -60,8 +58,9 @@ export function createPageTreeRenderer({
         }
 
         if (node.type === "folder") {
-          if (props.Folder)
+          if (props.Folder) {
             return h(props.Folder, { key, item: node }, () => renderList(node.children));
+          }
 
           return h(
             SidebarFolder,

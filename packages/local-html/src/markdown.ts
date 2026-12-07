@@ -3,7 +3,6 @@ import { md } from "vuesho/client";
 import { getCodeLanguage, toText } from "./html";
 import { resolveUrl, type UrlOptions } from "./url";
 
-/** The elements that start a block of their own, whose content isn't part of a paragraph. */
 const BLOCK_ELEMENTS = new Set([
   "address",
   "article",
@@ -42,19 +41,11 @@ const BLOCK_ELEMENTS = new Set([
   "ul",
 ]);
 
-/** A line break in the text of a paragraph, which the paragraph writes once its spaces are collapsed. */
-const LINE_BREAK = "\uE000";
-/** A line break with the spaces around it. */
-const LINE_BREAK_SPACED = new RegExp(` ?${LINE_BREAK} ?`, "g");
+const LINE_BREAK_PLACEHOLDER = "\uE000";
+const LINE_BREAK_SPACED = new RegExp(` ?${LINE_BREAK_PLACEHOLDER} ?`, "g");
 
-/** A URL with white space or parentheses goes in angle brackets, where Markdown reads it whole. */
 const toLinkDestination = (url: string) => (/[\s()]/.test(url) ? `<${url}>` : url);
 
-/**
- * Writes the content of a page as Markdown, for the text of the page that LLMs read: its headings, paragraphs, lists,
- * quotes, code blocks, tables, links and images. An SVG image and an element hidden from screen readers are left out,
- * and another element gives its text. A link or an image has its URL as the page has it.
- */
 export function toMarkdown(content: readonly ElementContent[], options: UrlOptions): string {
   function renderInline(nodes: readonly ElementContent[]): string {
     let out = "";
@@ -87,9 +78,9 @@ export function toMarkdown(content: readonly ElementContent[], options: UrlOptio
           break;
         case "a": {
           const text = renderInline(node.children).trim();
-          if (typeof props.href === "string")
+          if (typeof props.href === "string") {
             out += `[${text}](${toLinkDestination(resolveUrl(props.href, options))})`;
-          else out += text;
+          } else out += text;
           break;
         }
         case "img":
@@ -98,7 +89,7 @@ export function toMarkdown(content: readonly ElementContent[], options: UrlOptio
           }
           break;
         case "br":
-          out += LINE_BREAK;
+          out += LINE_BREAK_PLACEHOLDER;
           break;
         case "input":
           if (props.type === "checkbox") out += props.checked ? "[x] " : "[ ] ";
@@ -111,7 +102,6 @@ export function toMarkdown(content: readonly ElementContent[], options: UrlOptio
     return out;
   }
 
-  /** The text of a paragraph, with its spaces collapsed and its line breaks written. */
   function formatParagraph(text: string): string {
     return text.replace(/ {2,}/g, " ").replace(LINE_BREAK_SPACED, "  \n").trim();
   }
@@ -150,7 +140,6 @@ export function toMarkdown(content: readonly ElementContent[], options: UrlOptio
           const marker = ordered ? `${number++}. ` : "- ";
           const indent = " ".repeat(marker.length);
           const [first, ...rest] = renderBlocks(item.children).join("\n").split("\n");
-          // The lines after the first are indented under the marker.
           const lines = [marker + first, ...rest.map((line) => (line ? indent + line : line))];
           items.push(lines.join("\n"));
         }
@@ -189,12 +178,10 @@ export function toMarkdown(content: readonly ElementContent[], options: UrlOptio
     }
   }
 
-  /** Whether an element is left out: an SVG image, or an element hidden from screen readers. */
   function isSkipped(node: Element): boolean {
     return node.tagName === "svg" || node.properties.ariaHidden === "true";
   }
 
-  /** The blocks of a list of nodes, where each run of text and inline elements is a paragraph. */
   function renderBlocks(nodes: readonly ElementContent[]): string[] {
     const out: string[] = [];
     let run: ElementContent[] = [];

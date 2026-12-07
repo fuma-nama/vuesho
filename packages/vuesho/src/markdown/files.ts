@@ -43,7 +43,6 @@ function createTreeTokens(
   return tokens;
 }
 
-/** A tree drawn with `├──`, `│` and `└──`, or with indents: a child starts at a later column than its parent. */
 function readDrawnTree(content: string): FileNode[] {
   const roots: FileNode[] = [];
   const columns: FileNode[] = [];
@@ -63,7 +62,6 @@ function readDrawnTree(content: string): FileNode[] {
       continue;
     }
 
-    // A name with children is a folder, which opens to show them.
     parent.open = true;
     parent.children ??= [];
     parent.children.push(node);
@@ -75,7 +73,6 @@ function readDrawnTree(content: string): FileNode[] {
 const AUTO_FILES = new Set(["auto-files", "AutoFiles"]);
 
 export function files(md: MarkdownIt): void {
-  // After the inline rules and before the include, so `dir` is read from the folder of the included file.
   md.core.ruler.after("inline", "files", (state) => {
     const tokens = replaceElements(state.tokens, AUTO_FILES, (from) => {
       const env = state.env as MarkdownEnv;
@@ -118,7 +115,6 @@ export function files(md: MarkdownIt): void {
         );
       }
 
-      // A file added to the folder or removed from it changes the list.
       env.dependencies.push(cwd);
 
       const found: string[] = [];
@@ -133,7 +129,6 @@ export function files(md: MarkdownIt): void {
       found.sort();
 
       const root: FileNode = { name: path.basename(cwd), children: [], open };
-      // The folders by their paths from `cwd`, as `path.posix.dirname()` gives them, which is "." for `cwd` itself.
       const folders = new Map<string, FileNode>([[".", root]]);
       const findFolder = (folderPath: string): FileNode => {
         let folder = folders.get(folderPath);
@@ -161,13 +156,11 @@ export function files(md: MarkdownIt): void {
           ? readDrawnTree(token.content)
           : [];
 
-      // A code block without names stays a code block, as in Fumadocs.
       if (drawn.length === 0) {
         state.tokens.push(token);
         continue;
       }
 
-      // The Markdown of the page keeps the code block.
       const markdown = `${token.markup}${token.info}\n${token.content}${token.markup}`;
       state.tokens.push(...createTreeTokens(state, token, drawn, markdown));
     }

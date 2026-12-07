@@ -5,9 +5,6 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { build, listen } from "@vuesho/testing/cli";
 import { createProject } from "@vuesho/testing/project";
 
-// A site with the OpenAPI documents of a `docs.json`, whose built server reads that `docs.json` and the documents when it
-// starts. `DOCS_PATH` names another `docs.json`, and `WITH_MINTLIFY` adds the plugin of the Mintlify project, which reads
-// the `docs.json` at the root. Every page renders on demand.
 const docs = (title: string) =>
   JSON.stringify({
     name: title,
@@ -68,7 +65,6 @@ afterAll(() => {
   rmSync(copies, { recursive: true, force: true });
 });
 
-/** Builds the site, then serves a copy of its output alone, without the project, and gives the page of the operation. */
 async function serveAlone(name: string, env: NodeJS.ProcessEnv) {
   build(root, env);
   const copy = path.join(copies, name);

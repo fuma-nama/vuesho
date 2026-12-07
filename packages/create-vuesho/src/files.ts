@@ -2,23 +2,15 @@ import type { PackageManager } from "./package-manager";
 import { getRunCommand } from "./target";
 import { getRange } from "./versions";
 
-/**
- * A search service: the packages a site installs, the options of the plugin with the public search key, and the
- * variables of the keys that stay on the server, which `.env.local` lists empty.
- */
 export interface Service {
-  /** The name of the service in the notes of the command. */
   label: string;
   packages: readonly [plugin: string, client: string];
   plugin: string;
   options: readonly string[];
-  /** The variable of the key that writes the index. */
   env: string;
-  /** The variable of the key the server searches with, for a service that searches on the server. */
   serverEnv?: string;
 }
 
-/** The search services, by their value of `--search`. */
 export const SERVICES = {
   "orama-cloud": {
     label: "Orama Cloud",
@@ -67,13 +59,9 @@ export const SERVICES = {
   },
 } as const satisfies Record<string, Service>;
 
-/**
- * The providers of the AI chat, with the package of the provider, the variable of its key, and the declarations and
- * the plugin of the config. OpenRouter and LLMGateway answer with the current Sonnet model of Anthropic unless a
- * variable of the environment names another, since the model of Fumadocs' chat routes, `anthropic/claude-3.5-sonnet`,
- * is retired. Inkeep's API speaks the protocol of OpenAI, and gives the sources of an answer as the input of a tool,
- * `provideLinks`, as in the template `ai/inkeep` of create-fumadocs-app.
- */
+// OpenRouter and LLMGateway answer with the current Sonnet model, since the model of Fumadocs' chat routes,
+// `anthropic/claude-3.5-sonnet`, is retired. Inkeep gives the sources of an answer as the input of a tool,
+// `provideLinks`, as in the template `ai/inkeep` of create-fumadocs-app.
 export const CHATS = {
   openrouter: {
     name: "OpenRouter",
@@ -128,23 +116,18 @@ export type AIChat = keyof typeof CHATS;
 export const searches = ["default", ...Object.keys(SERVICES)] as Search[];
 export const aiChats = Object.keys(CHATS) as AIChat[];
 
-/** The choices of the site, which every kind of target writes. */
 export interface SiteChoices {
-  /** `site.name`. */
   name: string;
   search: Search;
   aiChat?: AIChat;
   i18n: boolean;
 }
 
-/** The site of the documentation of Vuesho. Each page is also served as Markdown at its path with `.md`. */
 export const DOCS_URL = "https://vuesho.dev";
 
-// The files are written as a formatter with its defaults writes them, like Prettier: lines of 80 characters at most, and
-// arguments on one line when they fit there.
+// The files are written as Prettier writes them with its defaults.
 const MAX_LINE = 80;
 
-/** `vuesho.config.ts`. */
 export function generateConfigFile({ name, search, aiChat, i18n }: SiteChoices): string {
   const imports: (readonly [from: string, names: string])[] = [
     ["vuesho/config", "createSite, recommendedPreset"],
@@ -178,10 +161,8 @@ export function generateConfigFile({ name, search, aiChat, i18n }: SiteChoices):
     plugins.push(chat.plugin);
   }
 
-  // The imports, sorted by their source.
   imports.sort(([a], [b]) => (a < b ? -1 : 1));
 
-  // The plugins on one line when they fit there, and else one per line.
   let pluginsCall = `  .plugins(${plugins.join(", ")})`;
   if (pluginsCall.length > MAX_LINE || pluginsCall.includes("\n")) {
     const lines = plugins.map((plugin) => `${plugin.replace(/^/gm, "    ")},`);
@@ -216,10 +197,6 @@ ${pluginsCall}
 `;
 }
 
-/**
- * The theme module of a site with Inkeep, `src/theme.ts`, which gives the panel of the chat the description and the
- * sources of the template of create-fumadocs-app.
- */
 export function generateThemeFile({ aiChat }: SiteChoices): string | undefined {
   if (aiChat !== "inkeep") return;
   return `import type { ChatUIMessage } from "@vuesho/ai/chat";
@@ -266,7 +243,6 @@ export default defineTheme<typeof app>({
 `;
 }
 
-/** The pages of the site, by their path from its folder. */
 export function generateContentFiles(i18n: boolean, contentDir: string): Record<string, string> {
   const files: Record<string, string> = {
     "content/index.md": `---
@@ -298,11 +274,6 @@ description: 你的第一份文檔
   return files;
 }
 
-/**
- * The landing page, `src/pages/index.vue`: the site's name set large beside its description and actions, then the
- * features as an index. It draws in the primary color of the theme, so it follows the color mode and the theme, and
- * needs no Tailwind CSS.
- */
 export function generateHomePage(i18n: boolean): string {
   const script = i18n
     ? `const { name, description, lang, localizePath } = useSite();
@@ -492,7 +463,6 @@ const features = [
 `;
 }
 
-/** The variables of the environment that a site reads for its services, without their values. */
 export function listEnvKeys({ search, aiChat }: SiteChoices): string[] {
   const service: Service | undefined = search === "default" ? undefined : SERVICES[search];
 
@@ -501,7 +471,6 @@ export function listEnvKeys({ search, aiChat }: SiteChoices): string[] {
   );
 }
 
-/** The packages a site installs, by whether they are dependencies or devDependencies. */
 export function listDependencies({ search, aiChat }: SiteChoices, lint = false, typescript = true) {
   const dependencies = ["vuesho", "vue", "takumi-js"];
   const devDependencies = ["vite"];
@@ -513,11 +482,9 @@ export function listDependencies({ search, aiChat }: SiteChoices, lint = false, 
   return { dependencies: getRanges(dependencies), devDependencies: getRanges(devDependencies) };
 }
 
-/** The packages by name, sorted, with the ranges a site lists. */
 const getRanges = (names: string[]) =>
   Object.fromEntries(names.sort().map((name) => [name, getRange(name)]));
 
-/** The files of a new project around the site: the manifest, the config of the tools and the readmes. */
 export function generateProjectFiles(
   choices: SiteChoices,
   packageName: string,
@@ -529,7 +496,6 @@ export function generateProjectFiles(
     build: "vuesho build",
     preview: "vuesho preview",
     "types:check": "vuesho prepare && vue-tsc --noEmit",
-    // The files that editors and the type check read, so the editor checks pages from the first install.
     postinstall: "vuesho prepare",
   };
   const files: Record<string, string> = {

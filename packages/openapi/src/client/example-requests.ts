@@ -1,4 +1,4 @@
-// Copied from `packages/openapi/src/utils/get-example-requests.ts` of Fumadocs at `fumadocs-openapi@12.6.7`.
+// Copied from `packages/openapi/src/utils/get-example-requests.ts` of Fumadocs.
 
 import {
   encodeRequestData,
@@ -24,6 +24,7 @@ export function getExampleRequests({
   mediaAdapters,
   requestBody,
   parameters,
+  auth = (data) => data,
 }: {
   path: string;
   method: HttpMethods;
@@ -32,6 +33,8 @@ export function getExampleRequests({
   /** The resolved parameters of the operation. */
   parameters: ParameterObject[];
   mediaAdapters: Record<string, MediaAdapter>;
+  /** Writes auth into the encoded request, like the default values of the auth fields. */
+  auth?: (data: RawRequestData) => RawRequestData;
 }): ExampleRequestItem[] {
   const media = requestBody?.content ? getPreferredType(requestBody.content) : null;
   const bodyOfType = media ? dereference(requestBody!.content![media]) : null;
@@ -54,7 +57,7 @@ export function getExampleRequests({
         name: summary || key,
         description,
         data,
-        encoded: encodeRequestData(data, mediaAdapters, parameters),
+        encoded: encodeRequestData(auth(data), mediaAdapters, parameters),
       });
     }
 
@@ -69,7 +72,7 @@ export function getExampleRequests({
       name: "Default",
       description: typeof schema === "object" ? schema.description : undefined,
       data,
-      encoded: encodeRequestData(data, mediaAdapters, parameters),
+      encoded: encodeRequestData(auth(data), mediaAdapters, parameters),
     },
   ];
 }
@@ -96,7 +99,6 @@ function getRequestData({
   };
 
   for (const param of parameters) {
-    // A parameter example under the same key as the request body example belongs to it.
     const keyed =
       sampleKey !== undefined && param.examples && Object.hasOwn(param.examples, sampleKey)
         ? param.examples[sampleKey]
@@ -110,10 +112,11 @@ function getRequestData({
       } else if (param.content) {
         const type = getPreferredType(param.content);
         const content = type ? dereference(param.content[type]) : undefined;
-        if (!content || !content.schema)
+        if (!content || !content.schema) {
           throw new Error(
             `Cannot find "${param.name}" parameter info for media type "${type}" in ${path} ${method}`,
           );
+        }
 
         value = sample(content.schema as JsonSchema);
       }
@@ -142,11 +145,10 @@ function getRequestData({
 
     if (bodyOfType.examples && sampleKey !== undefined) {
       result.body = getExampleValue(dereference(bodyOfType.examples[sampleKey]));
-    } else if (bodyOfType.example) {
+    } else if (bodyOfType.example !== undefined) {
       result.body = getRaw(bodyOfType.example);
     } else {
       result.body = sample(bodyOfType?.schema ?? {}, {
-        // Read-only properties are only in responses.
         skipReadOnly: true,
         skipNonRequired: true,
       });

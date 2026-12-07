@@ -10,12 +10,10 @@ export function selectCodeUsage(id: string) {
   selectStoredCodeUsage(storageKey, id);
 }
 
-/** The id of the language of code samples selected in the session, or `null` until one is selected. */
 export function useCodeUsageId(): Readonly<Ref<string | null>> {
   return useStoredCodeUsageId(storageKey);
 }
 
-/** The headers of code samples, which send `Content-Type` themselves. */
 export function codeUsageHeaders(headers: Record<string, string> = {}): Record<string, string> {
   const out: Record<string, string> = {};
   for (const name in headers) {
@@ -35,7 +33,6 @@ function resolveUrl(url: string): string {
   }
 }
 
-/** The URL of the endpoint for code samples. A relative URL resolves against the page once it is mounted. */
 export function useEndpointUrl(url: MaybeRefOrGetter<string | undefined>): Readonly<Ref<string>> {
   const mounted = shallowRef(false);
   onMounted(() => {

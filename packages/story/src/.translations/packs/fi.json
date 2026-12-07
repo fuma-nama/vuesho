@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 alkio",
+  "Add Item(story arguments form)": "Lisätkää alkio",
+  "Back(story controls)": "Takaisin",
+  "Breadcrumb(story controls)": "Murupolku",
+  "Encountered error when rendering the component.(story error boundary)": "Komponentin renderöinnissä tapahtui virhe.",
+  "Enter value(story arguments form)": "Syöttäkää arvo",
+  "Fullscreen(story controls)": "Koko näyttö",
+  "Not set(story arguments form)": "Ei asetettu",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Poistakaa kohde",
+  "Remove(story arguments form)": "Poistakaa",
+  "Reset(story controls)": "Palauttakaa oletukset",
+  "Reset(story error boundary)": "Palauttakaa alkutilaan",
+  "Select(story arguments form)": "Valitkaa",
+  "Show Property(story arguments form)": "Näyttäkää ominaisuus",
+  "Switch Field(story controls)": "Vaihtakaa kenttää",
+  "Type(story arguments form)": "Tyyppi",
+  "Unset(story arguments form)": "Poistakaa asetus",
+  "Variant(story controls)": "Muunnelma",
+  "{count} items(story arguments form)": "{count} kohdetta"
+}

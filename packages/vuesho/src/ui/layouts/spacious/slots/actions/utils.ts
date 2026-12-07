@@ -1,6 +1,5 @@
-// Base UI animates the popup with transitions from `data-starting-style` to `data-ending-style`, while Reka UI waits
-// for a CSS animation before it unmounts the content. So the start is `@starting-style`, and the end is an animation of
-// the closed state.
+// Reka UI waits for a CSS animation before it unmounts the content, where Base UI transitions from
+// `data-starting-style` to `data-ending-style`.
 export const popupClass =
   "flex flex-col max-h-(--reka-dropdown-menu-content-available-height) overflow-y-auto rounded-xl border bg-fd-popover text-sm text-fd-popover-foreground shadow-lg outline-hidden origin-(--reka-dropdown-menu-content-transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] starting:opacity-0 starting:scale-95 data-[state=closed]:animate-fd-popover-out motion-reduce:transition-none";
 

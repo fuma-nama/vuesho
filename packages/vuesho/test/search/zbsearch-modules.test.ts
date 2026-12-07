@@ -7,8 +7,6 @@ import { listenDev, startDev, writeProject } from "@vuesho/testing/project";
 import zbsearch from "../../src/search/zbsearch/engine";
 import { setDatabaseModules } from "./zbsearch-database";
 
-// The modules that the options of `zbsearchPlugin()` name, which its Vite plugin gives the server and the browser.
-
 const config = (options: string) => `import { createSite, recommendedPreset } from "vuesho/config";
 import { defineDocs } from "vuesho/content";
 import { zbsearchPlugin } from "vuesho/search/zbsearch";
@@ -31,8 +29,6 @@ const tokenizer = {
 const files = {
   "content/index.md": "---\ntitle: Home\n---\n\nWelcome.\n",
   "content/deploy.md": "---\ntitle: Deploy\n---\n\nDeploying the output to a host.\n",
-  // A stemmer of its own, a function, which JSON can't take to the browser. It gives a word another one, so only a
-  // database made with it finds the page by either.
   "src/search-tokenizer.ts": `export default ${tokenizerCode};\n`,
 };
 
@@ -52,13 +48,11 @@ test(
     const server = await startDev(root);
     const origin = await listenDev(server);
 
-    // The index has the word the stemmer gave, which a database with the same tokenizer finds by either word.
     const index = await (await fetch(`${origin}/_vuesho/search/en.json`)).json();
     setDatabaseModules({ tokenizer });
     expect(pagesOf(await zbsearch(index)("ship", {}))).toEqual(["/deploy"]);
     expect(pagesOf(await zbsearch(index)("deploying", {}))).toEqual(["/deploy"]);
 
-    // The browser's database imports the same module.
     const { client } = server.environments;
     const file = createRequire(import.meta.url).resolve("#vuesho/zbsearch-database");
     const loaded = await client.pluginContainer.load(file);
@@ -81,7 +75,6 @@ test(
     const scripts = listFiles(path.join(root, ".output/public")).filter((file) =>
       file.endsWith(".js"),
     );
-    // The stemmer, as the minifier writes it.
     expect(
       scripts.some((file) => /deploying.{1,3}\?.{1,3}ship/.test(readFileSync(file, "utf8"))),
     ).toBe(true);

@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 элемент",
+  "Add Item(story arguments form)": "Элемент қосу",
+  "Back(story controls)": "Артқа",
+  "Breadcrumb(story controls)": "Шарлау жолы",
+  "Encountered error when rendering the component.(story error boundary)": "Компонентті бейнелеу кезінде қате пайда болды.",
+  "Enter value(story arguments form)": "Мән енгізіңіз",
+  "Fullscreen(story controls)": "Толық экран",
+  "Not set(story arguments form)": "Орнатылмаған",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Элементті жою",
+  "Remove(story arguments form)": "Жою",
+  "Reset(story controls)": "Бастапқы күйге қайтару",
+  "Reset(story error boundary)": "Бастапқы күйге қайтару",
+  "Select(story arguments form)": "Таңдау",
+  "Show Property(story arguments form)": "Property көрсету",
+  "Switch Field(story controls)": "Өрісті ауыстыру",
+  "Type(story arguments form)": "Түрі",
+  "Unset(story arguments form)": "Мәнін алып тастау",
+  "Variant(story controls)": "Нұсқа",
+  "{count} items(story arguments form)": "{count} элемент"
+}

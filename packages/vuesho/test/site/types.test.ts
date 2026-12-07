@@ -74,9 +74,6 @@ import { Callout } from "vuesho/ui/components/callout";
 import { ImageZoom } from "vuesho/ui/components/image-zoom";
 import { z } from "zod";
 
-// These tests check the types of the builder from the declarations of the build, as a site reads them. Each
-// `@ts-expect-error` is an assertion: one without an error fails `types:check`.
-
 interface DocsData {
   title: string;
   description?: string;
@@ -95,7 +92,6 @@ interface ReleaseProps {
   releases: { version: string; date: Date }[];
 }
 
-/** A plugin factory generic over the site, so that its views join the site's types and it gets the site's pages. */
 function releasesPlugin<C extends AppShape>(): Plugin<C, { views: { releases: ReleaseProps } }> {
   return {
     name: "test:releases",
@@ -198,6 +194,16 @@ test("the sources of a site are typed by their keys", () => {
   void check;
 });
 
+test("`slugs` of a site of one source receives its page data", () => {
+  const source = { files: [] } as Source<{ pageData: BlogData; metaData: { title?: string } }>;
+  createSite(source, {
+    slugs: (file) => {
+      expectTypeOf(file.data).toEqualTypeOf<BlogData>();
+      return undefined;
+    },
+  });
+});
+
 test("languages are the site's", () => {
   expectTypeOf<SiteLang<typeof app>>().toEqualTypeOf<"en" | "cn">();
   function check(ctx: SiteContext<typeof app>) {
@@ -213,7 +219,6 @@ test("languages are the site's", () => {
   // @ts-expect-error: a key that neither the UI nor a plugin has
   site.config({ ui: { translations: { cn: { "Not a key": "" } } } });
   site.config({ ui: { translations: { cn: { "Footnotes(footnotes)": "脚注" } } } });
-  // The keys a plugin declares in its types join those of the UI.
   const greeting: Plugin<AppShape, { translations: "Hello(greeting)" }> = {
     name: "greeting",
     translations: { cn: { "Hello(greeting)": "你好" } },
@@ -223,7 +228,6 @@ test("languages are the site's", () => {
   void ({ name: "greeting", translations: { cn: { Hi: "嗨" } } } satisfies typeof greeting);
 
   site.config({ site: { languages: { cn: { lang: "zh-CN", label: "中文", name: "文档" } } } });
-  // A key that isn't a language of the site is a language of another site, whose `link` the site checks when it starts.
   site.config({
     site: { languages: { fr: { label: "Français", link: "https://fr.example.com" } } },
   });
@@ -278,7 +282,6 @@ test("`Callout` takes the types of callout of the source", () => {
   h(Callout, { type: "wran" });
 });
 
-/** The props of a component, as Vue's tools check those of a tag with `checkUnknownProps`, given as an object literal. */
 type TagProps<T> = T extends abstract new (...args: never[]) => { $props: infer P } ? P : never;
 
 test("a component of the UI takes the attributes of its element, as in Fumadocs UI", () => {
@@ -339,7 +342,6 @@ test("unknown keys are type errors", () => {
 });
 
 test("a plugin created from the site has the types of the plugins it returns, and the site's sources", () => {
-  /** A factory that creates its plugin from the sources of the site. */
   const fromSources =
     <C extends AppShape>() =>
     (
@@ -351,7 +353,6 @@ test("a plugin created from the site has the types of the plugins it returns, an
         createView({ path: "/counted", view: () => ({ type: "counted", props: { count } }) });
       },
     });
-  // A function can return plugins that are created from the site too.
   const created = site.plugins([
     (site) => {
       expectTypeOf(site.getSources()).toEqualTypeOf<ReadonlyMap<"docs" | "blog", Source>>();
@@ -398,7 +399,6 @@ test("`nitro` of a plugin takes the options that plugins set, and no option Nitr
   const traced: Plugin = { name: "test:traced", nitro: { traceDeps: ["sharp*"] } };
   // @ts-expect-error: Nitro chooses the preset while it loads the options
   const preset: Plugin = { name: "test:preset", nitro: { preset: "vercel" } };
-  // The Vite plugin merges the route rules of the plugins into the Vite config, before Nitro loads it.
   const rules: Plugin = {
     name: "test:rules",
     nitro: { routeRules: { "/a": { prerender: false } } },
@@ -476,7 +476,6 @@ test("a plugin gives pages the bodies it declares, and a theme renders each with
   };
   void untyped;
 
-  /** The props of a body arrive as JSON, so the `Date` of `NoteProps` is a string here. */
   const Note = defineComponent({
     props: { text: { type: String, required: true }, date: { type: String, required: true } },
     setup: () => () => null,
@@ -492,7 +491,6 @@ test("a plugin gives pages the bodies it declares, and a theme renders each with
   defineTheme<typeof withNotes>({ bodies: { other: Note } });
   // @ts-expect-error: the component receives other props
   defineTheme<typeof withNotes>({ bodies: { note: Wrong } });
-  // A prop of the body can have a default, and the component props of its own with defaults.
   const Defaulted = defineComponent({
     props: {
       text: { type: String, required: true },
@@ -531,7 +529,6 @@ test("a plugin renders a body it declares alone, and the theme's component recei
       });
     },
   });
-  /** `getBodyHtml()` gives the props as JSON, so the `Date` of `CardProps` is a string here. */
   const Card = defineComponent({
     props: { title: { type: String, required: true }, date: { type: String, required: true } },
     setup: () => () => null,
@@ -584,7 +581,6 @@ test("the views of the plugins of a site reach `PageOf`", () => {
 
   type Index = PageOf<typeof app, "blog.index">;
   expectTypeOf<Index["type"]>().toEqualTypeOf<"blog.index">();
-  // The props are JSON, so a `Date` is a string.
   expectTypeOf<Index["props"]>().toEqualTypeOf<{
     posts: ({ url: string; date: string } | null)[];
   }>();
@@ -631,7 +627,6 @@ test("`getPageRender()` takes any path and gives the render of its page", () => 
   void render;
 });
 
-// A collection gets its files from the build, so these sites are only read for their types.
 function collections() {
   const docs = defineDocs({ dir: "content/docs" });
   const posts = defineCollections({
@@ -672,7 +667,6 @@ test("the schemas of collections type `page.data`, with no annotation", () => {
   type Meta = NonNullable<App["~types"]>["content"]["meta"];
   expectTypeOf<Extract<Meta, { type: "docs" }>["data"]>().toEqualTypeOf<MetaData>();
 
-  // The browser receives the data as JSON, so a `Date` is a string.
   expectTypeOf<PageOf<App, "blog">["data"]["lastModified"]>().toEqualTypeOf<string | undefined>();
   expectTypeOf<PageOf<App, "docs">["data"]["date"]>().toEqualTypeOf<string | undefined>();
   expectTypeOf<PageOf<App, "docs">["data"]["icon"]>().toEqualTypeOf<string | undefined>();
@@ -682,7 +676,6 @@ test("the schemas of collections type `page.data`, with no annotation", () => {
 });
 
 test('the schema of a collection of `type: "meta"` types its data files', () => {
-  // A collection gets its files from the build, so it is only read for its types.
   const authors = () =>
     defineCollections({
       type: "meta",
@@ -756,14 +749,12 @@ test("a collection takes the options of its function only", () => {
   void options;
 });
 
-// A layout of these tests declares a slot of its own.
 declare module "vuesho/client" {
   interface ThemeSlots {
     "my-layout-aside": unknown;
   }
 }
 
-/** A plugin declares the fields of the page data it sets in its types. */
 const readingTimePlugin = <C extends AppShape>(): Plugin<
   C,
   { pageData: { readingTime?: number } }
@@ -780,7 +771,6 @@ test("the page data has the fields core and plugins declare", () => {
     transformPage: () => ({ readingTime: "3" }),
   });
   void wrong;
-  // A plugin names the fields of its page data that rules give among those it declares.
   const named = <C extends AppShape>(): Plugin<C, { pageData: { readingTime?: number } }> => ({
     name: "reading-time",
     pageData: ["readingTime"],
@@ -800,7 +790,6 @@ test("the page data has the fields core and plugins declare", () => {
       createView({ path: "/about", data: { titel: "About" }, view: () => undefined });
     },
   });
-  // `definePage()` is a macro compiled out of the page, so it is never called here.
   void (() => {
     // @ts-expect-error: the same in the options of a custom page
     definePage({ data: { titel: "About" } });
@@ -879,19 +868,20 @@ test("the options of the loader take Vue nodes, and the loader's hooks of plugin
     name: "status",
     transformStorage({ storage }) {
       const file = storage.read("a.md");
-      if (file?.format === "page")
+      if (file?.format === "page") {
         expectTypeOf(file.data.status).toEqualTypeOf<string | undefined>();
+      }
     },
     transformPageTree: {
       file(node, path) {
         const file = path ? this.storage.read(path) : undefined;
-        if (file?.format === "page")
+        if (file?.format === "page") {
           expectTypeOf(file.data.status).toEqualTypeOf<string | undefined>();
+        }
         return node;
       },
     },
   });
-  // A plugin written for any site fits this one.
   createSite(docs).plugins(statusBadgesPlugin(), lucideIconsPlugin());
   // @ts-expect-error: the loader's plugins are plugins of the site
   createSite(docs, { loaderPlugins: [] });
@@ -919,7 +909,6 @@ test("a plugin adds to the pages of a source through page data and the frontmatt
   expectTypeOf<Post["pageData"]["readingTime"]>().toEqualTypeOf<number | undefined>();
   expectTypeOf<Post["data"]["_meta"]>().toEqualTypeOf<{ method: string } | undefined>();
   expectTypeOf<Post["data"]["title"]>().toEqualTypeOf<string>();
-  // A site without the plugins has neither.
   // @ts-expect-error: no plugin of the site adds it
   void ({} as PageOf<typeof app, "blog">["pageData"]).readingTime;
   const wrongSchema = <C extends AppShape>(): Plugin<C, { frontmatter: { _meta?: Meta } }> => ({
@@ -945,7 +934,6 @@ test("the content of a site is sources: a collection is one through `toSource()`
 });
 
 test("the props of a custom page come from the server, as a value or from the env of the page", () => {
-  // `definePage()` is a macro compiled out of the page, so it is never called here.
   void (() => {
     definePage({ props: { title: "About" } });
     definePage({
@@ -954,7 +942,6 @@ test("the props of a custom page come from the server, as a value or from the en
         expectTypeOf(params).toEqualTypeOf<Record<string, string | string[]>>();
         expectTypeOf(lang).toEqualTypeOf<string>();
         expectTypeOf(request).toEqualTypeOf<Request | undefined>();
-        // `undefined` means there is no page there, and the not found page shows.
         return params.tag ? { tag: params.tag } : undefined;
       },
     });
@@ -1015,7 +1002,6 @@ test("page routes: the views of plugins, `deriveRoutes`, custom pages and the en
   }
   void read;
 
-  // `definePage()` takes the options of a custom page. It is a macro compiled out of the page, so it is never called.
   void (() => {
     definePage<never, "/blog/[slug]">({
       staticParams: [{ slug: "a" }],
@@ -1066,8 +1052,6 @@ test("a theme gives content pages their layouts and the views of plugins their c
   defineTheme<typeof app>({ extends: defaultTheme, views: { blog: Post } });
   // @ts-expect-error: not a view of a plugin
   defineTheme<typeof app>({ extends: defaultTheme, views: { "blog.post": Post } });
-  // The views of plugins get their components from the themes of the plugins, and the site checks this when it
-  // starts, so a theme needs neither `layouts` nor `views`.
   defineTheme<typeof app>({ extends: defaultTheme });
   // @ts-expect-error: the layout of the posts of the blog receives a view of releases
   defineTheme<typeof app>({ extends: defaultTheme, layouts: { blog: Releases } });
@@ -1094,7 +1078,6 @@ test("a theme gives content pages their layouts and the views of plugins their c
     views: { releases: OfPlugin },
     layouts: { changelog: DocsLayout },
   } satisfies PluginTheme<{ views: { releases: ReleaseProps } }>;
-  // The app builds on it, so the theme of the site gives only the views of its own plugins.
   defineTheme<typeof app>({ extends: defaultTheme, views: { "blog.index": Index } });
   // @ts-expect-error: the component of a view of the plugin receives another page
   const wrong: PluginTheme<{ views: { releases: ReleaseProps } }> = { views: { releases: Index } };
@@ -1114,8 +1097,6 @@ test("a theme gives content pages their layouts and the views of plugins their c
   // @ts-expect-error: the root's slot that replaces a part too
   defineTheme({ slots: { "search-dialog": [Post] } });
 
-  // A source needs its own layout or `layouts.default`, which the site checks when it starts, so the types accept
-  // these.
   defineTheme<typeof app>({ extends: baseTheme });
   defineTheme<typeof app>({ extends: baseTheme, layouts: { docs: Docs, blog: Post } });
 
@@ -1139,7 +1120,6 @@ test("the layouts declare their slots in `ThemeSlots`, typed with the props of t
     | PagePartName<SpaciousPageSlots>
     | LayoutPartName<HomeSlots>
   >().toExtend<KnownSlotName>();
-  // The layout and its page both have a container, which a site tells apart by name.
   expectTypeOf<ThemeSlots["layout-container"]>().toEqualTypeOf<"replace">();
   expectTypeOf<ThemeSlots["page-container"]>().toEqualTypeOf<"replace">();
 
@@ -1155,7 +1135,6 @@ test("the layouts declare their slots in `ThemeSlots`, typed with the props of t
 });
 
 test("the slots that the theme of a plugin can fill are those the built-in layouts declare", () => {
-  // The program of this package has every layout, so `ThemeSlots` has their slots besides those of the root.
   expectTypeOf<
     Omit<
       ThemeSlots,
@@ -1170,8 +1149,6 @@ test("the slots that the theme of a plugin can fill are those the built-in layou
 });
 
 test("the theme of a plugin package fills the slots of every built-in layout, and the theme of a site those it imports", () => {
-  // The program holds only the theme, with the declarations of `vuesho/client`, as a plugin package's would. The
-  // package's own program has every layout, which declare their slots, so it would hide a missing one.
   expect(diagnosticsOf("../fixtures/plugin-theme/theme.ts")).toEqual([]);
 });
 
@@ -1197,7 +1174,6 @@ test("the slot composables take the slots of their kind, and a slot declared as 
   expectTypeOf<ThemeSlots["header"]>().toEqualTypeOf<"replace">();
 });
 
-/** The layouts are `.vue` files with `generic`, which type as functions, so their props are the first parameter. */
 type PropsOf<C extends (props: never) => unknown> = Parameters<C>[0];
 
 test("the options of the built-in UI are typed by its layout", () => {
@@ -1215,7 +1191,6 @@ test("the options of the built-in UI are typed by its layout", () => {
     // @ts-expect-error: the page of the glass layout has no breadcrumb
     pageProps: { breadcrumb: {} },
   };
-  // Props can hold components and functions, which the config can't.
   const slots: PropsOf<typeof DocsLayout> = {
     page,
     layoutProps: { nav: { title: defineComponent(() => () => h("b", "Vuesho")) } },
@@ -1259,7 +1234,6 @@ test("the layout props of a theme are those every layout shares, with the place 
       aiChat: { open: false, onOpenChange: () => {}, panel: () => h(Panel), trigger: true },
     }),
   );
-  // The props of the themes merge key by key, so a theme gives part of a chat, like its panel, as `ai.md` shows.
   defineTheme({
     extends: defaultTheme,
     layoutProps: () => ({ aiChat: { panel: () => h(Panel) } }),
@@ -1273,7 +1247,6 @@ test("the layout props of a theme are those every layout shares, with the place 
   theme(() => ({ aiChat: { open: "yes" } }));
   // @ts-expect-error: a panel is a component or a text
   void ({ layoutProps: () => ({ aiChat: { panel: 1 } }) } satisfies PluginTheme);
-  // A theme's props never become JSON, so a link of the navbar can be a component, as `theme.md` shows.
   defineTheme({
     extends: defaultTheme,
     layoutProps: () => ({
@@ -1300,7 +1273,6 @@ test("the composables of the app return refs, and the route is reactive like Vue
     expectTypeOf(router.currentRoute.value).toEqualTypeOf<Route>();
     router.beforeEach((to, from) => {
       expectTypeOf(to).toEqualTypeOf<Route>();
-      // The page the app starts at has no `from`.
       expectTypeOf(from).toEqualTypeOf<Route | undefined>();
       return to.path === "/old" ? "/new" : undefined;
     });
@@ -1349,7 +1321,6 @@ test("the composables of the app return refs, and the route is reactive like Vue
   }
   void read;
 
-  // A data route reads with `load`, since `data` is the page data of a page route.
   createSite(docs).plugins({
     name: "data",
     routes({ createApi, createDataRoute }) {
@@ -1406,7 +1377,6 @@ test("the params of a route are typed by its pattern", () => {
           return undefined;
         },
       });
-      // A part of the path built at runtime has no params, and the rest of the pattern keeps its own.
       createApi({
         path: `${PREFIX}/[page]/[...file]`,
         GET: (_request, { params }) => {
@@ -1414,7 +1384,6 @@ test("the params of a route are typed by its pattern", () => {
           return new Response();
         },
       });
-      // A path built at runtime has any params, of either form.
       createApi({
         path: runtime,
         GET: (_request, { params }) => {
@@ -1442,7 +1411,6 @@ test("the params of a route are typed by its pattern", () => {
     },
   });
 
-  // A custom page has the params of its path, which `vuesho/type-check` gives `definePage()` and `usePage()`.
   void (() => {
     definePage<never, "/blog/[slug]">({
       staticParams: [{ slug: "a" }],
@@ -1498,7 +1466,6 @@ test("a content page names the layout that renders it with `layout`", () => {
   // @ts-expect-error: so a layout for the pages of `docs` alone doesn't fit
   defineTheme<typeof withLayouts>({ extends: defaultTheme, layouts: { docs: OfDocs } });
 
-  // With the built-in schema, `layout` is any string, so any name is a key.
   function builtIn() {
     const site = createSite(collections().docs.toSource()).config({});
     defineTheme<typeof site>({ extends: defaultTheme, layouts: { landing: DocsLayout } });
@@ -1507,24 +1474,17 @@ test("a content page names the layout that renders it with `layout`", () => {
 });
 
 test("the declarations change a site's `hast` and Shiki only with what Vuesho declares", () => {
-  // The program holds only the file, as a site's would. The package's own program imports the declarations of
-  // `fumadocs-core/source`, whose augmentations add the nodes of MDX to `hast`.
   expect(diagnosticsOf("../fixtures/declarations/augmentations.ts")).toEqual([]);
 });
 
 test("a theme that extends the default theme has the slots of its docs layout", () => {
-  // The program holds only the theme, as a site's would. The package's own program imports `vuesho/layouts/docs`
-  // elsewhere, which declares the slots.
   expect(diagnosticsOf("../fixtures/declarations/default-theme.ts")).toEqual([]);
 });
 
 test("the `nitro` key of a Vite config type-checks with `vuesho/vite` alone", () => {
-  // The program holds only the config, as a site's would. The package's own program imports `nitro/vite` elsewhere,
-  // which would hide a missing type.
   expect(diagnosticsOf("../fixtures/vite-config/vite.config.ts")).toEqual([]);
 });
 
-/** The errors of a program that holds only the file `name` of the fixtures, without the types of Node. */
 function diagnosticsOf(name: string): string[] {
   const file = fileURLToPath(new URL(name, import.meta.url));
   const program = ts.createProgram([file], {

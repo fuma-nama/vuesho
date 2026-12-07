@@ -2,12 +2,12 @@
 
 `@vuesho/graphql` publishes code of these packages, bundled into `dist` or copied into its source, under their licenses.
 
-## @fumadocs/graphql 0.5.3
+## @fumadocs/graphql 0.5.6
 
 ```text
 MIT License
 
-Copyright (c) 2023 Fuma
+Copyright (c) Fuma Nama
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

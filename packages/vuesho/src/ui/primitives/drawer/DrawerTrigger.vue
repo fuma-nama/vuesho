@@ -11,13 +11,12 @@ const props = withDefaults(defineProps<DrawerTriggerProps>(), {
 });
 
 const rootStore = inject(DrawerRootKey, null);
-// A detached trigger reads the store of its handle, which is attached in the browser. Until then, the drawer counts as
-// closed.
 const store = computed(() => props.handle?.store.value ?? rootStore);
-if (!props.handle && !rootStore)
+if (!props.handle && !rootStore) {
   throw new Error(
     "Base UI: <Drawer.Trigger> must be used within <Drawer.Root> or provided with a handle.",
   );
+}
 
 const id = useId();
 const openedByThis = computed(
@@ -29,9 +28,7 @@ const popupId = computed(() => {
   return popup?.id || store.value?.floatingId;
 });
 
-// The attributes of the element that `as` or the child renders. Reka UI's `Primitive` declares only `as` and `asChild`,
-// so the attributes are an object, which is typed here as those of the default `<button>`, and `checkUnknownProps`
-// doesn't report them as unknown props.
+// Reka UI's `Primitive` declares only `as` and `asChild`, so `checkUnknownProps` would report the attributes as props.
 const attributes = computed(
   (): ButtonHTMLAttributes & Record<`data-${string}`, string | undefined> => ({
     id,

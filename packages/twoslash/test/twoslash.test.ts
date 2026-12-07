@@ -16,14 +16,10 @@ import { defaultHoverInfoProcessor, twoslashFileCache, twoslashPlugin } from "..
 import type { TwoslashShikiFunction } from "@shikijs/twoslash/core";
 import { transformerTwoslash, type TransformerTwoslashOptions } from "../src/transformer";
 
-// Twoslash runs on the code blocks of a page marked `twoslash`. The project's TypeScript resolves the types, and the
-// popups are the component `TwoslashPopups` of the components module, in the template.
-
 const fixtures = fileURLToPath(new URL("./fixtures/", import.meta.url));
 const tmp = mkdtempSync(path.join(tmpdir(), "vuesho-twoslash-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
-// The popups of the components module, which render the HTML of each popup a code block gives them.
 const popups = path.join(fixtures, "stand-in.ts");
 
 // Twoslash resolves the modules of a block from the working folder, which is the root of a site, where `vuesho` runs.
@@ -32,15 +28,12 @@ const started = process.cwd();
 beforeAll(() => process.chdir(fixtures));
 afterAll(() => process.chdir(started));
 
-/** The syntax of a site with `twoslashPlugin(options)`, or without the plugin. */
 async function syntaxOf(options: TransformerTwoslashOptions | false = {}) {
   return options ? await twoslashPlugin(options).markdown!() : {};
 }
 
 const syntaxes = new Map<string, Promise<MarkdownOptions>>();
-/** The syntaxes of options that are data are shared, as TypeScript starts once for the compiler of each. */
 function sharedSyntaxOf(options: TransformerTwoslashOptions | false = {}) {
-  // A function isn't data, so options with one get a syntax of their own.
   let data = true;
   const key = JSON.stringify(options, (_, value: unknown) =>
     typeof value === "function" ? (data = false) : value,
@@ -53,13 +46,10 @@ function sharedSyntaxOf(options: TransformerTwoslashOptions | false = {}) {
 interface PageOptions {
   twoslash?: TransformerTwoslashOptions | false;
   markdown?: MarkdownOptions;
-  /** The components module of the site. @defaultValue the one with the popups */
   components?: string;
-  /** The folder of the page. @defaultValue the fixtures */
   dir?: string;
 }
 
-/** A page of the fixtures, or of `dir`, with the compile options of `twoslashPlugin(twoslash)`, or `markdown`. */
 const page = async (source: string, options: PageOptions = {}): Promise<PageCase> => ({
   source,
   dir: options.dir ?? fixtures,
@@ -68,7 +58,6 @@ const page = async (source: string, options: PageOptions = {}): Promise<PageCase
   highlightedCode: true,
 });
 
-/** The HTML of a page as the server renders it, with the popups of each code block. */
 async function html(source: string, options?: PageOptions) {
   const result = await buildPage(await page(source, options));
   if (!("pages" in result)) throw new Error(JSON.stringify(result));
@@ -89,20 +78,17 @@ async function problems(source: string, options?: PageOptions) {
 
 const block = (meta: string, ...lines: string[]) => ["```" + meta, ...lines, "```", ""].join("\n");
 
-/** The text of the code of the first block of a page, without its elements. */
 const codeText = (page: string) =>
   /<code[^>]*>([\s\S]*?)<\/code><\/pre>/
     .exec(page)![1]!
     .replace(/<[^>]*>/g, "")
     .replace(/&#x27;|&apos;/g, "'");
 
-/** The HTML of the popups of a page, without the colors of the highlighter. */
 const popupsOf = (page: string) =>
   [...page.matchAll(/<template>([\s\S]*?)<\/template>/g)].map(([, popup]) =>
     popup!.replace(/ style="[^"]*"/g, ""),
   );
 
-/** An element, from the first one that `start` finds to its end, without the colors and icons of the highlighter. */
 function elementOf(page: string, start: RegExp) {
   const element = new RegExp(
     `${start.source}[\\s\\S]*?</${/^<(\w+)/.exec(start.source)![1]}>`,
@@ -110,7 +96,6 @@ function elementOf(page: string, start: RegExp) {
   return element?.[0].replace(/ style="[^"]*"/g, "").replace(/<svg[\s\S]*?<\/svg>/g, "<svg/>");
 }
 
-/** Compiles a page of the fixtures with the compiler of `syntax`, the same for the same syntax. */
 const compile = (source: string, syntax: MarkdownOptions) =>
   compilePage({ source, dir: fixtures, components: popups, options: syntax });
 
@@ -119,7 +104,6 @@ describe("code blocks", () => {
     const page = await html(
       block("ts twoslash", "const player = { name: 'Alice' };", "player.name;"),
     );
-    // The block has the popups of the components module, with the popup of each trigger.
     expect(page).toMatch(/^<pre class="shiki [^"]* twoslash lsp"/);
     expect(page).toMatch(
       /"><div data-c="TwoslashPopups" id="twoslash-[0-9a-f]{8}-0">(<template>[\s\S]*?<\/template>){4}<\/div><code>/,
@@ -127,7 +111,6 @@ describe("code blocks", () => {
     const shown = popupsOf(page);
     expect(shown[2]).toBe(shown[0]);
     expect(shown[3]).toBe(shown[1]);
-    // The trigger renders like Reka's popover trigger, closed, with the id of its popup.
     const id = /<div data-c="TwoslashPopups" id="([^"]+)"/.exec(page)![1];
     expect(page).toContain(
       `<button id="${id}-2" class="twoslash-hover" type="button" aria-haspopup="dialog" aria-expanded="false" data-state="closed">player</button>`,
@@ -148,7 +131,6 @@ describe("code blocks", () => {
     expect(new Set(twice).size).toBe(2);
     const triggers = [...page.matchAll(/<button id="([^"]+)"/g)].map((match) => match[1]);
     expect(triggers).toEqual([`${twice[0]}-0`, `${twice[1]}-0`]);
-    // A block of another language has another id.
     expect(ids(await html(block("tsx twoslash", "const a = 1;")))).not.toEqual(twice.slice(0, 1));
   });
 
@@ -182,7 +164,6 @@ describe("code blocks", () => {
       '<span class="twoslash-completions-matched">lo</span><span class="twoslash-completions-unmatched">g</span>',
     );
     expect(page).toContain('<span class="highlighted-word twoslash-highlighted">');
-    // The notations are not code.
     expect(page).not.toMatch(/\^\?|@errors|@log/);
   });
 
@@ -227,7 +208,6 @@ describe("code blocks", () => {
       ),
     );
     expect(page).toContain('<span class="twoslash-popup-container nd-copy-ignore">');
-    // The type info is TypeScript.
     expect(page).toContain(
       '<code class="twoslash-popup-code"><span style="--shiki-dark:#f97583;--shiki-light:#d73a49">const </span>',
     );
@@ -295,11 +275,9 @@ test("with Shiki as the highlighter, the types of a popup and the code blocks of
     { markdown },
   );
   expect(shiki!.getLoadedLanguages()).toEqual(expect.arrayContaining(["vue", "typescript"]));
-  // The types of a Vue component are TypeScript, which Shiki highlights.
   expect(page).toContain(
     '<code class="twoslash-popup-code"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">function</span>',
   );
-  // A code block of the docs is highlighted in a language Shiki loaded for it, and one it doesn't have is plain.
   expect(page).toMatch(
     /<pre class="shiki [^"]*"[^>]*><code><span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">print/,
   );
@@ -314,7 +292,6 @@ describe("problems", () => {
   });
 
   test("a popup without `TwoslashPopups` among the components of the pages fails at the line of the code block", async () => {
-    // The error is reported once, however many popups the block has.
     expect(
       await problems(["", block("ts twoslash", "const a = 1;", "const b = a;")].join("\n"), {
         components: undefined,
@@ -372,7 +349,6 @@ describe("the cache of types", () => {
   });
 
   test("the file system cache is in `node_modules/.vuesho/twoslash` of the root of the site", async () => {
-    // The root is the working folder of `vuesho`, where the cache is created.
     const root = mkdtempSync(path.join(tmp, "project-"));
     process.chdir(root);
     const typesCache = twoslashFileCache();
@@ -405,7 +381,6 @@ describe("the cache of types", () => {
       },
     });
     expect(second).toBe(first);
-    // A dev server reads them too, where a cache keeps nothing unless it opts in.
     const env = process.env.NODE_ENV;
     process.env.NODE_ENV = "development";
     try {
@@ -441,8 +416,6 @@ describe("the cache of types", () => {
       },
     });
     await compile(block("ts twoslash", "const a = 1;"), syntax);
-    // The block runs twice, before the page renders and when it renders, and the second run uses the result of the
-    // first.
     expect(events).toEqual(["init", "read:const a = 2;", "run:const a = 2;", "write:const a = 2;"]);
   });
 
@@ -498,14 +471,12 @@ test("the error handler runs once for a block, which `_fd_prepare` and the rende
     block("ts twoslash", "const a = 1;") + block("ts twoslash", "const a = 1;"),
     syntax,
   );
-  // The handler runs once for each of the two blocks.
   expect(handled).toEqual(["const a = 1;", "const a = 1;"]);
 });
 
 test("a `filter` that throws before the page renders fails the block, at its line", async () => {
   let calls = 0;
   const syntax = await syntaxOf({
-    // It fails when `_fd_prepare` runs the block, and the render wouldn't run it again.
     filter: () => {
       if (calls++ === 0) throw new Error("the filter fails");
       return true;
@@ -588,7 +559,6 @@ describe("options", () => {
       item(method('<i class="own"></i>')),
     );
     expect(await list({ completionIcons: false })).toBe(item(""));
-    // An icon of SVG keeps the names of its attributes, which differ from those of HTML.
     const svg = {
       type: "element" as const,
       tagName: "svg",

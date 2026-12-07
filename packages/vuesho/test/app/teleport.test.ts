@@ -6,7 +6,6 @@ import { renderApp } from "../../src/server/render";
 import { stubBrowser } from "@vuesho/testing/dom";
 import { createClientBuild, createFetchHandler } from "@vuesho/testing/serve";
 
-// The document runs the color mode script, which calls `matchMedia`, and jsdom lacks it.
 stubBrowser();
 
 const Modal = defineComponent({
@@ -44,7 +43,6 @@ test("the teleports to `body` start the body of the document, and hydrate withou
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
   createSSRApp(Modal).mount("#app");
   expect([...warn.mock.calls, ...error.mock.calls]).toEqual([]);
-  // Two modals, not four: hydration reused the nodes of the server instead of mounting new ones.
   expect([...document.querySelectorAll(".modal")].map((node) => node.textContent)).toEqual([
     "First",
     "Second",
@@ -61,7 +59,6 @@ test("a teleport to another target fails the page, and a disabled one renders in
   );
   const disabled = await documentOf(to({ to: "#modal", disabled: true }));
   expect(await disabled.text()).toContain("<div>Dialog</div>");
-  // An empty teleport renders only its anchor comments, so its missing target doesn't fail the page.
   const empty = defineComponent({ setup: () => () => h(Teleport, { to: "#modal" }, []) });
   expect((await documentOf(empty)).status).toBe(200);
 });

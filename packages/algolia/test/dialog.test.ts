@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// The dialog of the plugin in the app of a site, with the options the server gives it for the language of the page.
 import { afterEach, expect, test, vi } from "vitest";
 import { h } from "vue";
 import { createSite } from "vuesho/config";
@@ -38,7 +37,6 @@ afterEach(() => {
   requests.length = 0;
 });
 
-/** Opens the dialog of a site with `algoliaPlugin(options)`, with the options its server gives the dialog. */
 const open = (options: AlgoliaPluginOptions) =>
   openSearchDialog(createSite({ files: [] }).plugins(algoliaPlugin(options)), algoliaTheme);
 
@@ -66,7 +64,6 @@ test("the dialog searches the index with a client of the search key of the plugi
       },
     },
   ]);
-  // without `showAlgolia`, no label
   expect(document.body.textContent).not.toContain("Search powered by Algolia");
 });
 

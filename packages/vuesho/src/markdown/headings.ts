@@ -24,6 +24,7 @@ export interface Heading {
 type HeadingMeta = Partial<Heading>;
 
 const CUSTOM_ID = /\s*\[#([^]+?)]\s*$/;
+const TOC_MARKER = /\s*\[(!?)toc]/;
 const ensureMeta = (open: Token) => {
   open.meta ??= {};
   return open.meta as HeadingMeta;
@@ -57,8 +58,9 @@ function toPart(child: Token): Part | undefined {
     child.children?.length ||
     child.type.startsWith("html_") ||
     readTag(child)
-  )
+  ) {
     return;
+  }
 
   return child.content || undefined;
 }
@@ -110,16 +112,12 @@ export function getDepth(open: Token): number {
   return open.markup.startsWith("=") ? 1 : 2;
 }
 
-/**
- * An include finds a section of a file by the ids of the file's headings, as `remark-include` of Fumadocs slugs them.
- */
 export function collectHeadingIds(tokens: Token[], slug: Slug | undefined) {
   const headings: { index: number; written: Heading["written"]; id: string }[] = [];
   const entries: HeadingEntry[] = [];
 
   for (const [index, token] of tokens.entries()) {
     if (token.type !== "heading_open") continue;
-    // A heading of an earlier parse, like that of a note an embed puts in the page, keeps what that parse read.
     let written = (token.meta as HeadingMeta | null)?.written;
     if (!written) {
       const children = tokens[index + 1]!.children ?? [];
@@ -145,26 +143,41 @@ export function collectHeadingIds(tokens: Token[], slug: Slug | undefined) {
   return headings;
 }
 
-function strip(children: Token[], pattern: RegExp): boolean {
-  const last = children.at(-1);
-  const match = last?.type === "text" ? pattern.exec(last.content) : null;
-  if (match) last!.content = last!.content.slice(0, match.index);
-  return !!match;
+/**
+ * `[!toc]`, which leaves a heading out of the table of contents, and `[toc]`, which shows it only there, as `tocHook` of
+ * Fumadocs reads them: before the ids, so an id and a search record leave them out. Used after the include, its rule
+ * runs on each included file before the include looks up a section by its id.
+ */
+export function tocMarkers(md: MarkdownIt): void {
+  md.core.ruler.after("inline", "vue_toc_markers", ({ tokens }) => {
+    for (const [index, open] of tokens.entries()) {
+      if (open.type !== "heading_open" || (open.meta as HeadingMeta | null)?.toc !== undefined) {
+        continue;
+      }
+
+      const last = tokens[index + 1]!.children?.at(-1);
+      const match = last?.type === "text" ? TOC_MARKER.exec(last.content) : null;
+      ensureMeta(open).toc = match ? (match[1] ? false : "only") : true;
+      if (match) last!.content = last!.content.replace(TOC_MARKER, "");
+    }
+  });
 }
 
 /**
- * Ids and `[#id]` right after `inline`, before the rules of plugins after them, as `remarkHeading` of Fumadocs runs
- * before the plugins after it, so a tag that such a rule removes stays in the id. A compile that adds the include after
- * this plugin computes the ids over the page with its included files. Then, in a later rule, `[!toc]` and `[toc]`,
- * which Fumadocs reads after it slugs the id, so their text is in it, and the title, without what the rules between
- * removed.
+ * Ids and `[#id]` right after `inline`, as `remarkHeading` of Fumadocs gives them. A compile that adds the include after
+ * this plugin computes the ids over the page with its included files. Then, in a later rule, the title, without what
+ * the rules between removed.
  */
 export function headings(md: MarkdownIt, slug?: Slug): void {
   md.core.ruler.after("inline", "vue_heading_ids", ({ tokens }) => {
     for (const { index, written, id } of collectHeadingIds(tokens, slug)) {
       const open = tokens[index]!;
 
-      if ("custom" in written) strip(tokens[index + 1]!.children ?? [], CUSTOM_ID);
+      const last = tokens[index + 1]!.children?.at(-1);
+      if ("custom" in written && last?.type === "text") {
+        last.content = last.content.replace(CUSTOM_ID, "");
+      }
+
       open.attrSet("id", id);
       Object.assign(ensureMeta(open), { written, id });
     }
@@ -177,10 +190,7 @@ export function headings(md: MarkdownIt, slug?: Slug): void {
       if (open.type !== "heading_open" || !meta?.written || meta.title) continue;
       const inline = tokens[index + 1]!;
       const children = inline.children ?? [];
-      let toc: Heading["toc"] = true;
-
-      if (strip(children, /\s*\[!toc]\s*$/)) toc = false;
-      else if (strip(children, /\s*\[toc]\s*$/)) toc = "only";
+      const toc = meta.toc ?? true;
 
       // The title keeps code, emphasis, strikethrough and components, with their static props, as `rehype-toc` keeps
       // JSX. A link gives its text, since a link inside the link of an entry would be two links, and an image gives none.
@@ -223,7 +233,6 @@ export function headings(md: MarkdownIt, slug?: Slug): void {
 
       Object.assign(ensureMeta(open), { toc, title, depth: getDepth(open) });
       if (toc !== "only") continue;
-      // The page renders nothing of a heading only in the table of contents, whose outputs render its title.
       for (const token of tokens.slice(index, index + 3)) token.hidden = true;
       inline.meta = { ...inline.meta, title: children };
       inline.children = [];
@@ -250,7 +259,6 @@ export function buildToc(tokens: readonly Token[]): TOCEntry[] {
     const heading = token.type === "heading_open" ? readHeading(token) : undefined;
     if (!heading) continue;
 
-    // A heading left out of the table of contents still counts for the numbers of plugins.
     const numbers: Record<string, number> = {};
 
     for (const [field, list] of Object.entries(heading.numbers)) {
@@ -261,7 +269,6 @@ export function buildToc(tokens: readonly Token[]): TOCEntry[] {
 
     if (heading.toc === false) continue;
 
-    // The texts beside each other are one, as the table of contents of a render has them.
     const title: TOCTitleNode[] = [];
 
     for (const each of heading.title) {
@@ -303,10 +310,6 @@ export interface HeadingKeys {
   dynamic: boolean;
 }
 
-/**
- * The alias of the key of a `v-for` loop, and the loop that gives it: its second alias, or else one that the loop then
- * gives, named after `depth`, the number of loops around it, so that it shadows none of theirs.
- */
 function readLoopKey(loop: string, depth: number): { alias: string; value: string } | undefined {
   const match = /^\s*([\s\S]*?)\s+(in|of)\s+(\S[\s\S]*)$/.exec(loop);
   if (!match) return;
@@ -315,7 +318,6 @@ function readLoopKey(loop: string, depth: number): { alias: string; value: strin
   let aliases = written.trim();
   if (aliases.startsWith("(") && aliases.endsWith(")")) aliases = aliases.slice(1, -1);
 
-  // The aliases are split at their commas outside brackets, since the first one can destructure.
   const parts: string[] = [];
   let brackets = 0;
   let start = 0;
@@ -385,13 +387,11 @@ export function assignHeadingKeys(tokens: readonly Token[]): HeadingKeys {
           keyed = true;
         }
 
-        // The title of a heading can have components, which the outputs record.
         visit(node.children, context);
         continue;
       }
 
       if (readIncludeSite(token) && token.type === "vue_open") {
-        // An include renders as a component of its own, whose loops and slots start again.
         const inner: Context = { ...context, loops: [], slots: [] };
         if (visit(node.children, inner) && context.repeated) {
           giveKey(token, context);
@@ -411,16 +411,17 @@ export function assignHeadingKeys(tokens: readonly Token[]): HeadingKeys {
 
         if (key) own = { ...own, loops: [...own.loops, { token, ...key }], repeated: true };
 
-        if (attributes.some(({ name }) => /^v-(?:if|else-if|else)$/.test(name)))
+        if (attributes.some(({ name }) => /^v-(?:if|else-if|else)$/.test(name))) {
           own = { ...own, branch: true };
+        }
 
         if ((isComponent(tag.name) && !BUILT_IN.has(tag.name)) || isDynamic(tag.name)) {
           layout.components.set(token, false);
           if (node.close) layout.components.set(node.close, false);
 
-          // An element a rule adds, like a step, renders its content once, as Markdown renders it.
-          if (!(token.meta as { generated?: boolean } | null)?.generated)
+          if (!(token.meta as { generated?: boolean } | null)?.generated) {
             own = { ...own, slots: [...own.slots, node], repeated: true };
+          }
         }
       }
 
@@ -432,14 +433,14 @@ export function assignHeadingKeys(tokens: readonly Token[]): HeadingKeys {
 
   visit(buildTree(tokens), { loops: [], slots: [], repeated: false, branch: false });
 
-  // Ids count among the headings that render, so on a page whose headings depend on the render, every heading takes
-  // its id from the render, but one with an id of its own.
-  if (layout.dynamic)
+  if (layout.dynamic) {
     for (const token of tokens) {
       const written = token.type === "heading_open" ? readHeading(token)?.written : undefined;
-      if (written && !("custom" in written) && !layout.keyed.has(token))
+      if (written && !("custom" in written) && !layout.keyed.has(token)) {
         layout.keyed.set(token, { site: sites++, loops: [] });
+      }
     }
+  }
 
   return layout;
 }

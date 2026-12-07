@@ -84,7 +84,6 @@ const install: PageContent = {
     file: "content/guide/install.mdx?collection=docs",
   },
   head: [
-    // The `head` of the theme comes first, under the others, as the theme writes it.
     { tag: "script", content: "theme()" },
     { tag: "html", attrs: { lang: "en", dir: "ltr" } },
     { tag: "title", content: "Install | Docs" },
@@ -95,7 +94,6 @@ const install: PageContent = {
     { tag: "meta", attrs: { property: "og:site_name", content: "Docs" } },
     { tag: "link", attrs: { rel: "canonical", href: "https://example.com/guide/install" } },
     { tag: "meta", attrs: { property: "og:url", content: "https://example.com/guide/install" } },
-    // The site's own robots tag, at the place of the plugin's, which comes before the preset's.
     { tag: "meta", attrs: { name: "robots", content: "all" } },
     {
       tag: "link",
@@ -138,7 +136,6 @@ test("a module body of any plugin gets its URL from the browser build", async ()
 });
 
 test("the frontmatter fields of the plugins are validated in the pages of every source, which take their output", async () => {
-  // A field whose schema turns a list into a count.
   const count = {
     "~standard": {
       version: 1 as const,
@@ -156,7 +153,6 @@ test("the frontmatter fields of the plugins are validated in the pages of every 
     absolutePath: "/content/index.md",
     data: { title: "Home", tags },
   });
-  // A static source, and a dynamic one, which give their pages without `validateFrontmatter()`.
   for (const source of [{ files: [page(["a", "b"])] }, { files: async () => [page(["a", "b"])] }]) {
     const site = serve(createSite(source).plugins(plugin));
     await site("/");
@@ -183,8 +179,6 @@ test("renders a content page with its head and payload", async () => {
   expect(html).toContain('<meta property="og:title" content="Install">');
   expect(html).toContain('<div id="app"><h1>Install</h1></div>');
 
-  // What the app loaded comes with the page, except shared data, which the browser fetches once and the page
-  // preloads. The payload names the language of the document by its key, while `<html lang>` has its language tag.
   expect(payloadOf(html)).toEqual({
     lang: "en",
     loaded: { "/_vuesho/pages/guide/install.json": install },
@@ -262,10 +256,15 @@ test("a link of a page to a file leads to the page of the file, in the language 
     "guide/install.md": { title: "Install" },
     "guide/install.cn.md": { title: "安装" },
     "guide/use.md": { title: "Use" },
+    "guide/c#.md": { title: "C#" },
   });
-  // The module lists the links written `./use.md#setup`, `../index.md` and `./missing.md` by the paths of their
-  // files from the root of the project, with their hashes.
-  const links = ["content/guide/use.md#setup", "content/index.md", "content/guide/missing.md"];
+  const links = [
+    { file: "content/guide/use.md", suffix: "#setup" },
+    { file: "content/guide/use.md", suffix: "?tab=npm#setup" },
+    { file: "content/guide/c#.md", suffix: "#intro" },
+    { file: "content/index.md", suffix: "" },
+    { file: "content/guide/missing.md", suffix: "" },
+  ];
   for (const key of ["./guide/install.md", "./guide/install.cn.md"]) {
     const load = files.pages.load[key]!;
     files.pages.load[key] = async () => ({ ...(await load()), links });
@@ -277,14 +276,17 @@ test("a link of a page to a file leads to the page of the file, in the language 
   });
   const site = serveWithTheme(createSite(collectionFrom(files).toSource(), { i18n }));
   const en: PageContent = await (await site("/_vuesho/pages/guide/install.json")).json();
-  // A link to no page is left out of the map, so it stays as written.
   expect(en.kind === "content" && en.links).toEqual({
     "content/guide/use.md#setup": "/guide/use#setup",
+    "content/guide/use.md?tab=npm#setup": "/guide/use?tab=npm#setup",
+    "content/guide/c#.md#intro": "/guide/c%23#intro",
     "content/index.md": "/",
   });
   const cn: PageContent = await (await site("/_vuesho/pages/cn/guide/install.json")).json();
   expect(cn.kind === "content" && cn.links).toEqual({
     "content/guide/use.md#setup": "/cn/guide/use#setup",
+    "content/guide/use.md?tab=npm#setup": "/cn/guide/use?tab=npm#setup",
+    "content/guide/c#.md#intro": "/cn/guide/c%23#intro",
     "content/index.md": "/cn",
   });
   const home: PageContent = await (await site("/_vuesho/pages/index.json")).json();
@@ -294,16 +296,14 @@ test("a link of a page to a file leads to the page of the file, in the language 
 test("a link to a file of another source leads to its page, whatever the folders of their sources are", async () => {
   const docs = { ...filesOf({ "guide.md": { title: "Guide" } }), dir: "content/docs" };
   const blog = { ...filesOf({ "post.md": { title: "Post" } }), dir: "content/blog" };
-  // This stands for `../blog/post.md#end`, written in `content/docs/guide.md`.
   const load = docs.pages.load["./guide.md"]!;
   docs.pages.load["./guide.md"] = async () => ({
     ...(await load()),
-    links: ["content/blog/post.md#end"],
+    links: [{ file: "content/blog/post.md", suffix: "#end" }],
   });
   const site = serveWithTheme(
     createSite({
       docs: collectionFrom(docs).toSource({ baseDir: "docs" }),
-      // The blog sits in a folder of the site other than the folder of its files.
       blog: collectionFrom(blog).toSource({ baseDir: "articles" }),
     }),
   );
@@ -321,7 +321,6 @@ test("a field of the data of a page with a symbol key stays on the server", asyn
         {
           type: "page",
           path: "index.md",
-          // Only the server reads a field under a symbol key.
           data: { title: "Home", [secret]: { source: "# Home", read: () => "text" } },
         },
       ],
@@ -369,7 +368,6 @@ test("responds with 404 for a URL without a page", async () => {
 test("serves the default plugins", async () => {
   const sitemap = await (await get("/sitemap.xml")).text();
   expect(sitemap).toContain("<loc>https://example.com/guide/install</loc>");
-  // A custom page without params is generated at build time, so the sitemap lists it too.
   expect(sitemap).toContain("<loc>https://example.com/about</loc>");
 
   const robots = await (await get("/robots.txt")).text();
@@ -422,7 +420,6 @@ test("a page without a title is named by its last slug, and one named like the s
 });
 
 test("the plugins of the recommended preset leave out the pages their filter rejects", async () => {
-  // One filter for every plugin, which receives a content page or a page of a route.
   const filter = ({ page }: PageEnv) => page?.path !== "guide/install.mdx";
   const filtered = serveWithTheme(
     createSite(collection.toSource())
@@ -497,7 +494,6 @@ test("two plugins of one name both run, as in Vite, and the later one's value wi
   });
   const ctx = await contextOf(createSite(collection.toSource()).plugins(props("1"), props("2")));
   expect(await ctx.getRootProps({ lang: "en" })).toMatchObject({ search: { links: [["2", "/"]] } });
-  // The sitemap of the preset and one listed after it: the later one's routes win.
   const preset = serveWithTheme(
     createSite(collection.toSource()).plugins(recommendedPreset(), sitemapPlugin()),
   );
@@ -516,8 +512,6 @@ test("renders the pages of a custom source through content hooks", async () => {
     kind: "content",
     params: {},
     data: notes["first.md"]!,
-    // The page data has the date of `getPageLastModified` for the layout, and a Markdown URL since `getPageText` gives
-    // text.
     pageData: {
       title: "First",
       lastModified: "2026-01-02T00:00:00.000Z",
@@ -533,7 +527,6 @@ test("renders the pages of a custom source through content hooks", async () => {
       { tag: "meta", attrs: { property: "og:title", content: "First" } },
       { tag: "link", attrs: { rel: "canonical", href: "https://example.com/first" } },
       { tag: "meta", attrs: { property: "og:url", content: "https://example.com/first" } },
-      // A site without a name names its feed by its host.
       {
         tag: "link",
         attrs: {
@@ -569,11 +562,9 @@ test("renders the pages of a custom source through content hooks", async () => {
 test("dates a Markdown page by the last commit of its file, with `lastModified: true`", async () => {
   const files = filesOf(
     { "index.mdx": { title: "Home" }, "undated.mdx": { title: "Undated" } },
-    // The Vite plugin read these dates from git, and a file without a commit has none.
     { "./index.mdx": "2026-03-04T00:00:00.000Z" },
   );
   const docs = await collectionFrom(files);
-  // The data holds the frontmatter and the date. The compiled module is under a symbol key, which JSON leaves out.
   const [index, undated] = docs.toSource().files.map((file) => ({ ...file.data }));
   expect(JSON.parse(JSON.stringify(index))).toEqual({
     title: "Home",
@@ -588,7 +579,6 @@ test("dates a Markdown page by the last commit of its file, with `lastModified: 
   );
   const content: PageContent = await (await dated("/_vuesho/pages/index.json")).json();
   expect(content.pageData.lastModified).toBe("2026-03-04T00:00:00.000Z");
-  // The frontmatter arrives as JSON, without the compiled module, so a date is a string.
   expect("data" in content && content.data).toEqual({
     title: "Home",
     lastModified: "2026-03-04T00:00:00.000Z",
@@ -616,10 +606,8 @@ test("reads a dynamic source on the server, and again when invalidated", async (
   expect((await dynamic("/first")).status).toBe(200);
   expect((await dynamic("/second")).status).toBe(404);
 
-  // The pages of a dynamic source render on demand, so the build generates none, and the routes that list them follow.
   expect(getSiteContext().getContentRender()).toBe("dynamic");
   expect((await dynamic.build()).paths).toEqual([
-    // The custom page reads no content.
     "/about",
     "/_vuesho/pages/about.json",
     "/_vuesho/pages/404.json",
@@ -656,7 +644,6 @@ test("keeps sources apart by key", async () => {
 test("has a sitemap with `site.baseUrl` only, and the build says how to get one", async () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const relative = serveWithTheme(createSite(collection.toSource()).plugins(recommendedPreset()));
-  // A sitemap lists full URLs.
   expect((await relative("/sitemap.xml")).status).toBe(404);
   expect(await (await relative("/robots.txt")).text()).toBe("User-agent: *\nAllow: /\n");
   expect((await relative.build()).paths).not.toContain("/sitemap.xml");
@@ -692,7 +679,6 @@ test("runs build hooks once, and writes the files they emit", async () => {
   expect(paths).toContain("/report.json");
   expect(runs).toBe(1);
   expect(JSON.parse(String(files.get("/report.json")))).toEqual({ files: 15, home: "index.html" });
-  // A running server never runs the build hooks, so it has no such file.
   expect((await built("/report.json")).status).toBe(404);
 });
 
@@ -706,7 +692,6 @@ test("writes a page as Nitro names it, and warns about a file whose type its pat
         render: "static",
         GET: () => new Response("<rss/>", { headers: { "Content-Type": "application/xml" } }),
       });
-      // A page is named by its type, whatever its path.
       createApi({
         path: "/releases/1.0",
         render: "static",
@@ -751,10 +736,8 @@ test("adds the loader options of plugins", async () => {
   );
   expect(Object.isFrozen(inputs[0])).toBe(true);
   expect(inputs[0]).toEqual({ url });
-  // A plugin receives the options of the plugins before it, where the site's own options win.
   expect(inputs[1]).toEqual({ url, pageTree: {} });
   expect(ctx.getPages().map((page) => page.url)).toContain("/x/guide/install");
-  // A later plugin's option wins.
   const slugsOf = (name: string): Plugin => ({
     name,
     configureLoader: () => ({
@@ -788,9 +771,7 @@ test("the context has the texts of each language, typed by the keys of the UI an
 });
 
 test("generates the not found page for static hosts", async () => {
-  // On a server, the path has no page, like any other.
   expect((await get("/404.html")).status).toBe(404);
-  // The build writes what the server answers there, which is the file a static host serves.
   const response = await get.prerenderer("/404.html");
   expect(response.status).toBe(200);
   const html = await response.text();
@@ -800,7 +781,6 @@ test("generates the not found page for static hosts", async () => {
     missing: ["/_vuesho/pages/404.html.json"],
     fallback: "not-found",
   });
-  // The file is served at every URL without a page, so it names none as the canonical one.
   expect(html).not.toContain('rel="canonical"');
 });
 
@@ -814,7 +794,6 @@ test("tells the app when a URL has no page, so it starts on the not found page",
       return { html: fallback === "not-found" ? "not found" : "page" };
     },
   });
-  // The file of static hosts is served at any URL, so it renders as not found, whatever page its own path has.
   expect(await (await handler(new Request("http://localhost/404.html"))).text()).toContain(
     "not found",
   );
@@ -859,7 +838,6 @@ test("an error no component handles fails the render", async () => {
   await expect(renderApp(app)).rejects.toThrow("broken");
   expect(seen).toHaveLength(1);
 
-  // An error in an async setup fails the render too, though Vue's renderer would leave it out.
   const Async = defineComponent({
     async setup() {
       throw new Error("async");
@@ -913,7 +891,6 @@ test("a later plugin's field of the page data wins, and any field can change", a
     description: "Changed",
     author: "first",
     reviewer: "second",
-    // Set by the plugin of `llms.txt`.
     markdownUrl: "/guide/install.md",
   });
   expect(seen[0]).toEqual({
@@ -921,17 +898,14 @@ test("a later plugin's field of the page data wins, and any field can change", a
     description: "How to install",
     githubUrl: "https://github.com/acme/docs/blob/main/content/guide/install.mdx",
   });
-  // A plugin receives the data that the plugins before it changed.
   expect(seen[1]).toEqual({ ...seen[0], title: "From the plugin", author: "first" });
 
-  // A later plugin's field wins.
   expect(
     await pageData(
       { name: "first", transformPage: () => ({ author: "first" }) },
       { name: "second", transformPage: () => ({ author: "second" }) },
     ),
   ).toMatchObject({ author: "second" });
-  // A plugin adds to a list, like the data routes of the page, from the data it receives.
   const addRoute = (name: string): Plugin => ({
     name,
     transformPage: (data) => ({ dataRoutes: [...(data.dataRoutes ?? []), `/api/${name}.json`] }),

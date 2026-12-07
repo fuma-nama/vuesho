@@ -9,8 +9,7 @@ import {
   type SourceOptions,
 } from "@vuesho/api-docs/server";
 import { MethodLabel } from "./ui/components/method-label";
-import type { Translations } from "./.translations";
-import packs from "./.translations/packs.json";
+import { packs, type Translations } from "./.translations";
 import { loadDocument } from "./document/load";
 import { oauthPageKey, oauthReturnedKey, type OpenAPIDocumentData } from "./route";
 import { fromSchema, getPageProps, type OpenAPIPageProps, type OutputEntry } from "./pages/builder";
@@ -20,9 +19,7 @@ import { toStaticData } from "./pages/to-static-data";
 import { buildProxy, type AllowedOrigins, type ProxyOptions } from "./proxy";
 import type { Document } from "./types";
 
-/** What the page tree shows of the operation of a page. */
 interface InternalOpenAPIMeta {
-  /** The method, in upper case. */
   method?: string;
   webhook?: boolean;
   deprecated?: boolean;
@@ -61,8 +58,6 @@ export function createOpenAPI(options: CreateOpenAPIOptions): OpenAPIServer {
       const props = getPageProps(entry);
       const meta: InternalOpenAPIMeta = {};
       if (entry.type !== "page") {
-        // The description of an operation is the description of its page, and a page of several operations has theirs
-        // in its body.
         props.showDescription = false;
         meta.method = entry.item.method.toUpperCase();
         meta.webhook = entry.type === "webhook";
@@ -124,7 +119,6 @@ export function openapiPlugin<C extends AppShape>({
   oauth,
   badges = true,
 }: OpenAPIPluginOptions = {}): Plugin<C, OpenAPIPluginTypes> {
-  // The proxy of the site, at a path of its server, or one elsewhere at `url`.
   let proxyOptions: ProxyOptions & { allowedOrigins?: AllowedOrigins } = {};
   let proxyPath: string | undefined;
   let proxyUrl: string | undefined;
@@ -151,8 +145,9 @@ export function openapiPlugin<C extends AppShape>({
             return h("span", { class: badgeClass }, "Webhook");
           }
 
-          if (meta.method)
+          if (meta.method) {
             return h(MethodLabel, { method: meta.method, class: "ms-auto text-xs text-nowrap" });
+          }
         }
       : undefined,
     async data(_id, document): Promise<OpenAPIDocumentData> {
@@ -168,7 +163,6 @@ export function openapiPlugin<C extends AppShape>({
       if (proxyPath) {
         const { handle } = buildProxy({
           ...proxyOptions,
-          // The documents as the content of the request reads them, which a dynamic source reads again.
           documents: async () => documents(),
         });
         createApi({ path: proxyPath, render: "dynamic", ALL: handle });

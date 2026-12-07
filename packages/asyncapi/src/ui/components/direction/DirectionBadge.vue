@@ -4,9 +4,7 @@ import { cn } from "cn";
 import { Badge } from "@vuesho/api-docs/ui/components/badge";
 import { useLabel } from "./label";
 
-/**
- * Which way messages go for readers, like `RECEIVE`.
- */
+/** Which way messages go for readers, like `RECEIVE`. */
 const props = defineProps<
   { action: "send" | "receive"; class?: HTMLAttributes["class"] } & /* @vue-ignore */ HTMLAttributes
 >();

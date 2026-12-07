@@ -20,10 +20,6 @@ const page = (path: string, title: string): SourceFile => ({
 const files = [page("index.md", "Home"), page("internal/team.md", "Team")];
 const STAFF = { headers: { cookie: "role=staff" } };
 
-/**
- * A site whose team page only the staff reads, as the access control of Fumadocs builds a source per user. `reads` and
- * `audiences` record each read of the files, and the audience of each request.
- */
 function staffSite(
   reads: (string | undefined)[] = [],
   audiences: (string | undefined)[] = [],
@@ -65,7 +61,6 @@ function staffSite(
   );
 }
 
-/** The URLs of the pages of the page tree that the browser receives. */
 function treeUrls(data: SiteData): string[] {
   const walk = (node: { type?: string; url?: string; children?: unknown[] }): string[] => [
     ...(node.type === "page" && node.url ? [node.url] : []),
@@ -113,10 +108,8 @@ test("a request with a cookie of `audience` gets a private response, even when `
     expect((await get(path, STAFF)).headers.get("cache-control"), path).toBe("private");
     expect((await get(path)).headers.get("cache-control"), path).toBeNull();
   }
-  // A response that sets its own `Cache-Control` keeps it.
   expect((await get("/api/cached", STAFF)).headers.get("cache-control")).toBe("public, max-age=60");
 
-  // A session that gives no audience, until its reader becomes staff with the same cookie.
   const mixed = serve(
     createSite({
       docs: { files: () => [page("guide.md", "Guide")], staleTime: 60_000 },
@@ -132,7 +125,6 @@ test("a request with a cookie of `audience` gets a private response, even when `
     expect((await mixed(path, session)).headers.get("cache-control"), path).toBe("private");
     const shared = await mixed(path);
     expect(shared.headers.get("cache-control"), path).toBe("public, s-maxage=60");
-    // A cache keys its copy by the cookies of the request, so it never gives it to a reader with an audience.
     expect(shared.headers.get("vary"), path).toBe("Cookie");
   }
 });
@@ -154,7 +146,6 @@ test("a reader's audience comes from the cookies of `audience` on each request, 
   const get = serve(site);
   const cookies = (response: Response) => response.headers.getSetCookie();
 
-  // The next request after the sign-in carries the cookie of the audience alone, and gets the pages of its audience.
   expect(cookies(await get("/api/login"))).toEqual(["role=staff; Path=/"]);
   const team = await get("/internal/team", STAFF);
   expect(team.status).toBe(200);
@@ -179,7 +170,6 @@ test("a request without the cookies of `audience` has no audience, whatever `get
   expect((await get("/internal/team")).status).toBe(404);
   expect((await get("/internal/team", { headers: { cookie: "session=staff" } })).status).toBe(404);
   expect(audiences).toEqual([]);
-  // Any of the cookies lets `get` read the request, with every cookie it carries.
   expect((await get("/internal/team", STAFF)).status).toBe(200);
   const secure = { headers: { cookie: "session=1; __Secure-role=staff" } };
   expect((await get("/internal/team", secure)).status).toBe(200);
@@ -203,9 +193,7 @@ test("the audience is read once per request, the server keeps those it read last
   await get("/", STAFF);
   await get("/internal/team", STAFF);
   expect(audiences).toEqual(["staff", "staff"]);
-  // The site starts with the content of no audience, and reads the staff's on its first request.
   expect(reads).toEqual([undefined, "staff"]);
-  // The content of the staff is read again only after it left among the audiences the server keeps.
   for (let i = 0; i < AUDIENCES; i++) await get("/", { headers: { cookie: `role=other-${i}` } });
   await get("/", STAFF);
   expect(reads.filter((audience) => audience === "staff")).toHaveLength(2);
@@ -253,7 +241,6 @@ describe("a built site whose source gives the staff its own pages", () => {
     root = await createProject({
       "content/index.md": "---\ntitle: Home\n---\n\nWelcome.\n",
       "content/internal/team.md": `---\ntitle: Team\n---\n\n${SECRET}.\n`,
-      // A custom page lists the pages of the page tree of its reader.
       "src/pages/about.vue": `<script setup lang="ts">
 import { computed } from "vue";
 import { definePage, usePageTree } from "vuesho/client";
@@ -290,10 +277,8 @@ export default createSite({
 
   test("the server renders every page for its reader, and a page of the staff, with its module, for the staff only", async () => {
     const output = path.join(root, ".output/public");
-    // A host would serve them before the server, to the staff too.
     expect(existsSync(path.join(output, "about/index.html"))).toBe(false);
     expect(existsSync(path.join(output, "index.html"))).toBe(false);
-    // The pages render on demand, so the chunk of each moved into the server.
     expect(listFiles(path.join(output, "_vuesho/m"))).toEqual([]);
     for (const file of listFiles(output)) {
       expect(readFileSync(file, "utf8"), file).not.toContain(SECRET);
@@ -301,9 +286,7 @@ export default createSite({
 
     const url = await listen([path.join(output, "../server/index.mjs")]);
     const get = (pathname: string, init?: RequestInit) => fetch(new URL(pathname, url), init);
-    // The staff carries the cookie of its audience alone, and no cookie of Vuesho.
     const staff = { headers: { cookie: "role=staff" } };
-    // A reader without an audience gets the page with its page tree, and the staff its own.
     const about = await get("/about");
     expect(about.headers.get("cache-control")).toBeNull();
     expect(await about.text()).toContain("Pages: /</main>");

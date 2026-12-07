@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 elements",
+  "Add Item(story arguments form)": "Pievienot elementu",
+  "Back(story controls)": "Atpakaļ",
+  "Breadcrumb(story controls)": "Navigācijas ceļš",
+  "Encountered error when rendering the component.(story error boundary)": "Renderējot komponentu, radās kļūda.",
+  "Enter value(story arguments form)": "Ievadiet vērtību",
+  "Fullscreen(story controls)": "Pilnekrāns",
+  "Not set(story arguments form)": "Nav iestatīts",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Noņemt vienumu",
+  "Remove(story arguments form)": "Noņemt",
+  "Reset(story controls)": "Atiestatīt",
+  "Reset(story error boundary)": "Atiestatīt",
+  "Select(story arguments form)": "Atlasīt",
+  "Show Property(story arguments form)": "Rādīt property",
+  "Switch Field(story controls)": "Pārslēgt lauku",
+  "Type(story arguments form)": "Tips",
+  "Unset(story arguments form)": "Atcelt iestatījumu",
+  "Variant(story controls)": "Variants",
+  "{count} items(story arguments form)": "{count} vienumi"
+}

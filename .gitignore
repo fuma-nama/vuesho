@@ -27,4 +27,6 @@ Thumbs.db
 .vercel
 
 # Local tools
-.claude
+.claude/*
+!.claude/settings.json
+!.claude/skills/

@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "פריט 1",
+  "Add Item(story arguments form)": "הוספת פריט",
+  "Back(story controls)": "חזרה",
+  "Breadcrumb(story controls)": "נתיב ניווט",
+  "Encountered error when rendering the component.(story error boundary)": "אירעה שגיאה בעת רינדור הרכיב.",
+  "Enter value(story arguments form)": "הזינו ערך",
+  "Fullscreen(story controls)": "מסך מלא",
+  "Not set(story arguments form)": "לא הוגדר",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "הסרת פריט",
+  "Remove(story arguments form)": "הסרה",
+  "Reset(story controls)": "איפוס",
+  "Reset(story error boundary)": "איפוס",
+  "Select(story arguments form)": "בחירה",
+  "Show Property(story arguments form)": "הצגת Property",
+  "Switch Field(story controls)": "החלפת שדה",
+  "Type(story arguments form)": "טיפוס",
+  "Unset(story arguments form)": "ביטול ההגדרה",
+  "Variant(story controls)": "וריאנט",
+  "{count} items(story arguments form)": "{count} פריטים"
+}

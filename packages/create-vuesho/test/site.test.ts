@@ -8,13 +8,8 @@ import { expect, onTestFinished, test } from "vitest";
 import { runVuesho } from "@vuesho/testing/cli";
 import { scaffold, type CreateOptions } from "../src/create";
 
-/** The package that lists the versions a site gets, which has them installed. */
 const versions = fileURLToPath(new URL("../../create-vuesho-versions", import.meta.url));
 
-/**
- * Creates a site in the temporary folder, with its dependencies linked to those of `create-vuesho-versions`, as an
- * install gives them: the packages of Vuesho from the repository, so `pnpm build` must run first.
- */
 async function createSite(options: Omit<CreateOptions, "dir">) {
   const root = path.join(
     await realpath(await mkdtemp(path.join(tmpdir(), "create-vuesho-site-"))),
@@ -34,7 +29,6 @@ async function createSite(options: Omit<CreateOptions, "dir">) {
   return root;
 }
 
-/** Runs a script of Node, like a binary of a package, in the site. */
 function run(root: string, script: string, args: string[]) {
   const result = spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
   return { status: result.status, log: result.stdout + result.stderr };
@@ -42,7 +36,6 @@ function run(root: string, script: string, args: string[]) {
 
 const bin = (name: string, file: string) => path.join(versions, "node_modules", name, file);
 
-/** The site's `types:check`: `vuesho prepare`, then `vue-tsc`. */
 function expectTypes(root: string) {
   const prepare = runVuesho(["prepare"], { cwd: root });
   expect(prepare.status, prepare.log).toBe(0);
@@ -54,7 +47,6 @@ function expectBuilds(root: string) {
   const build = runVuesho(["build"], { cwd: root });
   expect(build.status, build.log).toBe(0);
   expect(existsSync(path.join(root, ".output/public/index.html"))).toBe(true);
-  // Each page has its Open Graph image.
   expect(
     readdirSync(path.join(root, ".output/public")).filter((file) => file.endsWith(".webp")),
   ).not.toEqual([]);

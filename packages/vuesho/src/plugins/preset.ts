@@ -46,7 +46,6 @@ export function recommendedPreset<C extends AppShape = AppShape>(
   const { codeTabs, npm, sitemap, robots, llms, rss, search, linkValidation, image } = options;
   const out: Plugin<C>[] = [];
 
-  // The syntax that the preset of Fumadocs MDX gives every page, `remarkCodeTab` and `remarkNpm`.
   if (codeTabs !== false) out.push(codeTabsPlugin<C>());
   if (npm !== false) out.push(npmPlugin<C>(npm));
   if (sitemap !== false) out.push(sitemapPlugin<C>(sitemap));
@@ -64,15 +63,6 @@ export function recommendedPreset<C extends AppShape = AppShape>(
   if (rss !== false) out.push(rssPlugin<C>(rss));
   if (search !== false) out.push(minisearchPlugin<C>(search));
   if (linkValidation !== false) out.push(linkValidationPlugin<C>(linkValidation));
-  // The optimizers of the platforms are part of the core rather than packages of their own: image optimization is a
-  // capability of the framework of a site, like `next/image` for Fumadocs, and the framework package of Fumapress has
-  // one optimizer per platform (`packages/fumapress/src/plugins/image/` of Fumapress).
-  // Only the two that work wherever their preset runs are listed, while the preset of Fumapress also adds Cloudflare's
-  // and, on Node.js with sharp installed, the self-hosted one (`recommendedPreset()` of `packages/fumapress/src/press.ts`).
-  // Cloudflare transforms images only on a zone whose transformations are turned on, a setting of its dashboard that the
-  // build can't read, so the default would break every image of a site without it. The self-hosted one would turn on
-  // when sharp resolves, which it can as a dependency of another package, and then resize images in the site's own
-  // server, in development too, for a site that never chose it.
   if (image !== false) out.push(vercelImage<C>(), netlifyImage<C>());
   return out;
 }

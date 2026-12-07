@@ -4,10 +4,7 @@ import { ArrowRight, Smartphone } from "../../icons";
 import { cn } from "cn";
 import { useLabel } from "./label";
 
-/**
- * Which way messages go for readers as an icon: an arrow into the phone when they receive the messages, out of it when
- * they send them. The icons are sized by the font size, over the sizes of icons in hosts like the items of a sidebar.
- */
+/** Which way messages go for readers, as an icon sized by the font size. */
 const props = defineProps<
   { action: "send" | "receive"; class?: HTMLAttributes["class"] } & /* @vue-ignore */ HTMLAttributes
 >();

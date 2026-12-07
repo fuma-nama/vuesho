@@ -1,5 +1,4 @@
-// The components that `core:markdown` gives every page by name: the Markdown elements map as in `mdx.tsx` of Fumadocs
-// UI, and its components of content. A page imports those it uses from here, so it loads only them.
+// The Markdown elements map as in `mdx.tsx` of Fumadocs UI.
 export { Link as a } from "vuesho/client";
 export { default as img } from "./elements/img";
 export { default as table } from "./elements/table";

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// The dialog of the plugin in the app of a site, with the options the server gives it for the language of the page.
 import { afterEach, expect, test, vi } from "vitest";
 import { createSite } from "vuesho/config";
 import { stubBrowser } from "@vuesho/testing/dom";
@@ -61,7 +60,6 @@ afterEach(() => {
   requests.length = 0;
 });
 
-/** Opens the dialog of a site with `typesensePlugin(options)`, with the options its server gives the dialog. */
 const open = (options: TypesensePluginOptions) =>
   openSearchDialog(createSite({ files: [] }).plugins(typesensePlugin(options)), typesenseTheme);
 
@@ -78,7 +76,6 @@ test("the dialog searches the collection with the search key, a few records per 
     defaultTag: "guide",
   });
   await typeQuery("node");
-  // the page once, with its breadcrumb, then its records
   await vi.waitFor(() =>
     expect(readSearchResults()).toEqual(["GuideInstallation", "Requirements", "Node.js 24"]),
   );

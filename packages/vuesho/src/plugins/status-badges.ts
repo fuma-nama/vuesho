@@ -17,7 +17,6 @@ export type Separator = PageTree.Separator;
 
 export type Node = Item | Folder | Separator;
 
-/** The `status` field of the frontmatter, declared as any plugin declares a field. */
 const statusField: StandardSchemaV1<unknown, string> = {
   "~standard": {
     version: 1,

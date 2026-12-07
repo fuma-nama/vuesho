@@ -5,8 +5,6 @@ import { serve } from "@vuesho/testing/serve";
 import { mcpPlugin } from "@vuesho/ai/mcp";
 import { webmcpPlugin } from "@vuesho/ai/webmcp";
 
-// The MCP server through the fetch handler of a site, as a client of the protocol calls it.
-
 const files = [
   { type: "page", path: "index.md", data: { title: "Home", description: "The start." } },
   { type: "page", path: "guide/install.md", data: { title: "Install" } },
@@ -14,12 +12,10 @@ const files = [
   { type: "page", path: "draft.md", data: { title: "Draft" } },
 ] as const;
 
-/** the text and the headings of each page, as a content source gives them */
 const content: Plugin = {
   name: "content",
   getPageText: (page) =>
     page.url === "/guide/install" ? "Run the installer." : `The text of ${page.url}.`,
-  // `noindex` leaves a page out, like the filter of llms
   transformPage: (_, { path }) => (path === "/draft" ? { noindex: true } : undefined),
 };
 
@@ -38,7 +34,6 @@ function site(
   return Object.assign(get, { rpc: rpcOf(get, `${serveOptions?.base ?? "/"}mcp`) });
 }
 
-/** a JSON-RPC call of the protocol, answered as JSON or as a stream of events */
 function rpcOf(get: (path: string, init?: RequestInit) => Promise<Response>, endpoint = "/mcp") {
   let id = 0;
   return async (method: string, params: object = {}) => {
@@ -146,7 +141,6 @@ describe("the tools", () => {
     expect(await search({ query: "installer" })).toEqual([
       { id: "/guide/install", doc: { url: "/guide/install", title: "Install" } },
     ]);
-    // the filtered and the `noindex` pages are left out
     expect((await search({ query: "text" })).map((result: { id: string }) => result.id)).toEqual([
       "/",
     ]);
@@ -203,7 +197,6 @@ describe("the tools", () => {
       expect(isError, url).toBeUndefined();
       expect(content[0]!.text, url).toBe(expected);
     }
-    // a URL of the site has the base path
     expect((await call(get, "get_page", { url: "https://acme.dev/guide/install" })).isError).toBe(
       true,
     );
@@ -226,7 +219,6 @@ describe("the tools", () => {
   });
 
   test("`filter` narrows the pages agents read, and `getDocument` gives the document every tool reads", async () => {
-    // the filter leaves out `/`, among the pages with a Markdown version and without `noindex`
     const get = site({
       filter: ({ path }) => path !== "/",
       getDocument(document, { path, pageData }) {
@@ -253,7 +245,6 @@ describe("the tools", () => {
     for (const url of ["/", "/draft", "/secret"]) {
       expect((await call(get, "get_page", { url })).isError, url).toBe(true);
     }
-    // a filter can't bring back a `noindex` page, or one without a Markdown version
     const all = site({ filter: () => true });
     expect((await call(all, "list_pages")).content[0]!.text).toBe(
       "- [Home](/): The start.\n- [Install](/guide/install)",
@@ -293,7 +284,6 @@ test("the AI plugins fail at start when no page has a Markdown version, and star
   await fails(mcpPlugin());
   await fails(webmcpPlugin());
   await fails(mcpPlugin(), llmsPlugin({ filter: () => false }));
-  // a filter of the site narrows the pages with Markdown
   await fails(mcpPlugin({ filter: () => true }));
 
   const empty = serve(createSite({ files: [] }).plugins(mcpPlugin()));

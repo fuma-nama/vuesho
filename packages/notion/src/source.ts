@@ -5,16 +5,7 @@ import type { Highlighter } from "vuesho/highlight";
 import type { NotionBlock } from "./blocks";
 import { DEFAULT_FILES_PATH } from "./file-path";
 
-// The source of `@fumadocs/notion`, bundled, queries the data source, reads the title, the slug and the description of
-// each page from its properties, and fetches the blocks of a page with their children. This adapter gives each page the
-// data of Vuesho, and the paths of Vuesho. Its options declare their own types, since those of Fumadocs bring the
-// augmentations of `mdast` and `vfile` of `fumadocs-core` into the declarations of the package, and the call to the
-// source checks that both agree.
-
-/**
- * The key of the Notion page on `page.data`. A symbol keeps the page as the API gives it out of what the browser
- * receives, since the `data` of a file of a source is sent as JSON.
- */
+// A symbol key, which JSON leaves out, keeps the page as the API gives it out of what the browser receives.
 export const notionKey: unique symbol = Symbol("vuesho:notion");
 
 /** The options of `createNotion()` that the plugin renders the pages of a data source with. */
@@ -76,6 +67,8 @@ export type NotionQuery = Omit<
   "data_source_id" | "result_type" | "start_cursor"
 >;
 
+// The options declare their own types, since those of Fumadocs bring the augmentations of `mdast` and `vfile` of
+// `fumadocs-core` into the declarations of the package. The call to the source checks that both agree.
 export interface NotionSourceOptions<D extends object = {}> {
   /** The folder for the pages in the site's file tree, which sets their URLs. */
   baseDir?: string;
@@ -171,13 +164,11 @@ export function createNotion({
           });
           const files = await source.files();
 
-          // The path gives the URL, so the slugs of the files are left out.
           const out: NotionFile[] = [];
           for (const file of files) {
             if (file.type !== "page") continue;
 
             const { notion: page, title, description, icon } = file.data;
-            // A failed request, like one that hit a rate limit, is made again the next time.
             const blocks = createCache<Promise<NotionBlock[]>>();
             const ref: NotionPageRef = {
               page,
@@ -203,6 +194,5 @@ export function createNotion({
   };
 }
 
-/** The Notion page of a page of any Notion data source. */
 export const getNotionPage = (data: object): NotionPageRef | undefined =>
   (data as { [notionKey]?: NotionPageRef })[notionKey];

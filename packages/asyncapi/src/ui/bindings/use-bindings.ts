@@ -5,7 +5,6 @@ import { getBindingKey, useServer } from "@vuesho/asyncapi/client";
 
 type Bindings = Record<string, unknown>;
 
-/** Gives the bindings that apply to the selected server, without the specification extensions. */
 export function useBindings(
   bindings: MaybeRefOrGetter<unknown>,
 ): ComputedRef<Map<string, Bindings>> {

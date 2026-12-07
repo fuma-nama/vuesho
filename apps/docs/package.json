@@ -36,6 +36,7 @@
     "@vuesho/api-docs": "workspace:*",
     "@vuesho/blog": "workspace:*",
     "@vuesho/feedback": "workspace:*",
+    "@vuesho/linear": "workspace:*",
     "@vuesho/local-content": "workspace:*",
     "@vuesho/local-html": "workspace:*",
     "@vuesho/meilisearch": "workspace:*",

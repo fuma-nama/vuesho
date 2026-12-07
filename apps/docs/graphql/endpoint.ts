@@ -21,10 +21,8 @@ import {
 import { readFileSync } from "node:fs";
 import type { AppShape, Plugin } from "vuesho/config";
 
-/** A larger body is refused. */
 const maxBodySize = 100 * 1024;
 
-/** A deeper document is refused, which bounds the cost of an execution. */
 const maxDepth = 15;
 
 function depthLimit(max: number): ValidationRule {
@@ -48,7 +46,6 @@ function depthLimit(max: number): ValidationRule {
   };
 }
 
-/** The events of `orderUpdated`: the order goes through every status, half a second apart. */
 async function* orderUpdates(schema: GraphQLSchema, signal: AbortSignal) {
   for (const { name } of assertEnumType(schema.getType("OrderStatus")).getValues()) {
     if (signal.aborted) return;
@@ -57,7 +54,6 @@ async function* orderUpdates(schema: GraphQLSchema, signal: AbortSignal) {
   }
 }
 
-/** Streams the results of a subscription with the protocol of GraphQL over SSE. */
 function eventStream(results: AsyncIterable<ExecutionResult>, signal: AbortSignal) {
   const encoder = new TextEncoder();
 
@@ -67,7 +63,7 @@ function eventStream(results: AsyncIterable<ExecutionResult>, signal: AbortSigna
         controller.enqueue(encoder.encode(`event: next\ndata: ${JSON.stringify(result)}\n\n`));
       }
 
-      // The stream is canceled already when the client disconnected.
+      // The stream is canceled already when the client disconnected, and closing it again throws.
       if (signal.aborted) return;
       controller.enqueue(encoder.encode("event: complete\ndata:\n\n"));
       controller.close();
@@ -137,7 +133,6 @@ async function handle(request: Request, schema: GraphQLSchema): Promise<Response
       ...args,
       subscribeFieldResolver: () => orderUpdates(schema, request.signal),
     });
-    // An error before the first event, like an invalid variable, is a single result.
     if (!(Symbol.asyncIterator in result)) return Response.json(result);
 
     return new Response(eventStream(result, request.signal), {
@@ -148,14 +143,9 @@ async function handle(request: Request, schema: GraphQLSchema): Promise<Response
   return Response.json(await execute(args));
 }
 
-/**
- * A mock GraphQL endpoint at `/api/graphql` for the playground of the example schema, which answers with sample values
- * and streams the events of subscriptions with Server-Sent Events. A real site points the playground at its own server.
- */
 export function graphqlEndpointPlugin<C extends AppShape>(): Plugin<C> {
   return {
     name: "docs:graphql-endpoint",
-    // The schema that a built server reads when its routes are made.
     serverFiles: () => ["graphql/store.graphql"],
     routes({ createApi }) {
       const schema = buildSchema(readFileSync("graphql/store.graphql", "utf8"));

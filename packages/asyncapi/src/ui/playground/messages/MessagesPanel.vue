@@ -21,7 +21,6 @@ const t = useTranslations({ note: "playground" });
 const { url, log, status, send } = props.playground;
 const className = computed(() => cn("flex min-h-0 flex-col", props.class));
 const clearClassName = cn(iconButtonClassName, "disabled:opacity-40");
-// One line as tall as a row of fields, whose changes of width don't toggle a scrollbar.
 const codeblock = computed(() => ({
   ...panelTopCodeBlock,
   title: t("Connection URL"),

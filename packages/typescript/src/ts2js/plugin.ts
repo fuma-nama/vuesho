@@ -1,7 +1,10 @@
 import type { AppShape, Plugin } from "vuesho/config";
 
 export interface Ts2jsPluginOptions {
-  /** Converts every `ts` and `tsx` code block, even without `ts2js` in its meta. @defaultValue false */
+  /**
+   * Converts every `ts` and `tsx` code block, even without `ts2js` in its meta, and leaves a block it can't convert, like
+   * one with an `enum`, as it is. @defaultValue false
+   */
   disableTrigger?: boolean;
   /** The tab open first. Defaults to the first tab. @defaultValue "ts" */
   defaultValue?: "ts" | "js";

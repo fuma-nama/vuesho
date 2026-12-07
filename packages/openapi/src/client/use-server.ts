@@ -1,4 +1,4 @@
-// Ported from `packages/openapi/src/utils/use-server.tsx` of Fumadocs at `fumadocs-openapi@12.6.7`.
+// Ported from `packages/openapi/src/utils/use-server.tsx` of Fumadocs.
 
 import {
   defineComponent,
@@ -43,10 +43,11 @@ const keyOfServer = (server: SelectedServer) => server.url;
 
 export function useServer(): ServerContext {
   const ctx = inject(ServerKey, null);
-  if (!ctx)
+  if (!ctx) {
     throw new Error(
       "[Vuesho] `useServer()` is called outside an OpenAPI page: call it in a component under a page that `createOpenAPIRenderer()` created.",
     );
+  }
 
   return ctx;
 }
@@ -71,7 +72,6 @@ export const ServerProvider = defineComponent({
       },
       defaultKey: props.servers?.[0]?.url,
     });
-    // The origin of the page is unknown on the server and during hydration.
     const isClient = shallowRef(false);
     onMounted(() => {
       isClient.value = true;

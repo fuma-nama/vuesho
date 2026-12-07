@@ -1,6 +1,4 @@
-// `createBlurSvg()` is `getImageBlurSvg()` of Next.js (`packages/next/src/shared/lib/image-blur-svg.ts`), without `objectFit`,
-// which `Image` doesn't take. The license of Next.js, a legal comment, which the build keeps
-// (https://rolldown.rs/reference/OutputOptions.comments):
+// Ported from `getImageBlurSvg()` of Next.js (`packages/next/src/shared/lib/image-blur-svg.ts`), without `objectFit`.
 /*!
 The MIT License (MIT)
 
@@ -25,10 +23,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-/**
- * The SVG, encoded for a `data:` URL, that blurs the small image of `href` over the box of `width` and `height`, which
- * `Image` shows as its background until the image loads.
- */
 export function createBlurSvg(href: string, width?: number, height?: number): string {
   const std = 20;
   const viewBox = width && height ? `viewBox='0 0 ${width} ${height}'` : "";

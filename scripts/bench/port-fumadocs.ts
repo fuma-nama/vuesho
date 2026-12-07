@@ -1,17 +1,3 @@
-// Ports the English pages of the Fumadocs docs, written in MDX, to a site of Vuesho and a site of VitePress 2, each in
-// the Markdown of its tool. See README.md for how to run it.
-//
-//   node scripts/bench/port-fumadocs.ts --fumadocs <checkout> --vitepress <node_modules> --out <sites>
-//
-// It writes `<sites>/fumadocs-vuesho` and `<sites>/fumadocs-vitepress`. The pages of `(framework)/[framework]` are
-// written once per framework, as the Fumadocs site renders them, at `(framework)/<framework>/…`: the `<show when>`
-// elements and the expressions of `props.framework` are evaluated for the framework, and a link to a page of
-// `[framework]` opens the same framework, as `remark-framework-links` of the site does. The conversion works on the MDX
-// syntax tree of each page and keeps the source between its nodes, so the text stays as written.
-//
-// Both sites leave out the icons of pages and the Twoslash of code blocks, which need a plugin in either tool. For
-// VitePress, a Callout is a container, code blocks with a `tab` and `npm` blocks are code groups, a run of `[step]`
-// headings is `<Steps>`, and a link to the page of an `index` file ends with a slash.
 import { existsSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import path from "node:path";
@@ -61,10 +47,6 @@ if (!existsSync(path.join(VITEPRESS_MODULES, "vitepress/package.json"))) {
   throw new Error(`${VITEPRESS_MODULES} has no \`vitepress\`.`);
 }
 
-/**
- * Parses MDX into an mdast tree with positions, with the parser of MDX 3: JSX elements, expressions and ESM are nodes
- * of the tree. The caller splits off the frontmatter first, so the offsets are those of the body.
- */
 const parseMdx = (source: string) =>
   fromMarkdown(source, {
     extensions: [mdxjs(), gfm()],
@@ -72,29 +54,21 @@ const parseMdx = (source: string) =>
   });
 
 type Root = ReturnType<typeof parseMdx>;
-/** A node of the tree of a page: the root, or any node in it. */
 type Node = Root | Root["children"][number];
 type JsxElement = MdxJsxFlowElement | MdxJsxTextElement;
 type Heading = Extract<Node, { type: "heading" }>;
 
-/** The children of a node, for a node that has children. */
 const childrenOf = (node: Node): Node[] | undefined =>
   "children" in node ? node.children : undefined;
 
-/** The offsets of a node in the source it was parsed from, which the parser gives every node. */
 const startOf = (node: Node) => node.position!.start.offset!;
 const endOf = (node: Node) => node.position!.end.offset!;
 
-/** The first attribute of an element with the name, leaving out spread attributes. */
 const attributeOf = (node: JsxElement, name: string) =>
   node.attributes.find(
     (item): item is MdxJsxAttribute => item.type === "mdxJsxAttribute" && item.name === name,
   );
 
-/**
- * A component of a site that renders its own data, like a generated type table, a story or a Mermaid diagram: it
- * renders its name, its props as text and its content. Both tools get the same stub.
- */
 const stub = (name: string) => `<script setup>
 import { useAttrs } from "vue";
 
@@ -112,15 +86,10 @@ const show = (value) => (typeof value === "string" ? value : JSON.stringify(valu
 </template>
 `;
 
-/** Writes a stub for each name into `dir`. */
 function writeStubs(dir: string, names: string[]): void {
   for (const name of names) write(path.join(dir, `${name}.vue`), stub(name));
 }
 
-/**
- * Small ports of the components of Fumadocs UI that Vuesho has built in, for VitePress, whose default theme has none of
- * them. A Callout is a container of VitePress instead.
- */
 const vitepressPorts: Record<string, string> = {
   Cards: `<template>
   <div class="fd-cards"><slot /></div>
@@ -258,13 +227,11 @@ defineProps({ title: String, id: String });
   <img class="fd-image-zoom" />
 </template>
 `,
-  // The parts of tabs that a page composes itself.
   TabsList: stub("TabsList"),
   TabsTrigger: stub("TabsTrigger"),
   TabsContent: stub("TabsContent"),
 };
 
-/** The values of the `[framework]` param, from the `frameworks` of the site. */
 const FRAMEWORKS = [
   ...readFileSync(path.join(APP, "lib/framework.ts"), "utf8").matchAll(
     /\{\s*value:\s*'([^']+)',\s*name:\s*'([^']+)'\s*\}/g,
@@ -274,8 +241,8 @@ const frameworkName = (value: string) => FRAMEWORKS.find((item) => item.value ==
 const FRAMEWORK_DIR = "(framework)/[framework]";
 const DEFAULT_FRAMEWORK = FRAMEWORKS[0]!.value;
 
-/** The languages of the translations, from the meta files of the root, like `meta.ja.json`: their pages are left out. */
-const LOCALES = [...filesOf(SRC, () => true)]
+const skipEveryFolder = () => true;
+const LOCALES = [...filesOf(SRC, skipEveryFolder)]
   .map((file) => /^meta\.([\w-]+)\.(json|ts)$/.exec(file)?.[1])
   .filter((locale) => locale !== undefined);
 const isTranslation = (file: string) =>
@@ -286,17 +253,14 @@ const SOURCE_FILES = [...filesOf(SRC)];
 const SOURCE_PAGES = SOURCE_FILES.filter(isPage);
 const SOURCE_PAGE_SET = new Set(SOURCE_PAGES);
 
-/** The components that both tools have: Vuesho's own, and their ports above for VitePress. */
 const BUILT_IN = new Set(["Callout", ...Object.keys(vitepressPorts), "TypeTable"]);
 const RENAMED: Record<string, string> = { "auto-type-table": "AutoTypeTable", feature: "Feature" };
 
-/** The output path of a page or a file of the source for a framework, from the folder of the docs. */
 function frameworkPath(file: string, framework: string | undefined): string {
   if (!framework || !(file === FRAMEWORK_DIR || file.startsWith(`${FRAMEWORK_DIR}/`))) return file;
   return `(framework)/${framework}${file.slice(FRAMEWORK_DIR.length)}`;
 }
 
-/** The URL of a file of the docs, as Fumadocs gives it: without the `(group)` folders and the `index` page. */
 function urlOfFile(file: string, framework?: string): string {
   const url = frameworkPath(file, framework)
     .replace(/\.mdx?$/, "")
@@ -306,7 +270,6 @@ function urlOfFile(file: string, framework?: string): string {
   return `/docs/${url}`.replace(/\/$/, "");
 }
 
-/** The URLs of the pages of the port, and those of the pages of an `index` file. */
 const URLS = new Set(["/docs"]);
 const INDEX_URLS = new Set(["/docs"]);
 for (const file of SOURCE_PAGES) {
@@ -318,7 +281,6 @@ for (const file of SOURCE_PAGES) {
     if (/(^|\/)index\.mdx$/.test(file)) INDEX_URLS.add(urlOfFile(file, framework));
   }
 }
-/** The top-level pages and folders of `[framework]`, which a link names without the framework. */
 const FRAMEWORK_PAGES = new Set(
   SOURCE_FILES.filter((file) => file.startsWith(`${FRAMEWORK_DIR}/`))
     .map((file) =>
@@ -330,25 +292,18 @@ const FRAMEWORK_PAGES = new Set(
     .filter((name) => !name.includes(".") && name !== "index"),
 );
 
-/**
- * A link of a page in a framework. A page of the Fumadocs site outside its docs, like the blog, and a page that the
- * port doesn't have, like a generated page of the API examples, is a link to the site.
- */
 function frameworkLink(url: string, framework: string): string {
-  if (/^\/(?!docs(\/|$|#)|$|#)/.test(url) && !url.startsWith("//")) {
-    return `https://fumadocs.dev${url}`;
-  }
+  const isOutsideDocs = /^\/(?!docs(\/|$|#)|$|#)/.test(url) && !url.startsWith("//");
+  if (isOutsideDocs) return `https://fumadocs.dev${url}`;
+
   const name = /^\/docs\/([^/#?]+)/.exec(url)?.[1];
-  if (name && FRAMEWORK_PAGES.has(name)) url = `/docs/${framework}${url.slice(5)}`;
+  if (name && FRAMEWORK_PAGES.has(name)) url = `/docs/${framework}${url.slice("/docs".length)}`;
   const page = url.replace(/[#?].*$/, "").replace(/\/$/, "");
-  if (page.startsWith("/docs") && !URLS.has(page)) return `https://fumadocs.dev${url}`;
+  const isMissingPage = page.startsWith("/docs") && !URLS.has(page);
+  if (isMissingPage) return `https://fumadocs.dev${url}`;
   return url;
 }
 
-/**
- * A link of a file of the docs. A relative link to an MDX file leads to its page, as `createRelativeLink()` of the
- * Fumadocs site resolves it, and one to a file that doesn't exist leads to the site.
- */
 function linkOf(url: string, file: string, framework: string): string {
   const match = /^([^#?]+\.mdx?)([#?].*)?$/.exec(url);
   if (!match || /^([a-z]+:|\/)/i.test(url)) return frameworkLink(url, framework);
@@ -357,7 +312,6 @@ function linkOf(url: string, file: string, framework: string): string {
   return `${page ?? `https://fumadocs.dev${urlOfFile(target)}`}${match[2] ?? ""}`;
 }
 
-/** An expression of a page, evaluated with the props of a page of the framework. */
 function evaluate(
   expression: string,
   framework: string,
@@ -375,10 +329,6 @@ function evaluate(
   }
 }
 
-/**
- * Evaluates the code of a meta file or of the frontmatter a page exports, with its imports left out: the names it
- * imports, like an icon of `lucide-static`, are their names as strings.
- */
 function evaluateModule(code: string, framework: string): unknown {
   const body = stripTypeScriptTypes(code)
     .replace(/^import [^;]*;?$/gm, "")
@@ -408,7 +358,6 @@ function evaluateModule(code: string, framework: string): unknown {
   return value;
 }
 
-/** A meta file of a folder, as the port reads it. */
 interface Meta {
   title?: string;
   root?: boolean;
@@ -418,7 +367,6 @@ interface Meta {
   $schema?: unknown;
 }
 
-/** The meta of each folder of the output, by its path from the folder of the docs, like `(framework)/next`. */
 const META: Record<string, Meta> = {};
 for (const file of SOURCE_FILES) {
   if (!/(^|\/)meta\.(json|ts)$/.test(file)) continue;
@@ -433,7 +381,6 @@ for (const file of SOURCE_FILES) {
         ? JSON.parse(source)
         : { ...(evaluateModule(source, framework) as Meta) }
     ) as Meta;
-    // The tools render no icons without a plugin, so neither gets them.
     delete meta.icon;
     delete meta.$schema;
     META[frameworkPath(folder, framework)] = meta;
@@ -449,7 +396,6 @@ const CALLOUT_CONTAINERS: Record<string, string> = {
   idea: "tip",
 };
 
-/** What a port did, printed when it ends. */
 interface Report {
   target: "vuesho" | "vitepress";
   sourcePages: number;
@@ -458,20 +404,17 @@ interface Report {
   includesInlined: number;
   droppedIcons: number;
   droppedTwoslash: number;
-  /** The names of the components that pages use, and how many times. */
   components: Record<string, number>;
   unevaluated: string[];
   notes: string[];
 }
 
-/** A run of `[step]` headings and their content, converted to `<Steps>` in place of the nodes from `start` to `end`. */
 interface StepsText {
   text: string;
   start: number;
   end: number;
 }
 
-/** The port of the docs to the Markdown of `target`, `vuesho` or `vitepress`, written to the folder `docsOut`. */
 function port(target: "vuesho" | "vitepress", docsOut: string): Report {
   const vitepress = target === "vitepress";
   // An HTML block of VitePress ends at a blank line, so a value keeps its line breaks as character references.
@@ -489,9 +432,7 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
     unevaluated: [],
     notes: [],
   };
-  /** The files that pages include as they are, from the docs. */
   const included = new Set<string>();
-  /** The files outside the docs that pages include, by their path in `_external/`. */
   const externals = new Map<string, string>();
 
   /**
@@ -504,14 +445,12 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
     const [, page = "", rest = ""] = /^([^#?]*)(.*)$/.exec(out)!;
     return INDEX_URLS.has(page) ? `${page}/${rest}` : out;
   };
-  /** VitePress has no folders that stay out of the URL, so the files of a `(group)` folder are in its parent. */
   const ungroup = (file: string) =>
     vitepress && !file.startsWith("_external/")
       ? file.replace(/(^|\/)\([^/)]+\)(?=\/)/g, "").replace(/^\//, "")
       : file;
   const outPath = (file: string, framework: string | undefined) =>
     ungroup(frameworkPath(file, framework).replace(/\.mdx$/, ".md"));
-  /** A Markdown file that pages include is a partial, which neither tool lists as a page. */
   const partialPath = (file: string) =>
     ungroup(
       path.posix
@@ -519,12 +458,10 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
         .replace(/\.mdx$/, ".md"),
     );
 
-  /** Converts the body of a file, without its frontmatter. `file` is its path from the docs. */
   function convert(source: string, file: string, framework: string): string {
     const tree = parseMdx(source);
     const slice = (node: Node) => source.slice(startOf(node), endOf(node));
 
-    /** The source of a node, with its changed descendants spliced in. */
     function splice(node: Node): string {
       const children = childrenOf(node);
       if (!children?.length) return slice(node);
@@ -537,7 +474,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
       return out + source.slice(at, endOf(node));
     }
 
-    /** The source of a node, each line after the first dedented to its column. */
     function dedent(text: string, node: Node): string {
       const column = node.position!.start.column - 1;
       if (!column) return text;
@@ -549,17 +485,12 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
         .join("\n");
     }
 
-    /** The children of a flow element, each on its own, with blank lines between them. */
     function flowChildren(node: Node): string {
       return steps(childrenOf(node) ?? [], node)
         .map((part) => ("text" in part ? part.text : dedent(emit(part, node), part)))
         .join("\n\n");
     }
 
-    /**
-     * Vuesho reads `[step]` headings. For VitePress, a run of them is `<Steps>`, with a `<Step>` of each heading and
-     * the content up to the next heading as deep or deeper.
-     */
     function steps(children: Node[], parent: Node): (Node | StepsText)[] {
       if (!vitepress) return children;
       const isStep = (node: Node | undefined): node is Heading =>
@@ -572,7 +503,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
           continue;
         }
         const { depth } = first;
-        // A run goes on while a step heading of its depth follows, and a step ends at a heading as deep or deeper.
         const continues = (node: Node | undefined) => isStep(node) && node.depth === depth;
         const ends = (node: Node) => node.type === "heading" && node.depth <= depth;
         const list: Node[][] = [];
@@ -606,7 +536,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
       return out;
     }
 
-    /** The tag of a component, with its attributes and the slots of its attributes that hold elements. */
     function tagOf(node: JsxElement): {
       name: string;
       attributes: string;
@@ -614,8 +543,8 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
     } {
       let name = RENAMED[node.name!] ?? node.name!;
       const list: (MdxJsxAttribute | MdxJsxExpressionAttribute)[] = [...node.attributes];
-      // A story of the site, like `<Story.WithControl />`
-      if (name.includes(".")) {
+      const isStoryVariant = name.includes(".");
+      if (isStoryVariant) {
         list.unshift({ type: "mdxJsxAttribute", name: "story", value: name.split(".")[0]! });
         name = "StoryWithControl";
       }
@@ -641,7 +570,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
           slots.push({ name: key, content: expression.slice(2, -3) });
           continue;
         }
-        // An element as a value, like the icon of a card, has no form in either tool.
         if (expression.startsWith("<")) {
           report.droppedIcons++;
           continue;
@@ -652,7 +580,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
         } else if (result.ok) {
           attributes += ` :${key}=${attr(expression.replace(/\s*\n\s*/g, " "))}`;
         } else {
-          // An expression of names that the page imports: its source, as a stub shows it.
           attributes += ` ${key}=${attr(expression)}`;
           report.unevaluated.push(`${file}: ${key}={${expression.slice(0, 40)}}`);
         }
@@ -685,7 +612,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
       return `<${name}${attributes}>${slotText ? `\n${slotText}` : ""}\n\n${flowChildren(node)}\n\n</${name}>`;
     }
 
-    /** A Callout of VitePress is a container. */
     function callout(node: JsxElement): string {
       const type = attributeOf(node, "type")?.value ?? "info";
       const title = attributeOf(node, "title");
@@ -719,7 +645,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
       };
       const cwd = get("cwd") !== undefined;
       const [specifier = "", section] = text.split("#");
-      // With `cwd`, the path is from the app of the docs, and a file outside the docs is copied to `_external/`.
       const absolute = cwd
         ? path.join(APP, specifier)
         : path.resolve(SRC, path.dirname(file), specifier);
@@ -733,7 +658,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
       const meta = get("meta");
       const lang = get("lang");
       const content = readFileSync(absolute, "utf8");
-      // A file that reads the framework of the page is written in place, for the framework.
       const readsProps = markdown && /props\.|<show\b/.test(content);
       const sectionByElement =
         markdown && section && new RegExp(`id=["']${section}["']`).test(content);
@@ -743,7 +667,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
         (sectionByElement || (!markdown && /[[\]\s{}]/.test(path.relative(SRC, absolute))));
       if (readsProps || vitepressCant) {
         report.includesInlined++;
-        // In place of the element: the lines after the first at its column, as in a list item.
         const pad = " ".repeat(node.position!.start.column - 1);
         const indent = (value: string) =>
           value
@@ -767,7 +690,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
       included.add(from);
       if (vitepress) {
         if (markdown) return `<!--@include: ${relative}${section ? `#${section}` : ""}-->`;
-        // A `meta` without a value is `true`, which names neither a title nor a tab.
         const label = typeof meta === "string" && /(?:title|tab)="([^"]*)"/.exec(meta)?.[1];
         let out = `<<< ${relative}${lang ? `{${lang}}` : ""}${label ? ` [${label}]` : ""}`;
         if (typeof meta === "string" && /tab="/.test(meta)) {
@@ -793,7 +715,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
       return `<include${attributes}>${inDocs ? `content/docs/${outFile}` : relative}${section ? `#${section}` : ""}</include>`;
     }
 
-    /** The section of a file in the element with the id, converted. */
     function sectionOf(body: string, from: string, id: string): string {
       const find = (node: Node): MdxJsxFlowElement | undefined => {
         if (
@@ -829,8 +750,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
       const lang = node.lang ?? "";
       const rest = newline === -1 ? "" : text.slice(newline);
       if (!vitepress) return `${fence[0]}${lang}${meta ? ` ${meta}` : ""}${rest}`;
-      // VitePress: `title="x"` is `[x]`, a block with a `tab` is a block of a code group, and an `npm` block is a code
-      // group of the package managers.
       const title = /title=["']([^"']*)["']/.exec(meta)?.[1];
       const tab = /\btab=["']([^"']*)["']/.exec(meta)?.[1];
       meta = meta
@@ -876,7 +795,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
           }
           const result = evaluate(value, framework);
           if (result.ok && typeof result.value === "string") return result.value;
-          // Both tools read braces outside `{{ }}` as text.
           report.unevaluated.push(`${file}: {${value.slice(0, 40)}}`);
           return `{${value}}`;
         }
@@ -901,7 +819,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
       }
     }
 
-    // The root: its children as written, with the steps grouped and blank lines between what changed.
     let body = "";
     let at = 0;
     for (const part of steps(tree.children, tree)) {
@@ -913,7 +830,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
     return body.endsWith("\n") ? body : `${body}\n`;
   }
 
-  /** A page for a framework: its frontmatter, with the description it exports, and its body. */
   function convertPage(file: string, framework: string): string {
     const { yaml, body } = splitFrontmatter(readFileSync(path.join(SRC, file), "utf8"));
     const frontmatter = (YAML.parse(yaml) ?? {}) as Record<string, unknown>;
@@ -937,8 +853,7 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
       }
     }
     let content = convert(body, file, framework);
-    // VitePress's default theme renders neither the title nor the description of the frontmatter, which Vuesho's
-    // layout renders, so they are the first lines of the page.
+    // VitePress's default theme renders neither the title nor the description of the frontmatter.
     if (vitepress) {
       content = `# ${frontmatter.title}\n\n${frontmatter.description ? `${frontmatter.description}\n\n` : ""}${content}`;
     }
@@ -958,17 +873,16 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
       report.pages++;
     }
   }
-  // The Markdown files that pages include, as partials. They read no props, or they would be written in place.
   for (const file of included) {
     if (!/\.mdx?$/.test(file)) continue;
     const absolute = externals.get(file) ?? path.join(SRC, file);
     const { body } = splitFrontmatter(readFileSync(absolute, "utf8"));
     write(path.join(docsOut, partialPath(file)), convert(body, file, DEFAULT_FRAMEWORK));
   }
-  // The other files of the docs, like images and the code that pages include, in each folder of a framework too.
   for (const file of SOURCE_FILES) {
-    if (file.endsWith(".mdx") || isTranslation(file) || /(^|\/)meta\.(json|ts)$/.test(file))
+    if (file.endsWith(".mdx") || isTranslation(file) || /(^|\/)meta\.(json|ts)$/.test(file)) {
       continue;
+    }
     const targets = file.startsWith(`${FRAMEWORK_DIR}/`)
       ? FRAMEWORKS.map((item) => ungroup(frameworkPath(file, item.value)))
       : [ungroup(file)];
@@ -978,10 +892,6 @@ function port(target: "vuesho" | "vitepress", docsOut: string): Report {
   return report;
 }
 
-/**
- * An item of the sidebar of VitePress: a page, a group of items, or, while a folder is read, a separator or the place of
- * the rest of its pages.
- */
 interface SidebarItem {
   text?: string;
   link?: string;
@@ -991,14 +901,12 @@ interface SidebarItem {
   rest?: boolean;
 }
 
-/** The items of a folder in the sidebar, and the link and the title of its `index` page. */
 interface FolderItems {
   items: SidebarItem[];
   index: string | undefined;
   indexTitle: string | undefined;
 }
 
-/** The sidebar of VitePress, from the meta files, as Fumadocs builds its page tree from them. */
 function sidebarOf(docsDir: string): Record<string, SidebarItem[]> {
   const titleOf = (file: string) =>
     (
@@ -1089,9 +997,7 @@ function sidebarOf(docsDir: string): Record<string, SidebarItem[]> {
         if (found) items.push(found);
       }
     }
-    // The rest, once the named items are known.
     const listed = items.flatMap((item) => (item.rest ? rest() : [item])).filter(Boolean);
-    // A separator groups the items that follow it.
     const grouped: SidebarItem[] = [];
     let group: { text: string; items: SidebarItem[] } | null = null;
     for (const item of listed) {
@@ -1110,7 +1016,6 @@ function sidebarOf(docsDir: string): Record<string, SidebarItem[]> {
   }
   const top = folder("");
   if (top.items.length) sidebars["/docs/"] ??= top.items;
-  // The root folders that no meta file lists, like the API examples.
   for (const dir of Object.keys(META)) {
     if (META[dir]!.root && isDir(path.join(docsDir, dir)) && !sidebars[`${linkOf(dir)}/`]) {
       sidebars[`${linkOf(dir)}/`] = folder(dir).items;
@@ -1119,7 +1024,6 @@ function sidebarOf(docsDir: string): Record<string, SidebarItem[]> {
   return sidebars;
 }
 
-/** The home page, which the pages link to: the Fumadocs site has a landing page outside its docs. */
 const home = (docs: string) => `---
 title: Fumadocs
 description: The documentation framework for React
@@ -1128,7 +1032,6 @@ description: The documentation framework for React
 Read the [documentation](${docs}).
 `;
 
-// ---- Vuesho: the pages in `content/`, the meta files as `meta.json`, and the stubs in `src/components/content/`
 const vueshoSite = path.join(SITES, "fumadocs-vuesho");
 rmSync(vueshoSite, { recursive: true, force: true });
 const vuesho = port("vuesho", path.join(vueshoSite, "content/docs"));
@@ -1151,7 +1054,6 @@ writeVueshoSite(vueshoSite, {
     "hash while the HTML has no element with them, and links to the dev server, which VitePress skips with",
     '`ignoreDeadLinks: "localhostLinks"`. The check lists them and the build goes on.',
   ],
-  // The pages write steps as `[step]` headings, which the docs of Fumadocs render as steps.
   steps: true,
 });
 write(
@@ -1164,7 +1066,6 @@ export default defineConfig({ plugins: [vuesho()], nitro: { preset: "static" } }
 `,
 );
 
-// ---- VitePress: the pages in `docs/`, the sidebar of the meta files, and the components registered by the theme
 const vitepressSite = path.join(SITES, "fumadocs-vitepress");
 rmSync(vitepressSite, { recursive: true, force: true });
 const vitepress = port("vitepress", path.join(vitepressSite, "docs/docs"));
@@ -1175,8 +1076,9 @@ const ported = used.filter((name) => name in vitepressPorts).sort();
 const stubbed = used.filter((name) => !(name in vitepressPorts)).sort();
 const config = path.join(vitepressSite, "docs/.vitepress");
 writeStubs(path.join(config, "components"), stubbed);
-for (const name of ported)
+for (const name of ported) {
   write(path.join(config, "components", `${name}.vue`), vitepressPorts[name]!);
+}
 const components = [...ported, ...stubbed].sort();
 write(
   path.join(config, "config.mts"),

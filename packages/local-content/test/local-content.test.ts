@@ -4,16 +4,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { createSite, VueshoError } from "vuesho/config";
-import { defaultMetaSchema } from "vuesho/content";
+import { defaultMetaSchema, type StandardSchemaV1 } from "vuesho/content";
 import { writeFiles } from "@vuesho/testing/files";
 import { listenDev, startDev, writeProject } from "@vuesho/testing/project";
 import { serve } from "@vuesho/testing/serve";
 import { createLocalContent, localContentPlugin, parseMeta, serveFolders } from "../src";
 import { isMissingPath } from "../src/content";
 
-// The files of a folder are listed, parsed once per change, and read with their meta files.
-
-/** A folder of its own for a test, with `files`, removed after the test. */
 function folder(files: Record<string, string> = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), "vuesho-folder-"));
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
@@ -31,8 +28,9 @@ test("a read lists the files and parses each once while it is unchanged", async 
   const content = createLocalContent(
     async (file) => {
       parsed.push(file.path);
-      if (file.path.endsWith(".txt"))
+      if (file.path.endsWith(".txt")) {
         return { type: "page" as const, data: { title: await file.read() } };
+      }
       return parseMeta(file, defaultMetaSchema);
     },
     { dir, include: ["**/*"] },
@@ -44,13 +42,48 @@ test("a read lists the files and parses each once while it is unchanged", async 
   const first = await read();
   expect(first.map((file) => file.path)).toEqual(["[framework]/meta.ts", "a.txt", "meta.json"]);
   expect(first.map((file) => file.data.title)).toEqual([undefined, "a", "Root"]);
-  // A meta file of a folder with params is a function of the params.
   const meta = first[0] as unknown as {
-    dataAt: (params: Record<string, string>) => { title: string };
+    dataAt: (params: Record<string, string>) => Promise<{ title: string }>;
   };
-  expect(meta.dataAt({ framework: "vue" }).title).toBe("vue");
+  expect((await meta.dataAt({ framework: "vue" })).title).toBe("vue");
   expect(await read()).toBe(first);
   expect(parsed).toHaveLength(3);
+});
+
+test("a meta file of a folder with params validates with an asynchronous schema, at the params of its pages", async () => {
+  const dir = folder({
+    "[framework]/meta.ts":
+      'export const staticParams = [{ framework: "waku" }, { framework: "astro" }];\nexport default (params) => ({ title: params.framework });\n',
+    "[framework]/index.txt": "Home",
+  });
+  const validated: unknown[] = [];
+  const schema: StandardSchemaV1 = {
+    "~standard": {
+      version: 1,
+      vendor: "test",
+      validate: async (value) => {
+        validated.push(value);
+        return { value };
+      },
+    },
+  };
+  const content = createLocalContent(
+    async (file) => {
+      if (file.path.endsWith(".txt")) {
+        return { type: "page" as const, data: { title: await file.read() } };
+      }
+      return parseMeta(file, schema);
+    },
+    { dir, include: ["**/*"] },
+  );
+  const ctx = await serve(createSite(content.source())).context();
+  expect(
+    ctx
+      .getPageTree()
+      .children.map((node) => node.name)
+      .sort(),
+  ).toEqual(["astro", "waku"]);
+  expect(validated).toContainEqual({ title: "astro" });
 });
 
 test("a YAML meta file is parsed as a JSON one", async () => {
@@ -142,7 +175,6 @@ test("on a server, a later read logs a file that fails and keeps its last good p
   ]);
   expect(logged).toHaveBeenCalledOnce();
   expect(String(logged.mock.calls[0]![0])).toContain(`${path.join(dir, "a.txt")}: bad text`);
-  // Once fixed, a file has its new parse, while the new file that still fails stays out.
   writeFileSync(path.join(dir, "a.txt"), "fixed");
   expect((await read()).map((file) => file.data.title)).toEqual(["fixed", "b2"]);
 });
@@ -161,7 +193,6 @@ test("the folder serves the files `files.serve` allows, never a hidden one or on
     "docs/50%.png": "50%",
   });
   const content = createLocalContent(
-    // The parse reads the file without `file.read()`, and a draft is no page.
     async (file) => {
       const text = await readFile(file.absolutePath, "utf8");
       return text === "a draft" ? undefined : { type: "page" as const, data: { title: text } };
@@ -176,7 +207,6 @@ test("the folder serves the files `files.serve` allows, never a hidden one or on
       },
     },
   );
-  // A link to a folder outside, which a reader of the path would follow.
   const outside = folder({ "private.txt": "private" });
   symlinkSync(outside, path.join(dir, "linked"));
   const site = createSite(content.source()).plugins(localContentPlugin());
@@ -185,7 +215,6 @@ test("the folder serves the files `files.serve` allows, never a hidden one or on
   expect(png.headers.get("Content-Type")).toBe("image/png");
   expect(png.headers.get("Content-Security-Policy")).toBeNull();
   expect(await png.text()).toBe("png");
-  // An SVG of a folder that the site receives runs no script when a reader opens it, as `next/image` sends an image.
   const svg = await get("/files/docs/chart.svg");
   expect(svg.headers.get("Content-Type")).toBe("image/svg+xml");
   expect(svg.headers.get("Content-Security-Policy")).toBe(
@@ -203,7 +232,6 @@ test("the folder serves the files `files.serve` allows, never a hidden one or on
     expect((await get(`/files/${file}`)).status, file).toBe(404);
   }
 
-  // A relative file of a page takes its URL from `url`, then from the route, and none when the route doesn't serve it.
   const page = path.join(dir, "docs/page.md");
   const src = (url: string) => content.src(url, page);
   expect(src("./img.png")).toBe("/files/docs/img.png");
@@ -212,7 +240,6 @@ test("the folder serves the files `files.serve` allows, never a hidden one or on
   expect(src("./draft.md")).toBeUndefined();
   expect(src("../.hidden/b.txt")).toBeUndefined();
   expect(src("../../outside.png")).toBeUndefined();
-  // A name with a character of URLs is encoded in the URL as in the content, and the route serves it.
   expect(src("./a%23b.png")).toBe("/files/docs/a%23b.png");
   expect(src("./50%25.png")).toBe("/files/docs/50%25.png");
   expect(await (await get("/files/docs/a%23b.png")).text()).toBe("a#b");
@@ -243,7 +270,6 @@ test("`files.serve` gives the files the source lists that the route serves, by w
     "private/secret.md": "a secret",
   });
   const parse = async (file: { path: string }) => file.path.endsWith(".png") || undefined;
-  // The plugin finds the folder by its pages.
   const build = () => [{ type: "page" as const, path: "index.md", data: { title: "Notes" } }];
   const content = createLocalContent(parse, {
     dir,
@@ -252,12 +278,10 @@ test("`files.serve` gives the files the source lists that the route serves, by w
     files: { path: "/files", serve: (_file, entry) => entry?.parsed === true },
   });
   const served = serve(createSite(content.source()).plugins(localContentPlugin()));
-  // The first request reads the folder, so the route knows what `serve` allows.
   expect(await (await served("/files/img.png")).text()).toBe("png");
   for (const file of ["note.md", "draft.md", "private/secret.md"]) {
     expect((await served(`/files/${file}`)).status, file).toBe(404);
   }
-  // Without `files`, the folder has no route, and a page links no file of it.
   const none = createLocalContent(parse, { dir, include: ["*"], build });
   const plugin = localContentPlugin();
   const ctx = await serve(createSite(none.source()).plugins(plugin)).context();
@@ -288,7 +312,6 @@ test("a read of a folder that doesn't exist, or of a file, fails naming it, whil
   expect(await read(empty)({})).toEqual([]);
 });
 
-/** A folder with a page and an image of the same paths as in another folder, whose files are at `route`. */
 const imageFolder = (image: string, route: string) =>
   createLocalContent(async (file) => ({ type: "page", data: { title: file.path } }), {
     dir: folder({ "page.md": "a page", "img.png": image }),
@@ -299,7 +322,6 @@ const imageFolder = (image: string, route: string) =>
 test("one plugin serves the files of every folder at the route of each, and a static build writes them", async () => {
   const first = imageFolder("first", "/first-files");
   const second = imageFolder("second", "/second-files");
-  // A folder of two sources has one route.
   const site = createSite({
     first: first.source({ baseDir: "first" }),
     again: first.source({ baseDir: "again" }),
@@ -321,7 +343,6 @@ test("one plugin serves the files of every folder at the route of each, and a st
 test("a plugin of a source of its own kind serves the files of the folders it gives, and no other", async () => {
   const mine = imageFolder("mine", "/mine-files");
   const other = imageFolder("other", "/other-files");
-  // A source of another kind, like a vault, keeps its folder under a key of its own.
   const folderKey = Symbol("folder");
   const vault = { ...mine.source({ baseDir: "mine" }), [folderKey]: mine };
   const site = createSite({

@@ -19,15 +19,12 @@ import { OperationBar } from "./bar";
 import { OperationExamples } from "./examples";
 import DefaultOperationLayout from "./DefaultOperationLayout.vue";
 
-// The playground loads lazily, and the operation bar shows meanwhile.
 const OperationPlayground = defineAsyncComponent({
   loader: () => import("../playground").then((mod) => mod.OperationPlayground),
   loadingComponent: OperationBar,
   delay: 0,
 });
 
-// With the titles of several items, the ids of the sections are unique on the page. The anchor of the operation
-// itself is its heading, and a deprecated operation's callout has no title when the badge of the title says it.
 const props = defineProps<{ showTitle: boolean; showDescription: boolean }>();
 const t = useTranslations({ note: "operation page" });
 const ctx = useRenderContext();

@@ -1,14 +1,9 @@
 import { perEnvironmentPlugin, type Plugin, type ViteDevServer } from "vite";
 import type { State } from "./state";
 
-/**
- * The Vite plugins that the plugins of the site give with `vitePlugins`. Vite resolves the plugins of its config before
- * any `config` hook runs, so a plugin can't add others there. They join each environment once Vite creates it, through
- * `perEnvironmentPlugin()`, from the evaluated config. An edit of the config that changes which plugins give them
- * restarts the dev server, which creates them again.
- */
+// Vite resolves the plugins of its config before any `config` hook runs, so these join each environment through
+// `perEnvironmentPlugin()`.
 export function createSiteVitePlugins(state: State) {
-  /** The plugins that gave Vite plugins to the environments, or nothing while the config fails to evaluate. */
   let given: string | undefined;
   let server: ViteDevServer | undefined;
 
@@ -18,7 +13,6 @@ export function createSiteVitePlugins(state: State) {
       try {
         plugins = await state.getProject().config.getBuildPlugins();
       } catch {
-        // A config that fails to evaluate fails the pages, which name its error, and its fix restarts the server.
         given = undefined;
         return false;
       }
@@ -34,7 +28,6 @@ export function createSiteVitePlugins(state: State) {
     },
   ];
 
-  /** Restarts the dev server once an edit of the config changed the plugins that give Vite plugins. */
   async function update() {
     if (!server) return;
 

@@ -15,7 +15,6 @@ const props = defineProps<{ entry: FieldEntry; siblings: FieldEntry[] }>();
 const emit = defineEmits<{ select: [sibling: FieldEntry, motion: Motion] }>();
 const t = useTranslations({ note: "story controls" });
 
-// Names are unique among siblings.
 function onValueChange(name: unknown) {
   const next = props.siblings.findIndex((item) => item.name === name);
   if (next === -1) return;

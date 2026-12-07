@@ -44,7 +44,6 @@ export interface LinkValidationOptions<C extends AppShape = AppShape> {
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-// Links are resolved against a placeholder origin, since only their path is read.
 const ORIGIN = "http://localhost";
 
 const FIX: Record<DeadLink["reason"], string> = {
@@ -55,6 +54,19 @@ const FIX: Record<DeadLink["reason"], string> = {
 };
 
 /** Checks the links of the generated pages once the build is complete. Dead links fail the build, or go to `report`. */
+const TEXT_FRAGMENT_DIRECTIVE = ":~:";
+
+function readElementId(url: URL): string | undefined {
+  let id = url.hash.slice(1).split(TEXT_FRAGMENT_DIRECTIVE)[0]!;
+
+  try {
+    id = decodeURIComponent(id);
+  } catch {}
+
+  const scrollsToTop = !id || id.toLowerCase() === "top";
+  return scrollsToTop ? undefined : id;
+}
+
 export function linkValidationPlugin<C extends AppShape = AppShape>(
   options: LinkValidationOptions<NoInfer<C>> = {},
 ): Plugin<C> {
@@ -68,11 +80,8 @@ export function linkValidationPlugin<C extends AppShape = AppShape>(
         for (const path of listServedPaths(file.file)) served.set(path, file);
       }
 
-      // The anchors of the pages, and of another HTML file once a link names one of its elements.
       const anchors = new Map<string, Promise<Set<string>>>();
 
-      // Each generated page is read once, for its links and its anchors, in the order of its path. A file of HTML without
-      // a page at its path, like the not found page, which a host serves at any URL, or a redirect, isn't checked.
       const links = new Map<string, { href: string; page: string }>();
       const pages = files
         .filter((file) => file.file.endsWith(".html") && this.getPageRender(file.path))
@@ -92,7 +101,6 @@ export function linkValidationPlugin<C extends AppShape = AppShape>(
 
       const alive = new Map<string, Promise<boolean>>();
       const targets = new Map<string, { url: URL; path?: string }>();
-      // Each link of a page is checked once, and all in parallel, since `external` may request each URL.
       const checked = [...links.values()];
       const reasons = await Promise.all(
         checked.map(async (link): Promise<DeadLink["reason"] | undefined> => {
@@ -103,7 +111,6 @@ export function linkValidationPlugin<C extends AppShape = AppShape>(
             const url = URL.parse(href, ORIGIN);
             if (!url) return;
 
-            // Links like `mailto:` and `tel:` lead to no page, so they are not checked.
             if (url.protocol !== "http:" && url.protocol !== "https:") return;
             if (ignore?.call(this, { href, page })) return;
             if (LOCAL_HOSTS.has(url.hostname)) return "localhost";
@@ -118,7 +125,6 @@ export function linkValidationPlugin<C extends AppShape = AppShape>(
             return (await found) ? undefined : "external";
           }
 
-          // A link from the root, like one of the sidebar, leads to the same place from every page.
           const fromRoot = href.startsWith("/") && !href.startsWith("//");
           let target = fromRoot ? targets.get(href) : undefined;
           if (!target) {
@@ -138,35 +144,25 @@ export function linkValidationPlugin<C extends AppShape = AppShape>(
 
           const file = path === undefined ? undefined : served.get(path);
           if (!file) {
-            // A page that renders on demand has no file.
             const onDemand = path !== undefined && this.getPageRender(path) === "dynamic";
             return onDemand ? undefined : "not-found";
           }
 
-          // `#top` and an empty hash scroll to the top, and a text fragment (`:~:`) finds text, not an element.
-          let hash = url.hash.slice(1).split(":~:")[0]!;
+          const id = readElementId(url);
+          if (id === undefined || !file.file.endsWith(".html")) return;
 
-          try {
-            hash = decodeURIComponent(hash);
-          } catch {
-            // A malformed escape stays as written.
-          }
-
-          if (!hash || hash.toLowerCase() === "top" || !file.file.endsWith(".html")) return;
-
-          // The anchors of another HTML file are read once a link names one of its elements.
           let found = anchors.get(file.file);
           if (!found) {
-            const own = new Set<string>();
+            const ids = new Set<string>();
             found = file.bytes().then((html) => {
-              extractLinks(html, own);
-              return own;
+              extractLinks(html, ids);
+              return ids;
             });
 
             anchors.set(file.file, found);
           }
 
-          return (await found).has(hash) ? undefined : "anchor";
+          return (await found).has(id) ? undefined : "anchor";
         }),
       );
 
@@ -176,8 +172,6 @@ export function linkValidationPlugin<C extends AppShape = AppShape>(
         if (reason) dead.push({ page, href, reason });
       }
 
-      // The file and the lines of each dead link. The source is read by the page's `absolutePath`, so the build can run
-      // from any folder.
       const { readFile } = await import("node:fs/promises");
       const sources = new Map<string, Promise<string[]>>();
 
@@ -205,13 +199,12 @@ export function linkValidationPlugin<C extends AppShape = AppShape>(
           sources.set(path, read);
         }
 
-        // The source can write a link of the site without the base path.
         const hrefs = [link.href];
 
-        if (link.href.startsWith(this.base) && this.base !== "/")
+        if (link.href.startsWith(this.base) && this.base !== "/") {
           hrefs.push(`/${link.href.slice(this.base.length)}`);
+        }
 
-        // A line has the link where an href in it ends as a URL ends.
         const hasLink = (line: string) => {
           for (const href of hrefs) {
             for (let at = line.indexOf(href); at >= 0; at = line.indexOf(href, at + 1)) {

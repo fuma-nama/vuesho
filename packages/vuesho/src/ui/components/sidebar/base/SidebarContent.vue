@@ -39,7 +39,6 @@ function onPointerleave(e: PointerEvent) {
     () => {
       hover.value = false;
     },
-    // When the pointer leaves near the edge of the viewport, close after a delay.
     Math.min(e.clientX, document.body.clientWidth - e.clientX) > 100 ? 0 : 500,
   );
 }

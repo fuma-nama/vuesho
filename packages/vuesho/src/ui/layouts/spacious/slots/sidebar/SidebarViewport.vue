@@ -42,7 +42,6 @@ function follow(area: HTMLDivElement | null) {
     block.style.translate = `${rect.left - origin.left}px ${rect.top - origin.top}px`;
     block.style.width = `${rect.width}px`;
     block.style.height = `${rect.height}px`;
-    // The active item has its own background.
     block.style.opacity = item.matches("[data-active=true]") ? "0" : "1";
   };
   const itemOf = (target: EventTarget | null) =>
@@ -54,7 +53,6 @@ function follow(area: HTMLDivElement | null) {
     "pointerover",
     (e) => {
       const item = itemOf(e.target);
-      // Hold the position over separators and gaps.
       if (item && e.pointerType === "mouse") show(item);
     },
     { signal },
@@ -100,7 +98,6 @@ onBeforeUnmount(() => cleanup?.());
       class="size-full overscroll-contain px-3 pt-4 pb-8 mask-t-from-[calc(100%-16px)] mask-b-from-[calc(100%-32px)]"
     >
       <div ref="area" class="relative flex flex-col">
-        <!-- Inset, to keep it apart from the background of the active item. -->
         <div
           aria-hidden="true"
           class="absolute top-0 left-0 py-0.5 rounded-lg bg-fd-accent/60 bg-clip-content opacity-0 pointer-events-none transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:transition-[translate,width,height,opacity]"

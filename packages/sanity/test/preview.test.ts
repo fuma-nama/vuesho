@@ -12,7 +12,6 @@ function siteOf(fake = fakeSanity(), options: { staleTime?: number; base?: strin
   return { fake, get: serve(site, { base: options.base }) };
 }
 
-/** The draft of the install page, and a document that has only a draft. */
 function withDrafts(fake: FakeSanity) {
   fake.drafts = [
     { ...fake.docs[1], _updatedAt: "2026-08-01T00:00:00Z", title: "Install (draft)" },
@@ -28,7 +27,6 @@ function withDrafts(fake: FakeSanity) {
   return fake;
 }
 
-/** Starts a preview as the Presentation tool does, and gives the cookie of the reader. */
 async function enable(get: Get, search: string, init?: RequestInit) {
   const response = await get(`/api/sanity/preview?${search}`, init);
   const cookie = response.headers.get("set-cookie");
@@ -71,7 +69,6 @@ test("a reader with the cookie reads Sanity's drafts with the token, and any oth
   expect(preview.every((query) => query.perspective === "drafts" && query.useCdn === false)).toBe(
     true,
   );
-  // The published documents are read with the client of the site.
   expect(fake.queries.filter((query) => query.token === undefined).length).toBeGreaterThan(0);
 });
 
@@ -81,7 +78,6 @@ test("a cookie that the server didn't sign with its token reads the published do
     "Install",
   );
 
-  // A site with another token signs another cookie.
   const other = createSanity({ client: fake.client, docType: "docs", preview: { token: "other" } });
   const { cookie } = await enable(
     serve(createSite(other.source()).plugins(sanityPlugin())),
@@ -173,7 +169,6 @@ test("the route that ends a preview clears the cookie and redirects to the home 
     "vuesho-sanity-preview=; Path=/docs; HttpOnly; SameSite=Lax; Max-Age=0",
     "vuesho-sanity-live=; Path=/docs; SameSite=Lax; Max-Age=0",
   ]);
-  // In the Presentation tool of a Studio on another site, the cookie to clear is the partitioned one.
   const iframe = { "sec-fetch-site": "cross-site", "sec-fetch-dest": "iframe" };
   expect(
     (await get("/docs/api/sanity/preview/disable", { headers: iframe })).headers.getSetCookie()[0],
@@ -204,12 +199,10 @@ test("a reader without the cookie of a preview gets the published pages with the
   expect(await reader.text()).toContain("Install");
 
   const { response, cookie } = await enable(get, `sanity-preview-secret=${fake.secret}`);
-  // The cookie of the preview is the one a CDN keeps its copies apart by, so the route sets no other.
   expect(response.headers.getSetCookie().map((each) => each.split("=")[0])).toEqual([
     "vuesho-sanity-preview",
     "vuesho-sanity-live",
   ]);
-  // The next request of the editor carries the cookie of the preview alone, and gets the drafts.
   const editor = await get("/install", { headers: { cookie: cookie! } });
   expect(editor.headers.get("cache-control")).toBe("private");
   expect(editor.headers.getSetCookie()).toEqual([]);
@@ -236,7 +229,6 @@ test("the pages of a reader in a preview receive the changes of the documents, w
   controller.abort();
   expect(fake.listeners[0]!.closed).toBe(true);
 
-  // A reader without a preview gets no stream, and loses the cookie that made its page ask for one.
   const other = await get("/api/sanity/live");
   expect(other.status).toBe(204);
   expect(other.headers.getSetCookie()).toEqual([
@@ -271,7 +263,6 @@ test("a preview starts for the dataset whose Studio sends its secret, and shows 
   const get = serve(site);
   expect((await enable(get, "sanity-preview-secret=unknown")).response.status).toBe(401);
 
-  // The cookie of the Studio of one dataset shows the drafts of that dataset.
   const { response, cookie } = await enable(get, "sanity-preview-secret=staging-secret");
   expect(response.status).toBe(307);
   expect(await titleOf(get, "/staging/install", cookie)).toBe("Install (draft)");
@@ -280,7 +271,6 @@ test("a preview starts for the dataset whose Studio sends its secret, and shows 
   expect(await titleOf(get, "/production/install", other.cookie)).toBe("Install (draft)");
   expect(await titleOf(get, "/staging/install", other.cookie)).toBe("Install");
 
-  // The changes of a preview come from the datasets whose drafts it shows.
   const controller = new AbortController();
   const live = await get("/api/sanity/live", {
     headers: { cookie: cookie! },

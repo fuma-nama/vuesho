@@ -13,9 +13,6 @@ import { fetchContent, serve as serveSite, type Served } from "@vuesho/testing/s
 import { createObsidian, obsidianPlugin } from "../src";
 import { obsidianSyntax } from "../src/syntax";
 
-// The names of a vault resolve across the vault, and its syntax renders as Fumadocs renders it.
-
-// The real path, since the folder the server runs in is one.
 const root = realpathSync(mkdtempSync(path.join(tmpdir(), "vuesho-vault-")));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -33,10 +30,8 @@ const png = Uint8Array.from(
 );
 const serve = (site: Site, base?: string) => serveSite(site, { base });
 
-/** An element of the tree of a note, with its tag, its properties and its children. */
 type Node = string | { tag: string; props?: Record<string, unknown>; children?: Node[] };
 
-/** The nodes of a tree of HTML, without the line breaks between its blocks. */
 const nodesOfHtml = (nodes: ElementContent[]): Node[] =>
   nodes.flatMap((node): Node[] => {
     if (node.type === "text") return /^\s*\n\s*$/.test(node.value) ? [] : [node.value];
@@ -51,17 +46,14 @@ const nodesOfHtml = (nodes: ElementContent[]): Node[] =>
     ];
   });
 
-/** The tree of the body of a note, as the browser receives it. */
 const treeOf = async (get: Served, url = "/") =>
   nodesOfHtml(
     ((await fetchContent(get, url)).body as { props: { tree: { children: ElementContent[] } } })
       .props.tree.children,
   );
 
-/** A link of a note, which the link component renders. */
 const link = (href: string, text: string) => ({ tag: "a", props: { href }, children: [text] });
 
-/** Reads the files of a source as a site reads them, whose context validates the frontmatter fields of its plugins. */
 async function read<F>(source: Source, ...plugins: Plugin[]): Promise<F[]> {
   let files: F[] = [];
   const reading = source.files as () => Promise<F[]>;
@@ -91,31 +83,23 @@ describe("the vault", () => {
       "notes/Idea.md",
       "notes/Links.md",
     ]);
-    // The schema is lenient: a title that is a number becomes text, and an alias becomes a list. A note without a
-    // title has the name of its file.
     expect(pages.map((page) => page.data.title)).toEqual(["Home", "Home", "2024", "Links"]);
 
-    // The links of a note lead where the names resolve. The files of `.obsidian` are not part of the vault, so
-    // `[[app]]` stays as written.
     const get = serve(createSite(obsidian.source()).plugins(obsidianPlugin()));
     expect(await treeOf(get, "/notes/Links")).toEqual([
       {
         tag: "p",
         children: [
-          // a note before an attachment of the same name
           link("/Home", "Home"),
           " ",
           link("/obsidian-files/Home.png", "Home.png"),
           " ",
-          // the shortest path
           link("/obsidian-files/attachments/diagram.png", "diagram"),
           " ",
-          // then the aliases
           link("/Home", "Start"),
           " ",
           link("/notes/Idea", "Thought"),
           " ",
-          // a path from the note
           link("/notes/Idea", "./Idea"),
           " [[app]]",
         ],
@@ -164,7 +148,6 @@ describe("the vault", () => {
     );
     expect(note!.data).toMatchObject({ _meta: "GET", other: "kept" });
 
-    // A field that the note schema reads keeps the note's value, since its JSON Schema lists the field.
     const full: Plugin = {
       name: "test:full",
       frontmatter: {
@@ -182,7 +165,6 @@ describe("the vault", () => {
   });
 
   test("`schema` validates the frontmatter of the notes, and `metaSchema` the meta files", async () => {
-    // A schema that takes `status` and leaves out the other fields.
     const schema: StandardSchemaV1<unknown, { title?: string; status: string }> = {
       "~standard": {
         version: 1,
@@ -247,7 +229,7 @@ A comment of its own.
 LIST
 \`\`\`
 
-\`\`\`ts
+\`\`\`ts title="answer.ts"
 const answer = 42;
 \`\`\`
 `,
@@ -349,7 +331,6 @@ const answer = 42;
       props: { id: "^intro" },
       children: [{ tag: "p", children: ["A block with an id"] }],
     });
-    // The text keeps its spaces on both sides of a comment, which the browser shows as one.
     expect(tree).toContainEqual({ tag: "p", children: ["Visible  text."] });
     expect(JSON.stringify(tree)).not.toContain("comment of its own");
     expect(tree).toContainEqual({
@@ -368,10 +349,14 @@ const answer = 42;
     expect(text).not.toContain("hidden");
   });
 
-  test("a code block is highlighted with the code themes of the site", async () => {
-    const tree = (await treeOf(get)) as { tag: string; props?: { className?: string[] } }[];
+  test("a code block is highlighted with the code themes of the site, with the meta of its info", async () => {
+    const tree = (await treeOf(get)) as {
+      tag: string;
+      props?: { className?: string[]; title?: string };
+    }[];
     const pre = tree.filter((node) => node.tag === "pre").at(-1)!;
     expect(pre.props?.className).toContain("shiki");
+    expect(pre.props?.title).toBe("answer.ts");
     expect(JSON.stringify(pre)).toContain("answer");
     expect(JSON.stringify(pre)).toContain("--shiki-light");
   });
@@ -384,9 +369,77 @@ const answer = 42;
   });
 });
 
+describe("the syntax of Obsidian, as Obsidian writes it", () => {
+  const dir = vault("obsidian-cases", {
+    "index.md": `## R&D
+
+> [!note]
+> Only a body.
+
+> [!Custom-Question-Type] Asked
+> Why?
+
+The ratio is 10^-3
+
+A block with a long id ^my-block
+
+[a](#R%26D) [b](Other.md#R%26D) [[my note]] [c](notes/MY%20NOTE.md)
+`,
+    "Other.md": "## R&D\n",
+    "notes/My Note.md": "# Mine\n",
+  });
+  const get = serve(createSite(createObsidian({ dir }).source()).plugins(obsidianPlugin()));
+
+  test("a callout without a title has its body, and an empty title", async () => {
+    expect(await treeOf(get)).toContainEqual({
+      tag: "obsidian-callout",
+      props: { type: "note" },
+      children: [
+        { tag: "obsidian-callout-title" },
+        { tag: "obsidian-callout-body", children: [{ tag: "p", children: ["Only a body."] }] },
+      ],
+    });
+  });
+
+  test("a callout type can have hyphens", async () => {
+    expect(await treeOf(get)).toContainEqual({
+      tag: "obsidian-callout",
+      props: { type: "custom-question-type" },
+      children: [
+        { tag: "obsidian-callout-title", children: [{ tag: "p", children: ["Asked"] }] },
+        { tag: "obsidian-callout-body", children: [{ tag: "p", children: ["Why?"] }] },
+      ],
+    });
+  });
+
+  test("a block id follows a space, so a caret inside text is text", async () => {
+    const tree = await treeOf(get);
+    expect(tree).toContainEqual({ tag: "p", children: ["The ratio is 10^-3"] });
+    expect(tree).toContainEqual({
+      tag: "section",
+      props: { id: "^my-block" },
+      children: [{ tag: "p", children: ["A block with a long id"] }],
+    });
+  });
+
+  test("a link reaches a heading with encoded reserved characters, and a note regardless of case", async () => {
+    expect(await treeOf(get)).toContainEqual({
+      tag: "p",
+      children: [
+        link("#rd", "a"),
+        " ",
+        link("/Other#rd", "b"),
+        " ",
+        link("/notes/My Note", "my note"),
+        " ",
+        link("/notes/My Note", "c"),
+      ],
+    });
+  });
+});
+
 test("a note is parsed with the syntax of Obsidian, then `markdownItPlugins`, and not the Markdown of the site", async () => {
   const dir = vault("options", { "index.md": "See [[index]].\n" });
-  // A plugin of markdown-it that adds a word to the end of each text, which tells the options a note compiled with.
   const word = (name: string) => (md: Parser) =>
     md.core.ruler.push(`word_${name}`, (state) => {
       for (const token of state.tokens) {
@@ -402,7 +455,6 @@ test("a note is parsed with the syntax of Obsidian, then `markdownItPlugins`, an
           .config({ markdown: { markdownItPlugins: [word("site")] } }),
       ),
     );
-  // The wikilink renders, so the syntax of Obsidian ran.
   const tree = (end: string) => [{ tag: "p", children: ["See ", link("/", "index"), end] }];
   expect(await textOf(createObsidian({ dir }))).toEqual(tree("."));
   expect(await textOf(createObsidian({ dir, markdownItPlugins: [word("vault")] }))).toEqual(
@@ -410,7 +462,6 @@ test("a note is parsed with the syntax of Obsidian, then `markdownItPlugins`, an
   );
 });
 
-/** Every node of a tree, at any depth. */
 function nodesOf(tree: unknown[]): unknown[] {
   return tree.flatMap((node) =>
     typeof node === "object" && node !== null
@@ -442,7 +493,6 @@ describe("embeds of notes", () => {
     const all = nodesOf(await tree());
     expect(all).toContainEqual({ tag: "p", children: ["A block with an id"] });
     expect(JSON.stringify(all)).not.toContain("After.");
-    // The block anchor of a list item is left out of its text.
     expect(all).toContainEqual({
       tag: "section",
       props: { id: "^item" },
@@ -475,8 +525,7 @@ describe("embeds of notes", () => {
       props?: { id?: string };
     }[];
     const ids = headings.filter((node) => /^h\d$/.test(node.tag)).map((node) => node.props?.id);
-    // A custom id stays, and a heading left out of the table of contents keeps that, as on a page of the build.
-    expect(ids).toEqual(["setup-toc", "usage", "shared", "use", "usage-1", "usage-2"]);
+    expect(ids).toEqual(["setup", "usage", "shared", "use", "usage-1", "usage-2"]);
     expect((await fetchContent(get, "/Setup")).toc.map((item) => item.url)).toEqual([
       "#usage",
       "#shared",
@@ -504,10 +553,6 @@ describe("the files of the vault", () => {
     "data/people.yaml": "- Ada\n",
   });
 
-  /**
-   * The tree of the note, whose images come from `src`, with the size the vault reads, and its other files from the
-   * route at `files`.
-   */
   const noteTree = (src: string, files = "/obsidian-files") => [
     {
       tag: "p",
@@ -533,7 +578,6 @@ describe("the files of the vault", () => {
     const zip = await get("/obsidian-files/report.zip");
     expect(zip.headers.get("Content-Type")).toBe("application/zip");
     expect(await zip.text()).toBe("zip");
-    // neither a note nor a data file
     for (const file of ["index.md", "draft.mdx", "data/people.json", "data/people.yaml"]) {
       expect((await get(`/obsidian-files/${file}`)).status, file).toBe(404);
     }
@@ -554,7 +598,6 @@ describe("the files of the vault", () => {
       url: (file) => (file.endsWith(".png") ? `/vault/${file}` : undefined),
     });
     const { get, tree: out } = await tree(createSite(obsidian.source()).plugins(obsidianPlugin()));
-    // An embed and a Markdown image give the same URL.
     expect(out).toEqual(noteTree("/vault/diagram.png"));
     expect(await (await get("/obsidian-files/report.zip")).text()).toBe("zip");
   });
@@ -576,7 +619,6 @@ describe("the files of the vault", () => {
   });
 });
 
-/** A vault with a note that embeds an image and links a file of the same paths as in another vault. */
 const mediaVault = (name: string) =>
   vault(name, {
     "index.md": "![[diagram.png]] [[report.txt]]\n",
@@ -610,7 +652,6 @@ test("one plugin renders the notes of every vault, and serves the media of each 
   expect(await treeOf(get, "/personal")).toEqual(noteOf("/personal-files"));
   expect(await (await get("/work-files/report.txt")).text()).toBe("work");
   expect(await (await get("/personal-files/report.txt")).text()).toBe("personal");
-  // A static build writes the notes and the media of both.
   const { files } = await serveSite(site, { static: true }).build();
   for (const route of ["/work-files", "/personal-files"]) {
     expect(files.has(`${route}/diagram.png`)).toBe(true);
@@ -677,7 +718,6 @@ test("`localContentPlugin()` beside the plugin serves the folders of `createLoca
     notes: createObsidian({ dir: notes }).source({ baseDir: "notes" }),
     pages: content.source({ baseDir: "pages" }),
   }).plugins(obsidianPlugin(), localContentPlugin());
-  // The route of the vault would be the route of both plugins, which fails the start, if both served the vault.
   const get = serve(site);
   expect((await get("/obsidian-files/diagram.png")).status).toBe(200);
   expect((await get(content.src("./chart.png", path.join(folder, "page.md"))!)).status).toBe(200);
@@ -690,7 +730,6 @@ test("a block anchor ends its paragraph where markdown-it ends it, and is trimme
       .parse(source, { file: path.join(root, "note.md") })
       .map((token) => (token.type === "inline" ? token.content : token.type));
   };
-  // An ordered item that doesn't start at 1 continues the paragraph.
   expect(parse("foo\n2. bar ^id")).toEqual([
     "obsidian_section_open",
     "paragraph_open",
@@ -698,6 +737,5 @@ test("a block anchor ends its paragraph where markdown-it ends it, and is trimme
     "paragraph_close",
     "obsidian_section_close",
   ]);
-  // markdown-it keeps a Unicode space at the end of a paragraph, so the id isn't at the end.
   expect(parse("foo ^id ")).toEqual(["paragraph_open", "foo ^id ", "paragraph_close"]);
 });

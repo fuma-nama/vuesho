@@ -32,7 +32,6 @@ const guide: PageContent = {
   },
 };
 
-/** The links the inline table of contents renders on the page `/guide`, each with its indent and its title. */
 async function links(props: Record<string, unknown>) {
   const { provide } = await createTestState({
     url: "/guide",
@@ -50,7 +49,6 @@ test("the table of contents of the page, a title with inline formatting and comp
   expect(await links({})).toEqual([
     { href: "#install", style: "padding-inline-start:12px;", title: "Install" },
     { href: "#use", style: "padding-inline-start:24px;", title: "Use <code>vuesho</code>" },
-    // A component comes from the module of the page's content, and one it doesn't export renders its content.
     {
       href: "#new",
       style: "padding-inline-start:12px;",

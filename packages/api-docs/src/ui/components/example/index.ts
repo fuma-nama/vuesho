@@ -11,7 +11,6 @@ export const titleBarClassName =
 
 /** An example card: a code block with its controls in its title bar, which shrinks with its column. */
 export const exampleCodeBlock = {
-  // Selects in the title reach into its padding.
   class: `grid min-h-0 grid-rows-[auto_minmax(0,1fr)] [&_figcaption]:overflow-visible ${titleBarClassName}`,
 } satisfies CodeBlockProps;
 

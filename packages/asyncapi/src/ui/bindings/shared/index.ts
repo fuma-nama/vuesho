@@ -24,7 +24,6 @@ export interface ProtocolBindingDefinition {
 
 const Empty: FunctionalComponent<{ binding: unknown }> = () => null;
 
-/** A protocol, whose bindings without fields for readers render nothing. */
 export function createBinding({
   label,
   Server = Empty,

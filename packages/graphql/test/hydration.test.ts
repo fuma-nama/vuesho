@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-// The pages of the default UI render on the server and hydrate in the browser without a warning, with the values of the
-// data routes that the server sent. Then their playgrounds send a query and subscribe, as a reader does.
-// `hydration/server-entry.ts` does the server half.
 import { expect, test, vi } from "vitest";
 import { createContentSite } from "@vuesho/testing/app";
 import { hydrate, setupHydration } from "@vuesho/testing/hydrate";
@@ -20,7 +17,6 @@ function button(root: ParentNode, label: string): HTMLButtonElement {
   return found!;
 }
 
-/** Opens the playground of the page, and gives its dialog. */
 async function openPlayground(container: HTMLElement, title: string): Promise<HTMLElement> {
   button(container, "Try in Playground").click();
   await vi.waitFor(() =>
@@ -29,7 +25,6 @@ async function openPlayground(container: HTMLElement, title: string): Promise<HT
   return document.querySelector<HTMLElement>('[role="dialog"]')!;
 }
 
-/** Replaces `fetch` while `run` runs. */
 async function withFetch(fetch: typeof globalThis.fetch, run: () => Promise<void>) {
   const original = globalThis.fetch;
   globalThis.fetch = fetch;
@@ -42,11 +37,9 @@ async function withFetch(fetch: typeof globalThis.fetch, run: () => Promise<void
 
 test("the page of an operation hydrates, and its playground sends the selected example", async () => {
   const { container, app } = await hydrate("operation", site);
-  // A component that hydrates once its chunk has loaded, like the playground, warns of a mismatch later.
   const warnings: string[] = [];
   app.config.warnHandler = (message) => void warnings.push(message);
 
-  // The server rendered the operation, with its examples and the trigger of the playground.
   expect(container.querySelector("main h1")?.textContent).toBe("Customer");
   expect(container.textContent).toContain("QUERYcustomer(id: ID!): Customer");
   expect(container.textContent).toContain("Customer With Orders");
@@ -59,14 +52,12 @@ test("the page of an operation hydrates, and its playground sends the selected e
   );
   await withFetch(fetch as never, async () => {
     const dialog = await openPlayground(container, "Customer");
-    // The editor holds the document of the selected example, and the form its variables and the default headers.
     const editor = dialog.querySelector<HTMLTextAreaElement>('textarea[aria-label="Operation"]')!;
     expect(editor.value).toContain("query CustomerWithOrders($id: ID!, $first: Int) {");
     expect(dialog.textContent).toContain("X-Client");
 
     button(dialog, "Send").click();
     await vi.waitFor(() => expect(dialog.textContent).toContain('"Ada"'));
-    // The errors of the response are listed above its body.
     expect(dialog.textContent).toContain("Partial result.");
 
     expect(fetch).toHaveBeenCalledOnce();
@@ -99,7 +90,6 @@ test("the page of a subscription hydrates, and its playground logs the events of
   );
   await withFetch(fetch as never, async () => {
     const dialog = await openPlayground(container, "Order Updated");
-    // An `http(s)` endpoint of subscriptions is GraphQL over SSE.
     expect(dialog.textContent).toContain("SSE");
 
     button(dialog, "Subscribe").click();
@@ -121,7 +111,6 @@ test("the page of a type hydrates, and an enum value opens its details", async (
   expect(container.textContent).toContain("typeCustomer implements Node");
   expect(container.textContent).toContain("Returned by");
 
-  // `status` is a field of `Order`, which the field `orders` opens.
   button(container, "[Order!]!").click();
   await vi.waitFor(() => expect(container.textContent).toContain("Value in"));
   button(container, "SHIPPED").click();

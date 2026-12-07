@@ -10,7 +10,6 @@ type Files = Parameters<typeof createSite>[0] extends infer S
   ? (S & { files: unknown })["files"]
   : never;
 
-/** A site of pages, each with the Markdown of its file in `texts`. */
 function siteOf(files: Files, texts: Record<string, string>, i18n?: ReturnType<typeof defineI18n>) {
   const text: Plugin = { name: "text", getPageText: (page) => texts[page.path] };
   const site = createSite({ files } as never, i18n && { i18n }).plugins(text, graphViewPlugin());
@@ -34,7 +33,6 @@ test("a node for each page, and a link for each link of a page that leads to a p
     ],
     {
       "index.md": "Read [the guide](./guide/install.md), then [deploy](/guide/deploy#vercel).\n",
-      // A relative link is read from the folder of the page, and a link to no page, out of the site or in code is none.
       "guide/install.md": [
         "Then [deploy](./deploy.md), or go [home](../index.md).",
         "",

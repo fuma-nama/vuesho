@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "Kipengee 1",
+  "Add Item(story arguments form)": "Ongeza Kipengee",
+  "Back(story controls)": "Rudi",
+  "Breadcrumb(story controls)": "Njia ya Urambazaji",
+  "Encountered error when rendering the component.(story error boundary)": "Hitilafu imetokea wakati wa kuonyesha kijenzi.",
+  "Enter value(story arguments form)": "Ingiza thamani",
+  "Fullscreen(story controls)": "Skrini nzima",
+  "Not set(story arguments form)": "Haijawekwa",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Ondoa Kipengee",
+  "Remove(story arguments form)": "Ondoa",
+  "Reset(story controls)": "Weka upya",
+  "Reset(story error boundary)": "Weka upya",
+  "Select(story arguments form)": "Chagua",
+  "Show Property(story arguments form)": "Onyesha Property",
+  "Switch Field(story controls)": "Badilisha Sehemu",
+  "Type(story arguments form)": "Aina",
+  "Unset(story arguments form)": "Ondoa thamani",
+  "Variant(story controls)": "Toleo",
+  "{count} items(story arguments form)": "Vipengee {count}"
+}

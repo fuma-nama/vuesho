@@ -1,25 +1,20 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { NitroModule } from "nitro/types";
-import { decodePath, encodePath, escapeRegExp } from "../routes/paths";
+import { decodePath, encodePath, escapeRegExp, unescapeSitePath } from "../routes/paths";
 import type { BuildResult, Negotiation } from "../server/build";
 import { ON_AZURE, ON_CLOUDFLARE_WORKERS, ON_NETLIFY, ON_VERCEL } from "../host-presets";
 import { resolveBuiltFile } from "./deps";
 
 type Nitro = Parameters<NitroModule["setup"]>[0];
 
-/** The config of the output of the Vercel preset, made when the site gives none. */
 function ensureVercelConfig(options: Nitro["options"]) {
   options.vercel ??= {};
   options.vercel.config ??= { version: 3 };
   return options.vercel.config;
 }
 
-/**
- * Gives the hosts that read the files of Nitro's prerenderer those of the generation, which replaces it. The presets of
- * Vercel and Azure read Nitro's private `_prerenderedRoutes`, which only its prerenderer fills, so they get the files
- * through their documented options, as those presets would write them.
- */
+// The presets of Vercel and Azure read Nitro's private `_prerenderedRoutes`, which only its prerenderer fills.
 export async function applyGeneratedFiles(
   nitro: Nitro,
   files: BuildResult["generated"],
@@ -27,17 +22,15 @@ export async function applyGeneratedFiles(
   const { options } = nitro;
 
   if (ON_VERCEL.has(options.preset)) {
-    // The overrides of the generated files (https://vercel.com/docs/build-output-api/configuration#overrides), as the
-    // preset writes them for its prerenderer (`getPrerenderOverrides()`): a page written as `x.html`, by
-    // `autoSubfolderIndex: false`, is served at `/x`, and a file without an extension gets the type of its response.
-    // The files are in `static`, under the base path.
+    // As the preset writes the overrides for its prerenderer (`getPrerenderOverrides()`,
+    // https://vercel.com/docs/build-output-api/configuration#overrides).
     const overrides: Record<string, { path?: string; contentType?: string }> = {};
     // Nitro gives `baseURL` with a slash at each end.
     const prefix = options.baseURL.replace(/^\//, "");
 
     for (const { file, path: at, type } of files) {
-      const key = prefix + file;
-      const url = (prefix + at.replace(/^\//, "")).replace(/\/$/, "");
+      const key = prefix + unescapeSitePath(file);
+      const url = (prefix + unescapeSitePath(at).replace(/^\//, "")).replace(/\/$/, "");
       const own: { path?: string; contentType?: string } = {};
 
       if (key !== url && key.replace(/(^|\/)index\.html$/, "") !== url) own.path = url;
@@ -51,17 +44,14 @@ export async function applyGeneratedFiles(
 
   // With a base path, the preset writes its file and routes at the root of the output, outside the site.
   if (ON_AZURE.has(options.preset) && options.baseURL === "/") {
-    // A route of `azure.config.routes` replaces the preset's of the same `route`, so the site's own routes stay first.
     options.azure ??= {};
     options.azure.config ??= {};
 
     const config = options.azure.config;
     const routes = (config.routes ?? []) as { route: string }[];
 
-    // The routes of the generated pages, as `writeSWARoutes()` of the preset writes them for its prerenderer: a page
-    // written as `x.html`, by `autoSubfolderIndex: false`, or `x/index.html` is served at `/x`. Without them, a request
-    // of `/x` falls back to the function. The preset routes `/` to the function and redirects `/index.html` to `/`
-    // unless it generated the home page, so a generated one gets `/` and keeps `/index.html`.
+    // As `writeSWARoutes()` of the preset writes them for its prerenderer: without them, a request of `/x` falls back
+    // to the function.
     const generated: { route: string; rewrite?: string }[] = [];
 
     for (const { file } of files) {
@@ -75,34 +65,24 @@ export async function applyGeneratedFiles(
     const own = new Set(routes.map(({ route }) => route));
     config.routes = [...routes, ...generated.filter((each) => !own.has(each.route))];
     if (!files.some(({ file }) => file === "index.html")) return;
-    // Without a generated home page, `writeSWARoutes()` writes an empty `index.html`. The file is written back once the
-    // preset wrote its output, as the hooks of Nitro's options, those of the preset, run before those of its modules.
+    // Without a generated home page, `writeSWARoutes()` writes an empty `index.html`, and the hooks of the preset run
+    // before those of Nitro's modules.
     const file = path.join(options.output.publicDir, "index.html");
     const home = await readFile(file);
     nitro.hooks.hook("compiled", () => writeFile(file, home));
   }
 }
 
-/**
- * Has the host apply what the `build` hooks gave `negotiate`, by the preset of Nitro, before Nitro bundles the server
- * and writes the output of the platform. Vercel and Netlify route on the header before their files, so a request
- * without it never runs code: Vercel by routes of its `config.json`, and Netlify by an edge function, which the Nitro
- * module writes once Nitro wrote the output (`writeNetlifyEdgeFunctions()`). Another preset with a server gets the
- * plugin of Nitro of `server/negotiation.ts`, which checks the header before the files on a server that serves them
- * itself, like `node-server`. A static host without such rules, like GitHub Pages, serves the files as they are.
- *
- * Cloudflare serves a file of the assets before the Worker whatever the headers of the request, and runs the Worker
- * first only by path (https://developers.cloudflare.com/workers/static-assets/binding/#run_worker_first). So the paths
- * of the negotiated files run the Worker first, where the plugin answers from the assets: a run of the Worker for each
- * view of such a page, which Cloudflare bills while it serves files for free, as the docs say.
- */
+// Cloudflare serves a file of the assets before the Worker whatever the headers of the request, and runs the Worker
+// first only by path (https://developers.cloudflare.com/workers/static-assets/binding/#run_worker_first).
 export function applyNegotiations({ options }: Nitro, negotiations: readonly Negotiation[]): void {
   if (negotiations.length === 0) return;
 
   if (ON_VERCEL.has(options.preset)) {
     const config = ensureVercelConfig(options);
 
-    // Nitro's type of a route leaves out `has` and `caseSensitive` of the Build Output API, which it writes as they are.
+    // Nitro's type of a route leaves out `has` and `caseSensitive` of the Build Output API, which it writes as they
+    // are.
     config.routes = [...(config.routes ?? []), ...(createVercelRoutes(negotiations) as never[])];
     return;
   }
@@ -127,10 +107,9 @@ export function applyNegotiations({ options }: Nitro, negotiations: readonly Neg
   options.plugins.push(resolveBuiltFile("negotiation"));
 }
 
-/** The longest `src` of a route that Vercel takes (`routesSchema` of `@vercel/routing-utils`). */
+// The longest `src` that Vercel takes (`routesSchema` of `@vercel/routing-utils`).
 const MAX_SOURCE = 4096;
 
-/** A route of `config.json` of Vercel's Build Output API (https://vercel.com/docs/build-output-api/configuration#routes). */
 export interface VercelRoute {
   src: string;
   dest?: string;
@@ -140,16 +119,11 @@ export interface VercelRoute {
   caseSensitive: true;
 }
 
-/**
- * The routes that apply the negotiated files on Vercel, which run before its files: a route with `has` on the header
- * rewrites the path to the other file, and one more adds `Vary` to both, which costs nothing there, since Vercel's CDN
- * keys its cache by `Accept` already (https://vercel.com/docs/caching/cdn-cache#vary-header). Each route continues, so
- * the routes that Nitro writes for the route rules still apply, and the filesystem serves the file.
- *
- * Vercel takes 2,048 routes per deployment, so the files of one rule share their routes: the path of each, without the
- * trailing slash of `trailingSlash`, decoded and encoded, is a branch of a pattern, and the other file is that
- * path with a suffix, like `.md`, or `/index.md` for the root, whose path is empty.
- */
+const toVercelSource = (branches: readonly string[]) => `^(${branches.join("|")})/?$`;
+const EMPTY_SOURCE_LENGTH = toVercelSource([]).length;
+const MATCHED_PATH = "$1";
+
+// Vercel takes 2,048 routes per deployment, so the files of one rule share their routes.
 export function createVercelRoutes(negotiations: readonly Negotiation[]): VercelRoute[] {
   const groups = new Map<
     string,
@@ -157,9 +131,10 @@ export function createVercelRoutes(negotiations: readonly Negotiation[]): Vercel
   >();
 
   for (const { url, to, header, value } of negotiations) {
-    // The URL is encoded, and the root of a site without a base path is empty here.
-    const own = url.endsWith("/") ? url.slice(0, -1) : url;
-    const dest = to.startsWith(own) ? `$1${to.slice(own.length)}` : to;
+    const pathWithoutSlash = url.endsWith("/") ? url.slice(0, -1) : url;
+    const dest = to.startsWith(pathWithoutSlash)
+      ? `${MATCHED_PATH}${to.slice(pathWithoutSlash.length)}`
+      : to;
     const key = JSON.stringify([header, value, dest]);
     let group = groups.get(key);
     if (!group) {
@@ -167,14 +142,12 @@ export function createVercelRoutes(negotiations: readonly Negotiation[]): Vercel
       groups.set(key, group);
     }
 
-    const decoded = own && (decodePath(own) ?? own);
-    // A route of Vercel matches the decoded path as it is and as a URL encodes it. Vercel documents that `src` matches
-    // the path of a request (https://vercel.com/docs/build-output-api/configuration#routes), but not in which form,
-    // while its compiler of `vercel.json` keeps a source as it is written (`sourceToRegex()` of
-    // `@vercel/routing-utils`), a browser sends the path encoded, and `vercel dev` matches it encoded (`devRouter()` of
-    // `packages/cli/src/util/dev/router.ts` of `vercel/vercel`). The two differ only for a path with characters that a
-    // URL encodes, like `/ガイド`.
-    const encoded = encodePath(decoded);
+    const sitePath = pathWithoutSlash && decodePath(pathWithoutSlash);
+    const decoded = sitePath ? unescapeSitePath(sitePath) : pathWithoutSlash;
+    // Vercel doesn't document whether `src` matches the decoded or the encoded path
+    // (https://vercel.com/docs/build-output-api/configuration#routes), and `vercel dev` matches it encoded
+    // (`devRouter()` of `packages/cli/src/util/dev/router.ts` of `vercel/vercel`).
+    const encoded = sitePath ? encodePath(sitePath) : pathWithoutSlash;
     group.paths.push(escapeRegExp(decoded));
     if (encoded !== decoded) group.paths.push(escapeRegExp(encoded));
   }
@@ -182,24 +155,23 @@ export function createVercelRoutes(negotiations: readonly Negotiation[]): Vercel
   const routes: VercelRoute[] = [];
 
   for (const { header, value, dest, paths } of groups.values()) {
-    // The patterns `^(a|b|…)/?$` of the paths, each at most `MAX_SOURCE` long.
     const sources: string[] = [];
     let branches: string[] = [];
-    // The length of `^(`, `)/?$` and of the branches, each with its `|`.
-    let length = 5;
+    let length = EMPTY_SOURCE_LENGTH;
 
     for (const branch of paths) {
-      if (branches.length > 0 && length + branch.length + 1 > MAX_SOURCE) {
-        sources.push(`^(${branches.join("|")})/?$`);
+      if (branches.length > 0 && length + "|".length + branch.length > MAX_SOURCE) {
+        sources.push(toVercelSource(branches));
         branches = [];
-        length = 5;
+        length = EMPTY_SOURCE_LENGTH;
       }
 
+      if (branches.length > 0) length += "|".length;
+      length += branch.length;
       branches.push(branch);
-      length += branch.length + 1;
     }
 
-    if (branches.length > 0) sources.push(`^(${branches.join("|")})/?$`);
+    if (branches.length > 0) sources.push(toVercelSource(branches));
 
     for (const src of sources) {
       routes.push({ src, headers: { Vary: header }, continue: true, caseSensitive: true });
@@ -217,26 +189,11 @@ export function createVercelRoutes(negotiations: readonly Negotiation[]): Vercel
   return routes;
 }
 
-/** The edge functions of a build, in `.netlify/v1/edge-functions` (https://docs.netlify.com/frameworks-api/). */
 const EDGE_FUNCTION = /^vuesho-negotiation(-\d+)?\.mjs$/;
 
-/**
- * Writes the edge functions that apply the negotiated files on Netlify: one per header and expression, declared on the
- * paths of its files and on the header (https://docs.netlify.com/build/edge-functions/declarations/#match-by-headers),
- * so Netlify runs it before its files for a request that matches only. It fetches the other file, which Netlify serves
- * from its files. The file of the page keeps the headers of Netlify's
- * CDN, without `Vary`, since Netlify adds the values of the headers that `Vary` names to the keys of its cache
- * (https://docs.netlify.com/build/caching/caching-overview/), which would keep a copy of every page for each `Accept`
- * of the browsers, while the edge function answers a request with the header before the cache.
- *
- * The declaration names no method, so it covers every method, and the function passes on a request whose method is
- * neither `GET` nor `HEAD`. A declaration takes `GET`, `POST`, `PUT`, `PATCH`, `DELETE` and `OPTIONS` only
- * (https://docs.netlify.com/build/frameworks/frameworks-api/), and the build of Netlify fails on a manifest of edge
- * functions that names `HEAD` (`methods` in the schema of `@netlify/edge-bundler`, which
- * `validateEdgeFunctionsManifest()` of `@netlify/build` checks).
- *
- * The folder isn't an output of Nitro's preset, so the edge functions of an earlier build are removed first.
- */
+// Netlify's build fails on a manifest of edge functions that names `HEAD` (`validateEdgeFunctionsManifest()` of
+// `@netlify/build`), so the declaration names no method. The file keeps no `Vary`, since Netlify keys its cache by the
+// headers that `Vary` names (https://docs.netlify.com/build/caching/caching-overview/).
 export async function writeNetlifyEdgeFunctions(
   rootDir: string,
   negotiations: readonly Negotiation[],
@@ -274,7 +231,6 @@ export async function writeNetlifyEdgeFunctions(
     const config = {
       path: Array.from(files.keys(), (url) => url.replace(/[\\:*?+(){}]/g, "\\$&")),
       header: { [header]: value },
-      // A failure serves the page itself, as a request without the header gets it.
       onError: "bypass",
       name: "vuesho negotiation",
       generator: "vuesho",

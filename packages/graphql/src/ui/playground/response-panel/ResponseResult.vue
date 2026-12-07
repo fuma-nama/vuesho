@@ -15,6 +15,7 @@ const props = defineProps({
   },
 });
 const emit = defineEmits<{ clear: [] }>();
+const maxHighlightedLength = 5000;
 const view = computed(() => {
   const { data } = props;
   let code = data.body;
@@ -27,15 +28,12 @@ const view = computed(() => {
       const parsed: unknown = JSON.parse(data.body);
       code = JSON.stringify(parsed, null, 2);
       errors = getResponseErrors(parsed);
-    } catch {
-      // It isn't JSON after all, so the body stays as it is.
-    }
+    } catch {}
   }
 
   return {
     code,
-    // Highlighting a large body blocks the page.
-    lang: code.length > 5000 ? "text" : lang,
+    lang: code.length > maxHighlightedLength ? "text" : lang,
     errors,
     size: new Blob([data.body]).size,
   };

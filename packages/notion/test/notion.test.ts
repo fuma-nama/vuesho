@@ -88,7 +88,6 @@ test("a page gives its table of contents, its search records and its Markdown", 
     { title: "Overview", url: "#aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", depth: 2 },
     { title: "Details", url: "#bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", depth: 3 },
   ]);
-  // the text of a toggle, which the page hides, is found under its heading
   const ctx = await get.context();
   const intro = ctx.getPages().find((page: { url: string }) => page.url === "/intro")!;
   expect((await ctx.getPageStructuredData(intro))?.contents).toContainEqual({
@@ -190,18 +189,14 @@ test("a page renders on demand with the body of the theme, its table of contents
   expect(content.body).toMatchObject({ type: "notion" });
   const props = (content.body as { props: NotionBodyProps }).props;
 
-  // Who edited a block and when stays on the server.
   expect(Object.keys(props.blocks[0]!)).toEqual(["type", "table_of_contents", "id"]);
   expect(props.pages).toEqual({ [id(installId)]: { url: "/guide/install", title: "Install" } });
-  // The server highlights the code.
   expect(Object.values(props.code)[0]!.html).toContain('<span class="line">');
-  // The dates of meeting notes are text in the language of the page, so the browser formats nothing.
   expect(props.dates?.["2026-07-01T09:00:00.000Z"]).toBe(
     new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(
       new Date("2026-07-01T09:00:00.000Z"),
     ),
   );
-  // The page data has the fields of a page of Fumadocs, and not the Notion page.
   expect(content.data).toEqual({
     title: "Introduction",
     description: "About Introduction",
@@ -214,12 +209,9 @@ test("the file route redirects to a new URL of Notion on a server", async () => 
   const response = await get(`/notion-files/${id(introId)}/${id(imageId)}/image.png`);
   expect(response.status).toBe(302);
   expect(response.headers.get("Location")).toContain("X-Amz-Signature=abc");
-  // The URL the source read is still valid, so no request is made for it.
   expect(fake.calls.retrieve).toBe(0);
-  // A block of another page is not served.
   expect((await get(`/notion-files/${id(installId)}/${id(imageId)}/image.png`)).status).toBe(404);
 
-  // An expired URL is fetched again.
   const image = fake.blocks[introId]!.find((block) => block.id === imageId) as any;
   image.image.file.expiry_time = "2000-01-01T00:00:00.000Z";
   const other = siteOf(fake).get;
@@ -314,7 +306,6 @@ test("`createNotionFileUrlResolver()` leads the files of blocks rendered elsewhe
   expect(createNotionFileUrlResolver({ pageId: introId, path: "/files/" })(image)).toBe(
     `/files/${id(introId)}/${id(imageId)}/image.png`,
   );
-  // A file hosted elsewhere keeps its URL.
   const external: NotionAssetBlock = {
     ...image,
     image: { type: "external", external: { url: "https://example.com/a.png" }, caption: [] },
@@ -337,7 +328,6 @@ test("a page of a language without a translation links to the pages of its langu
   const [en, fr] = await Promise.all([bodyOf("/en/intro"), bodyOf("/fr/intro")]);
   expect(en.pages).toEqual({ [id(installId)]: { url: "/en/guide/install", title: "Install" } });
   expect(fr.pages).toEqual({ [id(installId)]: { url: "/fr/guide/install", title: "Install" } });
-  // The code is highlighted once for the page.
   expect(fr.code).toBe(en.code);
 });
 
@@ -345,7 +335,6 @@ const otherSourceId = "99999999-9999-4999-8999-999999999999";
 const otherIntroId = "12121212-1212-4121-8121-121212121212";
 const otherImageId = "13131313-1313-4131-8131-131313131313";
 
-/** A second data source, whose page has the path of the first one's and an image of its own. */
 function otherNotion(): FakeNotion {
   const fake = fakeNotion();
   const parent = {
@@ -370,7 +359,6 @@ function otherNotion(): FakeNotion {
   return fake;
 }
 
-/** The URL of the image of a page, as the body gives it. */
 const imageOf = (props: NotionBodyProps, blockId: string) =>
   (props.blocks.find((each) => each.id === blockId) as { image: { file: { url: string } } }).image
     .file.url;
@@ -394,17 +382,14 @@ test("one plugin renders the pages of every data source with the options of its 
   const secondFile = `/notion-files/${id(otherIntroId)}/${id(otherImageId)}/other.png`;
   expect(imageOf(one, imageId)).toBe(firstFile);
   expect(imageOf(two, otherImageId)).toBe(secondFile);
-  // Each data source highlights with its own highlighter.
   expect(Object.keys(one.code)).toHaveLength(1);
   expect(two.code).toEqual({});
   expect((await get(firstFile)).headers.get("Location")).toContain("X-Amz-Signature=abc");
   expect((await get(secondFile)).headers.get("Location")).toContain("X-Amz-Signature=def");
-  // A page serves only its own blocks.
   expect((await get(`/notion-files/${id(otherIntroId)}/${id(imageId)}/image.png`)).status).toBe(
     404,
   );
 
-  // A static build writes the files of both.
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => new Response(new URL(url).pathname.split("/").pop())),
@@ -435,7 +420,6 @@ test("`files` of a data source sets the route of its files, or keeps the URLs of
   expect(imageOf(await propsOf("/first/intro"), imageId)).toBe(own);
   expect((await get(own)).status).toBe(302);
   expect(imageOf(await propsOf("/second/intro"), otherImageId)).toContain("X-Amz-Signature=def");
-  // The route of one data source serves none of the files of another.
   expect((await get(`/media/${id(otherIntroId)}/${id(otherImageId)}/other.png`)).status).toBe(404);
   expect((await get(`/notion-files/${id(introId)}/${id(imageId)}/image.png`)).status).toBe(404);
 });

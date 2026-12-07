@@ -55,28 +55,17 @@ export interface SearchServer {
  */
 export type StaticSearch<Index = any> = (index: Index) => Awaitable<SearchFunction>;
 
-/**
- * A record of an index: a page, a heading or a text of the page, which an engine indexes, as `SharedDocument` of
- * Fumadocs names its fields, so a database of Fumadocs loads too.
- */
 export type SearchDocument = {
   id: string;
-  /** The id of its page. */
   page_id: string;
   type: "page" | "heading" | "text";
   content: string;
   url: string;
-  /** Set on the record of a page only. */
   breadcrumbs?: string[];
-  /** The tags of its page. */
   tags: string[];
   table?: string;
 };
 
-/**
- * The records of the pages of an index, as Fumadocs makes them: a page, its description unless a text repeats it, then
- * its headings and texts, each linking to its heading.
- */
 export function toDocuments(indexes: readonly SearchIndex[]): SearchDocument[] {
   const docs: SearchDocument[] = [];
 
@@ -84,8 +73,6 @@ export function toDocuments(indexes: readonly SearchIndex[]): SearchDocument[] {
     const tags = page.tag === undefined ? [] : [page.tag].flat();
     const { headings, contents } = page.structuredData;
     let id = 0;
-    // The id of a page is its URL, which has no `#`, so a record's id is never another page's, as `recordId()` of
-    // Fumadocs gives it (`packages/core/src/search/server/build-doc.ts`).
     const createId = () => `${page.id}#${id++}`;
 
     docs.push({
@@ -136,10 +123,6 @@ export function toDocuments(indexes: readonly SearchIndex[]): SearchDocument[] {
   return docs;
 }
 
-/**
- * The results of a search from the records it found, best first: each page once, where its best record ranks, then the
- * headings and texts of the page that matched, at most `perPage` of them.
- */
 export function groupResults(
   hits: Iterable<Pick<SearchDocument, "page_id"> & SortedResult>,
   pageOf: (id: string) => SortedResult | undefined,

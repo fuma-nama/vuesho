@@ -17,7 +17,6 @@ import { buildPage, compilePage } from "@vuesho/testing/pages";
 import { serve } from "@vuesho/testing/serve";
 
 const fixtures = fileURLToPath(new URL("../fixtures/", import.meta.url));
-/** A page of the fixtures, with the components of its code blocks. */
 const page = (source: string, options: MarkdownOptions) => ({
   source,
   dir: fixtures,
@@ -25,7 +24,6 @@ const page = (source: string, options: MarkdownOptions) => ({
   options,
 });
 
-/** The HTML of a page of the fixtures as the server renders it, with the components of the harness. */
 async function html(source: string, options: MarkdownOptions) {
   const result = await buildPage({ ...page(source, options), highlightedCode: true });
   if (!("pages" in result)) throw new Error(JSON.stringify(result));
@@ -42,10 +40,6 @@ async function problems(source: string, options: MarkdownOptions) {
   }
 }
 
-/**
- * Renders a page on the server with the `pre` of the built-in components, whose code block reads the attributes the
- * compiler writes, beside the files it includes.
- */
 async function rendered(source: string, files: Record<string, string> = {}) {
   const result = await buildPage({
     source,
@@ -59,7 +53,6 @@ async function rendered(source: string, files: Record<string, string> = {}) {
 
 const block = (meta: string, ...lines: string[]) => ["```" + meta, ...lines, "```", ""].join("\n");
 
-/** A transformer that adds a component to the code block, as Twoslash adds its popups. */
 const badge: ShikiTransformer = {
   name: "test:badge",
   pre(pre) {
@@ -170,7 +163,6 @@ describe("a component in a code block", () => {
       '<span data-c="Badge" tags="[&quot;a&quot;,&quot;b&quot;,&quot;a&quot;]">`&lt;a&gt;{{ }}`</span>',
     );
     expect(page).toMatch(/>const <\/span>/);
-    // The line after the component's renders too.
     expect(page).toMatch(
       /<\/span><\/span>\n<span class="line"><span[^>]*>tag<\/span><span[^>]*>;<\/span><\/span><\/code>/,
     );
@@ -234,8 +226,6 @@ describe("a highlighter of the site", () => {
       markdown,
     );
     expect(created).toHaveLength(1);
-    // The languages load once, before the page renders. The tabs of `npm` are `bash` blocks, and a block without a
-    // language is plain text.
     expect(loaded).toEqual([["ts", "bash", "plaintext"]]);
     expect(page).toContain('<span class="line highlighted">');
     expect(page).toContain('title="a.ts"');
@@ -249,7 +239,6 @@ describe("a highlighter of the site", () => {
       name: "test:prepare",
       async _fd_prepare(code, options) {
         order.push(`prepare ${options.lang} ${code}`);
-        // The highlighter reads this, as Twoslash reads what it prepared.
         options.meta!._prepared = true;
         return ["python"];
       },
@@ -369,7 +358,6 @@ test("`highlightCode()` on the server of a site highlights with the site's highl
     const get = serve(site);
     for (let i = 0; i < 2; i++) {
       const code = (await (await get("/api/code")).json()) as HighlightedCode;
-      // The transformers of the plugins go before the site's own.
       expect(Object.keys(code.pre).filter((key) => key.startsWith("data-"))).toEqual([
         "data-plugin",
         "data-site",
@@ -378,12 +366,10 @@ test("`highlightCode()` on the server of a site highlights with the site's highl
   } finally {
     process.env.NODE_ENV = env;
   }
-  // `markdown` of a plugin is called once.
   expect({ created, extended }).toEqual({ created: 1, extended: 1 });
 });
 
 describe("Shiki", () => {
-  /** Options of a page highlighted by Shiki, which each test creates, with how often and what it created. */
   function shikiOf(
     transformers: ShikiTransformer[] = [],
     options: Partial<ShikiHighlighterOptions> = {},

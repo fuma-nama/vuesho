@@ -13,8 +13,9 @@ export const LayoutKey: InjectionKey<HomeLayoutContext> = Symbol.for("fd-home-la
 
 export function useHomeLayout(): HomeLayoutContext {
   const context = inject(LayoutKey, null);
-  if (!context)
+  if (!context) {
     throw new Error("Please use this component under <HomeLayout /> (`vuesho/ui/layouts/home`).");
+  }
   return context;
 }
 

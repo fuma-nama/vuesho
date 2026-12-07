@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 shay",
+  "Add Item(story arguments form)": "Ku dar Shay",
+  "Back(story controls)": "Dib",
+  "Breadcrumb(story controls)": "Raadraaca hagidda",
+  "Encountered error when rendering the component.(story error boundary)": "Khalad ayaa dhacay markii la soo bandhigayay qaybta.",
+  "Enter value(story arguments form)": "Geli qiime",
+  "Fullscreen(story controls)": "Shaashad buuxda",
+  "Not set(story arguments form)": "Lama dejin",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Ka saar shayga",
+  "Remove(story arguments form)": "Ka saar",
+  "Reset(story controls)": "Dib u deji",
+  "Reset(story error boundary)": "Dib u deji",
+  "Select(story arguments form)": "Dooro",
+  "Show Property(story arguments form)": "Muuji Property",
+  "Switch Field(story controls)": "Beddel goobta",
+  "Type(story arguments form)": "Nooca",
+  "Unset(story arguments form)": "Ka saar qiimaha",
+  "Variant(story controls)": "Kala duwanaansho",
+  "{count} items(story arguments form)": "{count} shay"
+}

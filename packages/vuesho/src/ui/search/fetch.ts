@@ -22,11 +22,9 @@ export interface FetchOptions {
 
 const globalCache = new Map<string, SortedResult[]>();
 
-/** Searches the search API, by default the site's in `locale`, and keeps the results by URL. */
 async function searchFetch(
   {
     locale,
-    // The search plugins serve the search API of each language at a path of its own.
     api = addBasePath(`/_vuesho/search/${locale}`),
     tag,
     cache = globalCache,

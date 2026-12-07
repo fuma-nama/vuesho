@@ -1,4 +1,3 @@
-// These tests build a site with the `vuesho` binary from the builds of the packages, so run `pnpm build` first.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +7,6 @@ import { writeProject } from "@vuesho/testing/project";
 
 const pkg = fileURLToPath(new URL("..", import.meta.url));
 
-/** Writes a site whose home page is `page`, with the component of the stories in `src/Notice.vue`, and builds it. */
 async function buildSite(page: string) {
   const dir = await writeProject(
     {
@@ -44,7 +42,6 @@ test("the page of a story renders the component and its controls on the server",
   const dir = await buildSite(
     `<auto-story path="../src/Notice.vue" display-name="Notice" :args="{ initial: { text: 'Built', '#default': '!' } }" />`,
   );
-  // The comments of fragments go, which hydration reads.
   const html = readFileSync(path.join(dir, ".output/public/index.html"), "utf8").replaceAll(
     /<!--[^]*?-->/g,
     "",
@@ -53,7 +50,6 @@ test("the page of a story renders the component and its controls on the server",
   for (const name of ["text", "level", "value", "items", "broken", "#default"]) {
     expect(html).toContain(`title="${name}"`);
   }
-  // The stylesheet of the plugin joins the one compile of the stylesheet of the site, like the grid of a row.
   const styles = readdirSync(path.join(dir, ".output/public/assets"))
     .filter((file) => file.endsWith(".css"))
     .map((file) => readFileSync(path.join(dir, ".output/public/assets", file), "utf8"));

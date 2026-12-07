@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 элемент",
+  "Add Item(story arguments form)": "Добавить элемент",
+  "Back(story controls)": "Назад",
+  "Breadcrumb(story controls)": "Навигационная цепочка",
+  "Encountered error when rendering the component.(story error boundary)": "При отрисовке компонента произошла ошибка.",
+  "Enter value(story arguments form)": "Введите значение",
+  "Fullscreen(story controls)": "На весь экран",
+  "Not set(story arguments form)": "Не задано",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Удалить элемент",
+  "Remove(story arguments form)": "Удалить",
+  "Reset(story controls)": "Сбросить",
+  "Reset(story error boundary)": "Сбросить",
+  "Select(story arguments form)": "Выбрать",
+  "Show Property(story arguments form)": "Показать Property",
+  "Switch Field(story controls)": "Переключить поле",
+  "Type(story arguments form)": "Тип",
+  "Unset(story arguments form)": "Снять значение",
+  "Variant(story controls)": "Вариант",
+  "{count} items(story arguments form)": "Элементов: {count}"
+}

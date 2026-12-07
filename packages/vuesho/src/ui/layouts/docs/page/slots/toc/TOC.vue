@@ -18,7 +18,6 @@ const { props: layout } = useDocsLayout();
 const className = computed(() =>
   cn(
     "sticky top-(--fd-docs-row-1) h-[calc(var(--fd-docs-height)-var(--fd-docs-row-1))] flex flex-col [grid-area:toc] w-(--fd-toc-width) pt-12 pe-4 pb-2 xl:layout:[--fd-toc-width:268px] max-xl:hidden",
-    // Hidden while the AI chat panel is open in its place.
     "transition-[opacity,visibility] duration-300",
     layout.value.aiChat?.open && layout.value.aiChat.panel && "invisible opacity-0",
     props.container?.class,

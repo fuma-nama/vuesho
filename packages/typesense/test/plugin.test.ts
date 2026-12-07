@@ -5,10 +5,7 @@ import { buildIndexDefault } from "vuesho/search";
 import { getSearchDialogProps, serve } from "@vuesho/testing/serve";
 import { typesensePlugin } from "../src";
 
-// Tests the options the plugin gives its dialog, and how a build replaces the collection of each language.
-
 const calls: { method: string; args: unknown }[] = [];
-/** the server: its version, its aliases, and its collections by name */
 let server: { version: string; aliases: Record<string, string>; collections: Record<string, any> };
 const missing = () => Object.assign(new Error("Not Found"), { httpStatus: 404 });
 vi.mock("typesense", () => ({
@@ -74,7 +71,6 @@ const files: SourceFile<{ pageData: { title?: string }; metaData: {} }>[] = [
   { type: "meta", path: "guide/meta.json", data: { title: "Guide" } },
 ];
 
-/** the headings and text of each page, as a content source gives them */
 const content: Plugin = {
   name: "content",
   getPageStructuredData: (page) =>
@@ -98,7 +94,6 @@ const options = {
   collectionName: "docs",
 };
 
-/** A site with `plugin`, which serves and builds it, with the options it gives the search dialog of a language. */
 function siteOf(plugin: Plugin<any>, languages?: string[]) {
   const i18n = languages && defineI18n({ languages, defaultLanguage: languages[0]! });
   const served = serve(
@@ -118,7 +113,6 @@ test("the dialog receives the search key", async () => {
   const plugin = typesensePlugin({ ...options, writeApiKey: "admin-key", tags: [] });
   const dialog = await (await siteOf(plugin)).dialog("en");
   expect(dialog).toEqual({ ...options, tags: [] });
-  // the admin key stays on the server
   expect(JSON.stringify(dialog)).not.toContain("admin-key");
 });
 
@@ -140,8 +134,6 @@ test("a build fills a new collection, then points the alias at it", async () => 
   };
   expect(importOptions).toEqual({ action: "create" });
   const ofInstall = records.filter((record) => record.page_id === "/guide/install");
-  // a heading comes before its first text, a heading without text has a record of its own, and the first record of a
-  // page holds its title for the search
   expect(ofInstall.map((record) => [record.section, record.content])).toEqual([
     [undefined, "Install the package."],
     ["Requirements", "Requirements"],
@@ -168,16 +160,13 @@ test("a build keeps the synonyms and curations of the collection it replaces", a
     collections: { docs_1: { name: "docs_1", synonym_sets: ["terms"], curation_sets: ["pins"] } },
   };
   await (await siteOf(typesensePlugin({ ...options, writeApiKey: "admin-key" }))).build();
-  // Typesense 30 links the sets by name
   expect(of("create")[0]!.args).toMatchObject({
     synonym_sets: ["terms"],
     curation_sets: ["pins"],
   });
-  // the old collection goes once the alias points at the new one
   expect(calls.map((call) => call.method).slice(-2)).toEqual(["alias", "delete"]);
   expect(of("delete")[0]!.args).toBe("docs_1");
 
-  // older versions keep them in the collection itself
   calls.length = 0;
   server = {
     version: "29.0",
@@ -209,7 +198,6 @@ test("on a site with languages, each language has its own collection", async () 
   expect((await started.dialog("cn")).collectionName).toBe("docs_cn");
   await started.build();
   expect(of("alias").map((call) => (call.args as string[])[0])).toEqual(["docs_en", "docs_cn"]);
-  // the words are split by the language of the code of each language
   const locales = of("create").map(
     (call) =>
       (call.args as { fields: { name: string; locale?: string }[] }).fields.find(
@@ -233,7 +221,6 @@ test("a record has the tags of its page as a list, and the other fields of its i
   for (const record of records) expect(record).toMatchObject({ tag: ["guide"], version: "v2" });
 });
 
-// The plugin fills it through `syncIndexes()` of the core, whose tests cover an empty key.
 test("a build without `writeApiKey` leaves the collection to the site", async () => {
   await (await siteOf(typesensePlugin(options))).build();
   expect(calls).toEqual([]);

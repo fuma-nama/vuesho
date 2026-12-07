@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 element",
+  "Add Item(story arguments form)": "Element əlavə edin",
+  "Back(story controls)": "Geri",
+  "Breadcrumb(story controls)": "Naviqasiya yolu",
+  "Encountered error when rendering the component.(story error boundary)": "Komponentin render edilməsi zamanı xəta baş verdi.",
+  "Enter value(story arguments form)": "Dəyər daxil edin",
+  "Fullscreen(story controls)": "Tam ekran",
+  "Not set(story arguments form)": "Təyin edilməyib",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Elementi silin",
+  "Remove(story arguments form)": "Silin",
+  "Reset(story controls)": "Sıfırlayın",
+  "Reset(story error boundary)": "Sıfırlayın",
+  "Select(story arguments form)": "Seçin",
+  "Show Property(story arguments form)": "Property-ni göstərin",
+  "Switch Field(story controls)": "Sahəni dəyişin",
+  "Type(story arguments form)": "Tip",
+  "Unset(story arguments form)": "Təyinatı ləğv edin",
+  "Variant(story controls)": "Variant",
+  "{count} items(story arguments form)": "{count} element"
+}

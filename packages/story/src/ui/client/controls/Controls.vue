@@ -25,8 +25,9 @@ const current = computed(() => stack.value.at(-1));
 
 function navigate(next: FieldEntry[], nextMotion?: Motion) {
   const target = next.at(-1);
-  if (target)
+  if (target) {
     engine.value.init(target.fieldName, () => getDefaultValue(resolveNode(target.node, undefined)));
+  }
   motion.value = nextMotion ?? (next.length >= stack.value.length ? "forward" : "back");
   stack.value = next;
 }
@@ -41,7 +42,6 @@ const rootEntry = computed((): FieldEntry => ({
   name: t("Props"),
   node: props.node,
 }));
-// The arguments stay mounted under a panel to keep their scroll position, without taking space.
 const rootClassName = computed(() =>
   cn(
     "fd-scroll-container min-h-0 overflow-y-auto",

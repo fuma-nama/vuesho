@@ -130,13 +130,11 @@ const staticParams = createField(
     },
   },
 );
-// A component comes from data in code, like an icon of a library, while a file can only name one.
 const icon = createField(
   (value) => typeof value === "string" || typeof value === "function" || isObject(value),
   "a string or a component",
   { type: "string" },
 );
-// YAML gives a date as text, and data in code may give a `Date`.
 const date = createField(
   (value) =>
     (typeof value === "string" || value instanceof Date) &&
@@ -182,10 +180,6 @@ const metaFields: Record<keyof MetaData, Field> = {
   icon,
 };
 
-/**
- * A schema of the listed fields that validates like Zod's `z.object()` of `vuesho/schema`, so a site without a schema
- * of its own installs no Zod. Its JSON Schemas are those Zod writes, with an icon and a date as text.
- */
 function createObjectSchema<Output>(
   fields: Record<keyof Output, Field>,
 ): StandardSchemaV1<unknown, Output> {
@@ -197,7 +191,6 @@ function createObjectSchema<Output>(
     if (!dialect) throw new Error(`the JSON Schema target "${target}" is not supported`);
 
     const entries = Object.entries<Field>(fields);
-    // In the output, a field that parses to another value can be anything.
     const properties = Object.fromEntries(
       entries.map(([key, each]) => [key, output && each.parse ? {} : each.json]),
     );
@@ -261,7 +254,6 @@ export const formatIssues = (issues: readonly StandardSchemaV1.Issue[]) =>
 
 export type FrontmatterFields = ReadonlyMap<string, { plugin: string; schema: StandardSchemaV1 }>;
 
-/** The frontmatter fields of the plugins, where a later plugin's field wins. */
 export function collectFrontmatterFields(plugins: readonly AnyPlugin[]): FrontmatterFields {
   const fields = new Map<string, { plugin: string; schema: StandardSchemaV1 }>();
 
@@ -274,13 +266,26 @@ export function collectFrontmatterFields(plugins: readonly AnyPlugin[]): Frontma
   return fields;
 }
 
-const declaredBy = new WeakMap<StandardSchemaV1, ReadonlySet<string>>();
+const declaredKeysOf = new WeakMap<StandardSchemaV1, ReadonlySet<string>>();
 
-/**
- * The page data whose fields of the plugins were validated, which the content of the site takes as they are, like the
- * data of a collection, which its build checked.
- */
 export const validated = new WeakSet<object>();
+
+function listDeclaredKeys(schema: StandardSchemaV1): ReadonlySet<string> {
+  const cached = declaredKeysOf.get(schema);
+  if (cached) return cached;
+
+  let properties: unknown;
+  try {
+    properties = schema["~standard"].jsonSchema?.input({
+      target: "draft-07",
+      libraryOptions: { unrepresentable: "any" },
+    }).properties;
+  } catch {}
+
+  const keys = new Set(isObject(properties) ? Object.keys(properties) : []);
+  declaredKeysOf.set(schema, keys);
+  return keys;
+}
 
 async function validateFields(
   fields: FrontmatterFields,
@@ -294,24 +299,7 @@ async function validateFields(
   for (const [key, declared] of fields) {
     if (values[key] === undefined) continue;
 
-    // The fields a schema declares are the top-level `properties` of its JSON Schema. A schema without one, like a
-    // union or a schema that fails to convert, declares none, so a plugin's field overrides the schema's output.
-    let schemaKeys = schema && declaredBy.get(schema.schema);
-    if (schema && !schemaKeys) {
-      let properties: unknown;
-      try {
-        properties = schema.schema["~standard"].jsonSchema?.input({
-          target: "draft-07",
-          libraryOptions: { unrepresentable: "any" },
-        }).properties;
-      } catch {}
-
-      schemaKeys = new Set(isObject(properties) ? Object.keys(properties) : []);
-      declaredBy.set(schema.schema, schemaKeys);
-    }
-
-    // The site's schema wins over a plugin's field.
-    if (schema && schemaKeys!.has(key)) continue;
+    if (schema && listDeclaredKeys(schema.schema).has(key)) continue;
 
     const result = await declared.schema["~standard"].validate(values[key]);
     if (!result.issues) {
@@ -346,7 +334,6 @@ export async function validateFrontmatter(
   return { issues: joined.issues, of: "the frontmatter fields of the plugins" };
 }
 
-/** Whether the data gives one of the fields. */
 function hasAnyField(fields: FrontmatterFields, data: Record<string, unknown>): boolean {
   for (const key of fields.keys()) if (data[key] !== undefined) return true;
   return false;

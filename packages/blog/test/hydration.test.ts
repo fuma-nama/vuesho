@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The pages of a blog render on the server in the home layout, with the theme of the plugin, and hydrate in the
-// browser without a warning. `hydration/server-entry.ts` does the server half.
 import { expect, test, vi } from "vitest";
 import { nextTick } from "vue";
 import { createContentSite } from "@vuesho/testing/app";
@@ -28,7 +26,6 @@ test("a post has its header, its content, the newer post and a panel that shares
       ["/blog/new", "Newer postnew"],
     ]),
   );
-  // An author without a link shows by name.
   expect(container.textContent).toContain("guest");
   expect(container.textContent).not.toContain("Older post");
 
@@ -48,7 +45,6 @@ test("a post has its header, its content, the newer post and a panel that shares
   toc.click();
   await nextTick();
   expect(toc.getAttribute("aria-expanded")).toBe("true");
-  // The title of the heading keeps its inline code.
   await vi.waitFor(() =>
     expect(linksOf(container)).toEqual(expect.arrayContaining([["#intro", "Intro v2"]])),
   );

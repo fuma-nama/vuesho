@@ -31,29 +31,15 @@ import { type SlotUse, readSlotUse } from "./slot-use";
 
 interface AddResult {
   written: string[];
-  /** Files that already existed and were kept. */
   skipped: string[];
-  /** Files of the project and earlier copies that now import a copy instead of the package. */
   relinked: string[];
-  /** The private modules of the package that the copies import, which came with them. */
   along: Set<string>;
-  /** Packages the copies import that the project doesn't depend on, with the range the UI is written for. */
   missing: Record<string, string>;
-  /**
-   * The copied modules that no other file of the project imports, so the site doesn't use them yet, with what makes it
-   * use each: the slots of the theme that a copy of a slot of a layout fills, or the modules of the package whose copy
-   * would import it, and whether it holds components that the pages of the package's sites use by name, which a page
-   * uses from the site's folder of components instead.
-   */
   unused: Record<string, SlotUse | { importedBy: string[]; markdownComponents: boolean }>;
 }
 
 let pageParser: ReturnType<typeof createSyntaxParser> | undefined;
 
-/**
- * The imports of a file of the project or of a copy: those of a script or a Vue component, and those of the `<script>`
- * blocks of a Markdown page, which its compile finds the same way, so an import in a code fence is an example.
- */
 function readFileImports(file: string, code: string): Import[] {
   if (!file.endsWith(".md")) return readImports(file, code);
 
@@ -70,11 +56,11 @@ function readFileImports(file: string, code: string): Import[] {
   return imports;
 }
 
-/**
- * Copies modules of the UI into a project. A copy imports the public modules of the package by name, and brings the
- * private ones it imports, and every file of the project, the copies included, then imports the project's copies
- * instead of the package.
- */
+const isPackageSpecifier = (specifier: string) => !/^(\.|node:|virtual:)/.test(specifier);
+
+const getPackageName = (specifier: string) =>
+  specifier.split("/", specifier.startsWith("@") ? 2 : 1).join("/");
+
 export async function add(
   project: Project,
   modules: string[],
@@ -90,17 +76,16 @@ export async function add(
     }
   }
 
-  // The code of the files of the project, and of the copies, which `--dir` can put outside of it.
   const files = new Map<string, string>();
   for (const dir of [project.root, project.uiDir]) {
     if (!existsSync(dir)) continue;
     for (const file of listFiles(dir)) {
-      if (IMPORTING_FILE.test(file) && !files.has(file))
+      if (IMPORTING_FILE.test(file) && !files.has(file)) {
         files.set(file, readFileSync(file, "utf8"));
+      }
     }
   }
 
-  // Every file is read before a copy is written, so one that can't be read leaves the project as it was.
   const imports = new Map<string, Import[]>();
   for (const [file, code] of files) imports.set(file, readFileImports(file, code));
 
@@ -113,11 +98,7 @@ export async function add(
     unused: {},
   };
 
-  // Every copy is made before one is written, so a module that can't be copied leaves the project as it was. A file
-  // that exists is kept, as `undefined`.
   const sources = getPackageSources(project);
-  // Where each file goes: those of the modules named, and those of the private modules a copy imports, each at its
-  // path in the UI. The loop below adds to it, and a `Map` visits what is added while it iterates.
   const targets = new Map<string, string>();
   const addModule = (module: string, source: string) => {
     const dir = getModuleCopyDir(project, module, source);
@@ -127,7 +108,6 @@ export async function add(
   };
   for (const module of modules) addModule(module, known.get(module)!);
 
-  // Where the modules that came along go, whose imports don't make a copy used.
   const alongDirs: string[] = [];
   const copies = new Map<string, string | Buffer | undefined>();
   for (const [file, target] of targets) {
@@ -143,8 +123,6 @@ export async function add(
       continue;
     }
 
-    // An import of another copied file names its copy, an import of a public module of the package names it, and an
-    // import of a private one brings its module along.
     const code = content.toString("utf8");
     const copy = replaceImports(code, readFileImports(file, code), (specifier) => {
       if (!specifier.startsWith(".")) return;
@@ -170,16 +148,14 @@ export async function add(
         alongDirs.push(getModuleCopyDir(project, owner.name, owner.source));
       }
 
-      // The specifier keeps what it leaves out of the name of the file, like its extension or the `index` of a folder,
-      // and two files that move together, like those of a folder, keep their specifier as it is.
       const importedCopy = targets.get(imported)!;
-      const left = imported.slice(path.resolve(path.dirname(file), specifier).length);
-      const to = importedCopy.endsWith(left)
-        ? importedCopy.slice(0, importedCopy.length - left.length)
+      const omittedSuffix = imported.slice(path.resolve(path.dirname(file), specifier).length);
+      const copyAsImported = importedCopy.endsWith(omittedSuffix)
+        ? importedCopy.slice(0, importedCopy.length - omittedSuffix.length)
         : importedCopy;
-      return path.resolve(path.dirname(target), specifier) === to
+      return path.resolve(path.dirname(target), specifier) === copyAsImported
         ? undefined
-        : getRelativeSpecifier(target, to);
+        : getRelativeSpecifier(target, copyAsImported);
     });
     copies.set(target, copy);
   }
@@ -199,9 +175,6 @@ export async function add(
     }
   }
 
-  // Every file of the project now imports the project's copies, and a copy takes effect once a file outside it does,
-  // other than one of the modules that came with the copies. A copy is named by its folder, or by its script without
-  // the extension, as TypeScript imports it.
   const copied = new Map<string, string>();
   for (const module of modules) {
     const copy = getModuleCopyDir(project, module, known.get(module)!);
@@ -210,10 +183,6 @@ export async function add(
   const unused = new Set(copied.keys());
   const written = new Set(result.written);
 
-  // A specifier names the project's copy of what it imports: a module of the UI of any package, or a file of the theme,
-  // which `vuesho` exports by other names, like `vuesho/theme/default` and `vuesho/layouts/notebook`. A script is named
-  // without its extension, and a folder without its `index.ts`, as TypeScript imports them.
-  // The copies of the theme by specifier, since many files import the same, like `vuesho/client`.
   const themeCopies = new Map<string, string | undefined>();
 
   for (const [file, code] of files) {
@@ -225,8 +194,9 @@ export async function add(
         return hasCopy ? getRelativeSpecifier(file, dir) : undefined;
       }
 
-      if (!themeCopies.has(specifier))
+      if (!themeCopies.has(specifier)) {
         themeCopies.set(specifier, findThemeCopy(project, specifier));
+      }
       const copy = themeCopies.get(specifier);
       return copy && getRelativeSpecifier(file, copy);
     });
@@ -248,32 +218,25 @@ export async function add(
     }
   }
 
-  // A copy is source of the project, so a dependency of the package that it imports becomes one of the project.
   const own = readManifest(project.root);
   const ofPackage = readManifest(project.packageDir);
   for (const file of result.written) {
     for (const { specifier } of imports.get(file) ?? []) {
-      if (/^(\.|node:|virtual:)/.test(specifier)) continue;
+      if (!isPackageSpecifier(specifier)) continue;
 
-      const name = specifier.split("/", specifier.startsWith("@") ? 2 : 1).join("/");
+      const name = getPackageName(specifier);
       const has =
         own.dependencies?.[name] ?? own.devDependencies?.[name] ?? own.peerDependencies?.[name];
       if (name === VUESHO_PACKAGE || name === project.packageName || has) continue;
 
-      // The range is the package's own, not the version installed for it, so the package manager resolves the
-      // project's dependency to the copy it installed for the package, and keeps them one copy through an upgrade of
-      // the package whose range that copy still satisfies. A page then has one copy of a package whose modules hold
-      // state, like Reka UI.
       const range =
         ofPackage.dependencies?.[name] ??
         ofPackage.peerDependencies?.[name] ??
         ofPackage.devDependencies?.[name];
-      // Without a range, it is a type-only or optional import that the package doesn't ship, so nothing to install.
       if (range) result.missing[name] = range;
     }
   }
 
-  // The module of the components that the pages use by name, which `vuesho/components` is.
   const builtInComponents = resolveSource(project, `${project.packageName}/components`);
   const importsFrom = (file: string, source: string) => {
     for (const imported of sources.files.get(file)?.values() ?? []) {
@@ -289,8 +252,6 @@ export async function add(
       continue;
     }
 
-    // The modules of the package whose copy would import the copy: those with a file outside the module that imports
-    // it. The modules inside it don't count, since its copy has them, and a module that came along is copied already.
     const source = known.get(module)!;
     const importing = new Set<string>();
     for (const file of sources.files.keys()) {
@@ -311,10 +272,6 @@ export async function add(
   return result;
 }
 
-/**
- * Where the project has its copy of a module of the package: a module of the UI at its path in the UI, by its folder or
- * its script, and the theme at its name.
- */
 function getModuleCopyDir(project: Project, module: string, source: string): string {
   const ui = getUiSourceDir(project);
   const modulePath = isInside(source, ui) ? path.relative(ui, source) : module;
@@ -322,9 +279,4 @@ function getModuleCopyDir(project: Project, module: string, source: string): str
   return getCopyDir(project, project.packageName, modulePath);
 }
 
-/**
- * Splits the specifier of a module of a package's UI, like `@vuesho/openapi/ui/operation`, or of the UI as one module,
- * like `@vuesho/ai/ui`, into the package and the module's path in the UI. A package name doesn't start with `.` or `/`,
- * so a path never matches.
- */
 const UI_MODULE_SPECIFIER = /^((?:@[^/]+\/)?[^./][^/]*)\/ui(?:\/(.+))?$/;

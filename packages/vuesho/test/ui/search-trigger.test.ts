@@ -38,7 +38,6 @@ test("a search trigger is expanded while the dialog it opened is open, like the 
   await nextTick();
   expect(state(full!)).toEqual(["dialog", "false", null]);
 
-  // The hot key opens the dialog without a trigger.
   search.setOpenSearch(true);
   await nextTick();
   expect(state(full!)).toEqual(["dialog", "false", null]);

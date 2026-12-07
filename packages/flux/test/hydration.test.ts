@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The flux layout renders on the server and hydrates in the browser without a warning, as the layouts of `vuesho` do
-// (`packages/vuesho/test/hydration.test.ts`). The server half is `hydration/server-entry.ts`.
 import { expect, inject, test } from "vitest";
 import { hydrate as hydrateApp, setupHydration } from "@vuesho/testing/hydrate";
 import type { ServerRender } from "@vuesho/testing/render";
@@ -17,7 +15,6 @@ test("the flux layout renders the page on the server and hydrates without a warn
   expect(warnings).toEqual([]);
   expect(html).toContain("Change the colors of the site.");
   expect(html).toContain("Dark mode");
-  // The layout renders its table of contents in a popover only once it is opened, so the title appears once.
   expect(html.split("The <code>accent</code> color").length - 1).toBe(1);
   expect(html).toContain(
     '<span class="fd-page-tree-item-name"><!--[-->Install<span data-status="new">new</span><!--]--></span>',
@@ -28,7 +25,6 @@ test("the flux layout renders the page on the server and hydrates without a warn
   expect(html).toContain("Copy Markdown");
   expect(html).toMatch(/Open(<!--]-->)?<svg[^>]*lucide-chevron-down/);
   expect(html).not.toContain("Edit on GitHub");
-  // The layout renders the component that the docs family of `vuesho` shares, and no layout of `vuesho`.
   expect(modules.some((id) => id.endsWith("vuesho/src/theme/layouts/DocsFamilyLayout.vue"))).toBe(
     true,
   );

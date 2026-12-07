@@ -24,10 +24,6 @@ import type { Awaitable, Jsonify } from "../site/types";
 import type { HeadTag } from "../site/head";
 import { VueshoError } from "../site/error";
 
-/**
- * A component that accepts the props `P`. TypeScript can only check it where the props are a parameter: the `setup` of
- * a `.vue` file or of the options of `defineComponent()`, or a functional component.
- */
 type Accepts<P> =
   | { setup?: (props: P, ctx: never) => unknown }
   | ((props: P, ctx: never) => VNodeChild);
@@ -53,18 +49,12 @@ type PropsComponent<P> =
   | AcceptsProps<AllKeys<P>>
   | (() => Promise<AcceptsProps<AllKeys<P>> | { default: AcceptsProps<AllKeys<P>> }>);
 
-/**
- * A component that accepts the props `P`, where the component can give a prop a default. Its `setup` receives such a
- * prop as never `undefined`, and also the props of its own that have a default, like `components`, so the props `P`
- * aren't assignable to those of its `setup`. `setup` is a method here, which TypeScript checks bivariantly
- * (https://www.typescriptlang.org/tsconfig/#strictFunctionTypes), so the props of the `setup` assignable to `P` fit
- * too. A prop of another type is still an error, while a required prop that `P` lacks isn't.
- */
+// `setup` is a method, which TypeScript checks bivariantly, so a component whose props have defaults fits too
+// (https://www.typescriptlang.org/tsconfig/#strictFunctionTypes).
 type AcceptsProps<P> =
   | { setup?(props: P, ctx: never): unknown }
   | ((props: P, ctx: never) => VNodeChild);
 
-/** Every key of `P`, with an optional one as `undefined`, which is how `setup` receives the props of a component. */
 type AllKeys<P> = { [K in keyof Required<P>]: P[K] };
 
 /**
@@ -92,10 +82,8 @@ export interface ThemeSlots {
 }
 
 /**
- * The slots of the layouts of `vuesho/layouts`, by name, each with its kind. A layout declares its own in `ThemeSlots`,
- * so a site's program has those of the layouts it imports. A plugin doesn't know which layouts the site uses, so the
- * theme of a plugin can fill every slot of these. They are written out, since composing them would repeat how each
- * layout composes its own from the slots of the UI. `test/site/types.test.ts` checks that they are those the layouts declare.
+ * The slots of the layouts of `vuesho/layouts`, by name, each with its kind, which the theme of a plugin can fill,
+ * since a plugin doesn't know which layouts the site uses.
  */
 export interface BuiltInLayoutSlots {
   "sidebar-banner": "add";
@@ -339,7 +327,6 @@ export function useReplacingSlot(name: ThemeSlotName<"replace">): Component | un
 export function useWrappingSlot(name: ThemeSlotName<"wrap">): Component {
   const components = getSlotComponents(useAppState("useWrappingSlot").theme, name);
   const Slot: FunctionalComponent = (_, { slots }) => {
-    // Each component wraps the render of the ones before it.
     let render: () => VNodeChild = () => slots.default?.();
 
     for (const component of components) {
@@ -359,13 +346,9 @@ export function resolveTheme(
 ): ResolvedTheme {
   const extended = [theme.extends ?? []].flat().map((each) => resolveTheme(each));
 
-  // The themes of the plugins, each once, since the plugins of one package can share a theme.
   const pluginThemes = new Map<Theme, PluginThemeEntry>();
 
   for (const entry of plugins) {
-    // A plugin names its theme by a module, `theme` of the plugin, so no type sees what the module exports, and the
-    // server checks it when it starts. Vite replaces `import.meta.env.SSR`, so the browser's build leaves the checks
-    // out.
     const own = entry.theme;
 
     if (!import.meta.env.SSR) {
@@ -391,14 +374,12 @@ export function resolveTheme(
     }
   }
 
-  // The themes of the plugins, then the site's, after those it extends.
   const ofPluginsAndSite: Theme[] = [];
   for (const entry of pluginThemes.values()) ofPluginsAndSite.push(entry.theme);
   ofPluginsAndSite.push(theme);
 
   const themes = [...extended, ...ofPluginsAndSite];
 
-  // An entry set to `undefined` doesn't remove the one of an earlier theme, like the body a plugin gives its pages.
   const mergeEntries = <K extends "layouts" | "views" | "bodies">(key: K): ResolvedTheme[K] => {
     const out: Record<string, unknown> = {};
 
@@ -429,7 +410,6 @@ export function resolveTheme(
     }
   }
 
-  // The `enhanceApp` of every theme, in order.
   const hooks = themes.flatMap((each) => each.enhanceApp ?? []);
   let enhanceApp: ResolvedTheme["enhanceApp"];
   if (hooks.length > 0) {
@@ -439,7 +419,6 @@ export function resolveTheme(
   }
 
   return {
-    // The component of the last theme that gives one.
     Root: themes.findLast((each) => each.Root)?.Root,
     NotFound: themes.findLast((each) => each.NotFound)?.NotFound,
     ServerError: themes.findLast((each) => each.ServerError)?.ServerError,
@@ -447,7 +426,6 @@ export function resolveTheme(
     views: mergeEntries("views"),
     bodies: mergeEntries("bodies"),
     head: themes.flatMap((each) => each.head ?? []),
-    // The themes of `extends` are resolved already, so theirs are lists.
     layoutProps: themes.flatMap((each) => each.layoutProps ?? []),
     enhanceApp,
     slots,

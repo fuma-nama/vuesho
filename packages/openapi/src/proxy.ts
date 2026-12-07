@@ -1,4 +1,4 @@
-// Ported from `packages/openapi/src/server/proxy.ts` of Fumadocs at `fumadocs-openapi@12.6.7`.
+// Ported from `packages/openapi/src/server/proxy.ts` of Fumadocs.
 
 import type { LookupFunction } from "node:net";
 import type { Readable, Transform } from "node:stream";
@@ -28,8 +28,7 @@ type OriginMatcher = string | RegExp;
 
 function matchOrigin(origin: string, matcher: OriginMatcher): boolean {
   if (typeof matcher === "string") return matcher === origin;
-  // A regex with the `g` or `y` flag keeps `lastIndex` between calls, so it is reset to give the same result each
-  // time.
+  // A regex with the `g` or `y` flag keeps `lastIndex` between calls.
   matcher.lastIndex = 0;
   return matcher.test(origin);
 }
@@ -81,7 +80,6 @@ export function createProxy({ openapi, ...options }: CreateProxyOptions): Proxy 
   });
 }
 
-/** By default, the proxy reaches the origins of the `servers` of `documents`. */
 export function buildProxy({
   allowedOrigins,
   documents,
@@ -91,7 +89,6 @@ export function buildProxy({
   allowedOrigins?: AllowedOrigins;
   documents: () => Promise<Document[]>;
 }): Proxy {
-  // Listed origins are trusted with the cookies of your site.
   const trusted = Array.isArray(allowedOrigins);
   const isPublic = allowedOrigins === "public";
   const handlers: Partial<Proxy> = {
@@ -108,25 +105,26 @@ export function buildProxy({
     const searchParams = reqUrl.searchParams;
     const rawUrl = searchParams.get("url");
 
-    if (!rawUrl)
+    if (!rawUrl) {
       return Response.json(
         "[Vuesho] The proxy needs the URL to reach in the `url` query parameter.",
         {
           status: 400,
         },
       );
+    }
 
     const targetUrl = URL.parse(rawUrl);
-    if (!targetUrl)
+    if (!targetUrl) {
       return Response.json("[Vuesho] The `url` query parameter of the proxy isn't a URL.", {
         status: 400,
       });
+    }
 
-    // The origins the proxy may reach, or `undefined` for any public one.
     let matchers: OriginMatcher[] | undefined;
     try {
       if (Array.isArray(allowedOrigins)) matchers = allowedOrigins;
-      else if (!isPublic)
+      else if (!isPublic) {
         matchers = (
           await Promise.all(
             (await documents()).map((document) =>
@@ -134,6 +132,7 @@ export function buildProxy({
             ),
           )
         ).flat();
+      }
     } catch (e) {
       return Response.json(
         `[Vuesho] The proxy can't read the OpenAPI documents: ${e instanceof Error ? e.message : "unknown reason"}`,
@@ -238,11 +237,9 @@ export function buildProxy({
   ): Promise<Request> {
     const headers = new Headers(request.headers);
     headers.delete("origin");
-    // Only listed origins are trusted with the cookies of your site.
     if (!trusted) headers.delete("cookie");
     const cookie = searchParams.get("cookie");
     if (cookie) headers.set("Cookie", cookie);
-    // The playground sends a POST with the method in `method`.
     const method = searchParams.get("method") ?? request.method;
     const body = await request.arrayBuffer();
 
@@ -253,11 +250,9 @@ export function buildProxy({
         cache: "no-cache",
         headers,
         body: body.byteLength > 0 ? body : null,
-        // The upstream request stops when the client disconnects.
         signal: request.signal,
       });
     } catch (e) {
-      // `fetch()` throws for a body with GET, or for the methods it forbids.
       throw new ProxyError(
         `The proxy can't send the request: ${e instanceof Error ? e.message : String(e)}`,
       );
@@ -354,7 +349,6 @@ const privateRanges: [address: string, prefix: number][] = [
 
 let publicFetch: Promise<Fetch> | undefined;
 
-/** The `fetch()` of `allowedOrigins: "public"`, made once, and again on the next call after it failed. */
 function getPublicFetch() {
   return (publicFetch ??= createPublicFetch().catch((error: unknown) => {
     publicFetch = undefined;
@@ -366,7 +360,6 @@ let networks:
   | Promise<{ isIP: (input: string) => number; isPrivate: (address: string) => boolean }>
   | undefined;
 
-/** Checks whether an IP address is in {@link privateRanges}, with the `BlockList` of Node.js. */
 function loadPrivateNetworks() {
   return (networks ??= import("node:net").then(({ BlockList, isIP }) => {
     const ipType = (address: string) => (isIP(address) === 6 ? "ipv6" : "ipv4");
@@ -392,11 +385,8 @@ const connectionHeaders = [
   "upgrade",
 ];
 
-/**
- * Creates a `fetch()` that refuses hosts on private networks, checked against the resolved addresses of every
- * connection. The built-in `fetch()` can't check them, so it sends the request with `node:http` and `node:https`,
- * whose `lookup` resolves the host of each connection, and decodes the body as `fetch()` does.
- */
+// The built-in `fetch()` can't check the resolved address of each connection, while the `lookup` of `node:http` and
+// `node:https` can.
 async function createPublicFetch(): Promise<Fetch> {
   const [http, https, dns, zlib, stream, { isIP, isPrivate }] = await Promise.all([
     import("node:http"),
@@ -472,13 +462,11 @@ async function createPublicFetch(): Promise<Fetch> {
             res.resume();
             body = null;
           } else {
-            // The codings apply in their order, so they are undone from the last.
             const steps = (res.headers["content-encoding"] ?? "")
               .toLowerCase()
               .split(",")
               .reverse()
               .flatMap((coding) => decoders[coding.trim()]?.() ?? []);
-            // `compose()` passes an error of the response, like an abort, on to the decoded body.
             for (const step of steps) body = stream.compose(body, step);
           }
           resolve(
@@ -496,15 +484,8 @@ async function createPublicFetch(): Promise<Fetch> {
   };
 }
 
-// A proxy reads the origins of the servers of each document on every request, so they are cached.
 const originsCache = createCache<Promise<string[]>>();
 
-/**
- * Gives the public origins of the `servers` of a document, of its paths and of its operations, with each combination
- * of the values of the variables a URL uses, as the proxy of `fumadocs-openapi-standalone` has them. A server on the
- * machine of the site or on a private network, like `http://localhost:3000`, is left out, as `allowedOrigins:
- * "public"` refuses it, since a reader of the site would reach it through the proxy.
- */
 async function collectOrigins(document: Document): Promise<string[]> {
   const { isIP, isPrivate } = await loadPrivateNetworks();
   const origins = new Set<string>();

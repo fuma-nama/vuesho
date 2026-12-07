@@ -1,4 +1,4 @@
-// Ported from `packages/openapi/src/operation.tsx` of Fumadocs at `fumadocs-openapi@12.6.7`.
+// Ported from `packages/openapi/src/operation.tsx` of Fumadocs.
 
 import {
   computed,
@@ -38,7 +38,8 @@ import type {
   ResponseObject,
   ServerObject,
 } from "../types";
-import { useOpenAPI } from "./create-page";
+import { useOpenAPI, useRenderContext } from "./create-page";
+import { getDefaultAuth } from "../playground/auth-fields";
 import { ServerProvider, useServer } from "./use-server";
 
 export type {
@@ -136,6 +137,7 @@ export const OperationProvider = defineComponent({
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(props, { slots }) {
     const runtime = useOpenAPI();
+    const { playground } = useRenderContext();
     const state = computed<OperationState>(() => {
       const { type, path, method, operation, pathItem } = props;
       const { codeUsages: inherit, generateCodeSamples, mediaAdapters } = runtime.value;
@@ -163,6 +165,14 @@ export const OperationProvider = defineComponent({
         requestBody: resolved.requestBody,
         parameters: resolvedParameters,
         mediaAdapters,
+        auth:
+          type === "operation"
+            ? getDefaultAuth(runtime.value, {
+                operation,
+                providers: playground?.authProviders,
+                transform: playground?.transformAuthInputs,
+              })
+            : undefined,
       }) as ExampleRequest[];
       for (const item of examples) {
         item.pathname = pathnameFromRequest(path, item.encoded);
@@ -204,7 +214,6 @@ function createExampleStore(
   encode: (data: RawRequestData) => RequestData,
 ): Pick<OperationState, "selected" | "example" | "setExample" | "update"> {
   const selected = shallowRef(initial);
-  // Items are updated in place, so each update bumps a revision.
   const revision = shallowRef(0);
 
   return {
@@ -221,7 +230,6 @@ function createExampleStore(
     update(data, encoded = encode(data)) {
       const item = examples.find((item) => item.id === selected.value);
       if (!item) return;
-      // The change stays on the item, so selecting it again keeps it.
       item.data = data;
       item.encoded = encoded;
       item.pathname = pathnameFromRequest(path, encoded);
@@ -232,10 +240,11 @@ function createExampleStore(
 
 function useOperationState(): Readonly<Ref<OperationState>> {
   const ctx = inject(OperationKey, null);
-  if (!ctx)
+  if (!ctx) {
     throw new Error(
       "[Vuesho] The composables of an operation are called outside `<OperationProvider>`: call them in a component under it.",
     );
+  }
 
   return ctx;
 }
@@ -290,7 +299,6 @@ export function useCodeUsage(id: MaybeRefOrGetter<string>): Readonly<Ref<string 
     if (!encoded || !pathname || !codegen) return;
 
     return codegen.generate(
-      // A sample without a server points to a placeholder host, not to the docs site.
       {
         ...encoded,
         url: server.value ? resolveUrl(pathname) : joinURL("https://example.com", pathname),
@@ -326,7 +334,6 @@ export function useResponseExamples(): Readonly<Ref<ResponseTab[]>> {
         for (const [key, item] of Object.entries(responseOfType.examples)) {
           const example = resolve(item);
           const sample = getExampleValue(example);
-          // An example can have no value, like one with only `externalValue`.
           if (sample === undefined) continue;
 
           tab.examples.push({
@@ -342,7 +349,6 @@ export function useResponseExamples(): Readonly<Ref<ResponseTab[]>> {
       } else if (responseOfType?.example !== undefined) {
         tab.examples = [{ label: t("Example"), sample: getRaw(responseOfType.example) }];
       } else if (responseOfType?.schema) {
-        // The properties hidden from responses are left out, as in Schema UI.
         const value = sample(responseOfType.schema, { skipWriteOnly: true });
         tab.examples = [{ label: t("Example"), sample: value }];
       }

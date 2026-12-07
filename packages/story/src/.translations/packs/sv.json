@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 objekt",
+  "Add Item(story arguments form)": "Lägg till objekt",
+  "Back(story controls)": "Tillbaka",
+  "Breadcrumb(story controls)": "Länkstig",
+  "Encountered error when rendering the component.(story error boundary)": "Ett fel uppstod när komponenten renderades.",
+  "Enter value(story arguments form)": "Ange värde",
+  "Fullscreen(story controls)": "Helskärm",
+  "Not set(story arguments form)": "Inte angivet",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Ta bort objekt",
+  "Remove(story arguments form)": "Ta bort",
+  "Reset(story controls)": "Återställ",
+  "Reset(story error boundary)": "Återställ",
+  "Select(story arguments form)": "Välj",
+  "Show Property(story arguments form)": "Visa property",
+  "Switch Field(story controls)": "Byt fält",
+  "Type(story arguments form)": "Typ",
+  "Unset(story arguments form)": "Rensa värdet",
+  "Variant(story controls)": "Variant",
+  "{count} items(story arguments form)": "{count} objekt"
+}

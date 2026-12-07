@@ -4,12 +4,6 @@ import type ForceGraph from "force-graph";
 import { useRouter } from "vuesho/client";
 import type { GraphViewProps, Link, Node } from "./index";
 
-/**
- * `ForceGraph2D` of `react-force-graph-2d` is a React wrapper of `force-graph`, which this component mounts itself. The
- * wrapper sets the props of the graph on every render, and a render follows each change of the tooltip, so the graph
- * redraws its highlight when the hovered node changes. `apply()` sets them again on that change, as the wrapper does.
- * `force-graph` and `d3-force` load once the component is mounted, as the source loads `react-force-graph-2d`.
- */
 const props = defineProps<GraphViewProps & { containerRef: HTMLDivElement | null }>();
 const element = useTemplateRef<HTMLDivElement>("element");
 const router = useRouter();
@@ -33,7 +27,6 @@ const handleNodeHover = (node: Node | null) => {
   }
 };
 
-// Custom node rendering: circle with text label below
 const nodeCanvasObject = (node: Node, ctx: CanvasRenderingContext2D) => {
   const container = props.containerRef;
   if (!container) return;
@@ -41,7 +34,6 @@ const nodeCanvasObject = (node: Node, ctx: CanvasRenderingContext2D) => {
   const fontSize = 14;
   const radius = 5;
 
-  // Draw circle
   ctx.beginPath();
   ctx.arc(node.x!, node.y!, radius, 0, 2 * Math.PI, false);
 
@@ -53,7 +45,6 @@ const nodeCanvasObject = (node: Node, ctx: CanvasRenderingContext2D) => {
     : style.getPropertyValue("--node-color");
   ctx.fill();
 
-  // Draw text below the node
   ctx.font = `${fontSize}px Sans-Serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -79,7 +70,6 @@ const linkColor = (link: Link) => {
   return `color-mix(in oklab, ${style.getPropertyValue("--color-fd-muted-foreground")} 50%, transparent)`;
 };
 
-// Enrich nodes with neighbors for hover effects
 const enrichedNodes = computed(() => {
   const { nodes, links } = structuredClone(props.graph);
   for (const node of nodes) {
@@ -124,6 +114,8 @@ onMounted(async () => {
   apply();
 });
 watch(enrichedNodes, (data) => graph?.graphData(data));
+// `react-force-graph-2d` of the source sets the props of the graph on every render, which follows each change of the
+// tooltip, and that redraws the highlight of the hovered node.
 watch(tooltip, apply);
 onUnmounted(() => {
   unmounted = true;

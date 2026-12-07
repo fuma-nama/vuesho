@@ -1,9 +1,6 @@
 import type { Component } from "vue";
 import { z } from "zod";
 
-// Written here rather than taken from Fumadocs, whose schema has the fields of its integrations, which their plugins
-// declare in Vuesho.
-
 const icon = z.custom<string | Component>(
   (value) =>
     typeof value === "string" ||

@@ -5,10 +5,6 @@ export const entries = {
   bin: "src/bin.ts",
 };
 
-// The command and `create()`. The build bundles only what a site never meets:
-// `@clack/prompts`, with which the command asks its questions. No site or other package of Vuesho has it, and
-// `npm create` then downloads one package less. The versions that a new site lists come from `create-vuesho-versions`
-// (`src/versions.ts`), and `turbo.json` rebuilds the command when they change.
 export default packageBuild({
   entries,
   platform: "node",

@@ -32,13 +32,20 @@ const mirrorClass = cn(
 
 function update(value: string) {
   input.value = value;
-  localStorage.setItem(StorageKey, value);
+  try {
+    localStorage.setItem(StorageKey, value);
+  } catch {
+    // blocked storage, the draft is not kept
+  }
 }
 
-// read after hydration, as the server has no drafts
 onMounted(() => {
-  const draft = localStorage.getItem(StorageKey);
-  if (draft) input.value = draft;
+  try {
+    const draft = localStorage.getItem(StorageKey);
+    if (draft) input.value = draft;
+  } catch {
+    // blocked storage has no drafts
+  }
 });
 
 // The server runs an immediate watcher too, so it starts once mounted.
@@ -58,7 +65,6 @@ function submit() {
   update("");
 }
 
-// pressing the padding focuses the input
 function onMouseDown(e: MouseEvent) {
   if (e.target !== e.currentTarget) return;
   e.preventDefault();

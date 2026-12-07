@@ -17,7 +17,6 @@ import { VueshoError } from "../site/error";
 import { resolveBuiltFile, OWN_MANIFEST } from "../vite/deps";
 import { PLUGIN_NAME, type VueshoApi } from "../vite/state";
 
-/** The config files that Vite looks for in the root (https://vite.dev/config/#configuring-vite). */
 const VITE_CONFIG_FILES = ["js", "mjs", "ts", "cjs", "mts", "cts"].map(
   (ext) => `vite.config.${ext}`,
 );
@@ -45,7 +44,6 @@ Options
   -h, --help
 `;
 
-/** The arguments of the command. `--host` without a value, last or before an option, listens on every address. */
 export function parseCommand(args: string[]) {
   const isBareHost = (arg: string, i: number) =>
     arg === "--host" && (i === args.length - 1 || args[i + 1]!.startsWith("-"));
@@ -71,11 +69,9 @@ export function parseCommand(args: string[]) {
     );
   }
 
-  // `run` takes the script before the root.
   const [command, ...rest] = positionals;
   const [script, dir] = command === "run" ? rest : [undefined, rest[0]];
 
-  // Only what the command line sets, so the config gives the rest.
   const listen: Record<string, unknown> = {};
   const host = args.some(isBareHost) || values.host;
   if (host !== undefined) listen.host = host;
@@ -89,24 +85,18 @@ export function parseCommand(args: string[]) {
   return { command, script, dir, values, listen, shared };
 }
 
-/**
- * The config of a site: its `vite.config`, or the config file of the package, which Vite loads as a file too, so a
- * restart of the server creates the plugins again.
- */
 export function resolveSiteConfig(root: string, own: InlineConfig = {}): InlineConfig {
   return VITE_CONFIG_FILES.some((name) => existsSync(path.join(root, name)))
     ? { root, ...own }
     : { root, configFile: resolveBuiltFile("site-config"), configLoader: "native", ...own };
 }
 
-/** The plugins of a config, as Vite flattens them. */
 async function flattenPlugins(option: PluginOption): Promise<Plugin[]> {
   const value = await option;
   if (Array.isArray(value)) return (await Promise.all(value.map(flattenPlugins))).flat();
   return value ? [value] : [];
 }
 
-/** Without the plugin, Vite would serve an empty project. */
 function checkPlugin(root: string, plugins: readonly Plugin[]): Plugin {
   const own = plugins.find((plugin) => plugin.name === PLUGIN_NAME);
   if (own) return own;
@@ -118,8 +108,14 @@ function checkPlugin(root: string, plugins: readonly Plugin[]): Plugin {
   );
 }
 
+const flushOutput = () =>
+  Promise.all(
+    [process.stdout, process.stderr].map(
+      (stream) => new Promise((resolve) => stream.write("", resolve)),
+    ),
+  );
+
 export async function run(args: string[]): Promise<void> {
-  // `add` has options of its own.
   if (args[0] === "add") {
     const { runAdd } = await import("./add");
     process.exitCode = await runAdd(args.slice(1));
@@ -145,12 +141,8 @@ export async function run(args: string[]): Promise<void> {
     );
   }
 
-  // From the folder the command runs in, as the path was written.
   const file = script && path.resolve(script);
-  // The real root becomes the working folder, as with `cd <root> && vuesho <command>`, so a relative path of the site
-  // starts there. Through a link, like `/tmp` on macOS, the roots of Vite and Nitro and the working folder are then one
-  // path: Vite resolves the real path of its root only since 8.2, which the peer range doesn't require, and Nitro's root
-  // is the one Vite is given.
+  // Vite resolves the real path of its root only since 8.2, and Nitro takes the root that Vite is given.
   const root = realpathSync(path.resolve(dir ?? "."));
   process.chdir(root);
 
@@ -164,26 +156,16 @@ export async function run(args: string[]): Promise<void> {
     const builder = await createBuilder(resolveSiteConfig(root, shared));
     checkPlugin(root, builder.config.plugins);
     await builder.buildApp();
-    // The build runs the code of the site, which can leave a timer or a connection open, so the command ends the process
-    // once the build is done. A write's callback runs once the writes before it are sent, which `exit()` would drop.
-    await Promise.all(
-      [process.stdout, process.stderr].map(
-        (stream) => new Promise((resolve) => stream.write("", resolve)),
-      ),
-    );
-
+    // The code of the site can leave a timer or a connection open.
+    await flushOutput();
     process.exit();
   } else if (command === "prepare") {
-    // The files come from the config alone, which the plugin evaluates once Vite's config is resolved, with no server.
     const config = await resolveConfig(resolveSiteConfig(root, shared), "serve");
     const plugin = checkPlugin(root, config.plugins);
     await (plugin.api as VueshoApi).writeEditorFiles();
   } else if (command === "run") {
-    // Start the site in the server environment of a development server that doesn't listen, then import the script in
-    // the same module runner as the server entry, so the script reads the started site with `getSiteContext()`
-    // (https://vite.dev/guide/api-environment-runtimes#modulerunner). The plugin runs without Nitro's plugins, whose
-    // dev worker would import the server entry a second time, so the command loads the config itself to tell the
-    // plugin first.
+    // The dev worker of Nitro's plugins would import the server entry a second time, so the plugin is told to run
+    // without them before the server is created.
     const own = resolveSiteConfig(root, shared);
     const loaded = await loadConfigFromFile(
       { command: "serve", mode: shared.mode ?? "development" },
@@ -198,8 +180,7 @@ export async function run(args: string[]): Promise<void> {
     const plugin = checkPlugin(root, await flattenPlugins(config.plugins));
     (plugin.api as VueshoApi).runScript();
 
-    // The server never listens, so no request can reach the files that `fs.strict` keeps from the network, while it
-    // would refuse the server entry: a file of this package, outside the root, that no module of the site imports.
+    // `fs.strict` would refuse the server entry, a file of this package outside the root. The server never listens.
     const server = await createServer({
       ...mergeConfig(config, {
         ...shared,
@@ -220,8 +201,6 @@ export async function run(args: string[]): Promise<void> {
       try {
         await runner.import(file!);
       } catch (error) {
-        // The script is the site's own code, so its error keeps the stack, which the runner maps to the sources, where
-        // the command prints only the message of its own errors.
         console.error(error);
         process.exitCode = 1;
       }

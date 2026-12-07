@@ -41,12 +41,13 @@ const hastContent = computed<VNodeChild>(() => {
   return toVNodes(item.hastContent, table.header ? rowRenderOptions : tableRenderOptions);
 });
 
-/** Called while rendering, because it calls a slot. */
+// Called while rendering, because it calls a slot.
 function content(): VNodeChild {
   const { item } = props;
   if (item.type === "action") return item.node;
-  if (slots.renderMarkdown && typeof item.content === "string")
+  if (slots.renderMarkdown && typeof item.content === "string") {
     return slots.renderMarkdown({ content: item.content });
+  }
   if (!("hastContent" in item)) return item.content;
   return hastContent.value;
 }

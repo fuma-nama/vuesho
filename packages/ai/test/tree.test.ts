@@ -3,7 +3,6 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { renderers } from "../src/ui/markdown/parse";
 
-// A block of an answer, as the core's Markdown renderer renders it with the plugins of the chat.
 const html = async (source: string, live: boolean) => {
   const { Markdown } = live ? renderers.streamed : renderers.plain;
   const out = await renderToString(createSSRApp(() => h(Markdown, null, () => source)));

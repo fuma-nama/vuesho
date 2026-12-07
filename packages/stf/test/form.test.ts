@@ -1,10 +1,7 @@
-// The values of a form are reactive: a computed that reads a field follows its edits, as a render does, and a request
-// reads them as plain data.
 import { expect, test } from "vitest";
 import { computed, createApp, effectScope, isReactive, nextTick } from "vue";
 import { DataEngine, useFieldValue, useListener, useStf } from "@vuesho/stf";
 
-/** Runs composables as the setup of a component runs them, with their effects stopped by the returned function. */
 function setup<T>(fn: () => T): [T, () => void] {
   const scope = effectScope();
   const result = createApp({}).runWithContext(() => scope.run(fn)!);
@@ -40,7 +37,6 @@ test("`update` sets a field whose parent exists, and `delete` moves the items af
   expect(engine.delete(["tags", 0])).toBe("a");
   expect(engine.delete(["meta", "k"])).toBe(1);
   expect(engine.getData()).toEqual({ tags: ["b", "c"], meta: {} });
-  // An inherited property isn't a field.
   expect(engine.get(["meta", "toString"])).toBeUndefined();
 });
 

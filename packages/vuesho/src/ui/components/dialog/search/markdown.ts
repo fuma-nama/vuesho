@@ -74,7 +74,10 @@ export const renderOptions: ToVNodesOptions = { components: mdComponents };
 const Children = component((_, { slots }) => slots.default?.());
 
 const TableCell = component((props, { slots }) =>
-  h("div", { ...props, class: "min-w-0 not-last:truncate last:line-clamp-2" }, slots.default?.()),
+  h("div", { ...props, class: "min-w-0 not-last:truncate last:line-clamp-2" }, [
+    // WebKit paints no `::highlight()` on text placed directly in a `-webkit-box`, as `line-clamp` makes the cell.
+    h("span", slots.default?.()),
+  ]),
 );
 
 // These options render a table as its cells only, and the grid of `<SearchDialogListTable />` lays them out.
@@ -90,7 +93,6 @@ export const tableRenderOptions: ToVNodesOptions = {
   },
 };
 
-// For the rows of a table with a header, which `<SearchDialogListTable />` shows once.
 export const rowRenderOptions: ToVNodesOptions = {
   components: { ...tableRenderOptions.components, thead: component(() => null) },
 };

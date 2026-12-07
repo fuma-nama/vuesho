@@ -1,4 +1,4 @@
-// Ported from `packages/graphql/src/playground/use-playground.ts` of Fumadocs at `@fumadocs/graphql@0.5.3`.
+// Ported from `packages/graphql/src/playground/use-playground.ts` of Fumadocs.
 
 import { computed, onBeforeUnmount, shallowRef, watch, type Ref } from "vue";
 import { isRequiredArgument, type GraphQLField } from "graphql";
@@ -71,7 +71,6 @@ export interface Playground {
 
 const addEntry = addLogEntry<LogEntry>;
 
-/** The variables and the headers to send, from the JSON of the data of the form, which has no `undefined` value. */
 export function toRequestValues(json: string): Pick<PlaygroundRequest, "variables" | "headers"> {
   const { variables, headers } = JSON.parse(json) as {
     variables: unknown;
@@ -90,12 +89,10 @@ export function useRequestValues(): Readonly<
   Ref<Pick<PlaygroundRequest, "variables" | "headers">>
 > {
   const engine = useDataEngine();
-  // `get([])` reads the form through its reactive values, so the computed follows nested edits too.
   const json = computed(() => JSON.stringify(engine.value.get([])));
   return computed(() => toRequestValues(json.value));
 }
 
-/** The optional arguments that have values, as a string to compare. */
 function getSetArguments(field: GraphQLField<unknown, unknown>, variables: unknown): string {
   let out = "";
   if (!isPlainObject(variables)) return out;
@@ -113,10 +110,8 @@ export function usePlayground(): Playground {
   const ctx = useRenderContext();
   const options = ctx.playground ?? {};
   const operation = useOperation();
-  // The example in the editor and the form. The selected one loads when the dialog opens.
   const loaded = shallowRef(operation.value.selected);
   const example = computed(() => operation.value.examples.at(loaded.value));
-  // It is restored with its headers when the dialog first opens.
   const url = shallowRef("");
   const query = shallowRef(example.value?.query ?? "");
   const stf = useStf({
@@ -131,7 +126,6 @@ export function usePlayground(): Playground {
   const response = shallowRef<PlaygroundResponse>();
   const status = shallowRef<ConnectionStatus>("closed");
   const log = shallowRef<LogEntry[]>([]);
-  /** Stops the running subscription. */
   let stopSubscription: (() => void) | null = null;
   let restored = false;
 
@@ -140,7 +134,6 @@ export function usePlayground(): Playground {
     return isPlainObject(variables) && variables[name] !== undefined;
   }
 
-  // Setting or unsetting an optional argument, in the form or as JSON, declares or removes its variable.
   const setArguments = computed(() =>
     getSetArguments(operation.value.field, engine.get(["variables"])),
   );
@@ -158,7 +151,6 @@ export function usePlayground(): Playground {
     const variables = structuredClone(item?.variables) ?? {};
     engine.reset({ variables, headers: engine.get(["headers"]) });
     query.value = item?.query ?? "";
-    // The example keeps its document.
     syncedArguments = getSetArguments(operation.value.field, variables);
     loaded.value = index;
   }
@@ -173,7 +165,6 @@ export function usePlayground(): Playground {
     url.value = value;
   }
 
-  /** The request of the form. Its document declares the variables set, and its headers are stored for the endpoint. */
   function prepare(): PlaygroundRequest {
     const document = syncOperationVariables(query.value, operation.value.field, isSet);
     query.value = document;
@@ -181,7 +172,6 @@ export function usePlayground(): Playground {
     const stored = readStored();
     const origin = getEndpointOrigin(url.value);
     writeStored({
-      // The endpoint of subscriptions isn't the one of queries.
       url: operation.value.kind === "subscription" ? stored.url : url.value,
       headers: origin ? { ...stored.headers, [origin]: values.headers } : stored.headers,
     });
@@ -198,7 +188,6 @@ export function usePlayground(): Playground {
     current();
   }
 
-  // The subscription ends with the page.
   onBeforeUnmount(stop);
 
   return {
@@ -222,14 +211,15 @@ export function usePlayground(): Playground {
       if (!restored) {
         restored = true;
         let next = options.url || readStored().url || "";
-        if (operation.value.kind === "subscription")
+        if (operation.value.kind === "subscription") {
           next = options.subscriptionUrl ?? (next && getSubscriptionUrl(next));
+        }
         changeUrl(next);
       }
 
-      // The running subscription keeps its document.
-      if (loaded.value !== operation.value.selected && !stopSubscription)
+      if (loaded.value !== operation.value.selected && !stopSubscription) {
         load(operation.value.selected);
+      }
     },
     isSending,
     response,
@@ -258,7 +248,6 @@ export function usePlayground(): Playground {
     subscribe() {
       if (stopSubscription) return;
       const request = prepare();
-      // No handler runs after the subscription is stopped.
       function end(entry: Omit<LogEntry, "id" | "time">) {
         stopSubscription = null;
         status.value = "closed";
@@ -282,7 +271,6 @@ export function usePlayground(): Playground {
   };
 }
 
-/** The URL of a subscription by default: `url` with a `ws://` or `wss://` scheme, as the source gives it. */
 function getSubscriptionUrl(url: string): string {
   try {
     return new URL(url, window.location.href).href.replace(/^http(s?):/, "ws$1:");

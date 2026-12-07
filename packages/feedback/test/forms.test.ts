@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The text form opens on a selection that starts in a block of its content, with the Highlight API stubbed. Both forms send their feedback
-// and keep the last one in `localStorage`.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createApp, h, nextTick, shallowRef, type Component } from "vue";
 import { mount as mountApp, stubBrowser } from "@vuesho/testing/dom";
@@ -38,7 +36,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The content that `FeedbackText` wraps. */
 const article = `<p id="first" data-block="feedback">The first <strong>block</strong>.</p>
   <p id="second" data-block="feedback">The second block.</p>
   <p>Not a block.</p>
@@ -53,9 +50,7 @@ function mount(
     render: () => h(component, props, () => h("article", { innerHTML: article })),
   });
   provide(app);
-  // The key of the translations that `useTranslations()` of the UI reads.
   app.provide(Symbol.for("fd-translations"), shallowRef(translations));
-  // The app mounts in `#app`, after the paragraph outside of the content.
   return mountApp(app, Object.assign(document.createElement("div"), { id: "app" }));
 }
 
@@ -86,14 +81,11 @@ describe("text feedback", () => {
     expect(popup()?.textContent).toContain("Feedback");
     expect(popup()?.className).toContain("select-none");
 
-    // A selection that ends in an element inside the block counts.
     await select(text("first"), 0, document.querySelector("strong")!.firstChild!, 5);
     expect(popup()).not.toBeNull();
-    // As in Fumapress, the block is the one the selection starts in.
     await select(text("third"), 3, text("fourth"), 3);
     expect(popup()).not.toBeNull();
 
-    // A selection across paragraphs, outside a block or outside the content shows nothing.
     await select(text("first"), 4, text("second"), 3);
     expect(popup()).toBeNull();
     const notBlock = document.querySelector("article > p:not([id])")!.firstChild!;
@@ -106,7 +98,6 @@ describe("text feedback", () => {
   test("the expanded form highlights the selection, and Escape or a click outside closes it", async () => {
     mount(FeedbackText, { action: "/api/feedback/text" });
     await select(text("second"), 4, text("second"), 10);
-    // Pressing in a block keeps the tooltip, since that is where the reader selects.
     document.getElementById("first")!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     await nextTick();
     expect(popup()).not.toBeNull();
@@ -125,7 +116,6 @@ describe("text feedback", () => {
     await select(text("second"), 4, text("second"), 10);
     popup()!.querySelector("button")!.click();
     await nextTick();
-    // Pressing in the popup keeps it open, and pressing outside closes it.
     popup()!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     expect(popup()).not.toBeNull();
     document.getElementById("first")!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
@@ -189,7 +179,6 @@ describe("page feedback", () => {
       opinion: "bad",
       message: "Missing a step.",
     });
-    // The buttons stay disabled until the reader submits again.
     expect(bad!.disabled).toBe(true);
   });
 
@@ -249,7 +238,6 @@ test("the texts of the forms are the keys of their translations", async () => {
   vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
     Response.json({ githubUrl: "https://github.com" }),
   );
-  // Collects every text the forms read. Each text renders as its key.
   const read = new Set<string>();
   const translations = new Proxy({} as Record<string, string>, {
     // Only the texts count, not the flags Vue reads on an object, like `__v_isRef`.

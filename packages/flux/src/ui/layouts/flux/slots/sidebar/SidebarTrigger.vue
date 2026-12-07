@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, type ButtonHTMLAttributes } from "vue";
 import { SidebarIcon, XIcon } from "../../../../icons";
-import { AnimatePresence, motion } from "motion-v";
 import * as Base from "vuesho/ui/components/sidebar/base";
 import { useTranslations } from "vuesho/ui/translate";
 
@@ -24,26 +23,11 @@ const label = computed(() =>
     aria-controls="nd-sidebar"
     @click="setOpen(!open)"
   >
-    <AnimatePresence mode="wait">
-      <motion.span
-        :key="open ? 'open' : 'closed'"
-        :transition="{ duration: 0.2 }"
-        :initial="{
-          y: '100%',
-          opacity: 0,
-        }"
-        :animate="{
-          y: 0,
-          opacity: 1,
-        }"
-        :exit="{
-          y: '100%',
-          opacity: 0,
-        }"
-      >
-        <XIcon v-if="open" />
-        <SidebarIcon v-else />
-      </motion.span>
-    </AnimatePresence>
+    <span
+      class="grid *:col-start-1 *:row-start-1 *:transition-[translate,opacity] *:duration-200 *:ease-[ease-out] motion-reduce:*:transition-none"
+    >
+      <SidebarIcon :class="open ? 'translate-y-full opacity-0' : 'delay-200'" />
+      <XIcon :class="open ? 'delay-200' : 'translate-y-full opacity-0'" />
+    </span>
   </button>
 </template>

@@ -26,7 +26,6 @@ provide(SlotsKey, slots);
 
 <template>
   <Highlighted :highlighter="highlighter" :lang="lang" :code="code" :components="components">
-    <!-- only loading suspends -->
     <template v-if="wrapInSuspense && highlighter.loadLanguage" #fallback>
       <Placeholder :code="code" :components="components" />
     </template>

@@ -1,11 +1,8 @@
 import type { Element, ElementContent, Nodes, Parents } from "hast";
 import { Fragment, h, type Component, type IntrinsicElementAttributes, type VNodeChild } from "vue";
 
-// A port of `fumadocs-core/utils/hast-to-jsx`. Vue takes different input than React: attribute names as written in HTML
-// (`tabindex`, `stroke-width`) instead of React props, `style` strings as they are, `innerHTML` for
-// `dangerouslySetInnerHTML`, and the children of a component as its default slot. The MDX nodes and the `evaluator` of
-// the source are left out, because Markdown reaches Vue through its compilers, and what renders hast here (the code of
-// a highlighter, search results) has none.
+// A port of `fumadocs-core/utils/hast-to-jsx`, without the MDX nodes and the `evaluator`, since Markdown reaches Vue
+// through its compilers.
 
 export type Components = {
   [Tag in keyof IntrinsicElementAttributes]: Component | keyof IntrinsicElementAttributes;
@@ -24,8 +21,6 @@ export interface Schema {
   commaSeparated: string[];
 }
 
-// The names that `property-information` 7 knows: React props, or attributes when they have `-` or `:` (`stroke-width`,
-// `xlink:href`). Capitalized names are `on*` handlers, and `aria` lists the `aria*` properties.
 const aria =
   "ActiveDescendant Atomic AutoComplete Busy Checked ColCount ColIndex ColSpan Controls Current DescribedBy Details Disabled DropEffect ErrorMessage Expanded FlowTo Grabbed HasPopup Hidden Invalid KeyShortcuts Label LabelledBy Level Live Modal MultiLine MultiSelectable Orientation Owns Placeholder PosInSet Pressed ReadOnly Relevant Required RoleDescription RowCount RowIndex RowSpan Selected SetSize Sort ValueMax ValueMin ValueNow ValueText";
 const common =
@@ -77,13 +72,11 @@ function element(
     const prop = propertyName(schema, name);
     if (Array.isArray(value)) {
       value = schema.commaSeparated.includes(prop)
-        ? // A trailing empty item stays visible, like in `comma-separated-tokens`.
-          (value.join(", ") + (value.at(-1) === "" ? ", " : "")).trim()
+        ? (value.join(", ") + (value.at(-1) === "" ? ", " : "")).trim()
         : value.join(" ").trim();
     }
 
     if (prop === "style") {
-      // Vue takes the `style` attribute as it is.
       props.style = typeof value === "object" ? value : String(value);
     } else if (
       prop === "align" &&
@@ -102,8 +95,6 @@ function element(
     ? state.components[node.tagName as keyof Components]
     : node.tagName;
   const first = node.children[0];
-  // The work per element dominates highlighted code, at render and at hydration, so its spans render as one HTML
-  // string, as the source does.
   if (
     typeof type === "string" &&
     first?.type === "element" &&
@@ -117,7 +108,6 @@ function element(
   return create(type, props, children(node, state, schema), key);
 }
 
-/** Spans with class, style and `data-*` attributes, and text, as HTML; `undefined` for other content. */
 function toHtml(nodes: ElementContent[]): string | undefined {
   let html = "";
   for (const node of nodes) {
@@ -130,8 +120,9 @@ function toHtml(nodes: ElementContent[]): string | undefined {
     html += "<span";
     for (const name in node.properties) {
       const value = node.properties[name];
-      if (value === null || value === undefined || Number.isNaN(value) || name === "children")
+      if (value === null || value === undefined || Number.isNaN(value) || name === "children") {
         continue;
+      }
       const attribute = name === "className" ? "class" : name;
       if (attribute !== "class" && attribute !== "style" && !attribute.startsWith("data-")) return;
       if (typeof value !== "string" && typeof value !== "number" && !Array.isArray(value)) return;
@@ -199,10 +190,6 @@ function create(
   return list.length > 0 ? h(component, own, { default: () => list }) : h(component, own);
 }
 
-/**
- * Maps known names to the attributes of Vue. HTML attributes are case-insensitive and written in lowercase, while SVG
- * attributes keep their case when `caseSensitive` is set. Handlers keep their React names, which Vue uses too.
- */
 function createNames(list: string, caseSensitive: boolean): Map<string, string> {
   const names = new Map([["class", "class"]]);
   for (const name of aria.split(" ")) {
@@ -245,7 +232,6 @@ function dataName(name: string): string {
   return rest.charCodeAt(0) === 45 ? `data${rest}` : `data-${rest}`;
 }
 
-/** Whether the text is inter-element white space, as `hast-util-whitespace` checks it. */
 function isWhitespace(value: string): boolean {
   for (let i = 0; i < value.length; i++) {
     const code = value.charCodeAt(i);

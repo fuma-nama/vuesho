@@ -7,17 +7,13 @@ import { createLocalHtml, localHtmlPlugin } from "@vuesho/local-html";
 import type { LocalHtmlPluginTypes } from "../src/source";
 import localHtmlTheme from "@vuesho/local-html/theme";
 
-// These are the types a site reads, from the declarations of the build.
-
 test("a page has the title, the description and the metadata of its document, and the body `local-html`", () => {
   const pages = createLocalHtml({ dir: "pages" });
   const site = createSite({ pages: pages.source() }).plugins(localHtmlPlugin()).config({});
   type Data = PageOf<typeof site, "pages">["data"];
   expectTypeOf<Data["title"]>().toEqualTypeOf<string>();
   expectTypeOf<Data["metadata"]>().toEqualTypeOf<Record<string, string>>();
-  // The browser doesn't receive the HTML of the page.
   expectTypeOf<Extract<keyof Data, symbol>>().toBeNever();
-  // The site has the types of the plugin.
   expectTypeOf<NonNullable<(typeof site)["~types"]>["plugins"]["bodies"]>().toEqualTypeOf<
     LocalHtmlPluginTypes["bodies"]
   >();

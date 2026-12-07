@@ -17,7 +17,6 @@ export const sources = {
   "./css/*": "./src/css/*",
 };
 
-// It bundles nothing: the layout imports `motion-v`, its dependency, and the UI of `vuesho` by its entries.
 export default packageBuild({
   entries,
   sources,

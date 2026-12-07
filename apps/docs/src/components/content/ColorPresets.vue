@@ -1,6 +1,4 @@
 <script lang="ts">
-// A card for each color preset of `vuesho/style`, with its colors in light and dark mode. The colors are read from the
-// presets' stylesheets, so the cards follow the presets of `vuesho`.
 import defaults from "vuesho/css/lib/default-colors.css?raw";
 import aspen from "vuesho/css/aspen.css?raw";
 import black from "vuesho/css/black.css?raw";
@@ -40,7 +38,6 @@ interface Modes {
   dark: Colors;
 }
 
-// In the Markdown of the page, the presets are the lines that import them.
 defineOptions({
   markdown: () =>
     md.fence(
@@ -51,16 +48,15 @@ defineOptions({
     ),
 });
 
-// The `--color-fd-*` variables of a stylesheet: those of `@theme` and `:root` are the light mode, and those of `.dark`
-// the dark mode. A rule for one element, like `#nd-sidebar`, is left out.
 function colorsOf(css: string, base?: Modes): Modes {
   const modes: Modes = { light: { ...base?.light }, dark: { ...base?.dark } };
   const source = css.replace(/\/\*[\s\S]*?\*\//g, "");
   for (const [, selector = "", body = ""] of source.matchAll(/([^{};]*)\{([^{}]*)\}/g)) {
     const names = selector.trim().split(/\s*,\s*/);
     const targets: Colors[] = [];
-    if (names.some((name) => name.startsWith("@theme") || name === ":root"))
+    if (names.some((name) => name.startsWith("@theme") || name === ":root")) {
       targets.push(modes.light);
+    }
     if (names.includes(".dark")) targets.push(modes.dark);
     for (const [, name = "", value = ""] of body.matchAll(/--color-fd-([\w-]+):\s*([^;]+);/g)) {
       for (const target of targets) target[name] = value.trim();
@@ -73,11 +69,11 @@ const labels: Record<string, string> = { vitepress: "VitePress", shadcn: "shadcn
 const base = colorsOf(defaults);
 const presets = Object.entries(stylesheets).map(([name, css]) => {
   const modes = colorsOf(css, base);
+  const hasOwnColors = !Object.values(modes.light).some((value) => value.includes("var("));
   return {
     name,
     label: labels[name] ?? name[0]!.toUpperCase() + name.slice(1),
-    // The shadcn preset reads the variables of the site's shadcn/ui theme, so it has no colors of its own.
-    modes: Object.values(modes.light).some((value) => value.includes("var(")) ? undefined : modes,
+    modes: hasOwnColors ? modes : undefined,
   };
 });
 

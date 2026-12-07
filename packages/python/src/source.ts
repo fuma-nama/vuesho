@@ -1,24 +1,24 @@
 import { readFile } from "node:fs/promises";
 import type { Element, Nodes, Root } from "hast";
-import { fromHtml } from "hast-util-from-html";
+import { fromParse5 } from "hast-util-from-parse5";
 import markdownIt from "markdown-it";
+import { parseFragment } from "parse5";
 import type { AppShape, Context, SourceFile, StructuredData, TOCEntry } from "vuesho/config";
 import { highlightCode } from "vuesho/highlight";
 import {
   pageMarkdownSyntax,
   extractStructuredData,
   buildToc,
+  highlightCodeBlocks,
   type MarkdownOptions,
 } from "vuesho/markdown";
 import { buildPages, type PyModule, type PythonGroupBy, type PythonPageKind } from "./pages";
 
-/** The key of what the plugin reads of a page on its data. A symbol key keeps it on the server. */
+// The `data` of a page is sent to the browser as JSON, which leaves out a symbol key.
 const pythonKey: unique symbol = Symbol("vuesho:python");
 
-/** Markdown of a package rendered for a page: the tree of its body, its table of contents and its search data. */
 export interface RenderedPage {
   tree: Root;
-  /** The types and values that the components of the tree highlight, by their language and code. */
   highlighted: Record<string, Root>;
   toc: TOCEntry[];
   structuredData: StructuredData;
@@ -28,19 +28,12 @@ interface PythonPageData {
   title: string;
   [pythonKey]: {
     kind: PythonPageKind;
-    /** Writes the Markdown of the page. */
     markdown: () => string;
-    /** Renders the Markdown of the page. */
     render: (ctx: Context, page: AppShape["page"]) => Promise<RenderedPage>;
-    /** The JSON that the page comes from, which a built server reads again. */
     file: string;
   };
 }
 
-/**
- * The code that a component of `ui/components` highlights with `InlineCode`, by its element: its type and its value, or
- * `None` for a function that returns nothing.
- */
 function getInlineCode({ tagName, properties }: Element): string[] {
   const { type, value } = properties as { type?: string; value?: string };
   switch (tagName) {
@@ -58,7 +51,6 @@ function getInlineCode({ tagName, properties }: Element): string[] {
   }
 }
 
-/** The elements of a tree, in the order of the tree. */
 function* listElements(node: Nodes): Generator<Element> {
   if (node.type === "element") yield node;
   if ("children" in node) {
@@ -66,19 +58,11 @@ function* listElements(node: Nodes): Generator<Element> {
   }
 }
 
-/** `fromHtml()` gives each node its position in the HTML, which the browser doesn't need. */
-function stripPositions<T extends Nodes>(node: T): T {
-  delete node.position;
-  if ("children" in node) {
-    for (const child of node.children) stripPositions(child);
-  }
-
-  return node;
-}
+const parseHtml = (html: string) =>
+  fromParse5(parseFragment(html, { scriptingEnabled: false })) as Root;
 
 type PythonSourceConfig = { pageData: PythonPageData; metaData: Record<string, never> };
 
-/** What the plugin reads of a page of a Python source: its Markdown, its kind and how it renders. */
 export const getPythonPage = (page: {
   data: object;
 }): PythonPageData[typeof pythonKey] | undefined =>
@@ -137,7 +121,6 @@ export interface Python {
  * that `fumapy-generate` writes. It reads nothing when it is called.
  */
 export function createPython(options: PythonOptions): Python {
-  // The generated Markdown writes HTML for its components, like `<Callout>`, and keeps docstrings as text.
   const md = markdownIt({ html: true, linkify: true }).use(pageMarkdownSyntax);
   for (const plugin of options.markdownItPlugins ?? []) {
     if (Array.isArray(plugin)) md.use(...plugin);
@@ -148,34 +131,15 @@ export function createPython(options: PythonOptions): Python {
     const env = {};
     const tokens = md.parse(getPythonPage(page)!.markdown(), env);
 
-    // markdown-it highlights synchronously, so the code blocks of the tokens are highlighted first, with the site's
-    // highlighter, and `highlight` gives them.
-    const blocks = new Map<string, string>();
+    const highlight = await highlightCodeBlocks(md, tokens);
+    const html = md.renderer.render(tokens, { ...md.options, highlight }, env);
+    const tree = parseHtml(html);
+
+    const highlighted: Record<string, Root> = {};
     const renderAttributes = (attributes: Record<string, string>) =>
       Object.entries(attributes)
         .map(([name, value]) => ` ${name}="${md.utils.escapeHtml(value)}"`)
         .join("");
-    for (const { type, info, content } of tokens) {
-      if (type !== "fence") continue;
-
-      const lang = md.utils.unescapeAll(info).trim().split(/\s+/)[0] ?? "";
-      const { pre, code, html } = await highlightCode(content.replace(/\n$/, ""), {
-        lang: lang || "plaintext",
-      });
-      const block = `<pre${renderAttributes(pre)}><code${renderAttributes(code)}>${html}</code></pre>`;
-      blocks.set(`${lang}\n${content}`, block);
-    }
-
-    const options = {
-      ...md.options,
-      highlight: (content: string, lang: string) => blocks.get(`${lang}\n${content}`) ?? "",
-    };
-    const html = md.renderer.render(tokens, options, env);
-    const tree = stripPositions(fromHtml(html, { fragment: true }));
-
-    // The components highlight their types with the site's highlighter, here, so a page renders in the browser without
-    // one, and the cards link the pages by their files, which resolve from the page, as in the source.
-    const highlighted: Record<string, Root> = {};
     for (const element of listElements(tree)) {
       const { href } = element.properties;
       if (element.tagName === "card" && typeof href === "string" && href.startsWith(".")) {
@@ -188,7 +152,7 @@ export function createPython(options: PythonOptions): Python {
 
         const { pre, code: inner, html } = await highlightCode(code, { lang: "python" });
         const block = `<pre${renderAttributes(pre)}><code${renderAttributes(inner)}>${html}</code></pre>`;
-        highlighted[key] = stripPositions(fromHtml(block, { fragment: true }));
+        highlighted[key] = parseHtml(block);
       }
     }
 
@@ -221,7 +185,6 @@ export function createPython(options: PythonOptions): Python {
       };
     },
     dynamicSource({ baseDir, staleTime } = {}) {
-      // A file that didn't change gives the same pages, so they don't compile again.
       let last: { json: string; files: SourceFile<PythonSourceConfig>[] } | undefined;
 
       return {
@@ -229,8 +192,9 @@ export function createPython(options: PythonOptions): Python {
         staleTime,
         async files() {
           const json = await readFile(file, "utf8");
-          if (last?.json !== json)
+          if (last?.json !== json) {
             last = { json, files: createFiles(JSON.parse(json) as PyModule) };
+          }
 
           return last.files;
         },

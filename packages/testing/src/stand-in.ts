@@ -1,9 +1,5 @@
 import { defineComponent, h } from "vue";
 
-/**
- * A component that renders its name as `data-c`, its props as attributes, an object other than a class or a style as
- * JSON, and each named slot in a `<span data-slot>` before its default slot, so the HTML shows what it received.
- */
 export const createStandIn = (name: string, tag = "div") =>
   defineComponent({
     name,

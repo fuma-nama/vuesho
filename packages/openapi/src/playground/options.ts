@@ -2,7 +2,7 @@ import type { Component, VNodeChild } from "vue";
 import type { JsonSchema } from "@vuesho/api-docs/json-schema";
 import type { FieldKey } from "@vuesho/stf";
 import type { ParameterObject } from "../types";
-import type { FetchResult } from "fumadocs-openapi/playground";
+import type { FetchResult } from "./fetcher";
 import type { PlaygroundOptions, RequestBodyInfo } from "./use-playground";
 
 export interface ParameterFieldContext {

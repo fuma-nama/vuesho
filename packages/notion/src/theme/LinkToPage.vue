@@ -4,7 +4,7 @@ import type { NotionBlockOfType } from "@vuesho/notion/internal";
 import { NotionLinkCard, NotionPageLink } from "../ui/components/link-card";
 import { useSitePage } from "./context";
 
-// A link to a page of the source leads to its page of the site, with its title, and any other one to Notion.
+/** A link to a page of the source leads to its page of the site, with its title, and any other one to Notion. */
 const props = defineProps({
   block: { type: Object as PropType<NotionBlockOfType<"link_to_page">>, required: true },
 });

@@ -7,8 +7,8 @@ import { GraphViewKey } from "../theme";
 
 defineSlots<{ default?: (props: { graph: Graph }) => unknown }>();
 
-// The server renders every page the build generates, so a site that shows the graph without serving it fails to build.
-if (import.meta.env.SSR && !inject(GraphViewKey, false)) {
+const servedByPlugin = inject(GraphViewKey, false);
+if (import.meta.env.SSR && !servedByPlugin) {
   throw new Error(
     "`<SiteGraph>` shows the graph that `graphViewPlugin()` serves: add `graphViewPlugin()` of `@vuesho/graph-view` to `.plugins()` of the site.",
   );
@@ -16,8 +16,7 @@ if (import.meta.env.SSR && !inject(GraphViewKey, false)) {
 
 const { lang } = useSite();
 
-// The graph is made from the Markdown of every page, this one's too, which a render of this page writes. So it loads in
-// the browser once the page is mounted, where it is drawn, and the page renders on the server with an empty graph.
+// The graph is made from the Markdown of every page, this one's too, so it loads once the page is mounted.
 const graph = shallowRef<Graph>({ nodes: [], links: [] });
 
 async function loadGraph(at: string) {
@@ -28,8 +27,8 @@ async function loadGraph(at: string) {
   }
 
   const loaded = (await response.json()) as Graph;
-  // The graph of a language the page has left is dropped.
-  if (lang.value === at) graph.value = loaded;
+  const stillInLanguage = lang.value === at;
+  if (stillInLanguage) graph.value = loaded;
 }
 
 onMounted(() => loadGraph(lang.value));

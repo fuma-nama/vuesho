@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed, type TimeHTMLAttributes } from "vue";
 
-// An ISO date, as the data of a post gives it.
-const props = defineProps<{ date: string } & /* @vue-ignore */ TimeHTMLAttributes>();
+const props = defineProps<
+  {
+    /** An ISO date, as the data of a post gives it. */
+    date: string;
+  } & /* @vue-ignore */ TimeHTMLAttributes
+>();
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const value = computed(() => new Date(props.date));

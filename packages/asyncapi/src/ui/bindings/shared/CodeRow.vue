@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Row from "./Row.vue";
 
-/** A row of text as code, hidden when empty. A boolean renders no text, as a React node. */
+/** A row of text as code, hidden when empty. A boolean renders no text. */
 defineProps<{ label: string; value?: string | number | boolean }>();
 </script>
 

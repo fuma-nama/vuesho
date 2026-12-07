@@ -47,7 +47,12 @@ const stf = useStf({});
 const location = shallowRef<{ origin: string; pathname: string }>();
 onMounted(() => {
   location.value = { origin: window.location.origin, pathname: window.location.pathname };
-  const stored = JSON.parse(localStorage.getItem(storageKey) ?? "{}") as Credentials;
+  let stored: Partial<Credentials> = {};
+  try {
+    stored = JSON.parse(localStorage.getItem(storageKey) ?? "{}") as Credentials;
+  } catch {
+    // Blocked storage or a malformed value.
+  }
   if (stored.clientId !== undefined) stf.dataEngine.update(["clientId"], stored.clientId);
 });
 
@@ -98,7 +103,6 @@ const clientAuthItems = computed(() => [
 ]);
 const redirects = computed(() => type.value === "authorizationCode" || type.value === "implicit");
 const serverUrl = computed(() => resolveUrl());
-/** The URLs of the flow, resolved against the server. */
 const urls = computed(() => {
   const flow = props.flows[type.value] as
     | Partial<Record<"authorizationUrl" | "deviceAuthorizationUrl" | "tokenUrl", string>>
@@ -116,7 +120,6 @@ const redirectUri = computed(() => {
   const { origin, pathname } = location.value;
   return new URL(runtime.value.oauthRedirectUrl ?? pathname, origin).href;
 });
-// The requested scopes are listed even when the flow doesn't declare them.
 const scopeOptions = computed(() => {
   const out: Record<string, string> = { ...props.flows[type.value]?.scopes };
   for (const scope of props.field.scopes) out[scope] ??= "";
@@ -124,15 +127,20 @@ const scopeOptions = computed(() => {
 });
 const note = computed(() => {
   if (redirects.value) return t("You will be redirected to authorize, then back to this page.");
-  if (type.value === "deviceAuthorization")
+  if (type.value === "deviceAuthorization") {
     return t("You will get a code to enter on the verification page.");
+  }
   return undefined;
 });
 
 const { start, isLoading, error } = useQuery(async () => {
   const credentials = stf.dataEngine.getData() as Credentials;
-  // The secrets are not stored.
-  localStorage.setItem(storageKey, JSON.stringify({ clientId: credentials.clientId }));
+  try {
+    // The secrets are not stored.
+    localStorage.setItem(storageKey, JSON.stringify({ clientId: credentials.clientId }));
+  } catch {
+    // With blocked storage, the client ID is not remembered.
+  }
   const current = (controller = new AbortController());
 
   try {
@@ -155,7 +163,6 @@ const { start, isLoading, error } = useQuery(async () => {
     engine.value.update(props.field.fieldName, token);
     props.close();
   } catch (e) {
-    // Users cancelled the flow.
     if (!current.signal.aborted) throw e;
   } finally {
     userCode.value = undefined;

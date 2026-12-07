@@ -74,6 +74,20 @@ exports[`GraphQL source > a page per operation, with meta files 1`] = `
     "data": {
       "description": undefined,
       "pages": [
+        "queries",
+        "mutations",
+        "subscriptions",
+      ],
+      "title": undefined,
+    },
+    "locale": "$",
+    "path": "meta.json",
+    "type": "meta",
+  },
+  {
+    "data": {
+      "description": undefined,
+      "pages": [
         "customer",
         "orders",
         "search",
@@ -108,20 +122,6 @@ exports[`GraphQL source > a page per operation, with meta files 1`] = `
     },
     "locale": "$",
     "path": "subscriptions/meta.json",
-    "type": "meta",
-  },
-  {
-    "data": {
-      "description": undefined,
-      "pages": [
-        "queries",
-        "mutations",
-        "subscriptions",
-      ],
-      "title": undefined,
-    },
-    "locale": "$",
-    "path": "meta.json",
     "type": "meta",
   },
 ]

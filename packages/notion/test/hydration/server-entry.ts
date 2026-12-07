@@ -1,5 +1,3 @@
-// The global setup loads this with `ssrLoadModule()`. The server of a site with a fake API reads the page, and its app
-// renders the page with the `.vue` files compiled for the server.
 import { createSite } from "vuesho/config";
 import { type PluginThemeEntry, createContentApp, renderApps } from "@vuesho/testing/app";
 import { fetchContent, serve } from "@vuesho/testing/serve";

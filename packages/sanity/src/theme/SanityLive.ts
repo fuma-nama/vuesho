@@ -2,12 +2,7 @@ import { defineComponent, onBeforeUnmount, onMounted } from "vue";
 import { useDataRoute, useRouter, addBasePath } from "vuesho/client";
 import { LIVE_COOKIE, LIVE_DATA, LIVE_ROUTE, type LiveData } from "../live";
 
-/**
- * Follows the changes of the documents on a page. The page of a reader in a preview follows the drafts through the
- * server, and only such a reader has `LIVE_COOKIE`. With `live` of `createSanity()`, the data route of the plugin gives
- * the stream of the Live Content API of each dataset, which the page of any other reader follows for the published
- * documents. The code of the streams loads only for a page that follows one.
- */
+/** Follows the changes of the documents on a page of a preview, or with `live` of `createSanity()`. */
 export default defineComponent({
   name: "SanityLive",
   setup() {

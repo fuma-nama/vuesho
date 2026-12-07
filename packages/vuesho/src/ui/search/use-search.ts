@@ -106,12 +106,13 @@ export function useSearchFunction(
         const timer = setTimeout(async () => {
           try {
             const [results, { parseResults }] = await Promise.all([run(search), import("./parse")]);
-            if (active)
+            if (active) {
               state.value = {
                 query: search,
                 run,
                 data: { query: search, items: parseResults(results) },
               };
+            }
           } catch (error) {
             if (active) state.value = { ...state.value, query: search, run, error: error as Error };
           }

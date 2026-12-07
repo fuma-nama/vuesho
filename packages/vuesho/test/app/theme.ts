@@ -1,10 +1,7 @@
-// This module stands for `virtual:vuesho/theme` when tests run the app of `src/app/site-app.ts`. Its components print
-// the page on screen.
 import { defineComponent, h, type PropType } from "vue";
 import { usePage, type Theme } from "vuesho/client";
 import type { LoadedPage } from "../../src/app/load-page";
 
-/** The layout of content pages and the component of views. Its `page` prop must be what `usePage()` gives. */
 const View = defineComponent({
   props: { page: { type: Object as PropType<LoadedPage>, required: true } },
   setup(props) {
@@ -34,7 +31,6 @@ const Bodied = defineComponent({
     h("main", props.page.kind === "content" ? h(props.page.Content) : "not content"),
 });
 
-/** Renders the content of other pages that a view shows. */
 const Notes = defineComponent({
   props: { page: { type: Object as PropType<LoadedPage>, required: true } },
   setup: (props) => () => {
@@ -53,7 +49,6 @@ const Echo = defineComponent({
 });
 
 export default {
-  // A function that imports it, as the default theme gives it.
   NotFound: async () => ({ default: NotFound }),
   layouts: { default: View, wide: Wide, cards: View, bodied: Bodied },
   views: { post: View, notes: Notes },

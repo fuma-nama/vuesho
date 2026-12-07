@@ -8,9 +8,6 @@ import { parseHtml, processHtml } from "../src/html";
 import LocalHtmlBody from "../src/theme/LocalHtmlBody";
 import { toTree } from "../src/tree";
 
-// A page renders on the server and hydrates in the browser from the same tree, received as JSON, without a warning.
-
-// The Markdown elements render their element with `data-component`, without the app that the real ones read.
 vi.mock("vuesho/components", async () => {
   const { defineComponent, h } = await import("vue");
   const element = (tag: string) =>
@@ -39,7 +36,7 @@ test("a document hydrates in the browser without a warning", async () => {
 </main>`,
   );
   const tree = await toTree(processHtml(parseHtml(html)).content, {
-    file: () => undefined,
+    toSitePath: () => undefined,
     withBase: (path) => path,
   });
   const app = (received: typeof tree) =>
@@ -55,7 +52,6 @@ test("a document hydrates in the browser without a warning", async () => {
   expect(root.querySelector("input")!.checked).toBe(true);
   expect(root.querySelector("svg")!.getAttribute("viewBox")).toBe("0 0 10 10");
   expect(root.textContent).toContain("beforeafter");
-  // The elements of HTML render with the Markdown elements, and an anchor without `href` stays an anchor.
   expect(root.querySelector("h2")!.hasAttribute("data-component")).toBe(true);
   expect(root.querySelector('a[href="#top"]')!.hasAttribute("data-component")).toBe(true);
   expect(root.querySelector("#top")!.attributes).toHaveLength(1);

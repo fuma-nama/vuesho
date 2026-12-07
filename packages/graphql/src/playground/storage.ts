@@ -1,4 +1,4 @@
-// Copied from `packages/graphql/src/playground/storage.ts` of Fumadocs at `@fumadocs/graphql@0.5.3`.
+// Copied from `packages/graphql/src/playground/storage.ts` of Fumadocs.
 
 import { isPlainObject } from "@vuesho/stf";
 
@@ -6,14 +6,9 @@ const StorageKey = "vuesho-graphql-playground";
 
 export interface StoredState {
   url?: string;
-  /** The headers by the origin of their endpoint, so the headers of one endpoint are never sent to another. */
   headers?: Record<string, Record<string, string>>;
 }
 
-/**
- * The origin that the stored headers are kept by, or `undefined` for an invalid URL. A WebSocket URL shares the origin
- * of its HTTP endpoint.
- */
 export function getEndpointOrigin(url: string): string | undefined {
   if (url.length === 0) return undefined;
 
@@ -24,7 +19,6 @@ export function getEndpointOrigin(url: string): string | undefined {
   }
 }
 
-/** Parses and checks the stored state, and leaves out what has another shape. */
 export function parseStoredState(raw: string | null): StoredState {
   if (!raw) return {};
 
@@ -37,7 +31,6 @@ export function parseStoredState(raw: string | null): StoredState {
     if (typeof url === "string") out.url = url;
     if (!isPlainObject(headers)) return out;
 
-    // `JSON.parse()` defines a `__proto__` key as an own property, and an invalid entry is deleted in place.
     for (const origin of Object.keys(headers)) {
       const scoped = headers[origin];
       if (!isPlainObject(scoped)) {

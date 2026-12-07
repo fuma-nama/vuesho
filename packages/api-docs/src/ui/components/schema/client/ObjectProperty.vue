@@ -38,7 +38,6 @@ onMounted(() => {
     isHighlighted,
     (value, _, onCleanup) => {
       if (!value || !element.value) return;
-      // It scrolls after the opened schemas expand.
       const timer = window.setTimeout(() => {
         element.value?.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 300);
@@ -68,7 +67,9 @@ const copyClassName = cn(
         <span v-if="required" class="text-red-400">*</span>
         <span v-else class="text-fd-muted-foreground">?</span>
       </code>
-      <span v-if="schema.type === 'primitive'" :class="typeClassName">{{ schema.aliasName }}</span>
+      <span v-if="schema.type === 'primitive'" :class="typeClassName" :data-type="schema.primitive">
+        {{ schema.aliasName }}
+      </span>
       <TypeInfo v-else :name="name" :type="type">{{ schema.aliasName }}</TypeInfo>
       <span v-if="schema.deprecated" class="font-mono text-xs text-yellow-600 dark:text-yellow-400">
         {{ t("Deprecated") }}

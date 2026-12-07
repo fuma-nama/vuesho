@@ -7,7 +7,6 @@ export { default as StatusEntry } from "./StatusEntry.vue";
 export { default as DataEntry } from "./DataEntry.vue";
 export type { ConnectionStatus, LogEntryBase } from "./types";
 
-/** A busy connection can send many messages, so older entries are dropped. */
 const maxEntries = 500;
 let nextId = 0;
 

@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 atriði",
+  "Add Item(story arguments form)": "Bæta við atriði",
+  "Back(story controls)": "Til baka",
+  "Breadcrumb(story controls)": "Brauðmolaslóð",
+  "Encountered error when rendering the component.(story error boundary)": "Villa kom upp við myndgerð einingarinnar.",
+  "Enter value(story arguments form)": "Sláið inn gildi",
+  "Fullscreen(story controls)": "Heilskjár",
+  "Not set(story arguments form)": "Ekki stillt",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Fjarlægja atriði",
+  "Remove(story arguments form)": "Fjarlægja",
+  "Reset(story controls)": "Endurstilla",
+  "Reset(story error boundary)": "Endurstilla",
+  "Select(story arguments form)": "Velja",
+  "Show Property(story arguments form)": "Sýna property",
+  "Switch Field(story controls)": "Skipta um reit",
+  "Type(story arguments form)": "Tegund",
+  "Unset(story arguments form)": "Hreinsa gildi",
+  "Variant(story controls)": "Afbrigði",
+  "{count} items(story arguments form)": "{count} atriði"
+}

@@ -15,8 +15,6 @@ const props = defineProps({
 });
 const operation = useOperation();
 const { response, status, log, isSending, url, example, query } = props.playground;
-// Generating code is less urgent than typing, so the code trails the editor by a frame, as the deferred value of the
-// source does.
 const deferredQuery = shallowRef(query.value);
 onMounted(() => {
   watch(query, (value, _, onCleanup) => {
@@ -31,7 +29,6 @@ const className = computed(() => cn("@container flex min-h-0 flex-col", props.cl
 
 <template>
   <div :class="className">
-    <!-- The code samples send queries and mutations over HTTP. -->
     <RequestCode v-if="operation.kind !== 'subscription'" :url="url" :query="deferredQuery" />
     <div class="relative flex min-h-0 flex-1 flex-col">
       <EventLog

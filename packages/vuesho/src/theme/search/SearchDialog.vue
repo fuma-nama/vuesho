@@ -21,9 +21,7 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<DefaultDialogProps>(), { links: () => [] });
 const emit = defineEmits<{ "update:open": [open: boolean] }>();
 
-// The values of the plugin are attributes, since each plugin has its own. Attributes aren't reactive, so the search
-// reads the props with them from an object of their own, which takes the new ones before each update, and where a
-// field read is tracked alone, so the search runs again only when a value it reads changed.
+// Attributes aren't reactive, so they are read from an object that takes the new ones before each update.
 const attrs = useAttrs();
 const values = shallowReactive({ ...props, ...attrs });
 onBeforeUpdate(() => Object.assign(values, props, attrs));
@@ -39,7 +37,6 @@ watch(
 );
 
 const { search, onSearchChange, isLoading, data, error } = props.search(values, tag);
-// The dialog only shows that the search failed, so the error is logged to explain why.
 watch(error, (value) => {
   if (value) console.error(value);
 });

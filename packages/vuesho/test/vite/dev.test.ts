@@ -11,7 +11,6 @@ import type { HotPayload, ViteDevServer } from "vite";
 import { beforeAll, expect, test, vi } from "vitest";
 import { groupCleanup, startDev, writeProject } from "@vuesho/testing/project";
 
-// A test waits for the watcher after each change, so it needs more time.
 vi.setConfig({ testTimeout: 30_000 });
 
 const pkg = path.resolve(import.meta.dirname, "../..");
@@ -36,8 +35,6 @@ export default createSite(docs.toSource())
     markdown: { markdownItPlugins: [read, list] },
   });
 `,
-  // Plugins of markdown-it that read files: `@read file` becomes the text of the file, and `@list folder` the names of
-  // its files. Each adds what it read to the dependencies of the page.
   "src/markdown-it.ts": `import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -57,14 +54,10 @@ export const list = rule("list", (folder) => \`Files: \${readdirSync(folder).sor
 `,
   "src/title.ts": `export const title = "/src/acme.ts";\n`,
   "src/acme.ts": "export default {};\n",
-  // The theme the config names after an edit, and a file for the query of another plugin. They are written before the
-  // server starts, since the watcher may report a change late, after the test that made it.
   "src/other.ts": "export default {};\n",
   "src/note.txt": "Note.",
-  // A file the config imports with a query, which the theme of the browser follows as an input of the config.
   "src/description.txt": "First.\n",
   "src/other-data.js": 'export default "other";\n',
-  // A file that no module imports, whose classes the site's stylesheet has.
   "src/classes.ts": 'export const tone = "text-[#112233]";\n',
   "src/pages/about.vue": "<template><p>About</p></template>\n",
   "src/pages/options.vue": `<script setup>
@@ -80,7 +73,6 @@ definePage({ data: { title: "Options" } });
   "content/list.md": "---\ntitle: List\n---\n\n@list ./listed\n",
   "content/listed/a.txt": "",
   "content/meta.json": '{ "pages": ["index"] }\n',
-  // A package built on Vuesho, whose UI imports dependencies of its own.
   "package.json": '{ "dependencies": { "@vuesho/sanity": "*" } }\n',
 };
 let root: string;
@@ -120,8 +112,6 @@ beforeAll(async () => {
   await client.transformRequest("virtual:vuesho/theme");
   await client.transformRequest("virtual:vuesho/routes");
   await client.transformRequest("/content/index.md");
-  // The dependencies found on the way are optimized before the tests start, since a reload of Vite's optimizer would
-  // disturb them.
   await client.waitForRequestsIdle();
   return undo;
 });
@@ -154,21 +144,12 @@ async function quiet(ms: number): Promise<void> {
   }
 }
 
-/**
- * Writes a file whole, as an editor saves it. A plain write can reach the watcher as two changes, its truncation and
- * its content, and a write that creates a file as an empty file added and then a change, so a test would count the
- * payloads of two changes. The temporary file is outside the root, which the watcher doesn't see.
- */
 function save(file: string, content: string) {
   const whole = `${root}.${path.basename(file)}`;
   writeFileSync(whole, content);
   renameSync(whole, file);
 }
 
-/**
- * Collects what the browser gets for a change of a file. It waits until the watcher reports the change and, with
- * `expected`, until a payload matches it, then until the server is quiet, which is when a second reload would show.
- */
 async function sentFor(
   file: string,
   change: () => void,
@@ -185,7 +166,6 @@ async function sentFor(
 
 const isReload = (payload: HotPayload) => payload.type === "full-reload";
 
-/** Counts the full reloads the browser gets for a change of a file, which the watcher reports once. */
 async function reloadsOf(file: string, change: () => void, count: number): Promise<number> {
   const payloads = await sentFor(file, change, count > 0 ? isReload : undefined);
   expect(reportsOf(file), `reports of ${path.relative(root, file)}`).toBe(1);
@@ -196,7 +176,6 @@ test("an edit of the config reloads the browser once, with the evaluation of the
   const theme = () =>
     server.environments.client.moduleGraph.getModuleById("\0virtual:vuesho/theme");
   expect(theme()?.transformResult?.code).toContain("/src/acme.ts");
-  // The theme of the plugin is named in a file that the config imports.
   const title = path.join(root, "src/title.ts");
   expect(
     await reloadsOf(title, () => save(title, `export const title = "/src/other.ts";\n`), 1),
@@ -207,8 +186,6 @@ test("an edit of the config reloads the browser once, with the evaluation of the
   expect(await reloadsOf(config, () => save(config, `${files["vuesho.config.ts"]}\n`), 1)).toBe(1);
 });
 
-// Nitro's dev worker reloads twice, for the module of `?raw` that only the server has and for the file that the browser
-// has too, and the second reload runs the config again, keeping the modules that the first one loaded again.
 test("an edit of a file the config imports with a query starts the site again with its collections", async () => {
   const file = path.join(root, "src/description.txt");
   const page = async () => (await fetch(new URL("/", server.resolvedUrls!.local[0]))).text();
@@ -268,14 +245,12 @@ test("a custom page added or removed reloads the browser, another file of the fo
 
 test("a module of the query `?data` is another plugin's", async () => {
   const { ssr } = server.environments;
-  // The other plugin loads the module that `src/other-data.js` has.
   const plain = (await ssr.transformRequest("/src/other-data.js"))!.code;
   expect((await ssr.transformRequest("/src/note.txt?data"))!.code).toBe(plain);
 });
 
 test("the dependencies of the theme of a plugin from a package built on Vuesho are pre-bundled from the start", async () => {
   const { depsOptimizer } = server.environments.client;
-  // Vite found it from the theme, a file of the package outside the root, at its real path in the workspace.
   expect(Object.keys(depsOptimizer!.metadata.optimized)).toContain("@portabletext/vue");
 });
 
@@ -290,7 +265,6 @@ test("an edit of a file a plugin of markdown-it reads updates the page that read
     (payload) => payload.type === "update",
   );
   expect(payloads.filter(isReload)).toEqual([]);
-  // Tailwind CSS reads the classes of the file too, so the stylesheet updates with the page.
   expect(
     payloads.flatMap((payload) =>
       payload.type === "update"

@@ -38,27 +38,19 @@ export function generatorFileCache(options: GeneratorFileCacheOptions = {}): Gen
   };
 }
 
-/** The tables of a result, and the files it read, its own file included. */
 export interface Generated {
   docs: GeneratedDoc[];
   files: string[];
 }
 
 interface CacheEntry {
-  /** Each file the result read, relative to the working directory, with the hash of its text. */
   files: [string, string][];
   docs: GeneratedDoc[];
 }
 
-/**
- * Gives results from `cache` while every file they read has the same text. A file's hash is kept while its size and
- * modification time stay the same, or, for a file in `node_modules`, while the generator lives, so checking a cached
- * result reads each file once.
- */
 export function createCachedGenerate(cache: GeneratorCache | undefined) {
   const hashes = new Map<string, { stat: string; hash: string }>();
 
-  /** The hash of the text of a file, or none for a file that is gone. */
   function hashFile(file: string): string | undefined {
     const known = hashes.get(file);
     if (known && isInNodeModules(file)) return known.hash;
@@ -78,7 +70,6 @@ export function createCachedGenerate(cache: GeneratorCache | undefined) {
     return hash;
   }
 
-  /** The result of `generate`, from `cache` while each file it read has the same text. `key` holds what else it depends on. */
   return function generateCached(key: unknown[], generate: () => Generated): Generated {
     if (!cache) return generate();
 

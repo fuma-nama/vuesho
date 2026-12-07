@@ -21,12 +21,11 @@ test("a route pattern matches its params, its literal text and its rest param, a
         createApi({ path: "/api/[name]", GET: echo });
         createApi({ path: "/i18n/[lang]/[...slugs]", GET: echo });
         createApi({ path: "/a.(b)", GET: () => new Response("literal") });
-        // The Markdown of a page, at a rest param before a suffix.
         createApi({ path: "/[...path].md", GET: echo });
         createApi({
           path: "/print/[...slugs]",
           render: "static",
-          staticParams: () => [{ slugs: ["a", "b"] }, { slugs: ["c"] }],
+          staticParams: () => [{ slugs: ["a", "b"] }, { slugs: ["c"] }, { slugs: ["c#", "100%"] }],
           GET: echo,
         });
         createApi({
@@ -49,18 +48,24 @@ test("a route pattern matches its params, its literal text and its rest param, a
     return response.ok ? response.json() : response.status;
   };
   expect(await json("/packages/react-dom-v19.1")).toEqual({ pkg: "react-dom", version: "19.1" });
-  // A param is the segment as the request has it, decoded once.
   expect(await json("/api/hello%20there")).toEqual({ name: "hello there" });
+  expect(await json("/api/c%23%3F%25")).toEqual({ name: "c#?%" });
   expect(await json("/i18n/en/a/b")).toEqual({ lang: "en", slugs: ["a", "b"] });
   expect(await json("/guide/install.md")).toEqual({ path: ["guide", "install"] });
   expect(await json("/.md")).toBe(404);
   expect(await (await site("/a.(b)")).text()).toBe("literal");
   expect(await json("/aX(b)")).toBe(404);
-  // A rest param that matches no segment is an empty list.
   expect(await json("/files")).toEqual({ path: [] });
   expect(
     (await site.build()).paths.filter((path) => /^\/(print|files|versions)/.test(path)),
-  ).toEqual(["/print/a/b", "/print/c", "/files", "/versions/vue-v3/api/index.txt"]);
+  ).toEqual([
+    "/print/a/b",
+    "/print/c",
+    "/print/c%23/100%25",
+    "/files",
+    "/versions/vue-v3/api/index.txt",
+  ]);
+  expect(await json("/print/c%23/100%25")).toEqual({ slugs: ["c#", "100%"] });
 });
 
 test("the most specific route answers a path: a literal, then a param, then a rest param", async () => {
@@ -86,7 +91,6 @@ test("the most specific route answers a path: a literal, then a param, then a re
   expect(await at(routes("/[...path].txt", "/files/[...path]"), "/files/a.txt")).toBe(
     "/files/[...path]",
   );
-  // A rest param alone matches no segment too, after a route without it.
   expect(await at(routes("/docs/[...path]"), "/docs")).toBe("/docs/[...path]");
   expect(await at(routes("/docs/[...path]", "/docs"), "/docs")).toBe("/docs");
   expect(await at(routes("/[name]", "/pkg-[name]"), "/pkg-a")).toBe("/pkg-[name]");
@@ -165,7 +169,6 @@ test("gives the app the data routes of plugins", async () => {
     assets: createClientBuild(),
     async render({ load }) {
       await load("/api/news");
-      // The route runs once per page, so the second load reuses the first result.
       seen.push(await load("/api/stars"), await load("/api/stars"));
       seen.push(await load("/api/user/fuma"), await load("/api/none"), await load("/api/unknown"));
       return { html: "" };
@@ -178,15 +181,11 @@ test("gives the app the data routes of plugins", async () => {
   expect(payloadOf(html).loaded).toEqual({
     "/api/stars": { stars: 42 },
     "/api/user/fuma": { name: "fuma" },
-    // The server reads the page data for the status of the response.
     "/_vuesho/pages/index.json": expect.objectContaining({ kind: "content", url: "/" }),
   });
-  // A shared route is not in the page. The page preloads it and names it, so the app reads it before it hydrates.
   expect(html).toContain(
     '<link rel="preload" href="/api/news" as="fetch" crossorigin="anonymous">',
   );
-  // The page names the routes read without a value, so the app doesn't request them. The document reads the site data,
-  // which is shared, for its color mode.
   expect(payloadOf(html)).toMatchObject({
     shared: ["/api/news", "/_vuesho/site/en.json"],
     missing: ["/api/none", "/api/unknown"],
@@ -214,7 +213,6 @@ test("generates a data route at build time, unless it renders on demand", async 
 });
 
 test("redirects where a hook of the router sent the page, to a page or to a route", async () => {
-  // The pages have no body, so the app renders them without the modules of a browser build.
   const Layout = defineComponent({
     props: { page: { type: Object as PropType<ContentPage>, required: true } },
     setup: (props) => () => h("main", props.page.pageData.title),
@@ -250,7 +248,6 @@ test("redirects where a hook of the router sent the page, to a page or to a rout
   const home = await get("/docs/");
   expect(home.status).toBe(200);
   expect(await home.text()).toContain("<main>Home</main>");
-  // A static host can't redirect, so the generated page sends the browser on.
   const { files } = await get.build();
   expect(String(files.get("/guide/install/index.html"))).toContain(
     'content="0; url=/docs/?from=install"',
@@ -328,7 +325,6 @@ test("a static route never runs on demand: it answers the paths it lists only", 
   }
   expect(await (await site("/mixed/b.txt")).text()).toBe("on demand");
   expect((await site("/files/c.txt", { method: "POST" })).status).toBe(404);
-  // Once per start: the server's, which the build shares and aborts when it ends, and the server's next start.
   expect(runs).toBe(2);
   expect((await site("/_vuesho/pages/guide/install.json")).status).toBe(200);
   expect((await site("/_vuesho/pages/nothing.json")).status).toBe(404);
@@ -368,7 +364,6 @@ test("a route made from a page follows its page: a file of each page the build g
   ]);
   expect(await (await site("/copy/live/b")).text()).toBe("copy of /live/b");
   expect(await (await site("/copy/docs/a")).text()).toBe("copy of /docs/a");
-  // A path whose page doesn't exist has no answer from the route.
   expect((await site("/copy/missing")).status).toBe(404);
   requests.length = 0;
   await site("/values/docs/a");
@@ -465,7 +460,6 @@ test("gives server code in a request the context of the site serving it, with tw
           createApi({
             path: "/api/who",
             async GET() {
-              // A request of the other site runs meanwhile.
               await new Promise((resolve) => setTimeout(resolve, 5));
               return new Response(getSiteContext().site.name);
             },
@@ -482,7 +476,6 @@ test("gives server code in a request the context of the site serving it, with tw
   const who = async (handler: typeof a) =>
     (await handler!(new Request("http://localhost/api/who"))).text();
   expect(await Promise.all([who(a), who(b), who(a), who(b)])).toEqual(["A", "B", "A", "B"]);
-  // Outside a request, the context is of the site that served last.
   await who(a);
   expect(getSiteContext().site.name).toBe("A");
 });
@@ -492,7 +485,6 @@ test("the document has the content of its page from the context, whatever route 
     createSite(collection.toSource()).plugins({
       name: "shadow",
       routes({ createApi }) {
-        // This route is more specific than the route of the page data, and sits at the path of the data of a page.
         createApi({ path: "/_vuesho/pages/guide/[name].json", GET: () => new Response("other") });
       },
     }),
@@ -616,7 +608,6 @@ test("sends the props of a view and the frontmatter of a page as JSON, the same 
     },
   });
   const response = await handler(new Request("http://localhost/dated"));
-  // The server renders with what the browser receives, so a date is a string in both.
   expect(payloadOf(await response.text()).loaded["/_vuesho/pages/dated.json"]).toEqual(rendered);
   expect(rendered).toMatchObject({ type: "dated", props: { date: "2026-01-02T00:00:00.000Z" } });
 });
@@ -726,7 +717,6 @@ test("a request served at another path keeps the fields of its platform, which s
       ip: "203.0.113.1",
       waitUntil: (promise: Promise<unknown>) => waited.push(promise),
     });
-  // Rewritten by a middleware, and a non-`GET` request at another spelling of a path, which isn't redirected.
   for (const path of ["/latest", "/api/env/"]) {
     expect(await (await handler(request(path))).json()).toEqual({
       env: { KEY: "value" },

@@ -1,5 +1,3 @@
-// Loaded with `ssrLoadModule()` by the global setup: the server of a site with the chat sends a page in each layout
-// that docks the chat, and its app renders it with the `.vue` files compiled for the server.
 import { MockLanguageModelV4 } from "ai/test";
 import { createSite, llmsPlugin, type PageContent } from "vuesho/config";
 import {

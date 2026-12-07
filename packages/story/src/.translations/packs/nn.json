@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 element",
+  "Add Item(story arguments form)": "Legg til element",
+  "Back(story controls)": "Tilbake",
+  "Breadcrumb(story controls)": "Brødsmulesti",
+  "Encountered error when rendering the component.(story error boundary)": "Det oppstod ein feil under rendringa av komponenten.",
+  "Enter value(story arguments form)": "Skriv inn verdi",
+  "Fullscreen(story controls)": "Fullskjerm",
+  "Not set(story arguments form)": "Ikkje sett",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Fjern element",
+  "Remove(story arguments form)": "Fjern",
+  "Reset(story controls)": "Nullstill",
+  "Reset(story error boundary)": "Nullstill",
+  "Select(story arguments form)": "Vel",
+  "Show Property(story arguments form)": "Vis property",
+  "Switch Field(story controls)": "Byt felt",
+  "Type(story arguments form)": "Type",
+  "Unset(story arguments form)": "Fjern verdi",
+  "Variant(story controls)": "Variant",
+  "{count} items(story arguments form)": "{count} element"
+}

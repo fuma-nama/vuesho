@@ -10,9 +10,7 @@ export function localizePath(i18n: LocaleRules | undefined, lang: string, path: 
   return path === "/" ? `/${lang}` : `/${lang}${path}`;
 }
 
-// The language is `undefined` for a path that needs a prefix and has none.
 export function parseLocale(i18n: LocaleRules, path: string): { lang?: string; pathname: string } {
-  // The first segment, after the leading `/`, and the rest of the path from the `/` after it.
   const end = path.indexOf("/", 1);
   const first = end === -1 ? path.slice(1) : path.slice(1, end);
   const hidden = i18n.hideLocale === "default-locale" ? i18n.defaultLanguage : undefined;
@@ -24,8 +22,6 @@ export function parseLocale(i18n: LocaleRules, path: string): { lang?: string; p
   return { lang: hidden, pathname: path };
 }
 
-// With `hideLocale: "always"`, the path of a page keeps its prefix while its URL has none, so one URL shows the page in
-// every language. These convert between the two in a document of `lang`, where a URL with another prefix keeps it.
 export function toPagePath(i18n: LocaleRules | undefined, url: string, lang: string): string {
   if (i18n?.hideLocale !== "always" || parseLocale(i18n, url).lang !== undefined) return url;
   return localizePath(i18n, lang, url);
@@ -34,13 +30,11 @@ export function toPagePath(i18n: LocaleRules | undefined, url: string, lang: str
 export function toPageUrl(i18n: LocaleRules | undefined, path: string, lang?: string): string {
   if (i18n?.hideLocale !== "always") return path;
 
-  // A path in the language of the document, or in any with no document language, loses its prefix.
   const own = parseLocale(i18n, path);
   const sameLanguage = own.lang !== undefined && (lang === undefined || own.lang === lang);
   return sameLanguage ? own.pathname : path;
 }
 
-/** How the paths of the site name their language, from the data the app has of it. A site without `i18n` has none. */
 export const toLocaleRules = ({ i18n }: { i18n?: SiteI18n }): LocaleRules | undefined =>
   i18n?.languages && {
     languages: i18n.languages,
@@ -61,7 +55,6 @@ export function resolveLanguageLink(
   return localizePath(rules, lang, parseLocale(rules, normalizeUrlPath(pathname)).pathname);
 }
 
-/** The language of a path in the app, which is the language of the document for a site without `i18n`. */
 export function resolveLanguage(
   app: { site: { i18n?: SiteI18n }; lang: string },
   pathname: string,
@@ -76,14 +69,12 @@ export interface UiText {
   notes: readonly string[];
 }
 
-// The texts Vuesho renders outside the UI port, which `ui.translations` translates with those of the UI.
 export const FOOTNOTE_TEXTS = {
   heading: { text: "Footnotes", notes: ["footnotes"] },
   backReference: { text: "Back to reference {reference}", notes: ["footnotes", "aria-label"] },
 } as const satisfies Record<string, UiText>;
 
-// The keys `lookup()` of the UI finds these texts under: the text followed by each note in parentheses, which it builds
-// inside itself, since the mirrored source exports no function for it. `test/i18n/i18n.test.ts` checks them.
+// The mirrored `lookup()` builds these keys inside itself and exports no function for them.
 export const FOOTNOTE_KEYS = {
   heading: "Footnotes(footnotes)",
   backReference: "Back to reference {reference}(footnotes)(aria-label)",

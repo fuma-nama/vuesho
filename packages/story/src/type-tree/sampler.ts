@@ -4,7 +4,6 @@ import type { TypeNode } from "./types";
 export function getDefaultValue(node: TypeNode): unknown {
   switch (node.type) {
     case "object": {
-      // An optional property is left to the default of the component.
       const out: Record<string, unknown> = {};
       for (const property of node.properties) {
         if (property.required) out[property.name] = getDefaultValue(property.type);

@@ -16,7 +16,7 @@ const Actions: FunctionalComponent<{
 }> = (props) => slots.actions?.(props.actions);
 Actions.props = ["actions"];
 
-/** Called while rendering, because attributes are not reactive. */
+// Called while rendering, because attributes are not reactive.
 function codeblockProps() {
   const extra = extraProps?.value;
   return {

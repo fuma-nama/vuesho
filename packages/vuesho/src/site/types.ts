@@ -83,7 +83,7 @@ export interface TOCEntry {
   title: string | TOCTitleNode[];
   url: string;
   depth: number;
-  /** The position of a heading that ends with `[step]` in its list of steps. */
+  /** The position of a step heading in its list of steps. */
   _step?: number;
 }
 
@@ -158,8 +158,11 @@ export type SourceFile<Config extends SourceConfig = SourceConfig> =
   | (FileBase & {
       type: "meta";
       data: Config["metaData"];
-      /** The data of the meta file of a dynamic folder at `params`. */
-      dataAt?: (params: Record<string, string>) => Config["metaData"];
+      /**
+       * The data of the meta file of a dynamic folder at `params`. The site runs it when it reads the source, at the
+       * params that the pages under the folder fill, so it can validate asynchronously.
+       */
+      dataAt?: (params: Record<string, string>) => Awaitable<Config["metaData"]>;
     });
 
 interface SourceOptions {
@@ -326,6 +329,15 @@ export type View<V = any> = V extends unknown
   : never;
 
 /**
+ * A link of a page to a file, by the path of the file from the project root, like `content/c#.md`, and the query and
+ * hash of the link, which the URL of the file's page keeps.
+ */
+export interface PageLink {
+  file: string;
+  suffix: string;
+}
+
+/**
  * The content of a page: a module whose default export is the content, with its id from the project root as `file`, like
  * `content/index.md?collection=docs`, HTML, or the `type` and `props` of a component of the theme's `bodies`.
  */
@@ -334,7 +346,7 @@ export type PageBody<B = any> =
       file: string;
       load: () => Promise<{
         default: unknown;
-        links?: string[];
+        links?: PageLink[];
         /** The sizes of the images of other sites, by URL. */
         imageSizes?: Record<string, SentSize>;
       }>;
@@ -344,8 +356,6 @@ export type PageBody<B = any> =
 
 type ModuleBody = Extract<PageBody, { file: string }>;
 
-// A module body reaches the browser with the URL of its module, and the stylesheets and chunks that a navigation loads
-// with it, and keeps `load` on the server.
 type SentBody =
   | Exclude<PageBody, ModuleBody>
   | (Omit<ModuleBody, "load"> & {
@@ -355,7 +365,6 @@ type SentBody =
       load?: ModuleBody["load"];
     });
 
-// The body of a content page that another page shows.
 export interface PageBodyContent {
   url: string;
   params: Record<string, string>;
@@ -473,7 +482,6 @@ export interface SerializedPageTree {
 // The types of the content loader of Fumadocs, declared here: its own declarations import those of the MDX plugins for
 // their augmentations, which would add MDX nodes to the `hast` and `mdast` of a site.
 
-// A file as the loader stores it: a page without its URL and language, or a meta file.
 type StorageFile<F> = F extends Page
   ? Omit<F, "url" | "locale"> & { format: "page" }
   : F & { format: "meta" };
@@ -543,7 +551,7 @@ export interface LoaderOptions<S extends ContentStorage = ContentStorage> {
   baseSlugs?: string[];
   /** A page's slugs, or none for the slugs from its path, which `next()` gives. */
   slugs?: (file: S["$inferPage"], next: () => string[]) => string[] | undefined;
-  /** A page's URL from its slugs and language. */
+  /** A page's URL from its slugs, with `%`, `?` and `#` escaped as a link needs them, and its language. */
   url?: (slugs: string[], locale?: string) => string;
   /** Turns a file's `icon` into its node's icon. */
   icon?: (icon: string | undefined) => Renderable | undefined;

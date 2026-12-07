@@ -4,8 +4,6 @@ import { defineI18n } from "vuesho/i18n";
 import { getSearchDialogProps, serve } from "@vuesho/testing/serve";
 import { meilisearchPlugin } from "../src";
 
-// Tests the options the plugin gives its dialog, and the documents a build writes to the index.
-
 const calls: { method: string; args: unknown }[] = [];
 const task = { waitTask: async () => ({ status: "succeeded" }) };
 vi.mock("meilisearch", () => ({
@@ -33,7 +31,6 @@ const files: SourceFile<{ pageData: { title?: string }; metaData: {} }>[] = [
   { type: "meta", path: "guide/meta.json", data: { title: "Guide" } },
 ];
 
-/** the headings and text of each page, as a content source gives them */
 const content: Plugin = {
   name: "content",
   getPageStructuredData: (page) =>
@@ -50,7 +47,6 @@ const content: Plugin = {
 
 const options = { host: "https://ms.example.com", apiKey: "search-key", indexName: "docs" };
 
-/** A site with `plugin`, which serves and builds it, with the options it gives the search dialog of a language. */
 function siteOf(plugin: Plugin<any>, languages?: string[]) {
   const i18n = languages && defineI18n({ languages, defaultLanguage: languages[0]! });
   const served = serve(createSite({ files }, { i18n }).plugins(content, plugin));
@@ -64,7 +60,6 @@ test("the dialog receives the search key", async () => {
   const plugin = meilisearchPlugin({ ...options, writeApiKey: "admin-key", tags: [] });
   const dialog = await (await siteOf(plugin)).dialog("en");
   expect(dialog).toEqual({ ...options, tags: [] });
-  // the admin key stays on the server
   expect(JSON.stringify(dialog)).not.toContain("admin-key");
 });
 
@@ -79,7 +74,6 @@ test("a build replaces the documents of the index with the pages", async () => {
   ]);
   expect(calls[0]!.args).toEqual({ host: "https://ms.example.com", apiKey: "admin-key" });
   expect(calls[1]!.args).toBe("docs");
-  // a document is the title, a heading or a text of a page, with what the dialog shows of the page
   expect(documentsOf()).toContainEqual(
     expect.objectContaining({
       type: "text",
@@ -93,7 +87,6 @@ test("a build replaces the documents of the index with the pages", async () => {
   expect(documentsOf()).toContainEqual(
     expect.objectContaining({ type: "heading", heading: "requirements", content: "Requirements" }),
   );
-  // a site without languages searches every document
   for (const document of documentsOf()) expect(document.locale).toBeUndefined();
 });
 
@@ -112,7 +105,6 @@ test("on a site with languages, one index holds every language, which the dialog
   expect(locales).toEqual(new Set(["en", "cn"]));
 });
 
-// The plugin fills it through `syncIndexes()` of the core, whose tests cover an empty key.
 test("a build without `writeApiKey` leaves the index to the site", async () => {
   await (await siteOf(meilisearchPlugin(options))).build();
   expect(calls).toEqual([]);

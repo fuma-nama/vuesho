@@ -3,10 +3,8 @@ import path from "node:path";
 import { readFileSync } from "node:fs";
 import { VueshoError } from "vuesho/config";
 
-// The schemas of the keys of `docs.json` that the package reads, from Mintlify's schema
-// (https://leaves.mintlify.com/schema/docs.json), and their types. Each object keeps the keys it doesn't list, so a
-// valid `docs.json` never fails here. The two recursive types are written out, since a schema of `z.lazy` needs its
-// type, as in `@fumapress/mintlify`.
+// From Mintlify's schema (https://leaves.mintlify.com/schema/docs.json). The two recursive types are written out, since
+// a schema of `z.lazy` needs its type.
 
 const colorPair = z.looseObject({ light: z.optional(z.string()), dark: z.optional(z.string()) });
 
@@ -21,7 +19,6 @@ const icon = z.union([
   }),
 ]);
 
-/** An icon by its name, or with the library it comes from. */
 export type MintlifyIcon = output<typeof icon>;
 
 export interface MintlifyGroup {
@@ -48,7 +45,6 @@ const group: ZodMiniType<MintlifyGroup> = z.lazy(() =>
 
 const navEntry = z.union([z.string(), group]);
 
-/** A page, as its path, or a group of pages. */
 export type MintlifyNavEntry = output<typeof navEntry>;
 
 const section = {
@@ -316,7 +312,6 @@ function readJson(file: string, onRead?: (file: string) => void): unknown {
   return JSON.parse(readFileSync(file, "utf8"));
 }
 
-/** Replaces each `$ref` with the JSON file it names, merged with the keys next to it, as Mintlify reads it. */
 function resolveRefs(
   value: unknown,
   dir: string,
@@ -357,10 +352,6 @@ function resolveRefs(
   );
 }
 
-/**
- * Reads `docs.json` of a Mintlify project, with the JSON files that its `$ref` keys reference, and validates the keys
- * that this package reads. `onRead` is called with each file it reads.
- */
 export function readMintlifyDocs(
   options: ReadMintlifyDocsOptions = {},
   onRead?: (file: string) => void,
@@ -369,7 +360,6 @@ export function readMintlifyDocs(
   const file = path.resolve(root, options.path ?? "docs.json");
   const resolved = resolveRefs(readJson(file, onRead), path.dirname(file), root, new Set(), onRead);
 
-  // A problem fails with its key.
   const result = docsJson.safeParse(resolved);
   if (result.success) return result.data;
 
@@ -377,11 +367,6 @@ export function readMintlifyDocs(
   throw new VueshoError(`It isn't a valid docs.json of Mintlify:\n${issues.join("\n")}`, { file });
 }
 
-/**
- * Reads `docs.json` with the documents of `api.openapi` or `api.asyncapi`: a URL as it is, and a path from the root of
- * the project. Without any, it fails, unless the site gives the documents in `input`. `onRead` is called with each file
- * it reads.
- */
 export function readApiDocuments(
   kind: "openapi" | "asyncapi",
   options: ReadMintlifyDocsOptions & { input?: unknown },

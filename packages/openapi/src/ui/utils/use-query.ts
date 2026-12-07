@@ -8,7 +8,6 @@ interface Query<I extends unknown[], T> {
   isLoading: Readonly<Ref<boolean>>;
 }
 
-/** The state of an async call, like sending a request. `fn` is read when `start` is called. */
 export function useQuery<I extends unknown[], T>(fn: (...input: I) => Promise<T>): Query<I, T> {
   const isLoading = shallowRef(false);
   const data = shallowRef<T>();

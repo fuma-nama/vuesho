@@ -49,7 +49,6 @@ const protocolBindings = {
   ros2: ros2Binding,
 } satisfies Record<AsyncAPI.BindingProtocol, ProtocolBindingDefinition>;
 
-/** An unknown protocol shows its bindings as JSON. */
 export function getProtocolBinding(protocol: string): ProtocolBindingDefinition {
   const definition = protocolBindings[protocol as never];
   if (definition) return definition;

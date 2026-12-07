@@ -215,7 +215,7 @@ storyPlugin({ tsconfigPath: "tsconfig.app.json" });
 
 ## Translations
 
-The panel's labels come in English, Japanese, Simplified Chinese and Traditional Chinese, and follow the page's [language](/i18n). To replace a label or add a language, use `ui.translations`:
+The panel supports [language packs](/i18n#language-packs) and follows the page's [language](/i18n). Replace a label or add a language with `ui.translations`:
 
 ```ts title="vuesho.config.ts"
 createSite(docs.toSource()).config({

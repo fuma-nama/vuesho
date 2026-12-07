@@ -27,7 +27,6 @@ const engine = useDataEngine();
 const id = useId();
 const [value, setValue] = useFieldValue(() => props.fieldName);
 const fixed = computed(() => isFixed(props.node));
-// An item of an array can't be unset, but isn't marked as required.
 const required = computed(() => !props.removal);
 const typeText = computed(() =>
   fixed.value || props.node.type === "enum" ? null : typeToString(props.node),

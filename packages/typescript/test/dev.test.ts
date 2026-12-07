@@ -3,7 +3,6 @@ import path from "node:path";
 import { expect, test, vi } from "vitest";
 import { startDev, writeProject } from "@vuesho/testing/project";
 
-// A page of a site in development, compiled by its dev server.
 test("an edit of a file a table reads compiles its page again", async () => {
   const root = await writeProject(
     {
@@ -26,7 +25,6 @@ export default createSite(docs.toSource()).plugins(autoTypeTablePlugin());
   );
   const server = await startDev(root);
   const page = path.join(root, "content/index.md");
-  // The Markdown of the table, in the outputs component of the page, which the server of the site loads.
   const markdown = async () => {
     const outputs = `${page}?vuesho-outputs`;
     const { code } = (await server.environments.ssr.transformRequest(outputs))!;
@@ -38,7 +36,6 @@ export default createSite(docs.toSource()).plugins(autoTypeTablePlugin());
     `| \`size\` | \`"${size}"\` |             |\n`;
   expect(await markdown()).toBe(table("small"));
 
-  // an edit of the file that the file of the table imports
   const size = path.join(root, "size.ts");
   await writeFile(size, 'export type Size = "large";\n');
   // The server has no watcher of its own, so the test tells it of the change, which it handles asynchronously.

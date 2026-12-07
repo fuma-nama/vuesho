@@ -11,7 +11,6 @@ const props = defineProps<{
 }>();
 
 const t = useTranslations({ note: "404 not found page" });
-// The head of the page has a refresh to the home page too, which works without JavaScript.
 onMounted(() => {
   if (props.page.props.redirect) window.location.replace(addBasePath(props.page.props.home));
 });

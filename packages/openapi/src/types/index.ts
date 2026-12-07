@@ -1,4 +1,4 @@
-// Copied from `packages/openapi/src/types.ts` of Fumadocs at `fumadocs-openapi@12.6.7`.
+// Copied from `packages/openapi/src/types.ts` of Fumadocs.
 
 import type { OpenAPIV3_2, OpenAPIV3 } from "./openapi";
 import type { InlineCodeUsageGenerator } from "../requests";

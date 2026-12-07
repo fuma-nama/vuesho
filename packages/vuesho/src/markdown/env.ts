@@ -2,8 +2,6 @@ import path from "node:path";
 import type { Env, Token } from "markdown-it";
 import type { PageData } from "../site/types";
 
-// The entry `vuesho/markdown` exports this module's API, so it imports nothing of the compiler.
-
 /** The environment of markdown-it a page parses with, which the rules of a plugin read. */
 export interface MarkdownEnv extends Env {
   /** The file being parsed: the page, or a file it includes while the core rules before the include read it. */
@@ -14,17 +12,12 @@ export interface MarkdownEnv extends Env {
   pageData: Partial<PageData> & Record<string, unknown>;
 }
 
-/** A file the tokens come from, with the text markdown-it reads (`\n` for each line ending). */
 export interface Source {
   file: string;
   text: string;
   start?: number;
   starts: number[];
   embed?: { in: Source; lines: [number, number]; range: [number, number] };
-  /**
-   * For a Markdown file at one include, the props the include gives it, each as the code of its value where the include
-   * is. Its expressions read only these, as its component does.
-   */
   props?: ReadonlyMap<string, string>;
 }
 
@@ -49,7 +42,6 @@ export interface PageEnv extends MarkdownEnv {
   sources: WeakMap<Token, Source>;
 }
 
-/** The environment of a page's parse, before it reads anything. */
 export const createPageEnv = (file: string): PageEnv => ({
   file,
   diagnostics: [],
@@ -63,7 +55,6 @@ export interface Text {
   text: string;
 }
 
-// The offsets where the lines of each text start, so an offset finds its line in logarithmic time.
 const indexes = new WeakMap<Text, number[]>();
 
 function getLineStarts(source: Text): number[] {
@@ -78,7 +69,6 @@ function getLineStarts(source: Text): number[] {
   return starts;
 }
 
-/** The offset where a line starts, from 0, or the end of the text past the last line. */
 export const getLineStart = (source: Text, line: number): number =>
   getLineStarts(source)[line] ?? source.text.length;
 
@@ -87,7 +77,6 @@ export const getLineEnd = (source: Text, line: number): number => {
   return next === undefined ? source.text.length : next - 1;
 };
 
-/** The line of an offset, from 0. */
 export function findLine(source: Text, offset: number): number {
   const starts = getLineStarts(source);
   let low = 0;
@@ -101,7 +90,6 @@ export function findLine(source: Text, offset: number): number {
   return low;
 }
 
-/** The line and column of an offset, from 1. */
 export function toPosition(source: Text, offset: number) {
   const line = findLine(source, offset);
   return { line: line + 1, column: offset - getLineStarts(source)[line]! + 1 };
@@ -110,10 +98,8 @@ export function toPosition(source: Text, offset: number) {
 export const getBlockStart = (source: Source, line: number): number =>
   source.starts[line] ?? getLineStart(source, line);
 
-/** Where a token is in the text the inline rules read: the content of its inline token. */
 export type ContentSpan = [start: number, end: number];
 
-/** An element a rule emits has no place there. */
 export function readTagSpan(token: Token): { start: number; end: number } | undefined {
   const meta = token.meta as { start?: number; end?: number; generated?: true } | null;
   return meta?.end !== undefined && !meta.generated
@@ -121,17 +107,11 @@ export function readTagSpan(token: Token): { start: number; end: number } | unde
     : undefined;
 }
 
-/** The line of a content from 0: its block's first line, or for a cell or a note, which have none, a line a rule gives. */
 export const readContentLine = (inline: Token): number | undefined =>
   inline.map?.[0] ?? (inline.meta as { contentLine?: number } | null)?.contentLine;
 
 const texts = new WeakMap<Token, Text>();
 
-/**
- * The first line of a content starts where the parse places it, and a later one ends its line, as CommonMark cuts a
- * paragraph (4.8). A content without lines of its own, like a cell or an inline note, is at the start of the line of the
- * index, whose columns markdown-it doesn't keep.
- */
 export function findContentOffset(source: Source, inline: Token, index: number): number {
   const first = readContentLine(inline);
   if (first === undefined) return 0;
@@ -145,7 +125,6 @@ export function findContentOffset(source: Source, inline: Token, index: number):
   const k = findLine(text, index);
   if (!inline.map) return getLineStart(source, first + k);
 
-  // A content starts where its block does, or after the `#`s of an ATX heading.
   if (k === 0) {
     const start = (inline.meta as { contentStart?: number } | null)?.contentStart;
     return (start ?? getBlockStart(source, first)) + index;
@@ -153,7 +132,6 @@ export function findContentOffset(source: Source, inline: Token, index: number):
 
   let end = getLineEnd(source, first + k);
 
-  // markdown-it trims a content, whose last line is before the underline of a setext heading.
   if (k === findLine(text, text.text.length)) {
     while (/\s/.test(source.text[end - 1] ?? "")) end--;
   }
@@ -163,7 +141,6 @@ export function findContentOffset(source: Source, inline: Token, index: number):
 }
 
 export function findOffset(source: Source, token: Token, inline?: Token): number {
-  // The inline rules record the span of a tag, a `{{ }}` or an image in the content of its inline token.
   if (inline) {
     const span = (token.meta as { at?: ContentSpan } | null)?.at;
     return findContentOffset(source, inline, span?.[0] ?? 0);
@@ -173,10 +150,6 @@ export function findOffset(source: Source, token: Token, inline?: Token): number
   return token.map ? getBlockStart(source, token.map[0]) : 0;
 }
 
-/**
- * A token a rule adds without one, like one a plugin pushes, takes the source of the token before it, which is the
- * content it belongs to.
- */
 export function findSources(tokens: readonly Token[], env: PageEnv): Source[] {
   const sources: Source[] = [];
   let current = env.source!;
@@ -203,7 +176,6 @@ export function diagnoseAt(
 export function diagnose(state: { env: Env }, token: Token, code: string, message: string): void {
   const env = state.env as PageEnv;
 
-  // Tokens get their source when the include runs, so a rule before it reads the file being parsed.
   const source = env.sources.get(token) ?? env.source!;
   diagnoseAt(env, source, code, findOffset(source, token), message);
 }

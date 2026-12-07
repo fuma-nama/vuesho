@@ -67,14 +67,14 @@ const groups = computed(() =>
 
 function getParameterSchema(param: ParameterObject): JsonSchema {
   if (param.content) {
-    for (const type in param.content)
+    for (const type in param.content) {
       return (param.content[type].schema ?? anyFields) as JsonSchema;
+    }
   }
 
   return (param.schema ?? anyFields) as JsonSchema;
 }
 
-/** The input of a parameter, from `renderParameterField` or the default one. */
 const ParameterField: FunctionalComponent<{
   entries: FieldEntry[];
   index: number;
@@ -82,7 +82,6 @@ const ParameterField: FunctionalComponent<{
 }> = ({ entries, index, param }) => {
   const renderDefault = (schema?: JsonSchema) => {
     const entry = schema === undefined ? entries[index] : { ...entries[index], schema };
-    // The override is kept when switching between siblings in the navigated panel.
     const siblings =
       schema === undefined ? entries : entries.map((item, i) => (i === index ? entry : item));
 

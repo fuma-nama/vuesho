@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 stavka",
+  "Add Item(story arguments form)": "Dodajte stavku",
+  "Back(story controls)": "Natrag",
+  "Breadcrumb(story controls)": "Navigacijska putanja",
+  "Encountered error when rendering the component.(story error boundary)": "Došlo je do pogreške pri iscrtavanju komponente.",
+  "Enter value(story arguments form)": "Unesite vrijednost",
+  "Fullscreen(story controls)": "Cijeli zaslon",
+  "Not set(story arguments form)": "Nije postavljeno",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Uklonite stavku",
+  "Remove(story arguments form)": "Uklonite",
+  "Reset(story controls)": "Vratite na početno stanje",
+  "Reset(story error boundary)": "Vratite na početno stanje",
+  "Select(story arguments form)": "Odaberite",
+  "Show Property(story arguments form)": "Prikažite property",
+  "Switch Field(story controls)": "Promijenite polje",
+  "Type(story arguments form)": "Vrsta",
+  "Unset(story arguments form)": "Poništite postavku",
+  "Variant(story controls)": "Varijanta",
+  "{count} items(story arguments form)": "{count} stavki"
+}

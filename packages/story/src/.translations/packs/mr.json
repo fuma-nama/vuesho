@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 घटक",
+  "Add Item(story arguments form)": "घटक जोडा",
+  "Back(story controls)": "मागे",
+  "Breadcrumb(story controls)": "मार्गदर्शक साखळी",
+  "Encountered error when rendering the component.(story error boundary)": "कॉम्पोनंट रेंडर करताना त्रुटी आली.",
+  "Enter value(story arguments form)": "मूल्य प्रविष्ट करा",
+  "Fullscreen(story controls)": "पूर्ण स्क्रीन",
+  "Not set(story arguments form)": "सेट केलेले नाही",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "घटक काढा",
+  "Remove(story arguments form)": "काढा",
+  "Reset(story controls)": "मूळ स्थितीत आणा",
+  "Reset(story error boundary)": "मूळ स्थितीत आणा",
+  "Select(story arguments form)": "निवडा",
+  "Show Property(story arguments form)": "Property दाखवा",
+  "Switch Field(story controls)": "फील्ड बदला",
+  "Type(story arguments form)": "प्रकार",
+  "Unset(story arguments form)": "सेट केलेले मूल्य काढा",
+  "Variant(story controls)": "प्रकारभेद",
+  "{count} items(story arguments form)": "{count} घटक"
+}

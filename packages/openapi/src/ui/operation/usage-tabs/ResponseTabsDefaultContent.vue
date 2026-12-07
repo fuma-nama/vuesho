@@ -36,9 +36,9 @@ const captioned = computed(
     (examples.value.length > 1 || example.value.description !== undefined),
 );
 const text = computed(() => {
-  if (showSchema.value && schema.value !== undefined)
-    // The schema shows as written in the document, with its `$ref`s.
+  if (showSchema.value && schema.value !== undefined) {
     return JSON.stringify(openapi.value.doc.resolve(schema.value), (_, value) => getRaw(value), 2);
+  }
   if (example.value) return JSON.stringify(example.value.sample, null, 2);
 });
 const captionedCodeBlock = { ...cardCodeBlock, viewportProps: { class: "min-h-0 pt-2" } };

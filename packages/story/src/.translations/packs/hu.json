@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 elem",
+  "Add Item(story arguments form)": "Elem hozzáadása",
+  "Back(story controls)": "Vissza",
+  "Breadcrumb(story controls)": "Morzsamenü",
+  "Encountered error when rendering the component.(story error boundary)": "Hiba történt a komponens megjelenítésekor.",
+  "Enter value(story arguments form)": "Adjon meg egy értéket",
+  "Fullscreen(story controls)": "Teljes képernyő",
+  "Not set(story arguments form)": "Nincs beállítva",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Elem eltávolítása",
+  "Remove(story arguments form)": "Eltávolítás",
+  "Reset(story controls)": "Visszaállítás",
+  "Reset(story error boundary)": "Visszaállítás",
+  "Select(story arguments form)": "Kiválasztás",
+  "Show Property(story arguments form)": "Property megjelenítése",
+  "Switch Field(story controls)": "Mező váltása",
+  "Type(story arguments form)": "Típus",
+  "Unset(story arguments form)": "Beállítás törlése",
+  "Variant(story controls)": "Változat",
+  "{count} items(story arguments form)": "{count} elem"
+}

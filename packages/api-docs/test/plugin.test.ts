@@ -4,7 +4,6 @@ import { defineI18n } from "vuesho/i18n";
 import { fetchContent, serve } from "@vuesho/testing/serve";
 import { apiDocumentsPlugin, createAPIDocuments } from "@vuesho/api-docs/server";
 
-/** Documents of an integration, which are lists of names, with a page per name. */
 const documentsOf = (input: Record<string, string[]> = { a: ["one", "two"], b: ["three"] }) =>
   createAPIDocuments({
     name: "test",
@@ -16,7 +15,6 @@ const documentsOf = (input: Record<string, string[]> = { a: ["one", "two"], b: [
     page: (entry, { id }) => ({ props: { document: id, name: entry.info.title }, meta: {} }),
   });
 
-/** The plugin of the integration, which renders the pages of every source of its documents. */
 function pluginOf() {
   const staticData = vi.fn(() => ({ toc: [], structuredData: { headings: [], contents: [] } }));
   const plugin = apiDocumentsPlugin({
@@ -32,7 +30,6 @@ function pluginOf() {
   return { plugin, staticData };
 }
 
-/** A site of the integration, with a Markdown page of its own. */
 async function siteOf(
   options: { dynamic?: boolean; static?: boolean; base?: string; i18n?: boolean } = {},
 ) {
@@ -73,7 +70,6 @@ test("each document has a data route under its source, which a build generates, 
   expect((await dynamic("/_test/api/a.json")).status).toBe(200);
   expect((await dynamic("/_test/docs/a.json")).status).toBe(404);
   expect((await dynamic.build()).files.has("/_test/api/a.json")).toBe(false);
-  // A static output generates it, like the pages.
   const output = await siteOf({ dynamic: true, static: true });
   expect((await output.build()).files.has("/_test/api/a.json")).toBe(true);
 });

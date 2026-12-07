@@ -1,16 +1,11 @@
 <script setup lang="ts">
 import { computed, h, type Component, type HTMLAttributes, type VNodeChild } from "vue";
-import { motion, type Options } from "motion-v";
 import { useSearchContext } from "vuesho/ui/contexts/search";
 import { cn } from "cn";
-
-/** The other attributes and the motion props reach the `motion.div`. */
-defineOptions({ inheritAttrs: false });
 
 const props = defineProps<
   {
     class?: HTMLAttributes["class"];
-    animate?: Options["animate"];
   } & /* @vue-ignore */ HTMLAttributes
 >();
 const slots = defineSlots<{
@@ -24,17 +19,10 @@ const slots = defineSlots<{
 const { open } = useSearchContext();
 const className = computed(() =>
   cn(
-    "fixed left-1/2 w-[calc(100%-var(--removed-body-scroll-bar-size,0px))] translate-x-[calc(-50%-var(--removed-body-scroll-bar-size,0px)/2)] bottom-0 z-40 bg-fd-popover text-fd-popover-foreground border-t shadow-lg sm:bottom-6 sm:rounded-2xl sm:border sm:max-w-[380px]",
+    "fixed left-0 right-(--removed-body-scroll-bar-size,0px) bottom-0 mx-auto z-40 bg-fd-popover text-fd-popover-foreground border-t shadow-lg transition-[translate,scale,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1),cubic-bezier(0.34,1.56,0.64,1),cubic-bezier(0.25,0.1,0.35,1)] motion-reduce:transition-none sm:bottom-6 sm:rounded-2xl sm:border sm:max-w-[380px]",
+    open.value && "translate-y-5 scale-90 opacity-80",
     props.class,
   ),
-);
-const animate = computed(
-  () =>
-    props.animate ?? {
-      scale: open.value ? 0.9 : 1,
-      translateY: open.value ? 20 : 0,
-      opacity: open.value ? 0.8 : 1,
-    },
 );
 
 const defaultChildren = () => [
@@ -59,9 +47,9 @@ const defaultChildren = () => [
 </script>
 
 <template>
-  <motion.div v-bind="$attrs" :class="className" :animate="animate">
+  <div :class="className">
     <slot :default-children="defaultChildren">
       <component :is="defaultChildren" />
     </slot>
-  </motion.div>
+  </div>
 </template>

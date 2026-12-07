@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef, toRef } from "vue";
 import { Check, ChevronsUpDown } from "../../../../icons";
-import { AnimatePresence, motion } from "motion-v";
 import { Popover, PopoverContent, PopoverTrigger } from "vuesho/ui/components/ui/popover";
 import { useTabsGroups, useTreePath } from "vuesho/ui/contexts/tree";
 import { Link, useRoute } from "vuesho/client";
@@ -25,25 +24,9 @@ const selectedIdx = computed(() => {
     tabs.value?.findLastIndex((item) => isLayoutTabActive(item, path.value, pathname.value)) ?? -1
   );
 });
-const selected = computed(() =>
-  selectedIdx.value !== -1 ? tabs.value?.[selectedIdx.value] : undefined,
-);
 
 const onClick = () => {
   open.value = false;
-};
-
-const initial = {
-  opacity: 0,
-  y: "100%",
-};
-const animate = {
-  opacity: 1,
-  y: 0,
-};
-const exit = {
-  opacity: 0,
-  y: "-100%",
 };
 
 const triggerClass = computed(() =>
@@ -59,28 +42,34 @@ const linkProps = (item: LayoutTab) => ({
     item.props?.class,
   ),
 });
+function labelClass(index: number, current: number): string {
+  return cn(
+    "col-start-1 row-start-1 flex min-w-0 overflow-hidden items-center text-nowrap gap-1.5 transition-[translate,opacity,visibility] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1),cubic-bezier(0.25,0.1,0.35,1),cubic-bezier(0.25,0.1,0.35,1)] motion-reduce:transition-none",
+    index !== current && "invisible opacity-0",
+    index < current && "-translate-y-full",
+    index > current && "translate-y-full",
+  );
+}
 const checkClass = (isActive: boolean) =>
   cn("shrink-0 ms-auto size-3.5 text-fd-primary", !isActive && "invisible");
 </script>
 
 <template>
   <Popover v-if="tabs" v-model:open="open">
-    <PopoverTrigger v-if="selected || $slots.placeholder" v-bind="$attrs" :class="triggerClass">
-      <AnimatePresence mode="popLayout">
-        <motion.span
-          :key="selectedIdx"
-          class="flex w-full min-w-0 overflow-hidden items-center text-nowrap gap-1.5"
-          :initial="initial"
-          :animate="animate"
-          :exit="exit"
-        >
-          <template v-if="selected">
-            <div class="size-4.5 shrink-0 empty:hidden"><RenderNode :node="selected.icon" /></div>
-            <p class="font-medium"><RenderNode :node="selected.title" /></p>
-          </template>
-          <slot v-else name="placeholder" />
-        </motion.span>
-      </AnimatePresence>
+    <PopoverTrigger
+      v-if="selectedIdx !== -1 || $slots.placeholder"
+      v-bind="$attrs"
+      :class="triggerClass"
+    >
+      <span class="grid w-full min-w-0">
+        <span v-if="$slots.placeholder" :class="labelClass(-1, selectedIdx)">
+          <slot name="placeholder" />
+        </span>
+        <span v-for="(tab, i) in tabs" :key="i" :class="labelClass(i, selectedIdx)">
+          <div class="size-4.5 shrink-0 empty:hidden"><RenderNode :node="tab.icon" /></div>
+          <p class="font-medium"><RenderNode :node="tab.title" /></p>
+        </span>
+      </span>
 
       <ChevronsUpDown class="shrink-0 ms-auto size-4 text-fd-muted-foreground" />
     </PopoverTrigger>

@@ -1,4 +1,3 @@
-// The pages of the sources of `createAsyncAPI()`, as `test/index.test.ts` of Fumadocs checks its files.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -9,7 +8,6 @@ import { createAsyncAPI, type AsyncAPISourceOptions } from "../src";
 const cwd = fileURLToPath(new URL("./", import.meta.url));
 const streetlights = path.join(cwd, "fixtures/streetlights.yaml");
 
-/** The pages of the static source of the fixture: their paths, their data and the props of their bodies. */
 async function pagesOf(options: AsyncAPISourceOptions) {
   const files = await createAsyncAPI({ input: { streetlights } }).staticSource(options).files();
   return files.map((file) => {

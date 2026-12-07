@@ -7,7 +7,6 @@ defineProps({
   block: { type: Object as PropType<NotionBlockOfType<"pdf">>, required: true },
   fileUrl: { type: String, default: undefined },
 });
-// The frame is unreliable on mobile browsers, so the file itself is always offered.
 </script>
 
 <template>

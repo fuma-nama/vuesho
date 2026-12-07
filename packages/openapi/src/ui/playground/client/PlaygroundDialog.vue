@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, type Component, type PropType } from "vue";
+import { computed, nextTick, shallowRef, useTemplateRef, type Component, type PropType } from "vue";
 import { X } from "../../icons";
 import { cn } from "cn";
 import { useTranslations } from "vuesho/ui/translate";
@@ -47,19 +47,32 @@ const responseClassName = computed(() =>
   cn("md:border-s", view.value !== "response" && "max-md:hidden"),
 );
 
-function onSubmit(e: Event) {
+const root = useTemplateRef("root");
+
+async function onSubmit(e: Event) {
   e.preventDefault();
+  const invalid = root.value?.querySelector<HTMLTextAreaElement>(
+    "textarea[data-json-editor]:invalid",
+  );
+  if (invalid) {
+    view.value = "request";
+    await nextTick();
+    invalid.focus();
+    invalid.reportValidity();
+    return;
+  }
+
   void send();
   view.value = "response";
 }
 
 function onKeyDown(e: KeyboardEvent) {
-  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) onSubmit(e);
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void onSubmit(e);
 }
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col" @keydown="onKeyDown">
+  <div ref="root" class="flex min-h-0 flex-1 flex-col" @keydown="onKeyDown">
     <div class="flex h-12 shrink-0 items-center gap-2 ps-4 pe-2 sm:ps-5">
       <DialogTitle class="truncate text-sm font-medium">{{ info.title }}</DialogTitle>
       <span

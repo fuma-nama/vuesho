@@ -38,8 +38,7 @@ export interface DrawerRootProps {
   swipeDirection?: SwipeDirection;
 }
 
-// `as` is the element or component to render, which `motion-v` also adds to `HTMLAttributes` by augmenting Vue's types.
-export interface DrawerTriggerProps extends /* @vue-ignore */ Omit<ButtonHTMLAttributes, "as"> {
+export interface DrawerTriggerProps extends /* @vue-ignore */ ButtonHTMLAttributes {
   /** The handle of a root that the trigger is outside of. */
   handle?: DrawerHandle;
   /**
@@ -51,7 +50,7 @@ export interface DrawerTriggerProps extends /* @vue-ignore */ Omit<ButtonHTMLAtt
   asChild?: boolean;
 }
 
-export interface DrawerTitleProps extends /* @vue-ignore */ Omit<HTMLAttributes, "as"> {
+export interface DrawerTitleProps extends /* @vue-ignore */ HTMLAttributes {
   /**
    * The element or component to render. It receives the `id` of the title.
    *
@@ -64,10 +63,11 @@ export const DrawerRootKey: InjectionKey<DrawerStore> = Symbol.for("drawer-root"
 
 export function useDrawerRootContext(): DrawerStore {
   const store = inject(DrawerRootKey, null);
-  if (!store)
+  if (!store) {
     throw new Error(
       "Base UI: DrawerRootContext is missing. Drawer parts must be placed within <Drawer.Root>.",
     );
+  }
   return store;
 }
 

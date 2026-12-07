@@ -1,6 +1,6 @@
 import path from "node:path";
 import vue, { type Options as VueOptions } from "@vitejs/plugin-vue";
-import type { DevEnvironment, Plugin, Rolldown, UserConfig } from "vite";
+import type { DevEnvironment, EnvironmentModuleNode, Plugin, Rolldown, UserConfig } from "vite";
 import { PAGE_CHUNKS } from "../assets/client-build";
 import { readModuleId } from "../content/module-id";
 import { PAGE_QUERY } from "../custom-pages/define-page";
@@ -38,8 +38,6 @@ export function appPlugins(state: State): Plugin[] {
       const pages = command === "build" ? await project.config.listPages() : [];
       isPage = new Set(pages);
 
-      // The server serves the chunks of the pages from the folder of each page, so they import one another by a relative
-      // URL, which Vite also gives to the preloads of an `import()` (https://vite.dev/guide/build#advanced-base-options).
       const site = config.experimental?.renderBuiltUrl;
       const renderBuiltUrl: RenderBuiltUrl = (filename, context) => {
         const betweenPages =
@@ -55,7 +53,6 @@ export function appPlugins(state: State): Plugin[] {
       let scanned: string[] | undefined;
 
       if (command === "serve") {
-        // A config the build can't evaluate fails where the site reads it.
         const collections = await project.config.getCollections().catch(() => []);
         scanned = [
           ...(await listScannedThemes(state)),
@@ -81,7 +78,6 @@ export function appPlugins(state: State): Plugin[] {
       }
 
       return {
-        // The gzip size of every file costs seconds on a large site.
         build: { reportCompressedSize: config.build?.reportCompressedSize ?? false },
         ...(command === "build" && { experimental: { renderBuiltUrl } }),
         environments: {
@@ -97,8 +93,8 @@ export function appPlugins(state: State): Plugin[] {
           },
           ssr: { build: { rolldownOptions: { input: SERVER_ENTRY } } },
         },
-        // The packages import the virtual modules of the plugin. Reka UI is bundled since Node would resolve its 694 modules
-        // again for each page that the generation imports.
+        // The packages import the virtual modules of the plugin. Reka UI is bundled since Node would resolve its 694
+        // modules again for each page that the generation imports.
         ssr: { noExternal: ["vuesho", ...ofVuesho, "reka-ui"] },
         optimizeDeps: {
           exclude: ["vuesho", ...ofVuesho],
@@ -107,7 +103,6 @@ export function appPlugins(state: State): Plugin[] {
               plugins: [
                 scanVueshoPackages(new Map([["vuesho", root], ...builtOnVuesho]), () => client),
               ],
-              // The browser never runs what the server imports lazily, like the highlighter of `highlightCode()`.
               transform: { define: { "import.meta.env.SSR": "false" } },
             },
           }),
@@ -187,16 +182,12 @@ export function appPlugins(state: State): Plugin[] {
     hotUpdate({ type, file, modules, server }) {
       if (this.environment.name !== "ssr") return;
 
-      // A module that only the server has changed, like the config, so the browser reloads, as Vite's SSR guide does.
-      // Nitro reloads for every server environment but `ssr`. A file that Tailwind CSS scans is watched, which gives it
-      // an entry without an id in each graph.
-      if (type !== "update" || !modules.some((mod) => mod.id !== null)) return;
-
-      for (const mod of server.environments.client.moduleGraph.getModulesByFile(file) ?? []) {
-        if (mod.id !== null) return;
+      // Nitro reloads for every server environment but `ssr`. A file that Tailwind CSS scans has an entry without an id
+      // in each graph.
+      const clientEnvironment = server.environments.client;
+      if (type === "update" && isServerOnlyChange(file, modules, clientEnvironment)) {
+        clientEnvironment.hot.send({ type: "full-reload" });
       }
-
-      server.environments.client.hot.send({ type: "full-reload" });
     },
   };
 
@@ -207,4 +198,18 @@ export function appPlugins(state: State): Plugin[] {
   };
 
   return [vue(mergeLayers<VueOptions>([own, state.options.vue], { joinLists: true })), app];
+}
+
+function isServerOnlyChange(
+  file: string,
+  serverModules: readonly EnvironmentModuleNode[],
+  client: DevEnvironment,
+): boolean {
+  if (!serverModules.some((mod) => mod.id !== null)) return false;
+
+  for (const mod of client.moduleGraph.getModulesByFile(file) ?? []) {
+    if (mod.id !== null) return false;
+  }
+
+  return true;
 }

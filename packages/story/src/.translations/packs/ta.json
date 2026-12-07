@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 உருப்படி",
+  "Add Item(story arguments form)": "உருப்படியைச் சேர்க்கவும்",
+  "Back(story controls)": "பின்செல்லவும்",
+  "Breadcrumb(story controls)": "வழித்தடம்",
+  "Encountered error when rendering the component.(story error boundary)": "கூறைக் காட்சிப்படுத்தும்போது பிழை ஏற்பட்டது.",
+  "Enter value(story arguments form)": "மதிப்பை உள்ளிடவும்",
+  "Fullscreen(story controls)": "முழுத்திரை",
+  "Not set(story arguments form)": "அமைக்கப்படவில்லை",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "உருப்படியை அகற்றுங்கள்",
+  "Remove(story arguments form)": "அகற்றுங்கள்",
+  "Reset(story controls)": "மீட்டமைக்கவும்",
+  "Reset(story error boundary)": "மீட்டமைக்கவும்",
+  "Select(story arguments form)": "தேர்ந்தெடுக்கவும்",
+  "Show Property(story arguments form)": "Property-ஐக் காட்டுங்கள்",
+  "Switch Field(story controls)": "புலத்தை மாற்றுங்கள்",
+  "Type(story arguments form)": "வகை",
+  "Unset(story arguments form)": "அமைப்பை நீக்குங்கள்",
+  "Variant(story controls)": "மாறுபாடு",
+  "{count} items(story arguments form)": "{count} உருப்படிகள்"
+}

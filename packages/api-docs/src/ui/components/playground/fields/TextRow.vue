@@ -18,7 +18,6 @@ withDefaults(
   { copyable: false },
 );
 const slots = defineSlots<{ default: () => VNode[] }>();
-/** The source takes the text as a string, which the copy button reads. */
 const textOf = (nodes: VNode[]): string =>
   nodes
     .map(({ children }) =>

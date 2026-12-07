@@ -10,8 +10,6 @@ export const sources = {
   "./css/*": "./src/css/*",
 };
 
-// `@ungap/structured-clone`, which serializes the controls of a story since a tree of a recursive type has cycles, is a
-// dependency, as `Story` reads them in the page.
 export default packageBuild({
   entries,
   sources,

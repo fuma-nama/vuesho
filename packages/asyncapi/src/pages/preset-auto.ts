@@ -1,6 +1,5 @@
-// Copied from `packages/asyncapi/src/utils/pages/preset-auto.ts` of Fumadocs at `@fumadocs/asyncapi@0.6.3`.
+// Copied from `packages/asyncapi/src/utils/pages/preset-auto.ts` of Fumadocs.
 
-// The paths of files in a source have `/` on every system.
 import * as path from "node:path/posix";
 import { dereference } from "@vuesho/api-docs/json-schema";
 import { getOperationDisplayName, getRefKey, getTagDisplayName } from "../document/schema";
@@ -87,9 +86,7 @@ interface BaseConfig {
 
 interface ResolvedOperation {
   item: OperationItem;
-  /** With its traits applied. */
   operation: OperationObject;
-  /** The names of its tags. */
   tags: string[];
 }
 
@@ -110,7 +107,6 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
       }
 
       if (result.tag) return slugify(result.tag.name);
-      // The ID of a document is already the name of its file, without the extension, and may hold a `.`.
       return result.schemaId;
     };
   }
@@ -118,7 +114,6 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
   return {
     toPages(builder) {
       const { document } = builder;
-      // Tags are matched by name, and `info.tags` describes them.
       const tags = new Map<string, TagObject>();
       for (const item of document.info.tags ?? []) {
         const tag = dereference(item);
@@ -132,7 +127,6 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
         for (const item of operation.tags ?? []) {
           const tag = dereference(item);
           if (!tags.has(tag.name)) tags.set(tag.name, tag);
-          // A tag listed twice, by name or by reference, puts the operation in its page once.
           if (!names.includes(tag.name)) names.push(tag.name);
         }
 
@@ -187,7 +181,6 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
         { item, operation }: ResolvedOperation,
         getParent?: (entry: OperationOutput) => OutputGroup,
       ) {
-        // `path` is set once its folder is known.
         const entry = {
           type: "operation",
           schemaId: builder.id,
@@ -222,7 +215,6 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
       } else if (groupBy === "channel") {
         for (const item of operations) {
           add(item, () => {
-            // The key of a channel in `channels` is safe in a path, unlike its address.
             const ref = (item.operation.channel as { $ref?: string }).$ref;
             const key = ref ? getRefKey(ref) : item.item.id;
 
@@ -253,7 +245,6 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
   };
 }
 
-/** Groups operations by tag, and an operation without tags under `unknown`. */
 function groupByTag(operations: ResolvedOperation[]): Map<string, ResolvedOperation[]> {
   const out = new Map<string, ResolvedOperation[]>();
   let warned = false;

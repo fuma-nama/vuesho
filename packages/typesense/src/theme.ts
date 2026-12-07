@@ -14,11 +14,7 @@ export interface TypesenseValues {
   collectionName: string;
 }
 
-/**
- * Searches the collection of `typesensePlugin()` with the props its dialog receives, filtered by `tag`, as
- * `useTypesenseSearch()` of `typesense-fumadocs-adapter` does: by the title and the content, a few records per page.
- * The client of Typesense loads on the first search.
- */
+/** Searches the collection of `typesensePlugin()` with the props its dialog receives, filtered by `tag`. */
 export function useTypesense(
   props: TypesenseValues & Pick<SearchPluginDialogProps, "delayMs">,
   tag?: MaybeRefOrGetter<string | undefined>,

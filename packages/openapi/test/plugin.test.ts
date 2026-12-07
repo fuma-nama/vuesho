@@ -22,7 +22,6 @@ import { openapiEntry } from "./render";
 const cwd = fileURLToPath(new URL("./", import.meta.url));
 const museum = path.join(cwd, "fixtures/museum.yaml");
 
-/** A document whose descriptions are Markdown, HTML and expressions of the template syntax. */
 const notes: Document = {
   openapi: "3.2.0",
   info: {
@@ -173,7 +172,6 @@ describe("a static source", async () => {
     const site = await get.siteData();
     const pages = (site.tree.data as { children: { url: string; name: string }[] }).children;
     const names = Object.fromEntries(pages.map((page) => [page.url, page.name]));
-    // The badge of a method is `MethodLabel`, as on the page of the operation.
     const label = (method: string) =>
       renderToString(h(MethodLabel, { method, class: "ms-auto text-xs text-nowrap" }));
 
@@ -202,7 +200,6 @@ describe("a static source", async () => {
     expect(create).toContain(
       "## Request Body\n\nRequired.\n\n- `application/json`: `CreateNoteRequestBody`",
     );
-    // A request leaves out the read-only properties.
     expect(create).not.toContain("readonly id");
     expect(create).toContain(
       "## Callbacks\n\n### noteReady\n\n`POST {$request.body#/callbackUrl}`\n\nNote ready\n\nSent once the note is saved.",
@@ -226,7 +223,6 @@ test("a page of several operations shows their descriptions in its body, and the
 test("the search records have the descriptions of the operations, and the titles on a page of several", async () => {
   const get = await siteOf({ dynamic: true, per: "tag" })();
   const search = (query: string) => get.search(query);
-  // A description is a text under the heading of its operation.
   expect(await search("upcoming")).toEqual([
     { id: "/operations", type: "page", content: "Operations", url: "/operations" },
     {
@@ -243,7 +239,6 @@ test("the search records have the descriptions of the operations, and the titles
       url: "/events#list-special-events",
     },
   ]);
-  // The title of an operation is a heading of the page of its tag.
   expect(await search("QR")).toEqual([
     { id: "/tickets", type: "page", content: "Tickets", url: "/tickets" },
     {
@@ -268,7 +263,6 @@ test("`badges: false` leaves the page tree as the source gives it", async () => 
   expect(JSON.stringify(site.tree.data)).not.toContain("line-through");
 });
 
-/** A document of one operation, whose response and server name the document. */
 const named = (name: string): Document => ({
   openapi: "3.2.0",
   info: { title: name, version: "1.0.0" },
@@ -312,7 +306,6 @@ test("the documents of two `createOpenAPI()` that share an ID render on the page
 
 test("`<OpenAPIPage>` outside the pages of the document reads it with `source`, which a site of several sources needs", async () => {
   const openapi = createOpenAPI({ input: { api: named("one") } });
-  // A page of the docs whose body is `<OpenAPIPage>`, as a Markdown page renders it.
   const siteWith = async (props: OpenAPIPageProps) =>
     serve(
       createSite({
@@ -373,7 +366,6 @@ describe("the proxy and OAuth", () => {
     );
     expect(refused.status).toBe(400);
 
-    // By default, a server on the machine of the site is refused, since readers of the site would reach it.
     const byDefault = (await proxySite(true)).get;
     const local = await byDefault(
       `/base/_openapi/proxy?url=${encodeURIComponent(`http://localhost:${port}/a`)}`,
@@ -390,7 +382,6 @@ describe("the proxy and OAuth", () => {
   test("by default, the proxy reaches the servers of the documents of every source", async () => {
     const one = createOpenAPI({ input: { api: named("one") } });
     const two = createOpenAPI({ input: { api: named("two") } });
-    // The filter refuses every request that the origins allow, so the proxy sends none.
     const get = serve(
       createSite({
         one: await one.staticSource({ baseDir: "one" }),
@@ -417,7 +408,6 @@ describe("the proxy and OAuth", () => {
       new TextDecoder().decode(files.get("/_openapi/api.json") as Uint8Array),
     );
     expect(value.proxyUrl).toBe("https://proxy.example.com");
-    // The build writes the data route and the OAuth page, and no proxy.
     expect([...files.keys()].filter((file) => file.startsWith("/_openapi/")).sort()).toEqual([
       "/_openapi/api.json",
       "/_openapi/oauth.html",

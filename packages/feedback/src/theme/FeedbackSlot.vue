@@ -6,8 +6,6 @@ import type { FeedbackPageData } from "../plugin";
 import Feedback from "../ui/components/feedback/client/Feedback.vue";
 
 const page = usePage();
-// The slot stays while the reader goes to another page, so the template keys the form by the page: each page has a new
-// form, which reads the last submission of its page.
 const feedback = computed(() => (page.value.pageData as FeedbackPageData).feedback);
 </script>
 

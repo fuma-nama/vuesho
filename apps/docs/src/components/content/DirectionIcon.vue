@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// The icon that `@vuesho/asyncapi` shows beside an operation in the sidebar, drawn as `DirectionIcon` of its UI draws it.
 import { ArrowRight, Smartphone } from "@lucide/vue";
 
 const props = defineProps<{ action: "send" | "receive" }>();

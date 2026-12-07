@@ -31,7 +31,6 @@ import NotionToggle from "./NotionToggle.vue";
 const props = defineProps({ block: { type: Object as PropType<NotionBlock>, required: true } });
 const context = useRenderContext();
 
-// `table` and `tab` lay out their own children from the raw blocks.
 const children = computed(() =>
   props.block.children && props.block.type !== "table" && props.block.type !== "tab"
     ? props.block.children
@@ -55,7 +54,6 @@ const linked = computed(() => {
         : value.comment_id;
   return { id, type: value.type === "database_id" ? ("database" as const) : ("page" as const) };
 });
-// Each child paragraph of a tab block is one tab: its rich text is the label, and its children are the panel.
 const panels = computed(() => {
   const out = new Map<string, NotionBlockOfType<"paragraph">>();
   if (props.block.type === "tab") {
@@ -72,8 +70,6 @@ const tabIcon = (id: string) => {
 const calloutType = computed(() =>
   props.block.type === "callout" ? getCalloutType(props.block.callout.color) : undefined,
 );
-// Notion's neutral colors have no matching callout type. The accent tints the default icon as well as the edge, so it
-// has to stay legible against the card.
 const calloutStyle = computed(() =>
   calloutType.value ? undefined : { "--callout-color": "var(--color-fd-muted-foreground)" },
 );

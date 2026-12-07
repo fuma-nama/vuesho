@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 στοιχείο",
+  "Add Item(story arguments form)": "Προσθήκη στοιχείου",
+  "Back(story controls)": "Πίσω",
+  "Breadcrumb(story controls)": "Διαδρομή πλοήγησης",
+  "Encountered error when rendering the component.(story error boundary)": "Παρουσιάστηκε σφάλμα κατά την απόδοση του στοιχείου.",
+  "Enter value(story arguments form)": "Εισαγάγετε τιμή",
+  "Fullscreen(story controls)": "Πλήρης οθόνη",
+  "Not set(story arguments form)": "Δεν έχει οριστεί",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Αφαίρεση στοιχείου",
+  "Remove(story arguments form)": "Αφαίρεση",
+  "Reset(story controls)": "Επαναφορά",
+  "Reset(story error boundary)": "Επαναφορά",
+  "Select(story arguments form)": "Επιλέξτε",
+  "Show Property(story arguments form)": "Εμφάνιση ιδιότητας",
+  "Switch Field(story controls)": "Αλλαγή πεδίου",
+  "Type(story arguments form)": "Τύπος",
+  "Unset(story arguments form)": "Κατάργηση ορισμού",
+  "Variant(story controls)": "Παραλλαγή",
+  "{count} items(story arguments form)": "{count} στοιχεία"
+}

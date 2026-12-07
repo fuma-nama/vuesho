@@ -4,9 +4,7 @@ import { useAnchorId } from "@vuesho/api-docs/ui/auto-anchor";
 import type { SchemaUIProps } from "@vuesho/api-docs/ui/components/schema";
 import { useComponents, type SchemaViewRoot } from "@vuesho/graphql/client";
 
-/**
- * The Schema UI of the page, with the anchor ID of the root schema resolved.
- */
+/** The Schema UI of the page, with the anchor ID of the root schema resolved. */
 const props = defineProps({
   /** A field-like root, or a schema coordinate like `Query.orders`. */
   root: { type: [Object, String] as PropType<SchemaViewRoot | string>, required: true },

@@ -93,7 +93,6 @@ export function readTag(token: Token | undefined): Tag | undefined {
   if (!token) return;
   if (token.type === "html_inline") return (token.meta as { tag?: Tag } | null)?.tag;
   if (!/^vue_(open|close|tag)$/.test(token.type)) return;
-  // The closing token of an unclosed element has no meta, and the page already reports a problem there.
   const meta = token.meta as ElementMeta | null;
 
   return meta

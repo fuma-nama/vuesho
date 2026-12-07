@@ -12,11 +12,9 @@ import { MINTLIFY_DATA_ROUTE } from "../src/theme/data";
 const root = fileURLToPath(new URL("./fixtures", import.meta.url));
 const fixture = createMintlify({ root });
 
-/** A site of the pages of the fixture, with a `docs.json` of the fixture, at the base path `/base/`. */
 function site(options: MintlifyPluginOptions & { path?: string } = {}, plugins: Plugin[] = []) {
   const { path, ...pluginOptions } = options;
   const mintlify = createMintlify({ root, path });
-  // Without `navigation.languages`, `i18n` and `languages` are `undefined`, which the site can pass all the same.
   const app = createSite(
     {
       files: [
@@ -55,8 +53,6 @@ test("the sidebar lists the navigation of docs.json, with the icons and tags of 
   const { tree } = await fetch.siteData();
   const { name, children } = tree.data as { name: string; children: Record<string, unknown>[] };
   expect(name).toBe("Full Docs");
-  // The anchors of `global` lead, and the tab "Docs" holds the group "Getting Started", with the tag "NEW" after its
-  // name.
   expect(children).toMatchObject([
     { type: "page", name: "Community", url: "https://discord.gg/example", external: true },
     {
@@ -73,7 +69,6 @@ test("the sidebar lists the navigation of docs.json, with the icons and tags of 
       ],
     },
   ]);
-  // A page outside the navigation exists, while the sidebar doesn't list it.
   expect((await get(fetch, "/hidden")).status).toBe(200);
 });
 
@@ -90,7 +85,6 @@ test("the navbar has the links, the button and the logo of docs.json", async () 
     },
     { type: "button", text: "Dashboard", url: "https://app.example.com" },
   ]);
-  // The logo has an image per color mode, whose paths get the base path.
   expect(layoutProps.nav).toEqual({
     title: {
       html: expect.stringMatching(
@@ -108,7 +102,6 @@ test("the head of every page has the theme, the favicon, the fonts, the meta tag
   const style = home.find((tag) => tag.tag === "style")?.content;
   expect(style).toContain(":root{--color-fd-primary: #16A34A;");
   expect(style).toContain('body{background-image:url("/base/bg.png")');
-  // The fonts of Google Fonts load from its stylesheet, with the weight of docs.json, or 400 to 700 without one.
   expect(style).toContain(
     'body{font-family:"Inter",ui-sans-serif,system-ui,sans-serif;font-weight:450;}',
   );
@@ -138,7 +131,6 @@ test("the head of every page has the theme, the favicon, the fonts, the meta tag
     tag: "script",
     attrs: { async: true, src: "https://www.googletagmanager.com/gtag/js?id=G-XXXX" },
   });
-  // The description of docs.json is the one of a page without its own.
   expect(home).toContainEqual({
     tag: "meta",
     attrs: { name: "description", content: "A docs site" },
@@ -155,7 +147,6 @@ test("a page outside the navigation is kept out of search engines, and the last 
   const dataOf = async (path: string) => (await fetch.content(path))!.pageData;
   expect((await dataOf("/hidden")).noindex).toBe(true);
   expect((await dataOf("/quickstart")).noindex).toBeUndefined();
-  // The fixture sets `metadata.timestamp`.
   expect((await dataOf("/quickstart")).lastModified).toBeDefined();
   const hidden = site({ path: "docs-without-timestamp.json" }, [dated]);
   expect((await hidden.content("/quickstart"))!.pageData.lastModified).toBe(undefined);
@@ -164,7 +155,6 @@ test("a page outside the navigation is kept out of search engines, and the last 
 test("`appearance` sets the color mode, and `search.prompt` the placeholder of the search in every language", async () => {
   const { colorMode, i18n, layoutProps } = await site().siteData();
   expect(colorMode).toEqual({ default: "dark", fixed: true, hotKey: false, attribute: "class" });
-  // `strict` hides the switch, with the navbar feature off too.
   expect(layoutProps.colorModeSwitch).toEqual({ enabled: false });
   const { layoutProps: withoutNavbar } = await site({ features: { navbar: false } }).siteData();
   expect(withoutNavbar.colorModeSwitch).toEqual({ enabled: false });
@@ -254,7 +244,6 @@ test("the banner and the footer of each language are in the data route, with the
       }),
     },
   });
-  // With only the not found page, the theme loads and its data route has no part.
   const plain = await (
     await get(site({ path: "docs-without-timestamp.json" }), MINTLIFY_DATA_ROUTE)
   ).json();
@@ -287,11 +276,8 @@ test("a redirect that a route rule can't express runs on the server, under the b
   expect(temporary.status).toBe(307);
   expect(temporary.headers.get("location")).toBe("/base/preview/a");
   expect((await fetch("/base/out/a/go")).headers.get("location")).toBe("https://example.com/a");
-  // A pattern matches the path as written, which the URL of a request encodes.
   const cafe = await fetch("/base/caf%C3%A9/tea/menu");
   expect(cafe.headers.get("location")).toBe("/base/food/tea");
-  // A path with a malformed escape, like a bare `%`, names no page of the site, so no middleware sees it.
   expect((await fetch("/base/100%/a")).status).toBe(404);
-  // A path outside the base path isn't a path of the site.
   expect((await fetch("/guides/setup/edit")).status).not.toBe(308);
 });

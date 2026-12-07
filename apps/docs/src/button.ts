@@ -1,4 +1,3 @@
-// The props of a button, whose table opens the TypeScript page, `content/typescript.md`.
 export interface ButtonProps {
   /** The button's text. */
   label: string;

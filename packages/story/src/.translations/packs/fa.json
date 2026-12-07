@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 مورد",
+  "Add Item(story arguments form)": "افزودن مورد",
+  "Back(story controls)": "بازگشت",
+  "Breadcrumb(story controls)": "مسیر راهنما",
+  "Encountered error when rendering the component.(story error boundary)": "هنگام رندر کردن مؤلفه خطایی رخ داد.",
+  "Enter value(story arguments form)": "مقدار را وارد کنید",
+  "Fullscreen(story controls)": "تمام‌صفحه",
+  "Not set(story arguments form)": "تنظیم نشده",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "حذف مورد",
+  "Remove(story arguments form)": "حذف",
+  "Reset(story controls)": "بازنشانی",
+  "Reset(story error boundary)": "بازنشانی",
+  "Select(story arguments form)": "انتخاب",
+  "Show Property(story arguments form)": "نمایش property",
+  "Switch Field(story controls)": "تغییر فیلد",
+  "Type(story arguments form)": "نوع",
+  "Unset(story arguments form)": "لغو تنظیم",
+  "Variant(story controls)": "گونه",
+  "{count} items(story arguments form)": "{count} مورد"
+}

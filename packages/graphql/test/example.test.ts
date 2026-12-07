@@ -124,7 +124,6 @@ query Plot($ranges: [Range!]! = [{ min: 2, tags: [{ name: "b" }] }], $area: Area
 }`).definitions as [OperationDefinitionNode];
     const variables = createOperationExample(plot, operation).variables as {
       ranges: { tags: object[] }[];
-      // sampled with the default of field
       area: { range: { tags: object[] } };
     };
 

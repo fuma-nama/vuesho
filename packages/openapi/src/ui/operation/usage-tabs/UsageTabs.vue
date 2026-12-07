@@ -18,7 +18,6 @@ const layout = computed<Component>(
 
 <template>
   <component :is="layout">
-    <!-- The default usage tabs select the example requests in their title. -->
     <template #selector>
       <UsageTabsSelector v-if="ctx.components.APIExampleUsageTabs && selectable" />
     </template>

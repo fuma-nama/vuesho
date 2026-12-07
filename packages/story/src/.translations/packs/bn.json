@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1টি আইটেম",
+  "Add Item(story arguments form)": "আইটেম যোগ করুন",
+  "Back(story controls)": "ফিরে যান",
+  "Breadcrumb(story controls)": "ব্রেডক্রাম্ব",
+  "Encountered error when rendering the component.(story error boundary)": "কম্পোনেন্ট রেন্ডার করার সময় ত্রুটি ঘটেছে।",
+  "Enter value(story arguments form)": "মান লিখুন",
+  "Fullscreen(story controls)": "পূর্ণ পর্দা",
+  "Not set(story arguments form)": "সেট করা হয়নি",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "আইটেম সরান",
+  "Remove(story arguments form)": "সরান",
+  "Reset(story controls)": "রিসেট করুন",
+  "Reset(story error boundary)": "রিসেট করুন",
+  "Select(story arguments form)": "নির্বাচন করুন",
+  "Show Property(story arguments form)": "Property দেখান",
+  "Switch Field(story controls)": "ফিল্ড বদলান",
+  "Type(story arguments form)": "ধরন",
+  "Unset(story arguments form)": "সেট করা মান মুছুন",
+  "Variant(story controls)": "ভ্যারিয়েন্ট",
+  "{count} items(story arguments form)": "{count}টি আইটেম"
+}

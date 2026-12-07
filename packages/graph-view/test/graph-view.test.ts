@@ -39,7 +39,6 @@ test("draws the graph once mounted, with the neighbors of each node, and goes to
   expect(root.contains(fake!.element)).toBe(true);
   const data = fake!.props.graphData as Graph;
   expect(data.nodes.map((node) => node.neighbors)).toEqual([["/install"], ["/"]]);
-  // The graph of the props stays as it is.
   expect(graph.nodes[0]).not.toHaveProperty("neighbors");
   expect(Object.keys(fake!.forces)).toEqual(["link", "charge", "collision"]);
   expect(fake!.props.linkWidth).toBe(2);
@@ -61,7 +60,6 @@ test("a hovered node shows its description, and the graph redraws its highlight"
   expect(tooltip.textContent?.trim()).toBe("Start here.");
   expect(tooltip.style.top).toBe("24px");
   expect(tooltip.style.left).toBe("14px");
-  // Setting the props again redraws the graph, as each render of `react-force-graph-2d` does.
   expect(fake!.calls.nodeCanvasObject).toBe(2);
   const link: Link = { source: data.nodes[0], target: data.nodes[1] };
   expect(typeof (fake!.props.linkColor as (link: Link) => string)(link)).toBe("string");

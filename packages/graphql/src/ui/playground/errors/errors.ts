@@ -2,13 +2,10 @@ import { isPlainObject } from "@vuesho/stf";
 
 export interface ResponseError {
   message: string;
-  /** Like `customer.orders.0.total`. */
   path?: string;
-  /** Like `3:5`. */
   location?: string;
 }
 
-/** The `errors` of a GraphQL response. */
 export function getResponseErrors(body: unknown): ResponseError[] {
   const out: ResponseError[] = [];
   if (!isPlainObject(body) || !Array.isArray(body.errors)) return out;

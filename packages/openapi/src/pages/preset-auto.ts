@@ -1,6 +1,5 @@
-// Copied from `packages/openapi/src/utils/pages/preset-auto.ts` of Fumadocs at `fumadocs-openapi@12.6.7`.
+// Copied from `packages/openapi/src/utils/pages/preset-auto.ts` of Fumadocs.
 
-// The paths of files in a source have `/` on every system.
 import * as path from "node:path/posix";
 import type {
   OperationOutput,
@@ -105,12 +104,10 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
     nameFn = function (result) {
       if (result.type === "page") {
         if (result.tag) return slugify(result.tag.name!);
-        // The ID of a document is already the name of its file, without the extension, and may hold a `.`.
         return result.schemaId;
       }
 
       if (result.type === "operation") {
-        // A path item can be a reference, like one of another file.
         const operation = dereference(this.document.paths![result.item.path])![result.item.method]!;
 
         if (algorithm === "v2" && operation.operationId) {
@@ -157,7 +154,6 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
       const root: OutputEntry[] = [];
       const groups = new Map<string, OutputGroup>();
       const tags = new Map<string, TagObject>();
-      // Since OpenAPI 3.2, a tag with a `kind` other than `nav` isn't for navigation.
       const hidden = new Set<string>();
       for (const tag of doc.tags ?? []) {
         if (!tag.name) continue;
@@ -166,7 +162,6 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
       }
       let warnedUntagged = false;
 
-      /** An operation without navigation tags goes under `unknown`. */
       function navTags(names: string[] = []): string[] {
         const out: string[] = [];
         for (const name of names) {
@@ -183,7 +178,6 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
         return ["unknown"];
       }
 
-      /** The folder of a tag is nested in the folder of its `parent`. */
       function tagFolder(name: string, seen?: Set<string>): OutputGroup {
         let group = groups.get(name);
         if (group) return group;
@@ -191,7 +185,6 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
         const tag = tags.get(name);
         let parent: OutputGroup | undefined;
         if (tag?.parent) {
-          // `seen` guards against cyclic `parent` references, which OpenAPI forbids.
           (seen ??= new Set()).add(name);
           if (!seen.has(tag.parent)) parent = tagFolder(tag.parent, seen);
         }
@@ -210,7 +203,6 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
       }
 
       if (options.per === "tag") {
-        // Declared tags come first.
         const pages = new Map<string, Pick<PageOutput, "operations" | "webhooks">>();
         const parents = new Set<string>();
         for (const [name, tag] of tags) {

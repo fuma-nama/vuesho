@@ -19,21 +19,18 @@ defineSlots<{ default?: (props: WithControlProps) => unknown }>();
 
 const read = () => parse(props.generated) as GeneratedControls;
 const { controls, keys, attributes } = read();
-// Vue takes `class` and `style` on every component.
 const named = [...keys, "class", "style"];
 const allowed = new Set([...named, ...attributes]);
-// The attributes of an element are many, so an error names one of them.
-const attribute = attributes.includes("id") ? "id" : attributes[0];
+const exampleAttribute = attributes.includes("id") ? "id" : attributes[0];
 const properties = new Map(controls.properties.map((property) => [property.name, property]));
 const name = props.displayName ?? (props.component as { __name?: string }).__name;
 const story = name ? `the story of \`${name}\`` : "a story";
 
-/** `args` of a page has no types to check it, so a wrong key or value fails the render. */
-function check(values: Record<string, unknown> | undefined, where: string) {
+function validateArgs(values: Record<string, unknown> | undefined, where: string) {
   for (const [key, value] of Object.entries(values ?? {})) {
     if (!allowed.has(key)) {
       throw new Error(
-        `\`${where}\` of ${story} sets \`${key}\`, which is neither a prop nor a slot of its component: use one of ${named.map((item) => `\`${item}\``).join(", ")}${attribute ? `, or an attribute of its element, like \`${attribute}\`` : ""}.`,
+        `\`${where}\` of ${story} sets \`${key}\`, which is neither a prop nor a slot of its component: use one of ${named.map((item) => `\`${item}\``).join(", ")}${exampleAttribute ? `, or an attribute of its element, like \`${exampleAttribute}\`` : ""}.`,
       );
     }
 
@@ -52,17 +49,16 @@ const list = Array.isArray(props.args) ? props.args : [{ ...props.args, variant:
 let shared: TypeNode | undefined;
 const presets = list.map((preset, i): StoryPreset => {
   const where = Array.isArray(props.args) ? `args[${i}]` : "args";
-  check(preset.initial, `${where}.initial`);
-  check(preset.fixed, `${where}.fixed`);
+  validateArgs(preset.initial, `${where}.initial`);
+  validateArgs(preset.fixed, `${where}.fixed`);
   const { initial, fixed, controls: options } = preset;
 
   let node: TypeNode;
   if (options?.node) {
     node = options.node;
   } else if (fixed || options?.transform) {
-    // `collapse()` changes the tree in place, so a preset that changes it gets its own copy.
-    const own = read().controls;
-    const tree = fixed ? (collapse(own, fixed) as ObjectNode) : own;
+    const ownCopy = read().controls;
+    const tree = fixed ? (collapse(ownCopy, fixed) as ObjectNode) : ownCopy;
     node = options?.transform ? options.transform(tree) : tree;
   } else {
     node = shared ??= read().controls;
@@ -81,7 +77,6 @@ const panel = computed((): WithControlProps => ({
   displayName: props.displayName,
   Component: props.component,
   presets,
-  // `src` is a page of the site, so it gets the base path, as a link does.
   frame: props.frame && { ...props.frame, src: addBasePath(props.frame.src) },
 }));
 </script>

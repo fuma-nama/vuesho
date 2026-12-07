@@ -1,4 +1,3 @@
-// These tests build a site with the `vuesho` binary from the builds of the packages, so run `pnpm build` first.
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,7 +36,6 @@ import { createOpenAPI, openapiPlugin } from "@vuesho/openapi";
 
 const docs = defineDocs();
 const openapi = createOpenAPI({ input: { notes: "./notes.yaml" } });
-// Another document of the same ID, in a source of its own.
 const other = createOpenAPI({ input: { notes: "./other/notes.yaml" } });
 
 export default createSite({
@@ -47,7 +45,6 @@ export default createSite({
 }).plugins(${plugins});
 `;
 
-/** Writes a site with the pages of the document and `vuesho.config.ts`, in a new folder, and builds it. */
 async function buildSite(vueshoConfig: string) {
   const dir = await createProject(
     {
@@ -78,7 +75,6 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 test("a page of the document has the Markdown of its operation, in llms-full.txt too", () => {
   expect(read("api/listNotes.md")).toContain("`GET /notes`");
-  // A webhook without an `operationId` is named by its slug, in lowercase.
   expect(read("api/notecreated.md")).toContain(
     "export interface NoteCreatedRequestBody {\n  id?: string;\n}",
   );
@@ -100,11 +96,9 @@ test("the generator of TypeScript types is in one chunk of the browser, which no
   const assets = readdirSync(path.join(root, ".output/public/assets")).filter((file) =>
     file.endsWith(".js"),
   );
-  // These are two texts of the code that `@fumari/json-schema-ts` writes.
-  const generators = assets.filter((file) => {
-    const code = read(`assets/${file}`);
-    return code.includes("Record<string, never>") && code.includes("@example ");
-  });
+  const isTypeScriptGeneratorCode = (code: string) =>
+    code.includes("Record<string, never>") && code.includes("@example ");
+  const generators = assets.filter((file) => isTypeScriptGeneratorCode(read(`assets/${file}`)));
   expect(generators).toHaveLength(1);
   for (const page of ["index.html", "api/listNotes/index.html", "api/notecreated/index.html"]) {
     expect(read(page)).not.toContain(generators[0]);

@@ -6,12 +6,12 @@ import { toPageDataPath, toSiteDataPath } from "../../src/pages/app-data";
 import { recommendedPreset } from "../../src/plugins/preset";
 import { llmsPlugin } from "../../src/plugins/llms.txt";
 import type { ServerOptions } from "../../src/server/handler";
+import type { PageContent } from "../../src/site/types";
 import { createFetchHandler } from "../../src/server/index";
 import { collectionOf } from "../collection";
 import { serve } from "@vuesho/testing/serve";
 import { note, notesPlugin } from "../sites";
 
-// A route that reads the content before and after a pause the test controls.
 const titles = (pause?: () => Promise<void>): Plugin => ({
   name: "titles",
   routes({ createApi }) {
@@ -94,7 +94,6 @@ test("reading a dynamic source again reloads the browser once, through the serve
           path: "/api/changed",
           GET: async () => {
             files.push(note(`page-${files.length}.md`, "Page"));
-            // These calls stand for one change, which marks the sources stale and reads them again.
             this.invalidateLoader();
             this.invalidateLoader();
             await this.revalidateLoader();
@@ -113,7 +112,6 @@ test("reading a dynamic source again reloads the browser once, through the serve
     }),
     { reload },
   );
-  // The reload is sent in a microtask, so every reload of a change is sent once the next macrotask runs.
   const settled = () => new Promise((resolve) => setImmediate(resolve));
   await get("/api/changed");
   await settled();
@@ -183,7 +181,6 @@ test("a read of unchanged files builds nothing again, in a `baseDir` too", async
   expect(getSiteContext().getLoader()).not.toBe(loader);
 });
 
-/** A plugin with a view at `path`, named after its path. */
 const viewAt = (
   path: string,
   options: { staticParams?: Record<string, string>[]; data?: { title: string } } = {},
@@ -263,7 +260,6 @@ test("the route rules override a page by its path, with every file made from it"
     expect(paths).not.toContain(path);
     expect(paths).not.toContain(toPageDataPath(path));
   }
-  // A static source with a page on demand makes the files that list its pages render on demand too.
   expect(ctx.getContentRender("docs")).toBe("dynamic");
   expect(paths).not.toContain(toSiteDataPath("en"));
 
@@ -274,7 +270,6 @@ test("the route rules override a page by its path, with every file made from it"
   }
   expect((await get("/posts/c")).status).toBe(404);
 
-  // As Nitro's prerenderer matches them, `/docs/**` matches `/docs` too, and `:page` one segment.
   const matched = await pathsOf(app, {
     routeRules: { "/docs/**": { prerender: false }, "/:page": { prerender: false } },
   });
@@ -478,7 +473,6 @@ test("a page of a dynamic source at the path of a page route is not a page of th
   ]);
 });
 
-/** A site whose plugin counts its starts in `starts`, and fails the starts that `fails` lists by their number. */
 function countStarts(fails: number[] = []) {
   const starts: (string | undefined)[] = [];
   const site = createSite({ files: [note("index.md", "Home")] }).plugins(notesPlugin, {
@@ -500,7 +494,6 @@ test("a site starts on its first request, and again after a start that failed or
   expect((await get("/")).status).toBe(200);
   expect(starts).toHaveLength(2);
 
-  // A runtime that is aborted, like by the end of a build, is never served again.
   const ended = getSiteContext();
   getRuntime(ended).controller.abort();
   expect((await get("/")).status).toBe(200);
@@ -527,7 +520,6 @@ test("`serve()` gives its requests and its build one start of the site, which th
   const served = getSiteContext();
   await get.build();
   expect(starts).toHaveLength(1);
-  // The build aborts the runtime once it generated its files, so the next request starts the site again.
   expect(served.signal.aborted).toBe(true);
   await get("/");
   expect(starts).toHaveLength(2);
@@ -567,7 +559,6 @@ test("`revalidateLoader(key)` reads one source again, and neither it nor `invali
 });
 
 test("a plugin reads each source as the site was given it, by its key, also one without a page", async () => {
-  // A source of a kind carries its options under a symbol of its kind, which the plugin of the kind reads.
   const kind = Symbol("kind");
   const empty = { files: () => [], [kind]: { route: "/empty" } };
   const notes = { baseDir: "notes", files: [note("a.md", "A")] };
@@ -592,9 +583,7 @@ test("a plugin reads each source as the site was given it, by its key, also one 
     ["notes", notes],
   ]);
   expect(sources.get("empty")).toBe(empty);
-  // The sources are known before the loader reads them.
   expect(read).toEqual([sources]);
-  // A site of one source has it at the key `undefined`.
   await serve(createSite(notes).plugins(notesPlugin))("/notes/a");
   expect([...getSiteContext().getSources()]).toEqual([[undefined, notes]]);
 });
@@ -605,4 +594,42 @@ test("a `staleTime` function gives the `Cache-Control` of the content of no audi
     staleTime: ({ audience }: { audience?: string }) => (audience ? 0 : 60_000),
   }).plugins(notesPlugin);
   expect((await serve(site)("/")).headers.get("Cache-Control")).toBe("public, s-maxage=60");
+});
+
+test("a file name with `%`, `?`, `#` or a letter outside ASCII is a page at its encoded URL, which its links have", async () => {
+  const get = serve(
+    createSite({
+      files: [
+        note("c#.md", "C Sharp"),
+        note("why?.md", "Why"),
+        note("100%.md", "Percent"),
+        note("über.md", "Über"),
+      ],
+    }).plugins(notesPlugin),
+  );
+
+  for (const [path, title] of [
+    ["/c%23", "C Sharp"],
+    ["/why%3F", "Why"],
+    ["/100%25", "Percent"],
+    ["/%C3%BCber", "Über"],
+  ]) {
+    const response = await get(path!);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain(title);
+  }
+
+  // The URL of a page keeps the characters that a link would read as an escape, a query or a hash escaped.
+  const urls = ["/100%25", "/c%23", "/why%3F", "/über"];
+  expect(
+    getSiteContext()
+      .getPages()
+      .map((page) => page.url)
+      .sort(),
+  ).toEqual(urls);
+  const site = await (await get(toSiteDataPath("en"))).text();
+  for (const url of urls) {
+    expect(site).toContain(`"url":"${url}"`);
+    expect(((await (await get(toPageDataPath(url))).json()) as PageContent).url).toBe(url);
+  }
 });

@@ -1,0 +1,94 @@
+{
+  "fumadocs": {
+    "repository": "https://github.com/fuma-nama/fumadocs.git",
+    "branch": "dev",
+    "commit": "adfc4d2e355e611da3dc957bae7e2cad7c95e4f7",
+    "ports": {
+      "packages/ai-chat": ["packages/ai"],
+      "packages/asyncapi": ["packages/asyncapi"],
+      "packages/base-ui": ["packages/vuesho", "packages/flux"],
+      "packages/basehub": ["apps/docs"],
+      "packages/changelog": ["packages/changelog"],
+      "packages/cli": ["packages/vuesho"],
+      "packages/content": ["packages/vuesho"],
+      "packages/content-collections": ["packages/vuesho"],
+      "packages/core": [
+        "packages/vuesho",
+        "packages/algolia",
+        "packages/meilisearch",
+        "packages/mixedbread",
+        "packages/orama-cloud",
+        "packages/typesense"
+      ],
+      "packages/create-app": ["packages/create-vuesho"],
+      "packages/create-app-versions": ["packages/create-vuesho-versions"],
+      "packages/doc-gen": ["packages/vuesho"],
+      "packages/epub": ["packages/epub"],
+      "packages/graphql": ["packages/graphql"],
+      "packages/image-size": ["packages/vuesho", "packages/obsidian"],
+      "packages/json-schema": ["packages/api-docs"],
+      "packages/language": [
+        "packages/vuesho",
+        "packages/ai",
+        "packages/api-docs",
+        "packages/asyncapi",
+        "packages/graphql",
+        "packages/openapi",
+        "packages/story"
+      ],
+      "packages/linear": ["packages/linear"],
+      "packages/local-content": ["packages/local-content"],
+      "packages/local-html": ["packages/local-html"],
+      "packages/local-md": ["packages/local-content"],
+      "packages/mdx": ["packages/vuesho"],
+      "packages/mdx-remote": ["packages/vuesho"],
+      "packages/notion": ["packages/notion"],
+      "packages/obsidian": ["packages/obsidian"],
+      "packages/openapi": ["packages/openapi", "packages/api-docs"],
+      "packages/openapi-standalone": ["packages/openapi"],
+      "packages/preview": ["packages/vuesho"],
+      "packages/python": ["packages/python"],
+      "packages/sanity": ["packages/sanity"],
+      "packages/satteri": ["packages/vuesho"],
+      "packages/shared": ["packages/vuesho"],
+      "packages/shared-api": ["packages/api-docs"],
+      "packages/stf": ["packages/stf"],
+      "packages/story": ["packages/story"],
+      "packages/tailwind": ["packages/vuesho"],
+      "packages/twoslash": ["packages/twoslash"],
+      "packages/typescript": ["packages/typescript"],
+      "packages/vite": ["packages/vuesho"],
+      "apps/docs/content": ["apps/docs"],
+      "apps/docs/components/graph-view.tsx": ["packages/graph-view"]
+    },
+    "skipped": {
+      "packages/astro": "The adapter of Fumadocs for Astro, a framework that Vuesho takes the place of.",
+      "packages/oxc-wasm": "Parses the code of MDX for Fumadocs MDX. Vuesho's pages are markdown-it, which reads its frontmatter itself.",
+      "packages/radix-ui": "Fumadocs UI on Radix UI, the twin of `packages/base-ui`, which Vuesho ports to Reka UI.",
+      "packages/tsconfig": "The TypeScript config of the repository of Fumadocs."
+    }
+  },
+  "fumapress": {
+    "repository": "https://github.com/fuma-nama/fumapress.git",
+    "branch": "dev",
+    "commit": "75c2bc903f15622d501dbe1c9ba3ba28faa88487",
+    "ports": {
+      "packages/ai": ["packages/ai"],
+      "packages/blog": ["packages/blog"],
+      "packages/core": ["packages/vuesho"],
+      "packages/create-fumapress": ["packages/create-vuesho"],
+      "packages/create-fumapress-versions": ["packages/create-vuesho-versions"],
+      "packages/feedback": ["packages/feedback"],
+      "packages/fumapress": ["packages/vuesho"],
+      "packages/language": ["packages/blog", "packages/feedback"],
+      "packages/mintlify": ["packages/mintlify"],
+      "packages/shared": ["packages/vuesho"],
+      "packages/tegami": ["packages/changelog"],
+      "apps/docs": ["apps/docs"]
+    },
+    "skipped": {
+      "packages/astro": "The adapter of Fumapress for Astro, a framework that Vuesho takes the place of.",
+      "packages/typescript-config": "The TypeScript config of the repository of Fumapress."
+    }
+  }
+}

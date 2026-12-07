@@ -15,13 +15,10 @@ import type { ArbitraryTypedObject, PortableTextBlock } from "@portabletext/type
 import { md } from "vuesho/client";
 import type { StructuredData, TOCEntry, TOCTitleNode } from "vuesho/config";
 
-/** A node of Portable Text: a block of text, or an object of a custom type, like `code`. */
 export type PortableTextNode = PortableTextBlock | ArbitraryTypedObject;
 
-/** The style of a heading block, with its depth. */
 const HEADING_STYLE = /^h([1-6])$/;
 
-/** The depth of a heading block, or none for another node, like a list item with a heading style. */
 function getHeadingDepth(node: PortableTextNode): number | undefined {
   if (!isPortableTextBlock(node) || node.listItem) return;
 
@@ -29,10 +26,6 @@ function getHeadingDepth(node: PortableTextNode): number | undefined {
   return match ? Number(match[1]) : undefined;
 }
 
-/**
- * Calls `visit` with every node of a value, and of the objects in it like the body of a callout, since the Portable
- * Text of a custom type is in its fields.
- */
 export function walkNodes(value: unknown, visit: (node: PortableTextNode) => void): void {
   if (Array.isArray(value)) {
     for (const item of value) walkNodes(item, visit);
@@ -50,7 +43,6 @@ export function walkNodes(value: unknown, visit: (node: PortableTextNode) => voi
   }
 }
 
-/** The marks of Portable Text that a title in the table of contents keeps, as the formatting of a Markdown heading. */
 const TITLE_MARKS: Partial<Record<string, "code" | "em" | "strong" | "del">> = {
   code: "code",
   em: "em",
@@ -58,7 +50,6 @@ const TITLE_MARKS: Partial<Record<string, "code" | "em" | "strong" | "del">> = {
   "strike-through": "del",
 };
 
-/** The parts of a marks tree, with the text of the marks a title doesn't keep, like links. */
 function toTitleNodes(nodes: readonly unknown[]): TOCTitleNode[] {
   const out: TOCTitleNode[] = [];
   for (const node of nodes) {
@@ -81,14 +72,12 @@ function toTitleNodes(nodes: readonly unknown[]): TOCTitleNode[] {
   return out;
 }
 
-/** Adds a part to a title, joining it to the text before it. */
 function appendTitlePart(title: TOCTitleNode[], part: TOCTitleNode) {
   const last = title.at(-1);
   if (typeof part === "string" && typeof last === "string") title[title.length - 1] = last + part;
   else title.push(part);
 }
 
-/** Gives the headings of the body, linking to the `_key` of their blocks. */
 export function toTableOfContents(body: PortableTextNode[]): TOCEntry[] {
   const out: TOCEntry[] = [];
   for (const node of body) {
@@ -96,7 +85,6 @@ export function toTableOfContents(body: PortableTextNode[]): TOCEntry[] {
     if (depth === undefined || !node._key) continue;
     if (!toPlainText(node as PortableTextBlock).trim()) continue;
 
-    // The title is the text of the heading, or its parts when it has marks of inline formatting.
     const parts = toTitleNodes(buildMarksTree(node as PortableTextBlock));
     const title = parts.every((part) => typeof part === "string") ? parts.join("").trim() : parts;
     out.push({ title, url: `#${node._key}`, depth });
@@ -105,13 +93,10 @@ export function toTableOfContents(body: PortableTextNode[]): TOCEntry[] {
   return out;
 }
 
-/** Gives the headings of the body and the text under each, with the text of custom types, for the search index. */
 export function toStructuredData(body: PortableTextNode[]): StructuredData {
   const out: StructuredData = { headings: [], contents: [] };
   let heading: string | undefined;
 
-  // A heading of the body starts a section, as in the table of contents, while one in a custom type, like in a tab, is
-  // text of its section.
   for (const node of body) {
     const key = getHeadingDepth(node) === undefined ? undefined : node._key;
     const content = key ? toPlainText(node as PortableTextBlock).trim() : "";
@@ -137,13 +122,9 @@ export function toStructuredData(body: PortableTextNode[]): StructuredData {
   return out;
 }
 
-/** The URLs that the server resolved for the Markdown of a body. */
 interface ResolvedUrls {
-  /** The URLs of its images, by their `_key`. */
   images: SanityImages;
-  /** The URLs of the pages its marks reference, by their `_key`, without the base path. */
   links: Record<string, string>;
-  /** Adds the base path to a path of the site, and leaves another URL as it is, as `addBasePath()` of the context does. */
   withBase: (path: string) => string;
 }
 
@@ -178,7 +159,6 @@ function blockToMarkdown(block: PortableTextBlock, resolved: ResolvedUrls): stri
   return spans.join("");
 }
 
-/** Puts `first` before the first line of `text`, and indents the other lines by `prefix`. */
 const indent = (text: string, first: string, prefix = " ".repeat(first.length)) => {
   const [head, ...rest] = text.split("\n");
   const lines = [first + head, ...rest.map((line) => (line ? prefix : prefix.trimEnd()) + line)];
@@ -189,7 +169,6 @@ function listToMarkdown(list: ToolkitPortableTextList, resolved: ResolvedUrls): 
   const items = list.children.map((item, i) => {
     const marker = list.listItem === "number" ? `${i + 1}. ` : "- ";
 
-    // An item's own text, then the lists nested in it.
     const nested: ToolkitPortableTextList[] = [];
     const inline: unknown[] = [];
 
@@ -213,7 +192,6 @@ function listToMarkdown(list: ToolkitPortableTextList, resolved: ResolvedUrls): 
   return items.join("\n");
 }
 
-/** The URLs of the images of a body by the `_key` of their node, which the server resolves. */
 export type SanityImages = Record<string, { src: string; width?: number; height?: number }>;
 
 function nodeToMarkdown(node: unknown, resolved: ResolvedUrls): string {
@@ -232,10 +210,8 @@ function nodeToMarkdown(node: unknown, resolved: ResolvedUrls): string {
     return text;
   }
 
-  // The Portable Text of a field of a custom type, like the body of a callout.
   const fieldToMarkdown = (field: unknown) =>
     Array.isArray(field) ? portableTextToMarkdown(field as PortableTextNode[], resolved) : "";
-  /** Joins the parts that have text as paragraphs. */
   const joinParagraphs = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
 
   switch (value._type) {
@@ -279,7 +255,6 @@ function nodeToMarkdown(node: unknown, resolved: ResolvedUrls): string {
     case "files":
     case "folder":
     case "file": {
-      // A file or a folder with its items, one level deeper each.
       const renderFileTree = (item: Record<string, any>, depth: number): string => {
         const name = `${md.escape(String(item.name ?? ""))}${item._type === "folder" ? "/" : ""}`;
         const children = (item.items ?? []).map((child: Record<string, any>) =>
@@ -297,14 +272,12 @@ function nodeToMarkdown(node: unknown, resolved: ResolvedUrls): string {
   }
 }
 
-/** Writes the body as Markdown, for the text of a page that LLMs read, with what the server resolved for it. */
 export function portableTextToMarkdown(body: PortableTextNode[], resolved: ResolvedUrls): string {
   const nodes = nestLists(body as PortableTextBlock[], "direct");
   const parts = nodes.map((node) => nodeToMarkdown(node, resolved));
   return parts.filter(Boolean).join("\n\n");
 }
 
-/** Gives the URL of an image on the Sanity CDN from the reference of its asset, like `image-<id>-800x600-png`. */
 export function resolveImage(
   ref: string,
   { projectId, dataset }: { projectId?: string; dataset?: string },

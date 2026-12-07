@@ -7,10 +7,7 @@ import { cardClassName, titleClassName } from "./classes";
 import { getProtocolBinding } from "./protocols";
 import { useBindings } from "./use-bindings";
 
-/**
- * The protocol details of the operation for the selected server: the bindings of its server, channel and operation. A
- * binding with nothing to show readers is hidden, since it has no field (`dd`).
- */
+/** The bindings of the server, channel and operation for the selected server, without those with nothing to show. */
 defineProps<{ headingLevel: number }>();
 const t = useTranslations({ note: "bindings" });
 const operation = useOperation();
@@ -28,8 +25,9 @@ const levels = computed(
 );
 const protocols = computed(() => {
   const out = new Set<string>();
-  for (const { bindings } of levels.value)
+  for (const { bindings } of levels.value) {
     for (const protocol of bindings.keys()) out.add(protocol);
+  }
   return Array.from(out, (protocol) => ({ protocol, definition: getProtocolBinding(protocol) }));
 });
 </script>

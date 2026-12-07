@@ -72,7 +72,6 @@ function navigate(step: number) {
   });
 }
 
-// This is `initDialog` of the source.
 watch(
   dialogRef,
   (element, _, onCleanup) => {
@@ -148,7 +147,6 @@ function getImage(element: HTMLElement): HTMLElement {
   return element.querySelector("img") ?? element;
 }
 
-// The slide is sized from the image on the page, so it has its final size before the image loads.
 function getSlideStyle(img: HTMLImageElement): CSSProperties {
   const ratio = (img.naturalWidth || img.width) / (img.naturalHeight || img.height);
 

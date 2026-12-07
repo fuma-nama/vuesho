@@ -24,8 +24,6 @@ import { readSearchResults, typeQuery } from "@vuesho/testing/search-dialog";
 
 stubBrowser();
 
-// The dialog and the module of its engine load lazily, and the first load transforms them, which is most of the time
-// of these tests. Loading them once first keeps that out of the time of a test.
 beforeAll(async () => {
   await Promise.all([
     import("../../src/theme/search/SearchDialog.vue"),
@@ -33,7 +31,6 @@ beforeAll(async () => {
   ]);
 });
 
-/** the index of the default engine, as `minisearchPlugin()` exports it */
 const index: MiniSearchIndex = {
   lang: "en",
   index: createIndex(
@@ -67,10 +64,6 @@ afterEach(() => {
   stubBrowser();
 });
 
-/**
- * Mounts the dialog of a theme with the props the root gives it, from the options of its plugin, in an app with the
- * themes of `app`.
- */
 async function mountDialog(
   theme: PluginTheme,
   props: Record<string, unknown>,
@@ -90,7 +83,6 @@ async function mountDialog(
   return state;
 }
 
-/** A `fetch` that answers the data route of an index, and `results` at any other URL. */
 function stubFetch(results: SortedResult[] = []) {
   const fetch = vi.fn(async (input: string | URL) =>
     Response.json(/\/_vuesho\/search\/\w+\.json$/.test(String(input)) ? index : results),
@@ -105,7 +97,6 @@ test("a static plugin: the dialog loads the index on the first search and search
     type: "static",
   });
   await typeQuery("requirements");
-  // The page with its breadcrumbs, then the heading.
   await vi.waitFor(() =>
     expect(readSearchResults()).toEqual(["GuideInstallation", "Requirements"]),
   );
@@ -137,7 +128,6 @@ test("the tags of the plugin filter the results", async () => {
     defaultTag: "reference",
   });
   await typeQuery("install");
-  // Only the page of the default tag, though both pages have "install".
   await vi.waitFor(() => expect(readSearchResults()).toEqual(["Plugins", "Install a plugin."]));
 });
 
@@ -231,7 +221,6 @@ test("a dialog of the site searches the index of the plugin with its own tag", a
   });
   await mountDialog({ slots: { "search-dialog": Own } }, { type: "static" });
   await typeQuery("install");
-  // Only the page of the tag, though both pages have "install".
   await vi.waitFor(() => expect(readSearchResults()).toEqual(["Plugins", "Install a plugin."]));
 });
 
@@ -270,7 +259,6 @@ test("the default dialog searches with the props of the language the reader goes
   await vi.waitFor(() =>
     expect(readSearchResults()).toEqual(["GuideInstallation", "Requirements"]),
   );
-  // Closing and opening the dialog changes a prop the search doesn't read.
   open.value = false;
   await nextTick();
   open.value = true;
@@ -311,7 +299,6 @@ test("the search of a static index outside a dialog loads it with the module of 
       "Requirements",
     ]);
     await searchOf(values, "cn");
-    // The routes of the language, with the base path.
     expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
       "/docs/_vuesho/search/en.json",
       "/docs/_vuesho/search/en.json",
@@ -334,7 +321,6 @@ test("the search of index routes that render on demand, outside a dialog, fetche
     expect(await search("hello", { tag: ["guide", "api"], limit: 5, mode: "vector" })).toEqual(
       results,
     );
-    // The search API of the language, with the base path.
     const url = new URL(String((fetch.mock.calls[0] as unknown[])[0]));
     expect(url.pathname).toBe("/docs/_vuesho/search/en");
     expect(Object.fromEntries(url.searchParams)).toEqual({
@@ -390,7 +376,6 @@ test("the hot key of the search plugin: a modifier in it is held while the other
     return document.querySelector("#dialog")?.textContent;
   };
   expect(await press({ key: "/" })).toBeUndefined();
-  // The dialog receives the props of the plugin's options.
   expect(await press({ key: "/", ctrlKey: true })).toBe("open static");
 });
 
@@ -423,7 +408,6 @@ test("a key of the hot key can be one of several, and its display a text per pla
     emits: ["update:open"],
     setup: (props) => () => h("p", { id: "dialog" }, props.open ? "open" : "closed"),
   });
-  // The trigger of the layouts shows each key with its display.
   const Keys = defineComponent(() => {
     const { hotKey } = useSearchContext();
     return () =>

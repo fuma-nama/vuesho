@@ -1,6 +1,8 @@
+import { readFile } from "node:fs/promises";
+import type { Plugin } from "vite";
 import { createPageEnv } from "../markdown/env";
 import { parseLang, readSfcBlock, createSyntaxParser } from "../markdown/syntax";
-import { runModule, type RunOptions } from "../vite/config";
+import { escapeRegExp } from "../routes/paths";
 import {
   listDeclaredNames,
   createErrorAt,
@@ -9,7 +11,6 @@ import {
   removePart,
   ScriptError,
   collectUses,
-  collectValueImports,
   stripTypes,
 } from "../vite/macro";
 
@@ -94,62 +95,74 @@ export function stripFrontmatter(script: PageScript, text: string, file: string)
   return s.slice(read.script.start, read.script.end);
 }
 
-export interface ImportRef {
-  source: string;
-  imported: string;
+/** The query of the module of a page's frontmatter in code, like `page.md?vuesho-frontmatter`. */
+const FRONTMATTER_QUERY = "?vuesho-frontmatter";
+
+export const toFrontmatterModuleId = (file: string) => file + FRONTMATTER_QUERY;
+
+/**
+ * Loads the module of a page's frontmatter in code: the `<script>` of the page with only the frontmatter and what it
+ * uses, without types. The build runs it to read the data of the page, and the data imports it to refer to a value of
+ * the code that isn't data.
+ */
+export function frontmatterModulePlugin(): Plugin {
+  return {
+    name: "vuesho:frontmatter",
+    load: {
+      filter: { id: new RegExp(`${escapeRegExp(FRONTMATTER_QUERY)}$`) },
+      async handler(id) {
+        const file = id.slice(0, -FRONTMATTER_QUERY.length);
+        const code = extractFrontmatterModule(await readFile(file, "utf8"), file);
+        if (!code) return "export {};";
+
+        const stripped = await stripTypes({ code: code.text }, `${file}.${code.lang}`, code.lang);
+        return stripped.code;
+      },
+    },
+  };
 }
 
-const IMPORTS = "__vuesho_imports";
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null) return false;
 
-/** Runs code as the module at `id`, so its imports resolve from that file, and maps the values it imported. */
-export async function runCode(
-  options: RunOptions,
-  id: string,
-  { text, lang }: { text: string; lang: string },
-) {
-  // The runner reports a syntax error.
-  const script = parseScript(text, { start: 0, end: text.length, lang });
-  const entries = (script instanceof ScriptError ? [] : collectValueImports([script])).map(
-    ({ from, imported, local }) =>
-      `[${JSON.stringify(from)}, ${JSON.stringify(imported)}, ${local}]`,
-  );
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
 
-  const code = `${text}\nexport const ${IMPORTS} = [${entries.join(", ")}];\n`;
-  const virtual = `${id}?vuesho-code`;
-  const { module, dependencies } = await runModule(options, virtual, {
-    name: "vuesho:code",
-    enforce: "pre",
-    resolveId: (source) => (source === virtual ? virtual : undefined),
-    async load(source) {
-      if (source !== virtual) return;
-
-      const stripped = await stripTypes({ code }, `${id}.${lang}`, lang);
-      return stripped.code;
-    },
-  });
-
-  const { [IMPORTS]: imported, ...exports } = module;
-  const imports = new Map<unknown, ImportRef>();
-  const addImport = (value: unknown, ref: ImportRef) => {
-    const isObject = (typeof value === "object" && value !== null) || typeof value === "function";
-    if (isObject && !imports.has(value)) imports.set(value, ref);
-  };
-
-  for (const [source, name, value] of (imported ?? []) as [string, string, unknown][]) {
-    if (name !== "*") {
-      addImport(value, { source, imported: name });
-      continue;
-    }
-
-    // A namespace import maps each of its exports.
-    for (const [key, item] of Object.entries(value as object)) {
-      addImport(item, { source, imported: key });
-    }
+/** Whether a value is JSON or a `Date`, which the data of a page holds as it is. */
+export function isData(value: unknown): boolean {
+  if (value === null || ["undefined", "string", "boolean", "number"].includes(typeof value)) {
+    return true;
   }
+  if (value instanceof Date) return true;
+  if (!Array.isArray(value) && !isPlainObject(value)) return false;
 
-  return {
-    exports,
-    imports,
-    dependencies: dependencies.filter((file) => !file.endsWith("?vuesho-code")),
-  };
+  return Object.values(value).every(isData);
+}
+
+/** Where a value of code is: the export expression that made it, like `default({})`, and the path to it, like `["icon"]`. */
+export interface CodeValue {
+  root: string;
+  path: string;
+}
+
+/**
+ * Records each object and function that `value` holds by where it is, so the data of a file can refer to a value of its
+ * code that isn't data. The walk enters arrays and plain objects only, and keeps the first path that reaches a value.
+ */
+export function recordCodeValues(
+  values: Map<unknown, CodeValue>,
+  value: unknown,
+  root: string,
+  path = "",
+) {
+  const isObject = typeof value === "object" && value !== null;
+  if ((!isObject && typeof value !== "function") || values.has(value)) return;
+
+  values.set(value, { root, path });
+  if (!isObject || !(Array.isArray(value) || isPlainObject(value))) return;
+
+  for (const [key, item] of Object.entries(value)) {
+    recordCodeValues(values, item, root, `${path}[${JSON.stringify(key)}]`);
+  }
 }

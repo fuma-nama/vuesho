@@ -3,16 +3,24 @@ import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { getStaticParams, type Params } from "fumadocs-core/source";
+import { getFolderParams, getStaticParams, isDynamicPath, type Params } from "fumadocs-core/source";
 import { createFilter, normalizePath } from "vite";
 import { parse as parseYaml } from "yaml";
 import { parseFrontmatter } from "../markdown/syntax";
 import type { MarkdownOptions } from "../markdown/compile";
 import { getErrorDetail, getErrorMessage, VueshoError, warn } from "../site/error";
-import type { Evaluation, RunOptions } from "../vite/config";
+import { runModule, type Evaluation, type RunOptions } from "../vite/config";
 import { isNotAPage, parseParamNames } from "../routes/paths";
 import { toRootId } from "../vite/state";
-import { extractFrontmatterModule, runCode, type ImportRef } from "./data-in-code";
+import {
+  extractFrontmatterModule,
+  frontmatterModulePlugin,
+  isData,
+  isPlainObject,
+  recordCodeValues,
+  toFrontmatterModuleId,
+  type CodeValue,
+} from "./data-in-code";
 import {
   DATA_AT,
   type CollectionFiles,
@@ -193,8 +201,9 @@ function listFiles(dir: string, from = ""): string[] {
 
   for (const entry of readdirSync(path.join(dir, from), { withFileTypes: true })) {
     // The names of `HIDDEN`.
-    if (isNotAPage(entry.name) || entry.name.startsWith(".") || entry.name === "node_modules")
+    if (isNotAPage(entry.name) || entry.name.startsWith(".") || entry.name === "node_modules") {
       continue;
+    }
 
     const relative = from ? `${from}/${entry.name}` : entry.name;
 
@@ -263,12 +272,20 @@ interface KeptReads {
   read: Map<string, Read>;
 }
 
+/** The values that the code of a file made, by where they are in the module of the code, which the site runs again. */
+interface CodeValues {
+  module: string;
+  values: Map<unknown, CodeValue>;
+}
+
 interface Read {
   group: Group;
   input: Record<string, unknown>;
   data: Record<string, unknown>;
-  imports?: Map<unknown, ImportRef>;
+  code?: CodeValues;
   dependencies: string[];
+  /** The folders where a file added or removed changes the data, like a page that lists params. */
+  folders?: string[];
 }
 
 export function readCollections(
@@ -327,58 +344,75 @@ export function readCollections(
     return undefined;
   }
 
-  function runDataCode(id: string, code: { text: string; lang: string }) {
-    return runCode(options, id, code).catch((error: unknown) => {
+  /** Runs the module of the code of `file`, with the files it imports. */
+  async function runDataCode(file: string, id: string) {
+    const ran = await runModule(options, id, frontmatterModulePlugin()).catch((error: unknown) => {
       throw new VueshoError(
-        `${relativize(id)} fails when the build runs it: ${getErrorDetail(error)}`,
-        {
-          cause: error,
-        },
+        `${relativize(file)} fails when the build runs it: ${getErrorDetail(error)}`,
+        { cause: error },
       );
     });
+
+    return { exports: ran.module, dependencies: ran.dependencies.filter((each) => each !== id) };
   }
 
-  async function readInput(file: string, group: Group, source: string) {
+  /** `dynamic` tells whether the path of the file in its collection has params, like `[framework]/meta.ts`. */
+  async function readInput(file: string, group: Group, source: string, dynamic: boolean) {
     const dependencies: string[] = [];
     let input: Record<string, unknown>;
     let at: ((params: Params) => Record<string, unknown>) | undefined;
-    let imports: Map<unknown, ImportRef> | undefined;
+    let code: CodeValues | undefined;
+
+    /** Records the values of `value`, which the export expression `root` made. */
+    const record = (value: unknown, root: string) => {
+      recordCodeValues(code!.values, value, root);
+      return value as Record<string, unknown>;
+    };
 
     if (group === "meta" && DATA_IN_CODE.test(file)) {
-      const ran = await runDataCode(file, { text: source, lang: path.extname(file).slice(1) });
+      const ran = await runDataCode(file, file);
       dependencies.push(...ran.dependencies);
-      imports = ran.imports;
+      code = { module: file, values: new Map() };
 
       const data = ran.exports.default;
       const staticParams = ran.exports.staticParams ?? pickStaticParams(data);
       const withParams = staticParams === undefined ? {} : { staticParams };
 
-      if (typeof data === "function") {
+      // Outside a dynamic folder, a function runs at no params, and the files under it read their lists from its data.
+      if (typeof data === "function" && dynamic) {
         input = withParams;
-        at = (params) => data(params);
+        at = (params) => record(data(params), `default(${JSON.stringify(params)})`);
+      } else if (typeof data === "function") {
+        input = { ...record(data({}), "default({})"), ...withParams };
       } else {
-        input = { ...(data as object), ...withParams };
+        input = { ...record(data, "default"), ...withParams };
       }
     } else if (group === "meta") {
       input = parseDataFile(file, source);
     } else {
       input = parseFrontmatter(source).data;
-      const code = extractFrontmatterModule(source, file);
-
-      if (code) {
-        const ran = await runDataCode(file, code);
+      // Most pages have no frontmatter in code, and skip the run.
+      if (extractFrontmatterModule(source, file)) {
+        const id = toFrontmatterModuleId(file);
+        const ran = await runDataCode(file, id);
         dependencies.push(...ran.dependencies);
-        imports = ran.imports;
+        code = { module: id, values: new Map() };
 
         const value = ran.exports.frontmatter;
         const yaml = input;
 
-        if (typeof value === "function") at = (params) => ({ ...yaml, ...value(params) });
-        else input = { ...yaml, ...(value as object) };
+        if (typeof value === "function") {
+          at = (params) => ({
+            ...yaml,
+            ...record(value(params), `frontmatter(${JSON.stringify(params)})`),
+          });
+        } else {
+          input = { ...yaml, ...record(value, "frontmatter") };
+        }
       }
     }
 
-    return { input, at, imports, dependencies };
+    return { input, at, code, dependencies };
   }
 
   function toData(
@@ -432,7 +466,8 @@ export function readCollections(
    */
   function createLoadReads() {
     const folders = new Map<string, Promise<string[]>>();
-    const metas = new Map<string, ReturnType<typeof readInput>>();
+    const inputs = new Map<string, ReturnType<typeof readInput>>();
+    const collections = new Map<string, string[]>();
 
     return {
       listFolder(dir: string) {
@@ -444,11 +479,24 @@ export function readCollections(
 
         return names;
       },
-      readMeta(file: string) {
-        let read = metas.get(file);
+      /** The files under the folder of a collection, by their paths from it. */
+      listCollection(dir: string) {
+        let names = collections.get(dir);
+        if (!names) {
+          names = listFiles(dir);
+          collections.set(dir, names);
+        }
+
+        return names;
+      },
+      /** The input of a page or a meta file, at `relative` in its collection. */
+      readInput(file: string, group: Group, relative: string) {
+        let read = inputs.get(file);
         if (!read) {
-          read = readFile(file, "utf8").then((source) => readInput(file, "meta", source));
-          metas.set(file, read);
+          read = readFile(file, "utf8").then((source) =>
+            readInput(file, group, source, isDynamicPath(relative)),
+          );
+          inputs.set(file, read);
         }
 
         return read;
@@ -456,11 +504,119 @@ export function readCollections(
     };
   }
 
+  type LoadReads = ReturnType<typeof createLoadReads>;
+
+  /**
+   * The lists of params of the meta files of the folders of a file, keyed by their paths without the extension, as
+   * `getStaticParams()` reads them: its own list, for a meta file, is its input's.
+   */
+  async function readFolderLists(
+    collection: EvaluatedCollection,
+    relative: string,
+    load: LoadReads,
+    dependencies: string[],
+    folders: string[],
+  ) {
+    const lists = new Map<string, Params[] | undefined>();
+    if (!collection.meta) return lists;
+
+    // The folders of the file, from the folder of the collection down.
+    const scanned = [""];
+    for (let at = relative.indexOf("/"); at !== -1; at = relative.indexOf("/", at + 1)) {
+      scanned.push(relative.slice(0, at));
+    }
+
+    await Promise.all(
+      scanned.map(async (folder) => {
+        const dir = normalizePath(path.join(collection.dir, folder));
+        folders.push(dir);
+
+        for (const name of await load.listFolder(dir)) {
+          const at = folder ? `${folder}/${name}` : name;
+          if (!/^meta(\.[^.]+)?\.\w+$/.test(name) || !collection.meta!.hasFile(at)) continue;
+
+          const meta = `${dir}/${name}`;
+          const read = await load.readInput(meta, "meta", at);
+          dependencies.push(meta, ...read.dependencies);
+          lists.set(at.slice(0, -path.extname(at).length), pickStaticParams(read.input));
+        }
+      }),
+    );
+
+    return lists;
+  }
+
+  /** The params of the pages of a page file, as the loader makes them, `undefined` for one page at its own path. */
+  function readPageParams(
+    file: string,
+    relative: string,
+    input: Record<string, unknown>,
+    lists: Map<string, Params[] | undefined>,
+  ): Params[] | undefined {
+    try {
+      return getStaticParams(relative, {
+        staticParams: pickStaticParams(input),
+        readStaticParams: (key) => lists.get(key),
+      });
+    } catch (error) {
+      throw new VueshoError(
+        `${relativize(file)}: ${getErrorMessage(error)}. List the values of its params with \`staticParams\` in its frontmatter, or in a meta file of a folder of its path.`,
+        { cause: error },
+      );
+    }
+  }
+
+  /**
+   * The params at which the loader makes the folder of a meta file of a dynamic folder: those that the pages under it
+   * fill (`getFolderParams()` of Fumadocs), so a page can add a value that the folder's own list doesn't have.
+   */
+  async function readFolderParams(
+    collection: EvaluatedCollection,
+    relative: string,
+    load: LoadReads,
+    dependencies: string[],
+    folders: string[],
+  ): Promise<Params[] | undefined> {
+    const folder = path.posix.dirname(relative);
+    folders.push(normalizePath(path.join(collection.dir, folder)));
+
+    const pages = await Promise.all(
+      load
+        .listCollection(collection.dir)
+        .filter((name) => name.startsWith(`${folder}/`) && collection.pages?.hasFile(name))
+        // In the order of their paths, so the data of the folders is the same on every run.
+        .sort()
+        .map(async (name): Promise<[string, Params[] | undefined] | undefined> => {
+          const page = normalizePath(path.join(collection.dir, name));
+          const read = await load.readInput(page, "pages", name);
+          dependencies.push(page, ...read.dependencies);
+          const lists = await readFolderLists(collection, name, load, dependencies, folders);
+
+          try {
+            return [name, readPageParams(page, name, read.input, lists)];
+          } catch {
+            // The page fails where it is read itself, with its own error.
+            return;
+          }
+        }),
+    );
+
+    return getFolderParams(pages.filter((each) => each !== undefined)).get(folder);
+  }
+
   async function readData(
     file: string,
     collection: EvaluatedCollection | undefined,
     load = createLoadReads(),
   ): Promise<Read> {
+    if (/[?#%]/.test(file)) {
+      // Vite leaves such a file unresolved, at its path from the root.
+      const shown = relativize(file.startsWith(root) ? file : path.join(root, file));
+      throw new VueshoError(
+        `${shown} has "?", "#" or "%" in its path, which Vite reads as a query, a hash or an escape, so it can't load the file: rename it. A page keeps such a character in its URL with the \`slugs\` option of \`createSite()\`.`,
+      );
+    }
+
     const group = collection && findGroup(collection, file);
     if (!collection || !group) throw new VueshoError(`${relativize(file)} is in no collection.`);
 
@@ -470,76 +626,43 @@ export function readCollections(
       return { group, input, data: toData(file, await validated), dependencies: [] };
     }
 
-    const { input, at, imports, dependencies } = await readInput(file, group, source).catch(
-      (error: unknown) => {
-        // An error of the build, like frontmatter in code that fails, names its file already.
-        if (error instanceof VueshoError) throw error;
-        throw new VueshoError(`${relativize(file)} can't be parsed: ${getErrorMessage(error)}`, {
-          cause: error,
-        });
-      },
-    );
+    const relative = normalizePath(path.relative(collection.dir, file));
+    // Through the reads of the load, which the lists of params of other files share.
+    const read = await load.readInput(file, group, relative).catch((error: unknown) => {
+      // An error of the build, like frontmatter in code that fails, names its file already.
+      if (error instanceof VueshoError) throw error;
+      throw new VueshoError(`${relativize(file)} can't be parsed: ${getErrorMessage(error)}`, {
+        cause: error,
+      });
+    });
+    const { input, at, code } = read;
+    const dependencies = [...read.dependencies];
 
     const own = group === "pages" ? await fields() : undefined;
     const { schema } = collection[group]!;
     const resolved = typeof schema === "function" ? schema({ path: file, source }) : schema;
+    // The folders whose files the lists of params come from, where a file added or removed changes them.
+    const folders: string[] = [];
     const createRead = (data: unknown): Read => ({
       group,
       input,
       data: data as Record<string, unknown>,
-      imports,
-      dependencies,
+      code,
+      dependencies: [...new Set(dependencies)],
+      folders: [...new Set(folders)],
     });
 
     if (!at) return createRead(await validate(resolved, input, file, undefined, own));
 
-    const relative = normalizePath(path.relative(collection.dir, file));
-
-    // The lists of params of the meta files of the folders of the file, keyed by their paths without the extension.
-    const lists = new Map<string, Params[] | undefined>();
-
-    if (collection.meta) {
-      // The folders of the file, from the folder of the collection down.
-      const folders = [""];
-      for (let at = relative.indexOf("/"); at !== -1; at = relative.indexOf("/", at + 1)) {
-        folders.push(relative.slice(0, at));
-      }
-
-      await Promise.all(
-        folders.map(async (folder) => {
-          for (const name of await load.listFolder(path.join(collection.dir, folder))) {
-            const at = folder ? `${folder}/${name}` : name;
-            const meta = normalizePath(path.join(collection.dir, at));
-            if (
-              !/^meta(\.[^.]+)?\.\w+$/.test(name) ||
-              !collection.meta!.hasFile(at) ||
-              meta === file
-            )
-              continue;
-
-            const read = await load.readMeta(meta);
-            dependencies.push(meta, ...read.dependencies);
-            lists.set(at.slice(0, -path.extname(at).length), pickStaticParams(read.input));
-          }
-        }),
-      );
-    }
-
-    if (group === "meta")
-      lists.set(relative.slice(0, -path.extname(relative).length), pickStaticParams(input));
-
     let list: Params[] | undefined;
-    try {
-      list = getStaticParams(relative, {
-        staticParams: group === "pages" ? pickStaticParams(input) : undefined,
-        readStaticParams: (key) => lists.get(key),
-      });
-    } catch (error) {
-      throw new VueshoError(
-        `${relativize(file)}: ${getErrorMessage(error)}. List the values of its params with \`staticParams\` in its frontmatter, or in a meta file of a folder of its path.`,
-        { cause: error },
-      );
+
+    if (group === "pages") {
+      const lists = await readFolderLists(collection, relative, load, dependencies, folders);
+      list = readPageParams(file, relative, input, lists);
+    } else {
+      list = await readFolderParams(collection, relative, load, dependencies, folders);
     }
+
     if (!list) return createRead(await validate(resolved, at({}), file, undefined, own));
 
     const table: Record<string, unknown> = {};
@@ -645,8 +768,9 @@ export function readCollections(
         };
         calls.push(call);
 
-        if (own?.type !== "meta")
+        if (own?.type !== "meta") {
           return `the collection "${call.key}" holds pages, which the build reads only after the config runs, since their frontmatter fields come from the plugins: read its pages in a hook of a plugin, like \`this.getPages()\``;
+        }
 
         return (): CollectionFiles => {
           const collection = evaluateCollection(
@@ -714,7 +838,9 @@ export function readCollections(
       return collection.pages ?? {};
     },
 
-    async loadDataModule(id: string): Promise<{ code: string; dependencies: string[] }> {
+    async loadDataModule(
+      id: string,
+    ): Promise<{ code: string; dependencies: string[]; folders: string[] }> {
       const { file, collection: key } = readModuleId(id);
       const collection = await findCollection(key);
       const listed =
@@ -722,64 +848,59 @@ export function readCollections(
         getKeptReads(await evaluation()).read.get(
           `${file}?${formatCollectionQuery(collection.key)}`,
         );
-      const read = listed ? { ...listed, dependencies: [] } : await readData(file, collection);
+      const read = listed
+        ? { ...listed, dependencies: [], folders: [] }
+        : await readData(file, collection);
 
-      // The data of the file as code, which keeps a `Date` of a schema's output and the imports of data in code.
+      // The data of the file as code, which keeps a `Date` of a schema's output, and refers to a value of the file's code
+      // that isn't data, like a component, from the module of the code.
       try {
-        const { imports } = read;
-        const lines: string[] = [];
-        const names = new Map<unknown, string>();
-        const findImport = (item: unknown) => {
-          const ref = imports?.get(item);
-          if (!ref) return;
+        const { code } = read;
+        // The names of the export expressions that the data refers to, like `_r0` of `default({})`.
+        const roots = new Map<string, string>();
+        const referTo = ({ root, path }: CodeValue) => {
+          let name = roots.get(root);
+          if (!name) {
+            name = `_r${roots.size}`;
+            roots.set(root, name);
+          }
 
-          const known = names.get(item);
-          if (known) return known;
-
-          const name = `_i${names.size}`;
-          names.set(item, name);
-
-          const imported = /^[A-Za-z_$][\w$]*$/.test(ref.imported)
-            ? ref.imported
-            : JSON.stringify(ref.imported);
-          const binding = ref.imported === "default" ? name : `{ ${imported} as ${name} }`;
-          lines.push(`import ${binding} from ${JSON.stringify(ref.source)};\n`);
-
-          return name;
+          return name + path;
         };
 
-        const toCode = (item: unknown, at: string): string => {
+        /** `inData` tells that the value is in data that the code made, which is written as it is. */
+        const toCode = (item: unknown, at: string, inData = false): string => {
           if (item === undefined) return "undefined";
-          if (item === null || ["string", "boolean", "number"].includes(typeof item))
+          if (item === null || ["string", "boolean", "number"].includes(typeof item)) {
             return JSON.stringify(item);
+          }
           if (item instanceof Date) return `new Date(${item.getTime()})`;
 
-          const imported = findImport(item);
-          if (imported) return imported;
+          const isArray = Array.isArray(item);
+          const isPlain = isArray || isPlainObject(item);
+          const made = inData ? undefined : code?.values.get(item);
+          if (made) {
+            if (!isPlain || !isData(item)) return referTo(made);
+            inData = true;
+          }
 
-          if (Array.isArray(item))
-            return `[${item.map((each, i) => toCode(each, at ? `${at}.${i}` : String(i))).join(", ")}]`;
-
-          const prototype = typeof item === "object" && Object.getPrototypeOf(item);
-          // An object with a function of its own, like a component, is a value of code rather than data.
-          const ofCode =
-            imports &&
-            Object.values(item as object).some(
-              (each) => typeof each === "function" && !findImport(each),
+          if (isArray) {
+            const items = item.map((each, i) =>
+              toCode(each, at ? `${at}.${i}` : String(i), inData),
             );
+            return `[${items.join(", ")}]`;
+          }
 
-          if ((prototype === Object.prototype || prototype === null) && !ofCode) {
+          if (isPlain) {
             const entries = Object.entries(item as object).map(
               ([name, each]) =>
-                `${JSON.stringify(name)}: ${toCode(each, at ? `${at}.${name}` : name)}`,
+                `${JSON.stringify(name)}: ${toCode(each, at ? `${at}.${name}` : name, inData)}`,
             );
             return `{ ${entries.join(", ")} }`;
           }
 
           throw new Error(
-            imports
-              ? `\`${at}\` is a value of code that is not JSON, a \`Date\` or an import of the file: import it in the file, or give data.`
-              : `the output of its schema has a value that is not JSON or a \`Date\` at \`${at}\`, which a page can't hold.`,
+            `\`${at}\` is a value that the schema of its collection made, and isn't JSON or a \`Date\`: the site receives the output of a schema as data, so make the value in the file's code instead, like the \`frontmatter\` export of a page.`,
           );
         };
 
@@ -799,9 +920,14 @@ export function readCollections(
           entries.push(`${JSON.stringify(DATA_AT)}: { ${at.join(", ")} }`);
         }
 
+        const lines: string[] = [];
+        if (roots.size > 0) lines.push(`import * as _c from ${JSON.stringify(code!.module)};\n`);
+        for (const [root, name] of roots) lines.push(`const ${name} = _c.${root};\n`);
+
         return {
           code: `${lines.join("")}export default { ${entries.join(", ")} };\n`,
           dependencies: read.dependencies,
+          folders: read.folders ?? [],
         };
       } catch (error) {
         throw new VueshoError(getErrorMessage(error), { file: relativize(file), cause: error });

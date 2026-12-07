@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 mhír",
+  "Add Item(story arguments form)": "Cuir Mír Leis",
+  "Back(story controls)": "Ar Ais",
+  "Breadcrumb(story controls)": "Mionrian",
+  "Encountered error when rendering the component.(story error boundary)": "Tharla earráid agus an chomhpháirt á rindreáil.",
+  "Enter value(story arguments form)": "Iontráil luach",
+  "Fullscreen(story controls)": "Lánscáileán",
+  "Not set(story arguments form)": "Gan socrú",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Bain mír",
+  "Remove(story arguments form)": "Bain",
+  "Reset(story controls)": "Athshocraigh",
+  "Reset(story error boundary)": "Athshocraigh",
+  "Select(story arguments form)": "Roghnaigh",
+  "Show Property(story arguments form)": "Taispeáin Property",
+  "Switch Field(story controls)": "Athraigh réimse",
+  "Type(story arguments form)": "Cineál",
+  "Unset(story arguments form)": "Díshocraigh",
+  "Variant(story controls)": "Leagan",
+  "{count} items(story arguments form)": "{count} mír"
+}

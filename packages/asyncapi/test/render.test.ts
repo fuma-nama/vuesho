@@ -50,7 +50,6 @@ describe("the page", async () => {
     expect(html).toContain('id="messages.said"');
     expect(html).toContain("Someone said something.");
     expect(html).toContain("Code Sample");
-    // The server renders the code sample highlighted, so its text is in the spans of its tokens.
     expect(html.replace(/<[^>]*>/g, "")).toContain("const socket = new WebSocket(");
   });
 });
@@ -64,7 +63,6 @@ test("the icon of the page tree is the `DirectionIcon` of the UI", async () => {
       page.name,
     ]),
   );
-  // The UI reads its texts from the translations of the app.
   const icon = (action: "send" | "receive") =>
     renderToString(
       h(TranslationProvider, { translations: {} }, () =>

@@ -16,7 +16,6 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: variants,
-      // `color` and `primary` are aliases of `variant` and `default`.
       color: variants,
       size: {
         sm: "gap-1 px-2 py-1.5 text-xs",

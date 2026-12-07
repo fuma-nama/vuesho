@@ -15,7 +15,6 @@ import {
   type ThemeSlotsOf,
 } from "vuesho/theme";
 
-// `renderNavigationPanel` of the UI is the part `navigation-panel` of a site.
 type Parts = PartSlots<Omit<DocsSlots, "renderNavigationPanel">, "layout"> & {
   "navigation-panel": DocsSlots["renderNavigationPanel"];
 } & PartSlots<DocsPageSlots, "page">;
@@ -39,7 +38,6 @@ const FluxLayout: FluxLayout = createDocsFamilyLayout<
   { DocsLayout, DocsPage, DocsTitle, DocsDescription, DocsBody, PageLastUpdate },
   {
     sidebarSlots: true,
-    // The parts that only this layout has.
     parts: {
       "tab-dropdown": ["layout", "tab-dropdown"],
       "navigation-panel": ["layout", "renderNavigationPanel"],

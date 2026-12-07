@@ -2,10 +2,9 @@
 import type { OGImageProps } from "vuesho/og";
 import { inks, Mark, paper } from "./logo";
 
-// The Open Graph images in the style of the brand's banner: green ink on paper, the page's title and description in
-// Newsreader, and the mark with the wordmark in Playfair Display under a hairline. `vuesho.config.ts` gives the fonts.
 const { title, description, site } = defineProps<OGImageProps>();
 const ink = inks.light;
+const inkAt30Percent = `${ink}4d`;
 </script>
 
 <template>
@@ -39,8 +38,7 @@ const ink = inks.light;
         gap: '14px',
         marginTop: 'auto',
         paddingTop: '28px',
-        // The ink at 30%.
-        borderTop: `1px solid ${ink}4d`,
+        borderTop: `1px solid ${inkAt30Percent}`,
       }"
     >
       <Mark :size="56" mode="light" />

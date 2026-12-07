@@ -29,11 +29,8 @@ import { toTree } from "./tree";
 
 type MetaData = SourceConfig["metaData"];
 
-/** What the plugin reads of a page on the server, under a symbol key of its data, which the browser doesn't receive. */
 interface HtmlPage {
-  /** Processes the HTML of the page, once per version of the file. */
   load: () => ProcessedHtml;
-  /** The path of the site of a relative URL of the page, like that of an image of the folder. */
   src: (url: string) => string | undefined;
   highlighter?: Highlighter | false;
 }
@@ -42,7 +39,6 @@ const htmlKey: unique symbol = Symbol("vuesho:local-html");
 
 const getHtmlPage = (page: { data: object }) => (page.data as { [htmlKey]?: HtmlPage })[htmlKey];
 
-/** The key of a source of `createLocalHtml()` that holds its folder. */
 const folderKey: unique symbol = Symbol("vuesho:local-html-folder");
 
 /** The data of a page of a folder of HTML, `page.data`, which the browser receives as JSON. */
@@ -58,9 +54,8 @@ export interface CreateLocalHtmlOptions<
   Meta extends StandardSchemaV1<unknown, MetaData> = StandardSchemaV1<unknown, MetaData>,
 > extends ContentOptions {
   /**
-   * The folder of HTML files, relative to the root of the project. The build copies the files of it that the server
-   * reads into a built server's output, while a folder outside the project, given by its absolute path, is read where it
-   * is.
+   * The folder of HTML files, relative to the root of the project, which a build copies into a built server's output,
+   * or an absolute path, which is read where it is.
    */
   dir: string;
   /**
@@ -97,14 +92,11 @@ export interface LocalHtml<Meta extends MetaData = MetaData> {
   source(options?: LocalSourceOptions): Source<{ pageData: LocalHtmlPageData; metaData: Meta }>;
 }
 
-/** The files that the route never serves: the pages and the meta files, even those that `include` leaves out. */
 const CONTENT_FILE = /\.(html?|json|ya?ml)$/i;
 
 /**
- * Reads a folder of HTML files as a content source at runtime, like `@fumadocs/local-html`, for pages that a site
- * receives rather than writes, like exported decks and reports. Each HTML file is a page, adapted to the docs as
- * `localHtmlPlugin()` renders it, and each JSON file a meta file. A read of the folder parses only the files that
- * changed.
+ * Reads a folder of HTML files as a content source at runtime, for pages that a site receives rather than writes, like
+ * exported decks and reports. Each HTML file is a page, and each JSON file a meta file.
  */
 export function createLocalHtml<
   MetaSchema extends StandardSchemaV1<unknown, MetaData> = StandardSchemaV1<unknown, MetaData>,
@@ -121,8 +113,6 @@ export function createLocalHtml<
       if (path.extname(file.path) !== ".html") return parseMeta(file, metaSchema);
 
       const source = await file.read();
-      // The folder keeps what each file parsed to, so a page keeps its metadata and parses its HTML again when it first
-      // renders, rather than keeping the tree of its document.
       const { title, metadata } = readMetadata(parseHtml(source));
 
       let processed: ProcessedHtml | undefined;
@@ -132,8 +122,6 @@ export function createLocalHtml<
         highlighter,
       };
 
-      // The metas have the names of `@fumadocs/local-html`, since they are part of the format of the content: a file
-      // written for it keeps its title, its description and its icon without an edit.
       return {
         type: "page",
         data: {
@@ -153,7 +141,6 @@ export function createLocalHtml<
       include,
       files: {
         ...files,
-        // The route serves the files that the pages reference, like images, and never a page or a meta file.
         serve: (file, entry) => entry === undefined && !CONTENT_FILE.test(file),
       },
     },
@@ -161,8 +148,7 @@ export function createLocalHtml<
 
   return {
     source(options) {
-      // A source of HTML has the fields of the source of its folder but not its key, so `localContentPlugin()` leaves
-      // the folder to `localHtmlPlugin()`.
+      // Without the key of the folder, so `localContentPlugin()` leaves the folder to `localHtmlPlugin()`.
       const { baseDir, staleTime, files } = folder.source(options) as Source & LocalSourceOptions;
       return { baseDir, staleTime, files, [folderKey]: folder } as never;
     },
@@ -180,21 +166,15 @@ export type LocalHtmlPluginTypes = {
 };
 
 /**
- * Renders the pages of every folder of `createLocalHtml()`, like the renderer of `@fumadocs/local-html`, with their
- * table of contents, search records and Markdown. Its theme renders the body `local-html` of a page with the Markdown
- * elements of `vuesho/components`. It serves every folder with `serveFolders()` of `@vuesho/local-content`: the other
- * files of the folder, like images, at the route of its files, the files that a built server reads in its output, and
- * in development a reload of the page when the folder changes, also a folder without a page yet.
+ * Renders the pages of every folder of `createLocalHtml()`, with their table of contents, search records and Markdown,
+ * and serves the other files of each folder, like images.
  */
 export function localHtmlPlugin<C extends AppShape>(): Plugin<C, LocalHtmlPluginTypes> {
-  /** How the content of a page links to its files. */
   const createUrlOptions = (ctx: Context, html: HtmlPage) => ({
-    file: html.src,
+    toSitePath: html.src,
     withBase: (path: string) => ctx.addBasePath(path),
   });
 
-  // The tree and the Markdown of a page for each start of the site, which has its own base path, made again after a
-  // failure.
   const trees = createCache<Promise<Root>>();
   const texts = createCache<string>();
 

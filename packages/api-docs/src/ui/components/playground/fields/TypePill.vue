@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { cn } from "cn";
 
-/** The type of a field and the actions on it, like changing its type or unsetting it. `type` is also a slot. */
+/** The type of a field and the actions on it, like changing its type. `type` is also a slot. */
 const props = withDefaults(defineProps<{ type?: string; quiet?: boolean }>(), { quiet: false });
 defineSlots<{ type?: () => unknown; action?: () => unknown }>();
 const className = computed(() =>

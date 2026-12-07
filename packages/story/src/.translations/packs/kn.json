@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 ಅಂಶ",
+  "Add Item(story arguments form)": "ಅಂಶವನ್ನು ಸೇರಿಸಿ",
+  "Back(story controls)": "ಹಿಂದಕ್ಕೆ",
+  "Breadcrumb(story controls)": "ನ್ಯಾವಿಗೇಷನ್ ಪಥ",
+  "Encountered error when rendering the component.(story error boundary)": "ಕಾಂಪೊನೆಂಟ್ ಅನ್ನು ರೆಂಡರ್ ಮಾಡುವಾಗ ದೋಷ ಎದುರಾಗಿದೆ.",
+  "Enter value(story arguments form)": "ಮೌಲ್ಯವನ್ನು ನಮೂದಿಸಿ",
+  "Fullscreen(story controls)": "ಪೂರ್ಣ ಪರದೆ",
+  "Not set(story arguments form)": "ಹೊಂದಿಸಿಲ್ಲ",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "ಅಂಶವನ್ನು ತೆಗೆದುಹಾಕಿ",
+  "Remove(story arguments form)": "ತೆಗೆದುಹಾಕಿ",
+  "Reset(story controls)": "ಮರುಹೊಂದಿಸಿ",
+  "Reset(story error boundary)": "ಮರುಹೊಂದಿಸಿ",
+  "Select(story arguments form)": "ಆಯ್ಕೆಮಾಡಿ",
+  "Show Property(story arguments form)": "Property ತೋರಿಸಿ",
+  "Switch Field(story controls)": "ಕ್ಷೇತ್ರವನ್ನು ಬದಲಿಸಿ",
+  "Type(story arguments form)": "ಪ್ರಕಾರ",
+  "Unset(story arguments form)": "ಹೊಂದಿಕೆಯನ್ನು ತೆಗೆದುಹಾಕಿ",
+  "Variant(story controls)": "ರೂಪಾಂತರ",
+  "{count} items(story arguments form)": "{count} ಅಂಶಗಳು"
+}

@@ -29,6 +29,7 @@ import {
   type Tag,
 } from "./vue-elements";
 import { toPosixPath } from "../site/file-path";
+import type { PageLink } from "../site/types";
 
 export function generateAppImport(names: Partial<Record<keyof typeof app, string>>): string {
   const imported = Object.entries(names).map(([name, local]) => `${name} as ${local}`);
@@ -81,10 +82,11 @@ function isWrapped(token: Token, env: RenderEnv): boolean {
 function writeOpeningTag(token: Token, tag: Tag, env: RenderEnv): string {
   let attributes = readTagAttributes(token)!;
   const loop = env.layout.loops.get(token);
-  if (loop)
+  if (loop) {
     attributes = attributes.map((each) =>
       each.name === "v-for" ? { name: "v-for", value: loop } : each,
     );
+  }
 
   if (!isWrapped(token, env)) {
     // The outputs write an element the page writes as a tag, as an element of Markdown as its syntax.
@@ -236,8 +238,9 @@ function rewriteTag(tag: Tag, attributes: readonly Attribute[], env: RenderEnv, 
 
     let bound: string | undefined;
     if (name === "src") bound = env.resolveSrc(value, false);
-    else if (name === "href" && tag.name === "a")
+    else if (name === "href" && tag.name === "a") {
       bound = env.link(value, true) ?? env.resolveSrc(value, false);
+    }
 
     const written = ASSETS[tag.name]?.includes(name)
       ? value.replace(
@@ -295,7 +298,7 @@ export function renderRules(md: MarkdownIt): void {
       }
 
       // A heading with a key gives the render the text its id is slugged from, as the compile slugs one, with the values
-      // Vue renders: what the page writes, before the rules after the ids remove a part of it, like `[!toc]`.
+      // Vue renders: what the page writes, before the rules after the ids remove a part of it.
       if (!place || !heading || "custom" in heading.written) return writeOpenTag(open.tag, attrs);
 
       const { parts } = heading.written;
@@ -345,8 +348,9 @@ export function renderRules(md: MarkdownIt): void {
 
   rules.vue_open = (tokens, i, _, e) => {
     const token = tokens[i]!;
-    if (token.type === "vue_close")
+    if (token.type === "vue_close") {
       return `</${isWrapped(token, e as RenderEnv) ? "MdComponent" : token.info}>\n`;
+    }
 
     const tag = readTag(token)!;
     if (tag.kind === "comment") return `${tag.raw}\n`;
@@ -425,7 +429,7 @@ export interface Written {
   media: string[];
   /** The constants by their values, so a value the template writes many times, like an icon, is one constant. */
   constants: Map<string, string>;
-  links: string[];
+  links: PageLink[];
   remoteImages: RemoteImage[];
   base: boolean;
   uiTexts: boolean;
@@ -662,21 +666,25 @@ export function renderTemplates(
           return `_md_uiTexts(${args.join(", ")})`;
         },
         link(href, withBase) {
-          const match = /^(\.\.?\/[^#?]*)(#.*)?$/.exec(href);
+          const match = /^(\.\.?\/[^#?]*)([?#].*)?$/.exec(href);
           if (!match) return;
 
-          let file: string;
+          let relative: string;
           try {
-            file = decodeURI(match[1]!);
+            // A name with `#` or `?` is written encoded, like `./c%23.md`.
+            relative = decodeURIComponent(match[1]!);
           } catch {
             return;
           }
 
-          const target = path.resolve(path.dirname(source.file), file);
-          const key = toPosixPath(path.relative(options.root, target)) + (match[2] ?? "");
-          written.links.push(key);
+          const target = path.resolve(path.dirname(source.file), relative);
+          const link = {
+            file: toPosixPath(path.relative(options.root, target)),
+            suffix: match[2] ?? "",
+          };
+          written.links.push(link);
 
-          return `_md_link(${JSON.stringify(key)}, ${JSON.stringify(href)}${withBase ? ", true" : ""})`;
+          return `_md_link(${JSON.stringify(link.file + link.suffix)}, ${JSON.stringify(href)}${withBase ? ", true" : ""})`;
         },
         toRemoteImageAttributes(image) {
           written.remoteImages.push(image);
@@ -705,8 +713,9 @@ export function renderTemplates(
     frame.template += written;
 
     // A token without lines, like one a core rule adds, is where the token of its file before it is.
-    if (inline ? readContentLine(inline) !== undefined : token.map)
+    if (inline ? readContentLine(inline) !== undefined : token.map) {
       frame.placed = { token, inline };
+    }
     const { placed = { token, inline } } = frame;
 
     // A `{{ }}` of the page can hold a `<`.

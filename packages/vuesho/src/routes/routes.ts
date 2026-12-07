@@ -20,10 +20,9 @@ import type {
 } from "../site/plugin";
 import type { Awaitable, PageData, RouteParams } from "../site/types";
 import type { Translations } from "../ui/.translations";
-import { escapeRegExp, normalizeUrlPath } from "./paths";
+import { escapeRegExp, escapeSitePath, normalizeUrlPath, unescapeSitePath } from "./paths";
 import { createMemoryCache } from "../site/memory-cache";
 
-// A name of any characters but brackets and slashes, as `parseParamNames()` reads a param of a file of content.
 const PARAM = /\[(\.\.\.)?([^[\]/]+)\]/g;
 
 export const hasParams = (pattern: string) => /\[(\.\.\.)?[^[\]/]+\]/.test(pattern);
@@ -31,18 +30,14 @@ export const hasParams = (pattern: string) => /\[(\.\.\.)?[^[\]/]+\]/.test(patte
 interface Compiled {
   regexp: RegExp;
   names: string[];
-  // The name of the rest param, always the last param.
   rest?: string;
-  // Two numbers per segment, compared from the start: a fixed segment, then a param, then a rest param with text, then
-  // a rest param alone, and the one with more text first.
   rank: number[];
 }
 
+const SEGMENT_KIND = { static: 0, param: 1, restWithText: 2, restAlone: 3 } as const;
+
 const compiled = new Map<string, Compiled>();
 
-// A pattern matches a decoded path. A param takes the shortest text that lets the rest match, a rest param takes whole
-// segments, and a rest param alone matches no segment too. A rest param's value is the list of its segments, as in
-// Nuxt, and `[]` for no segment, as in the new resolver of Vue Router.
 function compileRoutePattern(pattern: string): Compiled {
   const known = compiled.get(pattern);
   if (known) return known;
@@ -56,17 +51,16 @@ function compileRoutePattern(pattern: string): Compiled {
     const params = [...segment.matchAll(PARAM)];
     const [first] = params;
 
-    // A segment that is a rest param alone.
     if (first?.[1] && first[0] === segment) {
       rest = first[2]!;
       names.push(rest);
       source += "(?:/(.+))?";
-      rank.push(3, 0);
+      rank.push(SEGMENT_KIND.restAlone, 0);
       continue;
     }
 
     let last = 0;
-    let text = segment.length;
+    let literalLength = segment.length;
 
     source += "/";
 
@@ -75,18 +69,17 @@ function compileRoutePattern(pattern: string): Compiled {
       source += match[1] ? "([^/]+(?:/[^/]+)*?)" : "([^/]+?)";
       names.push(match[2]!);
       if (match[1]) rest = match[2];
-      text -= match[0].length;
+      literalLength -= match[0].length;
       last = match.index + match[0].length;
     }
 
     source += escapeRegExp(segment.slice(last));
 
-    // A static segment ranks first, then one with params, then one with a rest param, and a longer text first.
-    let kind = 0;
-    if (params.some((match) => match[1])) kind = 2;
-    else if (params.length > 0) kind = 1;
+    let kind: number = SEGMENT_KIND.static;
+    if (params.some((match) => match[1])) kind = SEGMENT_KIND.restWithText;
+    else if (params.length > 0) kind = SEGMENT_KIND.param;
 
-    rank.push(kind, -text);
+    rank.push(kind, -literalLength);
   }
 
   const out = { regexp: new RegExp(`^${source}$`), names, rest, rank };
@@ -103,25 +96,25 @@ export function matchRoute(pattern: string, path: string): RouteParams | undefin
   return Object.fromEntries(
     names.map((name, i) => {
       const value = match[i + 1];
-      return [name, name === rest ? (value?.split("/") ?? []) : (value ?? "")];
+      if (name === rest) return [name, value?.split("/").map(unescapeSitePath) ?? []];
+      return [name, unescapeSitePath(value ?? "")];
     }),
   );
 }
 
-// The most specific pattern first.
+const RANK_OF_ENDED_PATTERN = -Infinity;
+
 function compareByPattern(a: Entry, b: Entry): number {
   const x = compileRoutePattern(a.path).rank;
   const y = compileRoutePattern(b.path).rank;
 
   for (let i = 0; i < Math.max(x.length, y.length); i++) {
-    // A pattern that ended ranks first, like `/docs` before `/docs/[...path]`.
-    if (x[i] !== y[i]) return (x[i] ?? -Infinity) - (y[i] ?? -Infinity);
+    if (x[i] !== y[i]) return (x[i] ?? RANK_OF_ENDED_PATTERN) - (y[i] ?? RANK_OF_ENDED_PATTERN);
   }
 
   return 0;
 }
 
-// Runs when a route is created, so a pattern like `/data/[id.json` fails at the start rather than match nothing.
 export function validateRoute(
   route: { path: string; staticParams?: unknown },
   owner = `The route "${route.path}"`,
@@ -146,7 +139,6 @@ export function validateRoute(
       names.add(match[2]!);
 
       const next = params[j + 1];
-      // Nothing would tell where the first of two params ends.
       if (next?.index === match.index + match[0].length) {
         fail(`\`${part}\` has two params without text between them`);
       }
@@ -181,12 +173,10 @@ function resolveEntryPage(pattern: string, params: RouteParams, owner: string) {
   const path = normalizeUrlPath(
     pattern.replace(PARAM, (_, _rest, name: string) => {
       const value = params[name]!;
-      return Array.isArray(value) ? value.join("/") : value;
+      return Array.isArray(value) ? value.map(escapeSitePath).join("/") : escapeSitePath(value);
     }),
   );
 
-  // The route must read the same params back, which fails for a value of `[name]` with a `/` or an empty one, for a
-  // segment of `[...name]` with a `/` or an empty one, and for a value of the other shape.
   const read = matchRoute(pattern, path);
   if (!read || names.some((name) => JSON.stringify(read[name]) !== JSON.stringify(params[name]))) {
     fail(
@@ -222,7 +212,6 @@ export interface CustomPageInput {
   options: () => Awaitable<CustomPageOptions | undefined>;
 }
 
-// The key under which the build adds the Markdown form of a custom page's component to its options.
 export const FORM = "~form";
 
 /** What makes the pages of a page route, which `pages/pages.ts` reads. */
@@ -234,7 +223,6 @@ export interface PageInfo {
   view?: ViewRoute["view"];
   props?: (env: PageRouteEnv) => Awaitable<object | undefined>;
   contentOf?: PageRouteOptions["contentOf"];
-  // The path of a custom page as a route.
   record?: string;
 }
 
@@ -269,7 +257,6 @@ export const toNotFoundPath = (ctx: Pick<Context, "localizePath">, lang: string)
 
 export const respondNotFound = () => new Response("Not Found", { status: 404 });
 
-// `*` stands for every method.
 function listMethods(route: ApiRoute | DataRoute): Set<string> {
   if ("load" in route) return new Set(["GET", "HEAD"]);
   if (route.ALL) return new Set(["*"]);
@@ -282,13 +269,11 @@ function listMethods(route: ApiRoute | DataRoute): Set<string> {
 
 const canAnswer = (methods: Set<string>, method: string) => methods.has("*") || methods.has(method);
 
-/** Whether a route of `methods` answers a method of `other`, which may be any. */
 function answersAny(methods: Set<string>, other: Set<string>): boolean {
   for (const method of other) if (method === "*" || canAnswer(methods, method)) return true;
   return false;
 }
 
-// The build generates only the paths of a static route, so one with params needs `staticParams`.
 function checkRender({ owner, path, render, staticParams }: Entry) {
   if (render !== "dynamic" && hasParams(path) && staticParams === undefined) {
     throw new VueshoError(
@@ -299,13 +284,10 @@ function checkRender({ owner, path, render, staticParams }: Entry) {
   }
 }
 
-/** The owner of a route in the middle of a sentence, with a lowercase first letter. */
 const lowercaseFirst = (owner: string) => owner.replace(/^[A-Z]/, (char) => char.toLowerCase());
 
 const NOT_FOUND_TITLE = "Page Not Found(404 not found page)" satisfies keyof Translations;
 
-// Server routes first, then, at one path, a custom page wins over a view, as the site's layer wins over the plugins in
-// the theme and the head.
 const RANK = { custom: 1, view: 2, "not-found": 3 };
 const getRank = (entry: Entry) => (entry.info ? RANK[entry.info.kind] : 0);
 
@@ -335,23 +317,18 @@ export function createRoutes(
 ) {
   let entries: Entry[] = [];
   let routes: readonly PageRoute[] = [];
-  /** The entry of each page route. */
   let routeEntries = new Map<PageRoute, Entry>();
-  // The page route of each page a page route lists.
   let byPath = new Map<string, { entry: Entry; page: ListedPage }>();
-  // The page routes that render on demand, and the server routes, the most specific first.
   let dynamicPages: Entry[] = [];
   let servers: Entry[] = [];
   let creating = true;
 
-  // A page route is made in each language `lang` covers, from its path without the language prefix.
   function addPages(
     lang: string | false | undefined,
     langs: readonly string[],
     entry: Omit<Entry, "owner">,
     ownerAt: (path: string) => string,
   ) {
-    // A route of no language is at its path, one of a language at its path in it, and one without `lang` in each.
     let languages: readonly (string | undefined)[] = langs;
 
     if (lang === false) languages = [undefined];
@@ -360,7 +337,6 @@ export function createRoutes(
     for (const each of languages) {
       const path = each === undefined ? entry.path : ctx.localizePath(each, entry.path);
 
-      // A path with params renders on demand unless the entry lists them.
       const render =
         entry.render ?? (hasParams(path) && !entry.staticParams ? "dynamic" : "static");
 
@@ -377,8 +353,6 @@ export function createRoutes(
     }
   }
 
-  // A route made from a page, with `page` and without `render`, follows the render mode of its page. The browser fetches
-  // a data route, so by default a static host has its file.
   function addServer(
     server: ApiRoute | DataRoute,
     kind: "API" | "data",
@@ -404,8 +378,6 @@ export function createRoutes(
     entries.push({ owner, plugin, order, path, render, staticParams, server });
   }
 
-  // The routes of every pattern join one list, where TypeScript can't keep the pattern of each, and `matchRoute()` gives
-  // each the params of its pattern.
   const createRouteFns = (plugin: string, order: number, langs: readonly string[]): RouteFns => ({
     createApi: (route) => addServer(route as ApiRoute, "API", plugin, order),
     createDataRoute: (route) => addServer(route as DataRoute, "data", plugin, order),
@@ -428,11 +400,6 @@ export function createRoutes(
     },
   });
 
-  // Keeps one route per URL and per method. Where two routes answer one path, a later plugin's route wins, as a later
-  // plugin's value does, and a custom page, the site's own, wins over the plugins'. Two server routes conflict when they
-  // render alike and share a method, and a server route answering `GET` conflicts with a page route at its pattern. Two
-  // routes of one plugin, or two custom pages, fail. The pages at one path without the language are translations of each
-  // other, as in `localizePages()` of Fumapress.
   async function placeRoutes() {
     const failConflict = (first: Entry, second: Entry, path: string, server: boolean): never => {
       throw new VueshoError(
@@ -444,7 +411,6 @@ export function createRoutes(
 
     const precedence = (entry: Entry) =>
       entry.info?.kind === "custom" ? Infinity : (entry.order ?? -1);
-    // The route that keeps a path that two routes answer.
     const pick = (first: Entry, second: Entry, path: string, server: boolean) => {
       const a = precedence(first);
       const b = precedence(second);
@@ -458,7 +424,6 @@ export function createRoutes(
     const dropped = new Set<Entry>();
 
     for (const entry of entries.toSorted((a, b) => getRank(a) - getRank(b))) {
-      // Two patterns with one key match the same paths.
       const key = entry.path.replace(PARAM, (_, rest) => (rest ? "[...]" : "[]"));
       const same = (atPattern.get(key) ?? []).filter((each) => !dropped.has(each));
       const { info, server } = entry;
@@ -467,7 +432,6 @@ export function createRoutes(
         const methods = listMethods(server);
 
         const conflicting = same.filter((other) => {
-          // A route that follows its page renders both ways.
           if (entry.render && other.render && other.render !== entry.render) return false;
           return answersAny(methods, listMethods(other.server!));
         });
@@ -501,7 +465,6 @@ export function createRoutes(
 
         entry.route.pages = entry.route.pages.filter((page) => {
           const found = content.getLoader().getPageByUrl(page.path);
-          // A dynamic source can gain a page at any path while the server runs, so the route wins over its pages.
           if (found && !content.dynamicKeys.has(found.type)) {
             throw new VueshoError(
               `${entry.owner} renders "${page.path}", the URL of the content page "${found.path}", and a URL has one page: give one of them another path.`,
@@ -568,16 +531,12 @@ export function createRoutes(
     routeEntries = entriesOfRoutes;
     byPath = pages;
 
-    // Patterns of the same rank keep the order above, so a custom page wins over a view.
     dynamicPages = dynamic.sort(compareByPattern);
     servers = serving.sort(compareByPattern);
   }
 
-  // The `prerender` rule of a path, matched with rou3, Nitro's router, so `/a/**` also matches `/a`. Vuesho reads the
-  // rule itself, since Nitro's prerenderer never runs (`createBuildModule()` of `vite/nitro.ts`).
   const prerenderRouter = createRouter<PrerenderRule>();
   let prerenders = false;
-  /** The exact paths that a rule prerenders. */
   const rulePaths: string[] = [];
 
   for (const [pattern, rule] of Object.entries(routeRules)) {
@@ -590,11 +549,8 @@ export function createRoutes(
 
   const prerenderRule = (path: string): PrerenderRule | undefined =>
     prerenders ? findAllRoutes(prerenderRouter, undefined, path).at(-1)?.data : undefined;
-  // The page tree and the search follow the audience of a request, so a site with an audience renders every page on
-  // demand on a server, and a static output fails on it (`server/build.ts`).
   const perReader = !isStatic && content.audienceKeys.length > 0;
 
-  /** The page at a URL: a page a page route lists, then a content page, then the most specific page route. */
   function resolve(url: string) {
     const listed = byPath.get(url);
     if (listed) return { entry: listed.entry, params: { ...listed.page.params } };
@@ -602,23 +558,20 @@ export function createRoutes(
     const page = content.getLoader().getPageByUrl(url);
     if (page) return { page };
 
-    // A static route answers only the pages it lists, on a server as in the files of a build.
     for (const entry of dynamicPages) {
       const params = matchRoute(entry.path, url);
       if (params) return { entry, params };
     }
   }
 
-  // A static route generates only the pages it lists, and the route rules of a URL have the last word.
   function resolveRender(url: string, found: NonNullable<ReturnType<typeof resolve>>): RenderMode {
-    // A `prerender` rule decides; else a page of a static source, or a static page route at its own path, is generated,
-    // unless the site's content differs per reader.
     const rule = prerenderRule(url)?.prerender;
     if (rule !== undefined) return rule ? "static" : "dynamic";
     if (perReader) return "dynamic";
 
-    if (found.page)
+    if (found.page) {
       return isStatic || !content.dynamicKeys.has(found.page.type) ? "static" : "dynamic";
+    }
 
     const listed = found.entry.render === "static" && byPath.get(url)?.entry === found.entry;
     return listed ? "static" : "dynamic";
@@ -631,7 +584,6 @@ export function createRoutes(
     return found && resolveRender(url, found);
   }
 
-  // How a server route renders at a path, or none where it follows a page that isn't there.
   function getServerRender({ render, server }: Entry, params: RouteParams) {
     if (render) return render;
 
@@ -639,12 +591,6 @@ export function createRoutes(
     return page === undefined ? undefined : getPageRender(page);
   }
 
-  // The paths a static server route answers, by its `staticParams`: those whose page the build generates for a route
-  // that follows its page. A failed read is read again on the next request.
-  /**
-   * The paths each static server route answers, read when a request first needs them, per output of the loader, since
-   * its `staticParams` can read the content, which a request reads in its audience and a change of a source replaces.
-   */
   const servedPaths = createMemoryCache<Promise<Set<string>>>();
   const readServedPaths = (entry: Entry): Promise<Set<string>> =>
     servedPaths([entry, content.getLoader()], async () => {
@@ -657,8 +603,6 @@ export function createRoutes(
       return paths;
     });
 
-  // `matched` tells a path without a route from one whose routes don't answer the method. A route answers on demand
-  // only where it renders on demand, so only there does a data route read the request.
   async function find(path: string, method: string) {
     let matched = false;
 
@@ -673,11 +617,9 @@ export function createRoutes(
       let handler: ApiHandler | undefined;
 
       if (!("load" in route)) {
-        // A `HEAD` request takes the handler of `GET` when the route has none for it.
         const ofHead = method === "HEAD" ? route.GET : undefined;
         handler = route[method as HttpMethod] ?? ofHead ?? route.ALL;
       } else if (method === "GET" || method === "HEAD") {
-        // Only a data route rendering on demand reads the request, since a static route is the same file everywhere.
         handler = async (request, context) => {
           const value = await loadDataRoute(route, context.params, onDemand ? request : undefined);
           return value === undefined ? respondNotFound() : Response.json(value);
@@ -698,8 +640,9 @@ export function createRoutes(
      */
     async readData(path: string, request?: Request) {
       const { route, params, onDemand } = await find(path, "GET");
-      if (!route || !("load" in route))
+      if (!route || !("load" in route)) {
         return { value: undefined, shared: false, requested: false };
+      }
 
       let requested = false;
       const value = await loadDataRoute(route, params!, onDemand ? request : undefined, () => {
@@ -730,7 +673,6 @@ export function createRoutes(
         if (getPageRender(path) === "static") paths.add(path);
       }
 
-      // The server routes that answer `GET` and render static, at the paths they list.
       for (const entry of entries) {
         const { render, server } = entry;
         if (!server || render === "dynamic") continue;
@@ -772,7 +714,6 @@ export function createRoutes(
       return onDemand ? "dynamic" : "static";
     },
     async create() {
-      // The routes of the custom pages.
       for (const page of customPages) {
         const owner = `The custom page "${page.file}"`;
         const options = ((await page.options()) ?? {}) as CustomPageOptions & {
@@ -783,7 +724,6 @@ export function createRoutes(
         const form = options[FORM];
         validateRoute({ path: page.path, staticParams }, owner);
 
-        // `definePage()` takes any language, since it doesn't know the site's.
         if (lang !== undefined && lang !== false && !ctx.languages.includes(lang)) {
           throw new VueshoError(
             `${owner} has \`lang: ${JSON.stringify(lang)}\`, which is not a language of the site: write one of ${ctx.languages.map((each) => `"${each}"`).join(", ")}, or \`false\` for its path as written.`,
@@ -809,7 +749,6 @@ export function createRoutes(
         await plugin.routes?.call(ctx, createRouteFns(plugin.name, i, ctx.languages));
       }
 
-      // A language without a page at its not found path gets the default one.
       for (const lang of ctx.languages) {
         const path = toNotFoundPath(ctx, lang);
         if (entries.some((entry) => entry.info && entry.path === path)) continue;
@@ -825,7 +764,6 @@ export function createRoutes(
 
       const before = entries.length;
 
-      // The routes of each language, which the routes that plugins derive don't change until they are placed.
       const routesOf = new Map<string, PageRoute[]>();
 
       for (const route of routes) {
@@ -861,7 +799,6 @@ export function createRoutes(
   };
 }
 
-/** The value of a data route, calling `onRequest` when `load` reads the request. */
 async function loadDataRoute(
   route: DataRoute,
   params: RouteParams,

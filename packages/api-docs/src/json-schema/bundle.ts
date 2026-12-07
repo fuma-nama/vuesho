@@ -1,5 +1,3 @@
-// This is an entry of its own, since it reads files and fetches URLs on the server, while the other entries of
-// `@vuesho/api-docs` run in the app too.
 import { bundle as bundleRefs, type LoaderPlugin } from "@scalar/json-magic/bundle";
 import { fetchUrls, parseJson, parseYaml, readFiles } from "@scalar/json-magic/bundle/plugins/node";
 import { VueshoError } from "vuesho/config";
@@ -22,7 +20,6 @@ export async function bundle<S extends object>(
   { transform, onRead }: BundleOptions = {},
 ): Promise<S> {
   const errors: string[] = [];
-  // Scalar's loader of local files, which also tells `onRead` of each file it reads.
   const fileLoader = readFiles();
   const localFiles: LoaderPlugin = {
     ...fileLoader,
@@ -36,7 +33,6 @@ export async function bundle<S extends object>(
   if (transform) {
     if (typeof input !== "string") input = transform(input) as S;
 
-    // Each document a loader reads is transformed before it is embedded.
     loaders = loaders.map((loader) => ({
       ...loader,
       async exec(value, options) {

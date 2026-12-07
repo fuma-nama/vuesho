@@ -6,7 +6,6 @@ import type {
   MintlifyIntegrations,
 } from "./docs-json";
 
-/** The font of the headings and of the text, which one font of `fonts` gives both. */
 function splitFonts(fonts: MintlifyFonts): { heading?: MintlifyFont; body?: MintlifyFont } {
   if ("family" in fonts && typeof fonts.family === "string") {
     const font = fonts as MintlifyFont;
@@ -17,7 +16,6 @@ function splitFonts(fonts: MintlifyFonts): { heading?: MintlifyFont; body?: Mint
   return { heading: split.heading, body: split.body };
 }
 
-/** A readable color of text on a background of `hex`. */
 export function pickForeground(hex: string): string {
   const value = hex.replace("#", "");
   if (value.length !== 3 && value.length !== 6) return "#ffffff";
@@ -31,7 +29,6 @@ export function pickForeground(hex: string): string {
   return luminance > 0.55 ? "#0a0a0a" : "#ffffff";
 }
 
-/** The CSS of `colors`, `background` and `fonts`. A path of an image or a font gets the base path from `withBase`. */
 export function renderThemeCss(docs: MintlifyDocsJson, withBase: (path: string) => string): string {
   const { primary, light } = docs.colors;
   const dark = light ?? primary;
@@ -99,10 +96,6 @@ export function renderThemeCss(docs: MintlifyDocsJson, withBase: (path: string) 
   return rules.join("\n");
 }
 
-/**
- * The tags of every page: the CSS of the theme, the favicon, the fonts, `seo.metatags` and the integrations. The server
- * gives a path of the site in an attribute the base path, while the URLs in the CSS of the theme get it from `withBase`.
- */
 export function createSiteHead(
   docs: MintlifyDocsJson,
   withBase: (path: string) => string,
@@ -130,7 +123,6 @@ export function createSiteHead(
   }
 
   if (docs.fonts) {
-    // The stylesheet of Google Fonts of the fonts without a source of their own.
     const { heading, body } = splitFonts(docs.fonts);
     const families = new Set<string>();
     for (const font of new Set([heading, body])) {
@@ -158,7 +150,7 @@ export function createSiteHead(
     tags.push({ tag: "meta", attrs: { [name]: key, content } });
   }
 
-  // The scripts of the analytics of `integrations` in `docs.json`, from `@fumapress/mintlify`.
+  // From `@fumapress/mintlify`.
   const integrations: MintlifyIntegrations = docs.integrations ?? {};
 
   if (integrations.ga4) {
@@ -226,7 +218,6 @@ export function createSiteHead(
 
   if (integrations.mixpanel) {
     const { projectToken, region } = integrations.mixpanel;
-    // The host of the region of the data, which only the regions besides the US have.
     const apiHost =
       region === "eu" || region === "in" ? `https://api-${region}.mixpanel.com` : undefined;
     tags.push(

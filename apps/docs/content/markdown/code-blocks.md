@@ -148,7 +148,9 @@ export const add = (a: number, b: number): number => a + b; // [\!code highlight
 export const add = (a: number, b: number): number => a + b; // [!code highlight]
 ```
 
-The JavaScript keeps the comments and the [notations](/markdown#line-notations), without the types. A `tsx` block becomes `jsx`. A syntax error fails the build at its line.
+The JavaScript keeps comments, blank lines and [notations](/markdown#line-notations), without the types. A `tsx` block becomes `jsx`.
+
+A syntax error fails the build at its line. Code that needs types to run, like an `enum`, also fails.
 
 Both tabs take the block's other attributes, like `title`. To give the JavaScript tab another title, write `ts2js='title="add.js"'`. The options below can turn every TypeScript block into tabs, and `tabGroup` keeps the reader's language across blocks:
 

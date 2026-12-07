@@ -3,7 +3,7 @@ import { isMarkdownPreferred } from "fumadocs-core/negotiation";
 import { llms } from "fumadocs-core/source/llms";
 import type { Context } from "../site/context";
 import type { AppShape, PageEnv, PageRoute, Plugin } from "../site/plugin";
-import { decodePath } from "../routes/paths";
+import { decodePath, escapeSitePath, unescapeSitePath } from "../routes/paths";
 import { copyResponse } from "../server/platform";
 import { createCache } from "../site/cache";
 import { collectListedPages, localizeFile, toPageFile, createPageFileRoute } from "./site-files";
@@ -48,24 +48,15 @@ export interface LLMsOptions<C extends AppShape = AppShape> {
   negotiate?: boolean;
 }
 
-/**
- * The values of `Accept` that a host matches for a page the build generates: those that name a type that
- * `isMarkdownPreferred()` of Fumadocs reads as Markdown, `text/markdown`, `text/x-markdown` or `text/plain`, with no `q`
- * below 1, which it always prefers to HTML, as agents send it. A host matches it with its own engine, so it has no
- * lookaround, and it can't compare qualities, so a value that lowers the `q` of Markdown, like
- * `text/markdown;q=0.9, text/html;q=0.8`, gets the HTML there, while the middleware compares them for a page rendered on
- * demand. A parameter is another one than `q`, or `q` of 1, like `q=1.0`.
- */
+// A host matches this with its own engine, without lookaround or a comparison of qualities, so it takes the types that
+// `isMarkdownPreferred()` of Fumadocs reads as Markdown with no `q` below 1.
 const PARAM = String.raw`;\s*(?:[^qQ,;\s][^,;]*|[qQ][^=,;\s][^,;]*|[qQ]\s*=\s*1[^,;]*)?`;
 export const MARKDOWN_ACCEPT = String.raw`(?:.*,)?\s*text/(?:markdown|x-markdown|plain)\s*(?:${PARAM})*(?:,.*)?`;
 
-// The files of the sections, like `/docs/llms-full.txt`. The route matches every `.txt` path but answers only those.
 const SECTION_ROUTE = "/[...path].txt";
-// `llms()` names a language's index and full text with these, and the plugin serves them at `path` and `full`.
 const INDEX = "/llms.txt";
 const FULL = "/llms-full.txt";
 
-// A copy of a response whose caches keep the HTML and the Markdown of a page apart.
 function varyAccept(response: Response): Response {
   const out = copyResponse(response);
   out.headers.append("Vary", "Accept");
@@ -111,18 +102,13 @@ export function llmsPlugin<C extends AppShape = AppShape>({
     lang: page.locale ?? ctx.defaultLanguage,
   });
 
-  // The page routes whose pages the `.md` route serves, per site: those with `markdown` when it is made, not a route
-  // a plugin derives after it. Only their pages get a `markdownUrl`, which page data, read once the routes are made,
-  // reads.
   const servedRoutes = new WeakMap<object, ReadonlySet<PageRoute<C>>>();
-  // The files of each language, made once per content, and again after a failure.
   const files = createCache<ReturnType<typeof makeFiles>>();
   const getFiles = (ctx: Context<C>, lang: C["lang"]) =>
     files([ctx.getLoader(), lang], () => makeFiles(ctx, lang));
 
   async function makeFiles(ctx: Context<C>, lang: C["lang"]) {
     const loader = ctx.getLoader();
-    // Without `i18n`, the loader has no language while the site has one.
     const of = ctx.i18n ? lang : undefined;
     const pages = await collectListedPages(ctx, { lang, keep: hasMarkdown });
     const listed = new Map(
@@ -131,7 +117,6 @@ export function llmsPlugin<C extends AppShape = AppShape>({
 
     const findListed = (page: C["page"] | undefined) => page && listed.get(page);
 
-    // A link of the tree that is not a page of the site stays, like an external link.
     const tree = prunePageTree(loader.getPageTree(of), (item) => {
       const page = loader.getNodePage(item, of);
       return !page || listed.has(page);
@@ -173,7 +158,6 @@ export function llmsPlugin<C extends AppShape = AppShape>({
         const names = await files.files(of);
         return names.map((file) => decodePath(file) ?? file);
       },
-      // `at` is the path the file is served at, which `index` receives.
       async serve(file: string, at = file) {
         const response = await files.serve(file, of);
         if (!response || !index || !file.endsWith(INDEX)) return response;
@@ -189,16 +173,12 @@ export function llmsPlugin<C extends AppShape = AppShape>({
     middleware: negotiate
       ? {
           async handle(request, next, { page }) {
-            // Only the page itself, not the data the browser loads for it. A request reaches middleware at the path of
-            // its page under the base path, which differs from the URL of the page with `i18n.hideLocale: "always"`, so
-            // the paths are compared without the base path.
             const path = decodePath(new URL(request.url).pathname.slice(this.base.length - 1));
             if (request.method !== "GET" || path !== page) return next();
 
             if (isMarkdownPreferred(request)) {
               const markdown = await next(toPageFile(page, ".md"));
               if (markdown.ok) {
-                // A cache that ignores `Vary` keeps the HTML, as Fumapress does.
                 const out = varyAccept(markdown);
                 out.headers.set("Cache-Control", "private");
 
@@ -214,8 +194,6 @@ export function llmsPlugin<C extends AppShape = AppShape>({
           varies: ["Accept"],
         }
       : undefined,
-    // The host serves a page the build generated before the server, so the middleware never sees it: the host answers
-    // with the Markdown that the build generated for the page, where it can route on `Accept`.
     build: negotiate
       ? (output) => {
           const byPath = new Map(output.files.map((file) => [file.path, file]));
@@ -223,7 +201,6 @@ export function llmsPlugin<C extends AppShape = AppShape>({
           for (const file of output.files) {
             if (!file.path.endsWith(".md")) continue;
 
-            // The page of a Markdown file, like `/docs` of `/docs.md`.
             const page = byPath.get(
               file.path === "/index.md" ? "/" : file.path.slice(0, -".md".length),
             );
@@ -260,8 +237,6 @@ export function llmsPlugin<C extends AppShape = AppShape>({
         }
       }
 
-      // The files of the sections render like the content. They are listed once the site has started, when page data
-      // can be read, and are the `.txt` files of `llms()` other than a language's index and full text.
       const listSections = async (files: Awaited<ReturnType<typeof getFiles>>) =>
         (await files.list()).filter(
           (file) => file.endsWith(".txt") && file !== INDEX && file !== FULL && !own.has(file),
@@ -276,24 +251,25 @@ export function llmsPlugin<C extends AppShape = AppShape>({
               this.languages.map(async (lang) => listSections(await getFiles(this, lang))),
             );
 
-            return files.flat().map((file) => ({ path: file.slice(1, -".txt".length).split("/") }));
+            return files.flat().map((file) => ({
+              path: file.slice(1, -".txt".length).split("/").map(unescapeSitePath),
+            }));
           },
         }),
         GET: async (_, { params }) => {
-          const file = `/${params.path.join("/")}.txt`;
+          const file = `/${params.path.map(escapeSitePath).join("/")}.txt`;
           const files = await getFiles(this, this.getLanguage(file));
-          if (!(await listSections(files)).includes(file))
+          if (!(await listSections(files)).includes(file)) {
             return new Response(null, { status: 404 });
+          }
 
           return (await files.serve(file)) ?? new Response(null, { status: 404 });
         },
       });
     },
     deriveRoutes({ createApi }, { lang }) {
-      // One route, made in the call for the default language, serves the Markdown of every language, as in Fumadocs.
       if (lang !== this.defaultLanguage) return;
 
-      // One list decides the pages of the route and which pages have a `markdownUrl`, so the two always agree.
       const routes = this.getPageRoutes().filter((route) => route.markdown);
       servedRoutes.set(this, new Set(routes));
 
@@ -316,7 +292,6 @@ export function llmsPlugin<C extends AppShape = AppShape>({
         createPageFileRoute(".md", listPages, async (url, request) => {
           const page = this.getPage(url);
 
-          // A page of a route has `markdownUrl` when the plugin serves its Markdown, which only its page data tells.
           const served = page
             ? hasMarkdown(createEnv(this, page))
             : (await this.getPageEnv(url, request))?.pageData.markdownUrl !== undefined;

@@ -50,8 +50,7 @@
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
-    "cn": "^0.5.2",
-    "motion-v": "^2.13.0"
+    "cn": "^0.5.2"
   },
   "devDependencies": {
     "@lucide/vue": "^1.83.0",

@@ -25,7 +25,6 @@ const root: Root = {
     page("cn/getting-started.md", "Getting Started (CN)"),
   ],
 };
-/** The tree of the navigation in a language of the site, or else in the default language of the navigation. */
 function build(navigation: MintlifyNavigation, language?: string) {
   const docs = { name: "Docs", colors: { primary: "#000000" }, navigation } as MintlifyDocsJson;
   return buildPageTree(navigation, createPageIndex(root), {
@@ -91,7 +90,6 @@ test("a version is a root folder, and a language shows its own navigation", () =
     ],
   };
   expect(build(languages, "cn")).toMatchObject([{ name: "Getting Started (CN)" }]);
-  // Another language gets the navigation of the default one.
   expect(build(languages, "fr")).toMatchObject([{ name: "Getting Started" }]);
 });
 
@@ -163,7 +161,6 @@ test("the sections of `global` lead the root and every version, and an unknown p
     { name: "v1", children: [{ name: "Blog" }, { name: "Guides" }, { name: "Getting Started" }] },
     { name: "v2", children: [{ name: "Blog" }, { name: "Guides" }, { name: "Overview v2" }] },
   ]);
-  // Each version has nodes of its own.
   expect(versions[0]!.type === "folder" && versions[0]!.children[1]).not.toBe(
     versions[1]!.type === "folder" && versions[1]!.children[1],
   );

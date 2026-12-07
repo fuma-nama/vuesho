@@ -2,13 +2,11 @@ import { bundle } from "@vuesho/api-docs/json-schema/bundle";
 import type { AsyncAPIObject } from "../types";
 import { VueshoError } from "vuesho/config";
 
-/** Reads an AsyncAPI 3 document with the files and URLs it references. */
 export async function loadDocument(
   input: string | AsyncAPIObject,
   id: string,
   onRead?: (file: string) => void,
 ): Promise<AsyncAPIObject> {
-  // The document by its ID, with its file or URL.
   const source = typeof input === "string" ? ` "${id}" (${input})` : ` "${id}"`;
   const bundled = await bundle<AsyncAPIObject>(input, { onRead }).catch((e: unknown) => {
     throw new VueshoError(`The AsyncAPI document${source} can't be read.`, { cause: e });

@@ -18,7 +18,6 @@ const { props: layout } = useNotebookLayout();
 const className = computed(() =>
   cn(
     "sticky top-(--fd-docs-row-3) [grid-area:toc] h-[calc(var(--fd-docs-height)-var(--fd-docs-row-3))] flex flex-col w-(--fd-toc-width) pt-12 pe-4 pb-2 xl:layout:[--fd-toc-width:268px] max-xl:hidden",
-    // Hidden while the AI chat panel is open in its place.
     "transition-[opacity,visibility] duration-300",
     layout.value.aiChat?.open && layout.value.aiChat.panel && "invisible opacity-0",
     props.container?.class,

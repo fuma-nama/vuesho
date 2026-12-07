@@ -2,11 +2,7 @@ import { defineComponent, h } from "vue";
 import { FrameworkImage as Image } from "vuesho/internal";
 import { cn } from "cn";
 
-/**
- * A Markdown image, rendered as the framework's image with sizes and rounded corners, as `Image` of `mdx.tsx` of
- * Fumadocs UI. The UI port leaves that module out, since `core:markdown` names the Markdown elements.
- * `scripts/check-port.ts --all` checks the classes against that file.
- */
+/** A Markdown image with sizes and rounded corners, as `Image` of `mdx.tsx` of Fumadocs UI. */
 export default defineComponent({
   inheritAttrs: false,
   setup(_, { attrs }) {

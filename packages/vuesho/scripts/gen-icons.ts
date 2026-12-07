@@ -1,18 +1,9 @@
-// Generates the module `src/ui/icons` of a package with the icons of Lucide that its UI and its theme import, so a site
-// doesn't install the whole set. The package is this one, whose icons are a folder, or the folder given, like a package
-// built on Vuesho, whose icons are a script, that reads the imports of Lucide of every file of its `src`. Each module
-// holds its own renderer, so it imports nothing of `vuesho`.
-//
-//   node scripts/gen-icons.ts [folder of the package]
-//
-// Import an icon in the UI as Fumadocs UI does, `import { Star } from "@lucide/vue"`, then run this script. It rewrites
-// the import to `src/ui/icons` and adds the icon there.
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-/** The data of an icon that a module of Lucide exports: its name and its elements, each a tag and its attributes. */
 interface IconData {
   name: string;
   node: [string, Record<string, string>][];
@@ -29,7 +20,6 @@ const { version }: { version: string } = JSON.parse(
   readFileSync(path.join(lucide, "package.json"), "utf8"),
 );
 
-/** The scripts and components of a folder of the package, without the generated icons. */
 const sourcesOf = (dir: string) =>
   existsSync(dir)
     ? readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -40,7 +30,6 @@ const sourcesOf = (dir: string) =>
 
 const IMPORT = /import\s*\{([^}]*)\}\s*from\s*"([^"]+)"/g;
 const used = new Set<string>();
-// `vuesho` has modules that render any icon of Lucide by name, like the plugin of icons, so only its UI and theme count.
 const scanned = isCore
   ? [...sourcesOf(path.join(root, "src/ui")), ...sourcesOf(path.join(root, "src/theme"))]
   : sourcesOf(path.join(root, "src"));
@@ -63,9 +52,8 @@ for (const file of scanned) {
   if (next !== code) writeFileSync(file, next);
 }
 
-// Each export of Lucide names an icon file. No API of Lucide describes its build, but reading it is safe here: the
-// script runs at dev time and its output is committed and reviewed, so a change of the build fails here or shows in
-// the diff of `src/ui/icons`.
+// Lucide has no API that lists its icon files, so this reads its build. The output is committed, so a change of the
+// build fails here or shows in the diff of `src/ui/icons`.
 const files = new Map<string, string>();
 const index = readFileSync(path.join(lucide, "dist/esm/lucide-vue.mjs"), "utf8");
 for (const [, names, file] of index.matchAll(
@@ -86,7 +74,6 @@ for (const [file, names] of [...byFile].sort(([a], [b]) => a.localeCompare(b))) 
   const { __iconData }: { __iconData: IconData } = await import(
     pathToFileURL(path.join(lucide, `dist/esm/icons/${file}.mjs`)).href
   );
-  // The icon data of Lucide gives each element a `key` for React, which is dropped.
   const node = __iconData.node.map(([tag, attrs]) => [
     tag,
     Object.fromEntries(Object.entries(attrs).filter(([name]) => name !== "key")),
@@ -100,15 +87,8 @@ for (const [file, names] of [...byFile].sort(([a], [b]) => a.localeCompare(b))) 
   }
 }
 
-/**
- * What every generated module holds, unexported, before its icons: the component that renders an icon of Lucide as
- * `@lucide/vue` renders it at its defaults. Only the UI of the package renders the icons, so the component takes only
- * the prop the UI sets, and merges the other attributes, like a class, into the `<svg>`. Each module has its own, so it
- * imports nothing but Vue.
- */
 const RENDERER = `import { h, mergeProps, type FunctionalComponent, type SVGAttributes } from "vue";
 
-/** The elements of an icon, each a tag and its attributes. */
 type IconNode = [tag: string, attrs: Record<string, string | number>][];
 
 interface IconProps extends SVGAttributes {
@@ -116,7 +96,6 @@ interface IconProps extends SVGAttributes {
   strokeWidth?: number | string;
 }
 
-/** Whether the attributes name the icon to assistive technology, which then doesn't hide it. */
 const isLabelled = (attrs: Record<string, unknown>) =>
   Object.keys(attrs).some((key) => key.startsWith("aria-") || key === "role");
 
@@ -143,7 +122,6 @@ function createIcon(name: string, node: IconNode): FunctionalComponent<IconProps
       node.map(([tag, props]) => h(tag, props)),
     );
   Icon.props = ["strokeWidth"];
-  // With the attributes merged above, none falls through again.
   Icon.inheritAttrs = false;
   return Icon;
 }
@@ -158,4 +136,5 @@ ${RENDERER}`
 ${RENDERER}`;
 mkdirSync(path.dirname(iconsFile), { recursive: true });
 writeFileSync(iconsFile, `${header}\n${lines.join("\n")}\n`);
+execFileSync(path.join(own, "../../node_modules/.bin/oxfmt"), [iconsFile]);
 console.log(`${used.size} names, ${byFile.size} icons`);

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// The tools of WebMCP in the browser, registered on a fake `document.modelContext` as the spec describes it.
 import { afterEach, expect, test, vi } from "vitest";
 import { createApp, h } from "vue";
 import type { PageContent } from "vuesho/config";
@@ -11,15 +10,16 @@ import webmcpTheme from "@vuesho/ai/theme/webmcp";
 type Tool = {
   name: string;
   annotations?: { readOnlyHint?: boolean };
-  execute: (input: object) => Promise<unknown>;
+  execute: (input: object, options: { signal: AbortSignal }) => Promise<unknown>;
 };
+
+const call = { signal: new AbortController().signal };
 
 afterEach(() => {
   vi.unstubAllGlobals();
   Reflect.deleteProperty(document, "modelContext");
 });
 
-/** The app of a site with the theme of WebMCP. */
 async function mount() {
   const tools = new Map<string, Tool>();
   const signals: AbortSignal[] = [];
@@ -49,22 +49,16 @@ async function mount() {
   const app = createApp({ render: () => h(Root!, null, { default: () => null }) });
   provide(app);
   const { unmount } = mountApp(app);
-  await vi.waitFor(() => expect(tools.size).toBe(3));
+  await vi.waitFor(() => expect(tools.size).toBe(4));
   return { tools, signals, router, state, unmount };
 }
 
-/**
- * Stubs the requests of the tools: their data, of a site whose search is `search`, with `pages`, and the other
- * `responses` by path.
- */
 function stubFetch(
   responses: Record<string, unknown>,
   { search = "dynamic", pages = [] }: { search?: "static" | "dynamic"; pages?: object[] } = {},
 ) {
   const data = { index: { type: search === "static" ? "static" : "fetch" }, pages };
-  // The search of the API requests a `URL`, and the others a string.
   const fetch = vi.fn(async (url: string | URL) => {
-    // A site with a base path serves the same routes after it.
     const path = new URL(url, location.origin).pathname.replace(/^\/docs\//, "/");
     const body = path === "/_ai/webmcp.json" ? data : responses[path];
     if (body === undefined) return new Response(null, { status: 404 });
@@ -74,10 +68,11 @@ function stubFetch(
   return fetch;
 }
 
-test("three tools, read-only but `open_page`, unregistered when the app unmounts", async () => {
+test("four tools, read-only but `open_page`, unregistered when the app unmounts", async () => {
   const { tools, signals, unmount } = await mount();
-  expect([...tools.keys()]).toEqual(["search_docs", "read_page", "open_page"]);
+  expect([...tools.keys()]).toEqual(["search_docs", "list_pages", "read_page", "open_page"]);
   expect([...tools.values()].map((tool) => tool.annotations?.readOnlyHint)).toEqual([
+    true,
     true,
     true,
     undefined,
@@ -97,34 +92,62 @@ test("`read_page` reads the Markdown of a page agents read, and `open_page` navi
     },
   );
   const { tools, router } = await mount();
-  expect(await tools.get("read_page")!.execute({ url: "/" })).toBe("# Home");
-  expect(await tools.get("read_page")!.execute({ url: "/guide/install/#usage" })).toBe("# Install");
-  // A URL of the site, or the path of the Markdown, names the page as for `get_page` of MCP.
-  expect(await tools.get("read_page")!.execute({ url: "https://acme.dev/guide/install" })).toBe(
+  expect(await tools.get("read_page")!.execute({ url: "/" }, call)).toBe("# Home");
+  expect(await tools.get("read_page")!.execute({ url: "/guide/install/#usage" }, call)).toBe(
     "# Install",
   );
-  expect(await tools.get("read_page")!.execute({ url: "/guide/install.md" })).toBe("# Install");
-  // A page that isn't in the list, like one `llms.txt` leaves out, isn't read.
-  await expect(tools.get("read_page")!.execute({ url: "/secret" })).rejects.toThrow(
+  expect(
+    await tools.get("read_page")!.execute({ url: "https://acme.dev/guide/install" }, call),
+  ).toBe("# Install");
+  expect(await tools.get("read_page")!.execute({ url: "/guide/install.md" }, call)).toBe(
+    "# Install",
+  );
+  await expect(tools.get("read_page")!.execute({ url: "/secret" }, call)).rejects.toThrow(
     "page not found: /secret",
   );
-  await expect(tools.get("read_page")!.execute({ url: "/missing" })).rejects.toThrow(
+  await expect(tools.get("read_page")!.execute({ url: "/missing" }, call)).rejects.toThrow(
     "page not found: /missing",
   );
-  expect(fetch).toHaveBeenCalledWith("/guide/install.md");
-  expect(await tools.get("open_page")!.execute({ url: "/guide/install" })).toBe(
+  expect(fetch).toHaveBeenCalledWith("/guide/install.md", call);
+  expect(await tools.get("open_page")!.execute({ url: "/guide/install" }, call)).toBe(
     "opened /guide/install",
   );
   expect(router.currentRoute.value.path).toBe("/guide/install");
+});
+
+test("`read_page` reads a page whose name has `#`, `?` or `%`, by its URL", async () => {
+  const fetch = stubFetch(
+    { "/c%23.md": "# C#", "/why%3F.md": "# Why?", "/100%25.md": "# 100%" },
+    {
+      pages: [
+        { path: "/c%23", markdownUrl: "/c%23.md" },
+        { path: "/why%3F", markdownUrl: "/why%3F.md" },
+        { path: "/100%25", markdownUrl: "/100%25.md" },
+      ],
+    },
+  );
+  const { tools } = await mount();
+  expect(await tools.get("read_page")!.execute({ url: "/c%23" }, call)).toBe("# C#");
+  expect(await tools.get("read_page")!.execute({ url: "/why%3F.md" }, call)).toBe("# Why?");
+  expect(await tools.get("read_page")!.execute({ url: "/100%25" }, call)).toBe("# 100%");
+  expect(fetch).toHaveBeenCalledWith("/c%23.md", call);
+});
+
+test("`list_pages` lists the pages of the language of the page", async () => {
+  const fetch = stubFetch({ "/_ai/pages/en.md": "- [Install](/guide/install): Set it up." });
+  const { tools } = await mount();
+  expect(await tools.get("list_pages")!.execute({}, call)).toBe(
+    "- [Install](/guide/install): Set it up.",
+  );
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/_ai/pages/en.md"]);
 });
 
 test("`search_docs` calls the API of a server", async () => {
   const results = [{ id: "/install", url: "/install", type: "page", content: "Install" }];
   const fetch = stubFetch({ "/_ai/search/en": results });
   const { tools } = await mount();
-  // A reader's page requests nothing for the tools.
   expect(fetch).not.toHaveBeenCalled();
-  expect(await tools.get("search_docs")!.execute({ query: "install" })).toEqual(results);
+  expect(await tools.get("search_docs")!.execute({ query: "install" }, call)).toEqual(results);
   expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
     "/_ai/webmcp.json",
     `${location.origin}/_ai/search/en?query=install`,
@@ -136,7 +159,7 @@ test("`search_docs` requests the search API after the base path", async () => {
   try {
     const fetch = stubFetch({ "/_ai/search/en": [] });
     const { tools } = await mount();
-    await tools.get("search_docs")!.execute({ query: "install" });
+    await tools.get("search_docs")!.execute({ query: "install" }, call);
     expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
       "/docs/_ai/webmcp.json",
       `${location.origin}/docs/_ai/search/en?query=install`,
@@ -155,13 +178,12 @@ test("`search_docs` loads the index of a static site once, and searches it", asy
   const fetch = stubFetch({ "/_ai/search/en.json": saveIndex("en", index) }, { search: "static" });
   const { tools } = await mount();
   const search = tools.get("search_docs")!;
-  expect(await search.execute({ query: "installer" })).toEqual([
+  expect(await search.execute({ query: "installer" }, call)).toEqual([
     { id: "/install", url: "/install", type: "page", content: "Install" },
   ]);
-  expect(await search.execute({ query: "upload" })).toEqual([
+  expect(await search.execute({ query: "upload" }, call)).toEqual([
     { id: "/deploy", url: "/deploy", type: "page", content: "Deploy" },
   ]);
-  // The index, besides the data of the tools on each call.
   expect(fetch.mock.calls.filter(([url]) => String(url) !== "/_ai/webmcp.json")).toHaveLength(1);
 });
 
@@ -175,14 +197,13 @@ test("`search_docs` of a static site searches the index of the language the read
     },
     { search: "static" },
   );
-  // The tools stay registered in the root while the reader goes to a page in another language.
   const { tools, state } = await mount();
   const search = tools.get("search_docs")!;
-  expect(await search.execute({ query: "installer" })).toHaveLength(1);
+  expect(await search.execute({ query: "installer" }, call)).toHaveLength(1);
   state.lang = "cn";
-  expect(await search.execute({ query: "setup" })).toEqual([
+  expect(await search.execute({ query: "setup" }, call)).toEqual([
     { id: "/cn/setup", url: "/cn/setup", type: "page", content: "/cn/setup" },
   ]);
-  expect(await search.execute({ query: "installer" })).toEqual([]);
+  expect(await search.execute({ query: "installer" }, call)).toEqual([]);
   expect(fetch.mock.calls.filter(([url]) => String(url) !== "/_ai/webmcp.json")).toHaveLength(2);
 });

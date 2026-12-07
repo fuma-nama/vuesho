@@ -15,8 +15,6 @@ import {
 import feedbackTheme from "@vuesho/feedback/theme";
 import feedbackTextTheme from "@vuesho/feedback/theme/text";
 
-// These are the types a site reads, from the declarations of the build.
-
 test("the plugin types its actions and the page data, and its texts join the translations of the site", () => {
   const site = createSite({ files: [] })
     .plugins(
@@ -40,7 +38,6 @@ test("the plugin types its actions and the page data, and its texts join the tra
   expectTypeOf<PageOf<typeof site, undefined>["pageData"]["feedback"]>().toEqualTypeOf<
     { page?: string; text?: string } | undefined
   >();
-  // A site that doesn't list the plugin has no such page data.
   // @ts-expect-error: only the pages of a site with the plugin have it
   void ({} as PageData).feedback;
   void (feedbackTheme satisfies PluginTheme);

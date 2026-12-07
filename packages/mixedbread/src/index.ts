@@ -45,8 +45,6 @@ export interface MixedbreadPluginOptions<C extends AppShape = AppShape> extends 
 > {
   /** The ID or name of the store that holds the pages. On a site with languages, it holds every language's pages. */
   storeIdentifier: string;
-  // Two keys, as Fumadocs gives a client of its own to each of its two calls, the search route and the sync after the
-  // build (`packages/cli/src/features/search.ts` of Fumadocs).
   /**
    * An API key that can search the store. Defaults to the `MXBAI_API_KEY` environment variable. The server searches
    * with it, so it never reaches the browser.
@@ -75,20 +73,17 @@ export interface MixedbreadPluginOptions<C extends AppShape = AppShape> extends 
   delayMs?: number;
 }
 
-// The server searches the store with a key that stays on it, at the site's search route.
-const routes = { render: "dynamic" } as const;
+const serverRoutes = { render: "dynamic" } as const;
 
 /**
  * Search with Mixedbread, a hosted semantic search, which finds pages by meaning: the server searches the store with
- * `apiKey`, so the site needs a server, and a build with `writeApiKey` fills the store with the pages, as `sync()` of
- * Fumadocs does.
+ * `apiKey`, so the site needs a server, and a build with `writeApiKey` fills the store with the pages.
  */
 export function mixedbreadPlugin<C extends AppShape = AppShape>(
   input: MixedbreadPluginOptions<NoInfer<C>>,
 ): Plugin<C> {
   const { storeIdentifier, apiKey, topK, rerank, rewriteQuery, scoreThreshold, transform } = input;
   const delayMs = input.delayMs ?? 300;
-  // On a site with languages, a file has the language of its page, which the search filters by.
   const getLocale = (languages: readonly string[], lang: string) =>
     languages.length > 1 ? lang : undefined;
 
@@ -101,11 +96,10 @@ export function mixedbreadPlugin<C extends AppShape = AppShape>(
     name: "mixedbread",
     theme: "@vuesho/mixedbread/theme",
     rootProps: createSearchRootProps({ ...input, delayMs }, function () {
-      return getIndexValues(this, routes);
+      return getIndexValues(this, serverRoutes);
     }),
     routes(fns) {
-      // The server searches the store, so it never reads the indexes of the pages, and never exports one.
-      createIndexRoutes(this, fns, routes, async (_, { lang }) => {
+      createIndexRoutes(this, fns, serverRoutes, async (_, { lang }) => {
         const api = createMixedbreadSearchAPI({
           client: await createClient(apiKey),
           storeIdentifier,
@@ -124,7 +118,7 @@ export function mixedbreadPlugin<C extends AppShape = AppShape>(
       });
     },
     build: syncIndexes("mixedbreadPlugin", input, async function (key, indexesOf) {
-      // `sync()` deletes the files of the pages it isn't given, so the pages of all languages go in one call.
+      // `sync()` deletes the files it isn't given, so every language goes in one call.
       const documents: DocumentRecord[] = [];
       for (const lang of this.languages) {
         for (const index of await indexesOf(lang)) {

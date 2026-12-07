@@ -36,10 +36,8 @@ function renderAttributes(attrs: HeadTag["attrs"] = {}): string {
   return out;
 }
 
-/** JSON written into HTML, where `</script>` in a string would end the script. */
 export const toHtmlJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
 
-/** A document with the tags of its head, including the attributes of `html` and `body`. */
 export function renderHtmlDocument(tags: readonly HeadTag[], body: string): string {
   const renderRootAttributes = (tag: "html" | "body") =>
     renderAttributes(tags.find((each) => each.tag === tag)?.attrs);
@@ -63,8 +61,6 @@ export function renderHtmlDocument(tags: readonly HeadTag[], body: string): stri
 export async function renderDocument(
   options: ServerOptions,
   runtime: Runtime,
-  // `shown` is the path in the address bar, which differs from `pathname` after a rewrite of middleware, or when
-  // `hideLocale: "always"` serves the path of the reader's language.
   {
     pathname,
     shown,
@@ -76,15 +72,12 @@ export async function renderDocument(
     shown: string;
     search: string;
     request: Request;
-    // Renders the page of an error, with the data of the not found page, since the page failed.
     showsError?: boolean;
   },
 ): Promise<Response> {
   const { ctx } = runtime;
 
-  // The data routes the page read, which the document sends with it, or preloads when they are shared.
   const loaded = new Map<string, Promise<{ value: unknown; shared: boolean }>>();
-  // The server answers every path itself, and sends what the page read with it, so the app peeks at nothing here.
   const read = (path: string) => {
     let entry = loaded.get(path);
     if (!entry) {
@@ -107,10 +100,8 @@ export async function renderDocument(
 
   const lang = ctx.getLanguage(pathname);
 
-  // The path the app shows at the URL, with the language prefix that a URL of `hideLocale: "always"` lacks.
   const path = toPagePath(ctx.i18n, shown, lang);
 
-  // An error of the page names its URL, one of its content too, like an image whose size can't be read.
   const createRenderError = (error: unknown) =>
     new VueshoError(`The page "${path}" failed to render: ${getErrorDetail(error)}`, {
       cause: error,
@@ -135,7 +126,6 @@ export async function renderDocument(
     );
   }
 
-  // The page the app shows in place of the page of the URL.
   let fallback: Fallback | undefined;
   if (showsError) fallback = "error";
   else if (!own) fallback = "not-found";
@@ -153,8 +143,6 @@ export async function renderDocument(
         );
 
   if (other !== undefined) {
-    // Without a hidden language, a URL without a prefix goes to the reader's language, so a cache keeps a response per
-    // `Accept-Language`, and the build gives the page a script that picks the language.
     const negotiated =
       (ctx.i18n?.hideLocale ?? "never") === "never" &&
       parseLocale(ctx.i18n!, pathname).lang === undefined;
@@ -163,7 +151,6 @@ export async function renderDocument(
 
   let output;
   try {
-    // A handler without `render`, like one that tests routes and middleware, renders an empty page.
     const render = options.render ?? (async (): Promise<RenderOutput> => ({ html: "" }));
     output = await render({
       ctx,
@@ -179,7 +166,6 @@ export async function renderDocument(
 
   if (output.redirect !== undefined) return redirect(output.redirect);
 
-  // A page rendered on demand can change after the build, so only a page the build generates fails with its errors.
   const buildErrors = output.buildErrors ?? [];
   const page = own ? path : notFound;
   if (!showsError && buildErrors.length > 0 && ctx.getPageRender(page) === "static") {
@@ -188,8 +174,6 @@ export async function renderDocument(
     );
   }
 
-  // The script applies the color mode of the site data before the first paint, or the page's own, which the reader can't
-  // change. The app keeps the site data, so the data of each page leaves the color mode out.
   const { colorMode } = (await read(toSiteDataPath(lang))) as SiteData;
   const payload: DocumentPayload = {
     lang,
@@ -207,7 +191,6 @@ export async function renderDocument(
     else payload.loaded[at] = value;
   }
 
-  // The modules of the bodies the page renders are preloaded with the app, rather than fetched after it runs.
   const bodies: { module: string; file: string }[] = [];
 
   const add = (body: PageBodyContent["body"]) => {
@@ -259,9 +242,6 @@ export async function renderDocument(
 
   const tags = mergeHead(first, content.head ?? [], stylesheets, preloads, sharedData);
 
-  // A Content Security Policy with a nonce allows the scripts and styles that carry it. A middleware gives the policy of
-  // its response to the request too, which a page rendered on demand reads, as Next.js reads it
-  // (https://nextjs.org/docs/app/guides/content-security-policy).
   const nonce = /'nonce-([^']+)'/.exec(request.headers.get("Content-Security-Policy") ?? "")?.[1];
   const nonceAttribute = nonce ? ` nonce="${escapeUTF8(nonce)}"` : "";
 
@@ -273,7 +253,6 @@ export async function renderDocument(
   const root = `<div id="${DOCUMENT.root}">${output.html}</div>`;
   const data = `<script type="application/json" id="${DOCUMENT.payload}"${nonceAttribute}>${toHtmlJson(payload)}</script>`;
 
-  // The scripts, the styles and the preloads of modules carry the nonce.
   const head = nonce
     ? tags.map((tag) =>
         tag.tag === "script" || tag.tag === "style" || tag.attrs?.rel === "modulepreload"

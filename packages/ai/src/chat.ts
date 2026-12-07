@@ -15,8 +15,7 @@ import {
 } from "ai";
 import type { AppShape, Plugin } from "vuesho/config";
 import { z } from "zod";
-import type { Translations } from "./.translations";
-import packs from "./.translations/packs.json";
+import { packs, type Translations } from "./.translations";
 import { createAgentPages, type AgentPagesOptions } from "./pages";
 import { CHAT_PATH } from "./paths";
 import type { PageResult } from "./search";
@@ -37,13 +36,11 @@ export interface ChatPluginOptions<C extends AppShape = AppShape> extends AgentP
   stopWhen?: StopCondition<ToolSet> | StopCondition<ToolSet>[];
 }
 
-// The built-in tools have the names of the tools of the MCP server.
 interface BuiltInTools {
   search: Tool<{ query: string; limit: number }, PageResult[], { lang: string }>;
   get_page: Tool<{ url: string }, string>;
 }
 
-// The page a question is asked from, which the UI sends as a `data-client` part, with the language of the page.
 const clientSchema = z.object({
   location: z.string(),
   title: z.string(),
@@ -60,11 +57,9 @@ export type ChatUIMessage<SiteTools extends ToolSet = {}> = UIMessage<
   InferUITools<Omit<BuiltInTools, keyof SiteTools> & SiteTools>
 >;
 
-// The types of the parts the UI sends. The other roles and parts are the server's, and a `file` part would make it
-// download a URL.
+// A `file` part would make the server download its URL.
 const clientPartTypes = new Set(["text", "data-client", "reasoning", "step-start"]);
 
-/** A message with a role of the chat, and parts that the UI sends or of the site's `tools`. */
 function isClientMessage(message: unknown, tools: ReadonlySet<string>): boolean {
   if (typeof message !== "object" || message === null) return false;
 
@@ -73,7 +68,10 @@ function isClientMessage(message: unknown, tools: ReadonlySet<string>): boolean 
 
   return parts.every((part: { type?: unknown }) => {
     const type = String(part?.type);
-    return clientPartTypes.has(type) || (type.startsWith("tool-") && tools.has(type.slice(5)));
+    return (
+      clientPartTypes.has(type) ||
+      (type.startsWith("tool-") && tools.has(type.slice("tool-".length)))
+    );
   });
 }
 
@@ -144,7 +142,6 @@ export function chatPlugin<C extends AppShape = AppShape>(
           const input = body?.messages;
           if (!Array.isArray(input)) return new Response("invalid messages", { status: 400 });
 
-          // Each message has the roles and the parts that the UI sends, with the parts of the tools.
           for (const message of input as unknown[]) {
             if (!isClientMessage(message, names)) {
               return new Response("invalid messages", { status: 400 });
@@ -159,7 +156,6 @@ export function chatPlugin<C extends AppShape = AppShape>(
           if (!validated.success) return new Response("invalid messages", { status: 400 });
           const messages = validated.data;
 
-          // The language of the page the last question is asked from.
           let lang: string = this.defaultLanguage;
           for (const message of messages) {
             for (const part of message.parts) {

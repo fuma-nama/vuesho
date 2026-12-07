@@ -169,7 +169,6 @@ export interface Context<out C extends AppShape = AppShape> {
   getBodyHtml(body: { type: string; props: object }): Promise<string>;
 }
 
-// What the server, the build or the dev server start a site with.
 export interface SiteEnv {
   base?: string;
   trailingSlash?: boolean;
@@ -179,39 +178,26 @@ export interface SiteEnv {
   nitroPreset?: string;
   head?: readonly HeadTag[];
   bodies?: Readonly<Record<string, unknown>>;
-  // None when no browser follows the server.
   reload?: () => void;
-  // Loads the components of the pages by name, for the Markdown forms of components.
   components?: () => Promise<Readonly<Record<string, unknown>>>;
-  // Renders the app at a URL, which renders the outputs of a page of Markdown too.
   render?: (env: PageRenderEnv) => Promise<RenderOutput>;
   assets?: Pick<ClientBuild, "entry" | "app" | "getModuleFiles" | "privateModules">;
-  // The plugins before the site's own, which the server adds, like `core:markdown`.
   builtIn?: readonly AnyPlugin[];
-  // Every plugin the build read, as it read it for the app, which the plugins of the site must match.
   builtPlugins?: readonly BuiltPlugin[];
 }
 
-// The internals of a start of a site, which only Vuesho reads.
 export interface Runtime {
   ctx: Context;
-  // The built-in plugins, then the site's: a later plugin overrides an earlier one.
   plugins: readonly AnyPlugin[];
-  // The site's plugins, as the build reads them.
   ownPlugins: readonly AnyPlugin[];
   trailingSlash: boolean;
   content: Content;
   routes: Routes;
   pages: Pages;
-  // Loads the components of the pages by name.
   components: () => Promise<Readonly<Record<string, unknown>>>;
-  // What the site started with, where a server entry evaluated again, like after an edit of a component, puts its new
-  // theme and `render` for the start it keeps. A page reads them when it renders.
   env: SiteEnv;
   controller: AbortController;
-  // Runs a request or a build with the content, as the site that served last.
   run: Content["run"];
-  // The external languages, which the language switch lists after the site's languages.
   externalLanguages: readonly ExternalLanguage[];
 }
 
@@ -250,12 +236,8 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
   );
 
   const sources: ReadonlyMap<string | undefined, Source> = new Map(content.sources);
-  // The site's plugins, with those that its functions create from the sources, once per start as in the build.
   const own = flatten(listed, { getSources: () => sources });
 
-  // The app has what the build read of the plugins, like their themes and the fields of the page data and of the
-  // frontmatter its pages compile with, so the server's plugins must be the same, or a layout or a body the theme lacks
-  // fails when a page renders, and a field differs silently.
   if (env.builtPlugins) {
     const quote = (keys: readonly string[]) => keys.map((key) => `"${key}"`).join(", ");
     const describe = (built: readonly BuiltPlugin[]) => {
@@ -280,7 +262,6 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
   }
 
   const controller = new AbortController();
-  // Only a page loses its prefix, since a file of a language keeps it.
   const stripPagePrefix = (path: string) => {
     if (i18n?.hideLocale !== "always" || classifyUrl(path) !== "site") return path;
 
@@ -289,18 +270,16 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
     return routes.resolve(normalizeUrlPath(pathname)) ? toPageUrl(i18n, pathname) + rest : path;
   };
 
-  // One change can mark several sources stale and read them again, so the browser reloads once, after the calls of the
-  // change and once no source is being read, since a reload during a read would show the old content.
-  let reading = 0;
-  let queued = false;
-  const reload = (changed: boolean) => {
+  let sourcesBeingRead = 0;
+  let reloadPending = false;
+  const requestReload = (changed: boolean) => {
     if (!env.reload) return;
-    queued ||= changed;
+    reloadPending ||= changed;
 
     queueMicrotask(() => {
-      if (!queued || reading > 0) return;
+      if (!reloadPending || sourcesBeingRead > 0) return;
 
-      queued = false;
+      reloadPending = false;
       env.reload?.();
     });
   };
@@ -353,7 +332,6 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
       const home = ctx.localizePath(lang, "/");
       if (ctx.getPageRender(home)) return home;
 
-      // The first page of the page tree.
       const found = findPath(
         ctx.getPageTree(lang).children,
         (node) => node.type === "page" && !node.external && !!ctx.getPage(node.url),
@@ -362,7 +340,6 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
 
       return (found?.at(-1) as PageTree.Item | undefined)?.url ?? home;
     },
-    // The translations of a content page are the pages with its slugs in other languages, as in Fumapress.
     getPageAlternates(target: AppShape["page"] | PageRoute, path?: string) {
       if (!i18n) return [];
 
@@ -381,10 +358,8 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
 
       return out.length > 1 ? out : [];
     },
-    // The loader builds a language over the files of the fallback language, so a page without a translation has the
-    // file of the page it shows, as `fallbackOrigin()` of Fumapress reads it. A translation can have the same path, as a
-    // file of a custom source with its own `locale`, so the file is told by its data, which the loader shares between the
-    // languages of one file.
+    // The loader shares the data of a file between the languages that show it, so a page without a translation is told
+    // by its data, as `fallbackOrigin()` of Fumapress does.
     getFallbackOrigin(page) {
       if (!i18n) return;
 
@@ -398,20 +373,20 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
     getContentRender: (source) => routes.getContentRender(source),
     getCacheControl: (page) => content.getCacheControl(page),
     async revalidateLoader(source) {
-      reading++;
+      sourcesBeingRead++;
       let read = false;
 
       try {
         await content.revalidate(source);
         read = true;
       } finally {
-        reading--;
-        reload(read);
+        sourcesBeingRead--;
+        requestReload(read);
       }
     },
     invalidateLoader(source) {
       content.invalidate(source);
-      reload(true);
+      requestReload(true);
     },
     addBasePath: (path) => joinBase(base, stripPagePrefix(path), trailingSlash),
     absoluteUrl(path) {
@@ -437,7 +412,6 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
 
       throw new VueshoError(`The frontmatter doesn't match:${formatIssues(result.issues)}`);
     },
-    // A later plugin's value wins and lists join, so every plugin can add links, and the site's own props win.
     async getLayoutProps(env) {
       const { layoutProps } = ui;
       const [ofSite, ...ofPlugins] = await Promise.all([
@@ -446,12 +420,10 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
       ]);
 
       const merged = mergeLayers<LayoutProps>([...ofPlugins, ofSite], { joinLists: true });
-      // The site's own links lead the navbar, then those of the plugins in their order.
       const links = [ofSite, ...ofPlugins].flatMap((props) => props?.links ?? []);
 
       return links.length > 0 ? { ...merged, links } : merged;
     },
-    // A later plugin's value wins, and the site's own color mode. An image optimizer is one value, the latest plugin's.
     async getRootProps(env) {
       const layers = await Promise.all(plugins.map((plugin) => plugin.rootProps?.call(ctx, env)));
       const merged: RootProps = mergeLayers(layers);
@@ -461,7 +433,6 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
       return { ...merged, image, colorMode: resolveColorMode(colorMode) };
     },
     async getBodyHtml({ type, props }) {
-      // Read at render time, since a new evaluation of the server replaces them.
       const bodies = env.bodies ?? {};
       if (!Object.hasOwn(bodies, type)) {
         throw new VueshoError(
@@ -511,12 +482,11 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
 
   plugins.push(...(env.builtIn ?? []), ...own);
 
-  // On a site with languages, `ui.translations` holds the texts by language.
   const texts = ui.translations as Record<string, unknown> | undefined;
 
   Object.assign(
     translations,
-    mergeTranslations(
+    await mergeTranslations(
       languages.map((lang) => ({ lang, tag: findSite(lang).lang })),
       plugins,
       (lang) => (i18n ? texts?.[lang] : texts) as Texts<string> | undefined,
@@ -527,12 +497,7 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
 
   for (const plugin of plugins) await plugin.init?.call(ctx);
 
-  // The options of the loader: the site's, with what the plugins give, and a plugin of the loader per plugin with a
-  // transformer.
-  // `i18n` belongs to the site, which gives it to the loader with the sources.
   const { i18n: _i18n, ...siteOptions } = options;
-  // Plugins run in order, each on the options the one before returned, so a later plugin's option wins, and the site's
-  // own options win over them.
   const ofSite = siteOptions as Partial<LoaderOptions>;
   let mergedOptions: Readonly<Partial<LoaderOptions>> = Object.freeze({ ...ofSite });
   for (const plugin of plugins) {
@@ -540,8 +505,6 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
     if (changed) mergedOptions = Object.freeze({ ...mergedOptions, ...changed, ...ofSite });
   }
 
-  // Gives a transformer the loader's `this`, one object per tree, with the texts of the tree's language, which the
-  // loader gives a tree only with `i18n`.
   const byTree = new WeakMap<object, object>();
   const withTexts = (transformer: PageTreeTransformer<any>): PageTreeTransformer<any> => {
     const out: Record<string, unknown> = {};
@@ -561,7 +524,6 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
         let own = byTree.get(this);
 
         if (!own) {
-          // Built on the loader's object, so a field reads as the loader has it.
           const texts = ctx.translations[this.locale ?? ctx.defaultLanguage];
           own = Object.create(this, { texts: { value: texts, enumerable: true } }) as object;
           byTree.set(this, own);
@@ -573,7 +535,6 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
 
     return out as PageTreeTransformer<any>;
   };
-  // A plugin of the loader per plugin with a transformer, in order. None sets `enforce`, so the loader keeps the order.
   const loaderPlugins: LoaderInput["plugins"] = [];
 
   for (const { name, transformStorage, transformPageTree } of plugins) {
@@ -603,16 +564,10 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
   return runtime;
 }
 
-// The site that served last, which `getSiteContext()` gives outside a request.
 let current: Context | undefined;
 
-/**
- * A start of a site: its runtime, made on the first read and shared by every reader, and made again after a start that
- * failed or a runtime that was aborted, like by the end of a build.
- */
 export interface Start {
   (): Promise<Runtime>;
-  /** Aborts the runtime, once it started. */
   abort(): void;
 }
 
@@ -646,7 +601,6 @@ export function createStart(app: Site<any, any>, env: SiteEnv): Start {
   return Object.assign(start, { abort });
 }
 
-/** The context of the running site, or none before a site started. */
 export const getRunningContext = (): Context | undefined => getRequestContext() ?? current;
 
 /** The context of the running site, for server code outside of hooks: `getSiteContext<typeof app>()`. */

@@ -11,15 +11,11 @@ import {
 } from "@vuesho/testing/pages";
 import { autoTypeTablePlugin, createGenerator } from "../src";
 import { typeTableToMarkdown } from "../src/auto-type-table/markdown";
-
-// `<auto-type-table>` of a page renders `TypeTable` of the components module, with a slot of each field that isn't
-// text, and gives the page's Markdown and search the table.
+import { parseTags } from "../src/auto-type-table/tags";
 
 const fixtures = path.join(import.meta.dirname, "fixtures");
-/** A file of the fixtures from the working folder, as a message names it. */
 const fromCwd = (file: string) => path.relative(process.cwd(), path.join(fixtures, file));
 const pages = path.join(fixtures, "pages");
-// `TypeTable` of the UI, and one that renders the props and the slots it receives.
 const components = path.join(fixtures, "components.ts");
 const standIn = path.join(fixtures, "stand-in.ts");
 const tmp = realpathSync(mkdtempSync(path.join(tmpdir(), "vuesho-auto-type-table-")));
@@ -29,25 +25,21 @@ const generator = createGenerator({ tsconfigPath: path.join(fixtures, "tsconfig.
 const { markdownItPlugins } = await autoTypeTablePlugin({ generator }).markdown!();
 const options: MarkdownOptions = { markdownItPlugins };
 
-/** A page of the fixtures, or of `dir`, with the stand-in of `TypeTable`. */
 const page = (source: string, dir = pages, ui = standIn): PageCase => ({
   source,
   dir,
   components: ui,
   options,
   highlightedCode: true,
-  // The URL the server gives the file a description links to.
   links: { "sizes.md": "/sizes" },
 });
 
-/** The HTML, the Markdown and the search data of a page, as the server renders it. */
 async function render(source: string, ui?: string) {
   const result = await buildPage(page(source, pages, ui));
   if (!("pages" in result)) throw new Error(JSON.stringify(result));
   return result.pages[0]!;
 }
 
-/** the problems of a page, as `code@file:line: message` */
 async function problems(source: string, dir?: string): Promise<string[]> {
   try {
     await compilePage(page(source, dir));
@@ -60,7 +52,6 @@ async function problems(source: string, dir?: string): Promise<string[]> {
   }
 }
 
-/** The slots of the tables of a page, in order. */
 const slotsOf = (html: string) =>
   [...html.matchAll(/data-slot="([^"]+)"/g)].map(([, slot]) => slot);
 
@@ -68,7 +59,6 @@ test("the table of `fumadocs-typescript`'s fixture, its Markdown and its search 
   const { html, markdown, structuredData } = await render(
     '<auto-type-table path="../test-2.ts" name="Player" />\n',
   );
-  // the fields that aren't text are slots, and the others are props of the table
   expect(slotsOf(html)).toEqual([
     "name.type",
     "name.typeDescription",
@@ -80,7 +70,6 @@ test("the table of `fumadocs-typescript`'s fixture, its Markdown and its search 
   expect(html).toMatch(
     /^<div data-c="TypeTable" id="type-table-test-2.ts-Player" type="\{&quot;name&quot;:\{&quot;type&quot;:&quot;string&quot;,&quot;required&quot;:true\},&quot;age&quot;:\{&quot;type&quot;:&quot;timestamp&quot;,&quot;required&quot;:true\}\}">/,
   );
-  // those of `fumadocs-typescript` for the same file
   expect(markdown).toBe(
     [
       "### Player",
@@ -123,7 +112,6 @@ test("the Markdown of a page is that of `typeTableToMarkdown()` in place of the 
 
 test("a slot of each field: types highlighted by the page's highlighter, descriptions as Markdown", async () => {
   const { html } = await render('<auto-type-table path="./props.ts" name="ButtonProps" />\n');
-  // the link resolved as a link of the page, `{@link Size}` as its text, and `Array<string>` as text
   expect(html).toContain(
     '<span data-slot="size.description"><p>The size, see <a href="/sizes">sizes</a> and Size.</p><pre class="shiki',
   );
@@ -148,7 +136,6 @@ test("the server renders the DOM of Fumadocs' table, with the types in their slo
   expect(html).toContain(
     '<span class="@max-xl:hidden"><span class="shiki"><code class="shiki"><span style="--shiki-dark:#f97583;--shiki-light:#d73a49">function</span></code></span></span>',
   );
-  // an entry whose name is no slot name has its type as text
   expect(html).toContain(
     '<code class="text-fd-primary min-w-fit w-1/4 font-mono font-medium pe-2">aria label</code><span class="@max-xl:hidden">string</span>',
   );
@@ -167,7 +154,6 @@ test("the files a table read are dependencies of its page, outside `node_modules
       .sort();
   const table = '<auto-type-table path="../test.ts" name="Test3" />\n';
   expect(await dependencies(table)).toEqual(["test-2.ts", "test.ts"]);
-  // a component, whose props have a type of another file
   expect(await dependencies('<auto-type-table path="../vue/Button.vue" />\n')).toEqual([
     "vue/Button.vue",
     "vue/types.ts",
@@ -181,7 +167,6 @@ test("a table from the cache keeps the files it read", async () => {
     write: vi.fn((key: string, value: unknown) => void map.set(key, value)),
   };
   const cached = createGenerator({ tsconfigPath: path.join(fixtures, "tsconfig.json"), cache });
-  // a compiler for each run, so the second reads the table from the cache
   const dependencies = async () => {
     const plugin = await autoTypeTablePlugin({ generator: cached }).markdown!();
     const out = await compilePage({
@@ -192,7 +177,6 @@ test("a table from the cache keeps the files it read", async () => {
   };
   expect(await dependencies()).toEqual(["test-2.ts", "test.ts"]);
   expect(await dependencies()).toEqual(["test-2.ts", "test.ts"]);
-  // The second run read the table from the cache.
   expect(cache.write).toHaveBeenCalledOnce();
 });
 
@@ -245,7 +229,6 @@ test("each type written without a name has an id of its text, and its Markdown h
   const ids = [...html.matchAll(/id="(type-table-[^"]+)"/g)].map(([, id]) => id);
   expect(ids).toHaveLength(2);
   expect(new Set(ids).size).toBe(2);
-  // The id stays the same in the next build.
   expect(
     [...(await render(source)).html.matchAll(/id="(type-table-[^"]+)"/g)].map(([, id]) => id),
   ).toEqual(ids);
@@ -281,12 +264,10 @@ describe("problems", () => {
       "E-AUTO-TYPE-TABLE-ATTRIBUTE@page.md:1: `:path` of `<auto-type-table>` is bound: write `path` as text, since the build reads it before the page runs.",
       "E-AUTO-TYPE-TABLE-ATTRIBUTE@page.md:3: `:id` of `<auto-type-table>` is bound: write `id` as text, since the search records of the table link to it when the page compiles.",
       "E-AUTO-TYPE-TABLE@page.md:5: `<auto-type-table>` has neither `path` nor `type`: give it the file or the type of its table.",
-      // A file is named from the working folder, the root of the site.
       `E-AUTO-TYPE-TABLE@page.md:7: \`<auto-type-table>\` fails: \`Nope\` is no export of \`${fromCwd("pages/props.ts")}\`.`,
       `E-AUTO-TYPE-TABLE@page.md:9: \`<auto-type-table>\` fails: \`${fromCwd("pages/missing.ts")}\` doesn't exist.`,
       "E-AUTO-TYPE-TABLE@page.md:11: `<auto-type-table>` has no table: name the export of `./props.ts` with `name`.",
       "E-AUTO-TYPE-TABLE@page.md:13: `<auto-type-table>` has no table: name the export of `type` with `name`.",
-      // A type that doesn't resolve would give a table with no rows.
       `E-AUTO-TYPE-TABLE@page.md:16: \`<auto-type-table>\` fails: \`type\` doesn't type-check: Cannot find name 'Missing'. Write a type that TypeScript accepts at the end of a file in the working directory, from where its imports resolve.`,
     ]);
   });
@@ -297,4 +278,20 @@ describe("problems", () => {
       "E-AUTO-TYPE-TABLE@bad.md:3: `<auto-type-table>` has neither `path` nor `type`: give it the file or the type of its table.",
     ]);
   });
+});
+
+test("`@param` tags with and without a hyphen", () => {
+  const { params } = parseTags([
+    { name: "param", text: "event - the change event" },
+    { name: "param", text: "value The new value, e.g. -1" },
+    { name: "param", text: "name A well-known name" },
+    { name: "param", text: "options" },
+  ]);
+
+  expect(params).toEqual([
+    { name: "event", description: "the change event" },
+    { name: "value", description: "The new value, e.g. -1" },
+    { name: "name", description: "A well-known name" },
+    { name: "options", description: "" },
+  ]);
 });

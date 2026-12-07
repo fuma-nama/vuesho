@@ -11,7 +11,6 @@ const props = defineProps({
 });
 const t = useTranslations({ note: "security scheme" });
 
-/** The name, the type and the location of the scheme, or `undefined` for a type it doesn't know. */
 const info = computed(() => {
   const { scheme } = props;
   let name = t("Authorization");
@@ -30,12 +29,12 @@ const info = computed(() => {
       location = "tls";
       break;
     case "http": {
-      // Auth schemes are case-insensitive (RFC 7235).
       const auth = scheme.scheme?.toLowerCase();
       if (auth === "basic") type = t("Basic <token>");
       else if (auth === "bearer" && scheme.bearerFormat) type = `Bearer <${scheme.bearerFormat}>`;
-      else if (scheme.scheme && auth !== "bearer")
+      else if (scheme.scheme && auth !== "bearer") {
         type = `${scheme.scheme[0]!.toUpperCase()}${scheme.scheme.slice(1)} <token>`;
+      }
       break;
     }
     case "oauth2":

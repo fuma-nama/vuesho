@@ -1,4 +1,4 @@
-// Ported from `packages/graphql/src/utils/generate-schema-ui.tsx` of Fumadocs at `@fumadocs/graphql@0.5.3`.
+// Ported from `packages/graphql/src/utils/generate-schema-ui.tsx` of Fumadocs.
 
 import { h, markRaw, type VNodeChild } from "vue";
 import {
@@ -20,7 +20,6 @@ import {
   type GraphQLInputType,
   type GraphQLSchema,
 } from "graphql";
-// The icon of the UI of Vuesho, which this module shares rather than generating its own copy.
 import { ArrowUpRightIcon } from "../ui/icons";
 import type { InfoTag, SchemaData, SchemaUIGeneratedData } from "@vuesho/api-docs/json-schema";
 import { getCustomDirectives } from "../schema/schema";
@@ -36,7 +35,6 @@ export interface GenerateGraphQLSchemaUIOptions {
   renderEnumValues: (type: GraphQLEnumType) => VNodeChild;
 }
 
-/** A type, a field, an input field or an argument. */
 type FieldLike = SchemaViewRoot & { name?: string; args?: readonly GraphQLArgument[] };
 
 /**
@@ -56,7 +54,6 @@ export function generateGraphQLSchemaUI(
   }: GenerateGraphQLSchemaUIOptions,
 ): SchemaUIGeneratedData {
   const t = (text: string) => translations[`${text}(graphql schema ui)`] ?? text;
-  // A UI reads only the schemas it shows.
   const refs = new Proxy<Record<string, SchemaData>>(
     {},
     {
@@ -69,13 +66,12 @@ export function generateGraphQLSchemaUI(
       },
     },
   );
-  // Vue never makes them reactive, which would read them all through a proxy of its own.
   markRaw(refs);
 
   function generate(key: string): SchemaData | undefined {
-    // An empty description leaves the type to the page, like on the pages of types.
-    if (key === "$root" && typeof root === "object")
+    if (key === "$root" && typeof root === "object") {
       return buildData(root, undefined, root.description === "");
+    }
 
     const coordinate = key.endsWith("()") ? key.slice(0, -2) : key;
     let element;
@@ -102,21 +98,14 @@ export function generateGraphQLSchemaUI(
     }
   }
 
-  /**
-   * @param coordinate - the schema coordinate of a field, whose arguments open from it
-   * @param documented - the page documents the named type
-   */
   function buildData(field: FieldLike, coordinate?: string, documented = false): SchemaData {
     const named = getNamedType(field.type);
-    // The specification describes the built-in scalars, not the schema.
     const description =
       field.description ?? (isSpecifiedScalarType(named) ? undefined : named.description);
     const defaultText = printDefaultValue(field.default, field.type as GraphQLInputType);
     const directives = getCustomDirectives(field.astNode);
-    // Vue renders a VNode in one place only, so a node of the data is a function that renders a new one each time.
     const tags: InfoTag[] = [];
 
-    // The row labels it deprecated, and the reason reads in the same tone.
     if (field.deprecationReason) {
       const reason = field.deprecationReason;
       tags.push({
@@ -177,7 +166,6 @@ export function generateGraphQLSchemaUI(
       tags.push({ label: t("Exactly one of"), list: Object.keys(named.getFields()) });
     }
 
-    // The pages of types list the implementations in their usages.
     if (isInterfaceType(named) && !documented) {
       const { objects } = schema.getImplementations(named);
 
@@ -188,7 +176,6 @@ export function generateGraphQLSchemaUI(
 
     const base = {
       typeName: named.name,
-      // The wrapping types collapse into the named type, and the annotation, like `[User!]!`, shows them.
       aliasName: String(field.type),
       deprecated: field.deprecationReason != null,
       description: description ? () => renderMarkdown(description) : undefined,
@@ -230,7 +217,6 @@ export function generateGraphQLSchemaUI(
     return { ...base, type: "primitive" };
   }
 
-  /** The arguments of a field, as an object. */
   function buildArguments(coordinate: string, args: readonly GraphQLArgument[]): SchemaData {
     return {
       type: "object",

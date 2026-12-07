@@ -50,7 +50,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @scalar/openapi-upgrader 0.5.3
+## @scalar/openapi-upgrader 0.5.6
 
 ```text
 MIT License
@@ -76,12 +76,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## fumadocs-openapi 12.6.7
+## fumadocs-openapi 12.6.12
 
 ```text
 MIT License
 
-Copyright (c) 2023 Fuma
+Copyright (c) Fuma Nama
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

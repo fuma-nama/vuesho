@@ -47,16 +47,18 @@ export function getSimpleForm(
   }
 
   if (type.isUnion()) {
+    let members = type.types;
     if (noUndefined) {
-      const members = type.types.filter((t) => (t.flags & ts.TypeFlags.Undefined) === 0);
+      members = members.filter((t) => (t.flags & ts.TypeFlags.Undefined) === 0);
       if (members.length === 0) return "undefined";
       if (members.length === 1) return getSimpleForm(members[0]!, checker, location, options);
     }
+    if (members.every((t) => (t.flags & ts.TypeFlags.BooleanLiteral) !== 0)) return "boolean";
+
     return "union";
   }
 
   if (type.isIntersection()) {
-    // The members from the last, each once.
     const types = new Set<string>();
     for (let i = type.types.length - 1; i >= 0; i--) {
       const text = getSimpleForm(type.types[i]!, checker, location, options);

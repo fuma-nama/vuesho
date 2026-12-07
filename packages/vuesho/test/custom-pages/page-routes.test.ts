@@ -20,7 +20,6 @@ const i18n = defineI18n({
   hideLocale: "default-locale",
 });
 
-// A page as the build gives it, whose options are typed by its route as `vuesho/type-check` types its `definePage()`.
 const page = <P extends string>(
   path: P,
   options?: CustomPageOptions<string, P>,
@@ -53,7 +52,6 @@ test("a custom page is a page route in every language, with its params, data and
     }),
     page("/landing", { lang: "en", data: { title: "Landing" } }),
     page("/legal", { lang: false, data: { title: "Legal" } }),
-    // Without `staticParams`, a page with params renders on demand, so the build lists none of its pages.
     page("/users/[id]", { data: ({ params }) => ({ title: `User ${params.id}` }) }),
   ];
   const get = handlerOf(app, pages);
@@ -129,13 +127,11 @@ test("the props of a custom page come from the server as JSON, and `undefined` i
 
   expect(await propsOf("/team")).toEqual({ members: ["a", "b"] });
   expect(await propsOf("/cn/posts/hello")).toEqual({ slug: "hello", lang: "cn" });
-  // The props travel as JSON, so a `Date` becomes the same string on the server and in the browser.
   expect(await propsOf("/posts/dated")).toEqual({ date: "2026-01-02T00:00:00.000Z" });
   expect(await propsOf("/users/42")).toEqual({ id: 42, request: true });
   expect((await get("/users/0")).status).toBe(404);
   expect((await get(toPageDataPath("/users/0"))).status).toBe(404);
 
-  // A page the build generates can't be a 404. Each case below uses a fresh site, since a started site keeps its pages.
   const fresh = () => createSite(collection.toSource());
   const missing = handlerOf(fresh(), [
     page("/posts/[slug]", { staticParams: [{ slug: "a" }], props: () => undefined }),
@@ -179,7 +175,6 @@ test("a URL has one page: a conflict that no order settles fails when the site s
     'The custom page "src/pages/guide/install.vue" renders "/guide/install", the URL of the content page "guide/install.mdx", and a URL has one page: give one of them another path.',
   );
 
-  // Two routes of one plugin at one path fail.
   const twoViews = createSite(collection.toSource()).plugins({
     name: "a",
     routes({ createView }) {
@@ -227,7 +222,6 @@ test("where two plugins have routes at one path, the later plugin's route wins, 
   expect(await (await handler(data("a", "/i.json"), data("b", "/i.json"))("/i.json")).json()).toBe(
     "b",
   );
-  // An API and a data route conflict when their patterns match, whatever their params are named.
   const routes = handler(api("a", "/s/[lang]"), data("b", "/s/[id]", "dynamic"));
   expect(await (await routes("/s/x")).json()).toBe("b");
   expect(await (await handler(view("a"), api("b", "/x"))("/x")).text()).toBe("b");
@@ -319,7 +313,10 @@ test("a view and a custom page show the content of content pages as their own pa
       if (page.url === "/") {
         return {
           file: "content/index.mdx",
-          load: async () => ({ default: {}, links: ["content/guide/install.mdx#setup"] }),
+          load: async () => ({
+            default: {},
+            links: [{ file: "content/guide/install.mdx", suffix: "#setup" }],
+          }),
         };
       }
       if (page.url === "/guide/install") return { html: "<p>Install</p>" };
@@ -365,7 +362,6 @@ test("a view and a custom page show the content of content pages as their own pa
   });
   const custom: PageContent = await (await get(toPageDataPath("/home"))).json();
   expect(custom).toMatchObject({ kind: "custom", contentOf: { home } });
-  // The page preloads the modules of the content it shows, as a content page preloads its own.
   expect(await (await get("/home")).text()).toContain(
     '<link rel="modulepreload" href="/assets/content/index.mdx.js">',
   );
@@ -436,7 +432,6 @@ test("`deriveRoutes` makes routes from the final list, which `routes` can't read
         staticParams: paths.map((path) => ({ path: path.slice(1).split("/") })),
         GET: (_request, { params }) => new Response(`print of /${params.path.join("/")}`),
       });
-      // Each call makes a view in its own language. It renders on demand, so it lists no page.
       createView({
         path: "/print-index",
         render: "dynamic",
@@ -492,7 +487,6 @@ test("a page rendered on demand has the request, and its data and `transformPage
   expect(requests).toEqual(["fuma", "vue"]);
   expect(envs).toContain("/me");
 
-  // The context reads the page data without a request, so the title is "nobody".
   const ctx = getSiteContext();
   const me = ctx.getPageRoutes().find((route) => route.path === "/me")!;
   expect(await ctx.getPageData(me, "/me")).toEqual({ title: "nobody" });

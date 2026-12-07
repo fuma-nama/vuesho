@@ -59,7 +59,6 @@ test("a page gives its table of contents, its search records and its Markdown", 
     { title: "Overview", url: "#h-overview", depth: 2 },
     { title: "Details", url: "#h-details", depth: 3 },
   ]);
-  // The text in custom types is indexed too, under its heading.
   const ctx = await get.context();
   const guide = ctx.getPages().find((page: { url: string }) => page.url === "/guide")!;
   const { contents } = (await ctx.getPageStructuredData(guide))!;
@@ -117,7 +116,6 @@ test("a page renders with the body of the theme, its table of contents and data"
     description: "Start here",
     lastModified: "2026-07-02T00:00:00.000Z",
   });
-  // The page data has the title, the description and what `data` returns, and not the document.
   expect(content.data).toEqual({
     title: "Guide",
     description: "Start here",
@@ -126,7 +124,6 @@ test("a page renders with the body of the theme, its table of contents and data"
   const { type, props } = content.body as { type: string; props: SanityBodyProps };
   expect(type).toBe("sanity");
   expect(props.code["code-1"]!.html).toContain('<span class="line">');
-  // A mark that references a document of the site links to its page, and the Portable Text stays as Sanity gave it.
   expect(props.links).toEqual({ ref1: "/install" });
   expect(props.value).toEqual(guideBody());
 });
@@ -143,7 +140,6 @@ test("the server queries the documents again after `staleTime`, and fetches the 
     vi.advanceTimersByTime(1500);
     expect((await fetchContent(get, "/install")).pageData.title).toBe("Installing");
     await fetchContent(get, "/guide");
-    // The guide didn't change, so its document isn't fetched again.
     expect(fake.calls.doc).toBe(fetched + 1);
   } finally {
     vi.useRealTimers();
@@ -192,7 +188,6 @@ test("a page of a language without a translation links to the pages of its langu
   const [en, fr] = await Promise.all([bodyOf("/en/guide"), bodyOf("/fr/guide")]);
   expect(en.links).toEqual({ ref1: "/en/install" });
   expect(fr.links).toEqual({ ref1: "/fr/install" });
-  // The code is highlighted once for the document.
   expect(fr.code).toBe(en.code);
 });
 
@@ -203,7 +198,6 @@ test("on a site with a base path, the Markdown links to the pages of the site wi
   expect(text).toContain(
     "Read [the install guide](/docs/install), a draft, [**Vue**](https://vuejs.org)",
   );
-  // The URL of a card is a path of the site, which its link on the page has the base path for too.
   expect(text).toContain("\n[Install](/docs/install)\n");
 });
 
@@ -231,16 +225,12 @@ test("one plugin renders the documents of every dataset with the options of its 
     ((await fetchContent(get, url)).body as { props: SanityBodyProps }).props;
   const [production, own] = [await propsOf("/production/guide"), await propsOf("/staging/guide")];
   expect((await fetchContent(get, "/staging/guide")).pageData.title).toBe("Guide (staging)");
-  // The images come from the CDN of each dataset.
   expect(production.images["image-1"]!.src).toContain("/abc123/production/");
   expect(own.images["image-1"]!.src).toContain("/abc123/staging/");
-  // Both datasets have the document of the install page, and a reference leads to the one of its own dataset.
   expect(production.links.ref1).toBe("/production/install");
   expect(own.links.ref1).toBe("/staging/install");
-  // Each dataset highlights its code with its own highlighter.
   expect(Object.keys(production.code)).toEqual(["code-1"]);
   expect(own.code).toEqual({});
-  // A static build writes the pages of both.
   const { files } = await serve(site, { static: true }).build();
   expect(files.has("/production/guide/index.html")).toBe(true);
   expect(files.has("/staging/guide/index.html")).toBe(true);

@@ -10,7 +10,6 @@ const { preference, isDark } = useColorMode();
 useHotKey(
   (e) => {
     const hotKey = props.hotKey;
-    // A custom function handles its own modifiers.
     const matched =
       typeof hotKey === "string"
         ? !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === hotKey.toLowerCase()

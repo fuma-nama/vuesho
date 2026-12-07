@@ -9,7 +9,6 @@ import theme from "../src/theme";
 
 const root = fileURLToPath(new URL("./fixtures", import.meta.url));
 
-/** Renders the pages of a site with the theme of the plugin, as the app of a site does. */
 function render(path: string, base?: string) {
   const app = createSite({
     files: [
@@ -28,7 +27,6 @@ function render(path: string, base?: string) {
 
 test("every page has the banner above it and the footer below it", async () => {
   const html = (await (await render("docs.json")("/")).text()).replace(/<!--[^>]*-->/g, "");
-  // The banner can be closed, and its content is inline Markdown.
   const banner =
     /<div id="mintlify-banner-[a-z0-9]+"[^>]*class="[^"]*mintlify-banner[^"]*"[^>]*>(.*?)<\/div>/.exec(
       html,

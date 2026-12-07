@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// The dialog of the plugin in the app of a site, with the options the server gives it, fetching from the search route.
 import { afterEach, expect, test, vi } from "vitest";
 import { createSite } from "vuesho/config";
 import type { PluginTheme } from "vuesho/client";
@@ -27,12 +26,7 @@ afterEach(() => {
   stubBrowser();
 });
 
-/**
- * Opens the dialog of a site with `mixedbreadPlugin(options)`, with the options its server gives the dialog, in the
- * plugin's theme or in `theme`.
- */
 function open(options: MixedbreadPluginOptions, theme: PluginTheme = mixedbreadTheme) {
-  // The server reads the site data without `fetch`, so each request of the dialog is a search.
   vi.stubGlobal("fetch", fetch);
   return openSearchDialog(createSite({ files: [] }).plugins(mixedbreadPlugin(options)), theme);
 }

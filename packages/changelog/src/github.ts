@@ -62,7 +62,7 @@ export async function fetchGitHubReleases({
   const releases = (await response.json()) as Release[];
   const published = releases.filter((release) => !release.draft);
   const entries = published.map((release): GitHubChangelogEntry => {
-    // The title names the package of a release of a group, like `create-fumadocs-app@1.0.0` tagged `cli@1.0.0`.
+    // The title of a release of a group names its package, like `create-fumadocs-app@1.0.0` tagged `cli@1.0.0`.
     const version = parseVersion(release.name ?? "") ?? parseVersion(release.tag_name);
 
     return {
@@ -80,7 +80,6 @@ export async function fetchGitHubReleases({
   return { entries, nextPage: hasNext ? page + 1 : undefined };
 }
 
-/** The package and the version of a release name or tag like `vuesho@1.0.0`. */
 function parseVersion(text: string) {
   const match = /^(\S+)@(\d\S*)$/.exec(text);
   if (match) return { name: match[1]!, version: match[2]! };

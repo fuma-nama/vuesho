@@ -1,4 +1,4 @@
-// Copied from `packages/graphql/src/utils/schema.ts` of Fumadocs at `@fumadocs/graphql@0.5.3`.
+// Copied from `packages/graphql/src/utils/schema.ts` of Fumadocs.
 
 import {
   getNamedType,
@@ -32,10 +32,6 @@ export function getNamedTypeKind(type: GraphQLNamedType): NamedTypeKind {
   return "scalar";
 }
 
-/**
- * The named types that have docs of their own, without the types of introspection, the built-in scalars, and the
- * root operation types, whose fields are documented as operations instead.
- */
 export function getDocumentedTypes(schema: GraphQLSchema): GraphQLNamedType[] {
   const roots = new Set<GraphQLNamedType | null | undefined>(
     OperationKinds.map((kind) => schema.getRootType(kind)),
@@ -88,15 +84,10 @@ export interface TypeUsages {
   argumentOf: FieldRef[];
 }
 
-/** The unions that include an object type, in the order of the schema. */
 export function getUnions(schema: GraphQLSchema, type: GraphQLObjectType): GraphQLUnionType[] {
   return getIndex(schema).unions.get(type.name) ?? [];
 }
 
-/**
- * Where a named type is used across the schema, for the backlinks of type pages, in a stable order. The types of
- * introspection and the root operation types are left out.
- */
 export function getTypeUsages(schema: GraphQLSchema, typeName: string): TypeUsages {
   return (
     getIndex(schema).usages.get(typeName) ?? {
@@ -109,15 +100,12 @@ export function getTypeUsages(schema: GraphQLSchema, typeName: string): TypeUsag
 }
 
 interface SchemaIndex {
-  /** By the name of the type used. */
   usages: Map<string, TypeUsages>;
-  /** By the name of the object in the union. */
   unions: Map<string, GraphQLUnionType[]>;
 }
 
 const indexes = new WeakMap<GraphQLSchema, SchemaIndex>();
 
-/** The usages and unions of every type, built in one pass per schema. */
 function getIndex(schema: GraphQLSchema): SchemaIndex {
   const cached = indexes.get(schema);
   if (cached) return cached;
@@ -134,7 +122,6 @@ function getIndex(schema: GraphQLSchema): SchemaIndex {
     return item;
   }
 
-  // A field is listed once when several of its arguments use the type, since they are visited in a row.
   const rootNames = new Set<string>();
   for (const kind of OperationKinds) {
     const root = schema.getRootType(kind);
@@ -160,8 +147,9 @@ function getIndex(schema: GraphQLSchema): SchemaIndex {
         for (const arg of field.args) {
           const list = usagesOf(arg.type).argumentOf;
           const last = list.at(-1);
-          if (last?.parent !== type.name || last.field !== field.name)
+          if (last?.parent !== type.name || last.field !== field.name) {
             list.push({ parent: type.name, field: field.name });
+          }
         }
       }
     } else if (isInputObjectType(type)) {

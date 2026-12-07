@@ -1,4 +1,3 @@
-// These tests build a site with the `vuesho` binary from the builds of the packages, so run `pnpm build` first.
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,7 +46,6 @@ export default createSite({
 }).plugins(${plugins});
 `;
 
-/** Writes a site with the pages of the document and `vuesho.config.ts`, in a new folder, and builds it. */
 async function buildSite(vueshoConfig: string) {
   const dir = await createProject(
     {
@@ -77,7 +75,6 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 test("a page of the document renders its operation, with its Markdown in llms-full.txt", () => {
   expect(read("api/onSaid/index.html")).toContain("Chat sends these messages to you");
-  // The data route of the document is under its source, `api`.
   expect(existsSync(path.join(root, ".output/public/_asyncapi/api/chat.json"))).toBe(true);
   const markdown = read("api/onSaid.md");
   expect(markdown).toContain("Chat sends these messages to you.\n\nAddress: `/rooms/{roomId}`");

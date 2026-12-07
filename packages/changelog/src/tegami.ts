@@ -13,6 +13,8 @@ export interface ChangelogPagesOptions {
   dir: string;
 }
 
+const toYamlString = (value: string) => JSON.stringify(value);
+
 /**
  * Writes each changelog entry of a release as a page of Markdown in `dir`, with the version of each package it bumps,
  * when Tegami applies a draft.
@@ -25,14 +27,12 @@ export function changelogPages({ dir }: ChangelogPagesOptions): TegamiPlugin {
     async applyDraft(draft) {
       const date = new Date();
 
-      // The page of each entry: its title, the date of the release and the version of each package the entry bumps as
-      // frontmatter, then its sections. An entry that bumps no package with a version has none.
       const pages: [file: string, content: string][] = [];
       for (const entry of draft.getChangelogs()) {
-        // A package of two providers, like npm and JSR, or that the entry names by its name and its ID, is listed once.
         const versions = new Map<string, string>();
         for (const [name, config] of entry.packages) {
           if (!config.type) continue;
+          // Tegami gives a package once per provider, like npm and JSR, and an entry can name it by its name and its ID.
           for (const pkg of this.graph.getByName(name)) {
             if (pkg.version && !versions.has(pkg.name)) versions.set(pkg.name, pkg.version);
           }
@@ -40,15 +40,14 @@ export function changelogPages({ dir }: ChangelogPagesOptions): TegamiPlugin {
         if (versions.size === 0) continue;
 
         const title = entry.subject ?? entry.sections[0]?.title ?? entry.filename;
-        // JSON strings are YAML too, so a title or a name with any character stays as it is.
         const frontmatter = [
           "---",
-          `title: ${JSON.stringify(title)}`,
+          `title: ${toYamlString(title)}`,
           `date: ${date.toISOString()}`,
           "packages:",
           ...[...versions].flatMap(([name, version]) => [
-            `  ${JSON.stringify(name)}:`,
-            `    version: ${JSON.stringify(version)}`,
+            `  ${toYamlString(name)}:`,
+            `    version: ${toYamlString(version)}`,
           ]),
           "---",
         ];

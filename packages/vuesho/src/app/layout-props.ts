@@ -13,10 +13,6 @@ import type { LayoutProps } from "../site/plugin";
 import type { AIChatOptions, CustomItemType } from "vuesho/ui/layouts/shared";
 import { useAppState } from "./composables";
 
-// `aiChat` is a prop of the layouts of the source (`AIChatOptions` in `packages/base-ui/src/layouts/shared/index.tsx` of
-// Fumadocs, which the docs, notebook, glass and spacious layouts take), so the core names it as it names their other
-// props, and a theme, like the chat of `@vuesho/ai`, gives it.
-
 /**
  * The layout props an app can give: those every layout shares, and `aiChat`. The props of the themes merge key by key,
  * so a theme can give part of `aiChat`, like its panel.
@@ -28,7 +24,6 @@ export type AppLayoutProps = Omit<LayoutProps, "links"> & {
   aiChat?: Partial<AIChatOptions>;
 };
 
-/** The layout props of the site as the app renders them: an icon or a title written as HTML becomes a component. */
 export function deserializeLayoutProps({ nav, ...props }: SerializedLayoutProps): LayoutProps {
   const out = mapIcons(props, (item) => {
     if (typeof item.icon !== "string") return item;
@@ -39,8 +34,6 @@ export function deserializeLayoutProps({ nav, ...props }: SerializedLayoutProps)
 
   if (!nav) return out;
 
-  // A title written as HTML becomes an object component, since the layouts read a function as one that replaces the
-  // link of the title.
   const { title } = nav;
   const shownTitle =
     typeof title === "object"
@@ -58,7 +51,6 @@ export type SiteLayoutProps<T> = T extends { themeSwitch?: infer S }
   ? Omit<T, "themeSwitch"> & { colorModeSwitch?: S }
   : T;
 
-// The names of the UI, for the props a site writes.
 function toUiNames(props: { colorModeSwitch?: unknown } | undefined): object | undefined {
   if (!props?.colorModeSwitch) return props;
 
@@ -77,12 +69,10 @@ export function useLayoutProps<T extends object>(
   own?: MaybeRefOrGetter<Partial<T> | undefined>,
 ): ComputedRef<Partial<T>> {
   const state = useAppState("useLayoutProps");
-  // The props the component declares, by name.
   const declared = typeof layout === "object" ? layout.props : undefined;
   const keys = new Set(Array.isArray(declared) ? declared : Object.keys(declared ?? {}));
 
   return computed(() => {
-    // The props of the layout win over those of the site, lists included, so a layout gives its whole list of links.
     const merged = mergeLayers<object>([
       toUiNames(state.layoutProps.value),
       toUiNames(toValue(own)),

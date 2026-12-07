@@ -45,7 +45,6 @@ export function minisearchPlugin<C extends AppShape = AppShape>({
     }),
     routes(fns) {
       createIndexRoutes(this, fns, options, async (indexes, { lang }) => {
-        // MiniSearch is imported on the first index, so a server loads it only where it indexes.
         const [engine, modules, pages] = await Promise.all([
           import("./engine"),
           import("#vuesho/minisearch-modules"),
@@ -58,7 +57,6 @@ export function minisearchPlugin<C extends AppShape = AppShape>({
           );
         }
 
-        // The language tag, which splits the words of a language as its readers write them.
         const tag = this.getSite(lang).lang;
         const index = engine.createIndex(tag, toDocuments(pages));
 

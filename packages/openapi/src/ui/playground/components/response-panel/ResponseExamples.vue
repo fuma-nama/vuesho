@@ -34,7 +34,6 @@ function onValueChange(value: string | number) {
   code.value = String(value);
   selected.value = 0;
 }
-// Without an example, the description already says what the response is.
 </script>
 
 <template>

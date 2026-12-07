@@ -10,7 +10,6 @@ import {
 import { TabsContent as Content } from "reka-ui";
 import { useTabContext } from "./context";
 
-// `id` is the tab's URL hash. The panel keeps the primitive's id, which the triggers point `aria-controls` at.
 const props = defineProps<{ value: string; id?: string } & /* @vue-ignore */ HTMLAttributes>();
 const { valueToIdMap, panels } = useTabContext();
 const contentRef = useTemplateRef<ComponentPublicInstance>("content");
@@ -27,7 +26,6 @@ watch(
   { immediate: true },
 );
 
-// A panel counts while it is mounted, in the browser, under its current value.
 onMounted(() => {
   watch(
     () => props.value,

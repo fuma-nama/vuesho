@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 елемент",
+  "Add Item(story arguments form)": "Додати елемент",
+  "Back(story controls)": "Назад",
+  "Breadcrumb(story controls)": "Навігаційний ланцюжок",
+  "Encountered error when rendering the component.(story error boundary)": "Під час відображення компонента сталася помилка.",
+  "Enter value(story arguments form)": "Введіть значення",
+  "Fullscreen(story controls)": "На весь екран",
+  "Not set(story arguments form)": "Не задано",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Видалити елемент",
+  "Remove(story arguments form)": "Видалити",
+  "Reset(story controls)": "Скинути",
+  "Reset(story error boundary)": "Скинути",
+  "Select(story arguments form)": "Вибрати",
+  "Show Property(story arguments form)": "Показати властивість",
+  "Switch Field(story controls)": "Перемкнути поле",
+  "Type(story arguments form)": "Тип",
+  "Unset(story arguments form)": "Скасувати значення",
+  "Variant(story controls)": "Варіант",
+  "{count} items(story arguments form)": "Елементів: {count}"
+}

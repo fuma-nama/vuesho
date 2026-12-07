@@ -54,7 +54,6 @@ export type SfcBlock = NonNullable<ReturnType<typeof readSfcBlock>>["block"];
 
 const NAME = /[A-Za-z][\w\-.:]*/y;
 const SPACE = /\s/;
-// Vue's attribute names take any character but these, like `#slot`, `@click.stop` or `:[key]`.
 const NAME_END = /[\s"'=>/<]/;
 
 function scanTag(src: string, pos: number, max: number): Tag | null {
@@ -87,7 +86,6 @@ function scanTag(src: string, pos: number, max: number): Tag | null {
       ? { kind: "close", name, end: p + 1, raw: src.slice(pos, p + 1), attributes: [] }
       : null;
   }
-  // `<3`, `<-` and `<https://…>` are not tags.
   if (p < max && !SPACE.test(src[p]!) && src[p] !== ">" && !src.startsWith("/>", p)) return null;
   const attributes: Attribute[] = [];
 
@@ -101,8 +99,9 @@ function scanTag(src: string, pos: number, max: number): Tag | null {
     }
 
     if (src[p] === "/") {
-      if (src[p + 1] === ">")
+      if (src[p + 1] === ">") {
         return { kind: "self", name, end: p + 2, raw: src.slice(pos, p + 2), attributes };
+      }
 
       p++;
       continue;
@@ -157,7 +156,6 @@ function scanTagLine(state: StateBlock, line: number, endLine: number) {
     while (pos > state.eMarks[current]! && current < endLine - 1) current++;
   }
 
-  // A line of only comments is an HTML block.
   return tags.every((tag) => tag.kind === "comment") ? null : { tags, endLine: current };
 }
 
@@ -168,7 +166,6 @@ function pushTag(state: StateBlock, tag: Scanned, nesting: -1 | 0 | 1) {
   else if (nesting === -1) type = "vue_close";
 
   const token = state.push(type, "", nesting);
-  // A tag over several lines is read again without the markers of its containers, like the `>` of a quote.
   let { raw, attributes } = tag;
   if (raw.includes("\n")) {
     raw = "";
@@ -193,10 +190,54 @@ function pushTag(state: StateBlock, tag: Scanned, nesting: -1 | 0 | 1) {
 
 const FENCE = /^(`{3,}|~{3,})/;
 
-/**
- * Tokenizes the content of an element with markdown-it's own rules, as deep as its least indented line, so the content
- * can be indented freely and still hold an indented code block.
- */
+const closesFence = (marker: string | undefined, fence: string, text: string) =>
+  marker !== undefined &&
+  marker[0] === fence[0] &&
+  marker.length >= fence.length &&
+  !text.slice(marker.length).trim();
+
+function findClosingLine(state: StateBlock, name: string, line: number, endLine: number): number {
+  let depth = 0;
+  let fence: string | undefined;
+
+  for (let next = line + 1; next < endLine; next++) {
+    const start = state.bMarks[next]! + state.tShift[next]!;
+    if (start < state.eMarks[next]! && state.sCount[next]! < state.blkIndent) return -1;
+    const text = state.src.slice(start, state.eMarks[next]);
+    const marker = FENCE.exec(text)?.[1];
+
+    if (fence) {
+      if (closesFence(marker, fence, text)) fence = undefined;
+      continue;
+    }
+
+    if (marker) {
+      fence = marker;
+      continue;
+    }
+
+    if (text.startsWith("<!--")) {
+      const end = state.src.indexOf("-->", start + 4);
+      if (end < 0) return -1;
+      while (next < endLine - 1 && state.eMarks[next]! < end) next++;
+      continue;
+    }
+
+    const scanned = scanTagLine(state, next, endLine);
+    if (!scanned) continue;
+
+    for (const tag of scanned.tags) {
+      if (tag.name !== name) continue;
+      if (tag.kind === "open") depth++;
+      else if (tag.kind === "close" && depth-- === 0) return next;
+    }
+
+    next = scanned.endLine;
+  }
+
+  return -1;
+}
+
 function tokenizeContent(state: StateBlock, from: number, to: number) {
   if (from >= to) return;
   const saved = {
@@ -207,8 +248,9 @@ function tokenizeContent(state: StateBlock, from: number, to: number) {
 
   let indent = Infinity;
 
-  for (let line = from; line < to; line++)
+  for (let line = from; line < to; line++) {
     if (!state.isEmpty(line)) indent = Math.min(indent, state.sCount[line]!);
+  }
 
   if (indent !== Infinity && indent > state.blkIndent) state.blkIndent = indent;
   state.lineMax = to;
@@ -225,7 +267,6 @@ const RAW_BLOCKS: [RegExp, RegExp][] = [
   [/^<!\[CDATA\[/, /\]\]>/],
 ];
 
-/** Whether inline content is only elements, which MDX reads as a flow of blocks rather than a paragraph. */
 export function isFlow(children: readonly Token[]): boolean {
   let depth = 0;
   let element = false;
@@ -240,8 +281,9 @@ export function isFlow(children: readonly Token[]): boolean {
       depth === 0 &&
       child.type !== "softbreak" &&
       !(child.type === "text" && !child.content.trim())
-    )
+    ) {
       return false;
+    }
   }
 
   return element && depth === 0;
@@ -259,7 +301,6 @@ export function createSyntaxParser() {
     env.source = { file: env.file, text: state.src, starts: [] };
   });
 
-  // The paragraph of a flow of elements is hidden, as MDX reads it as elements rather than a paragraph.
   md.core.ruler.push("vue_flows", (state) => {
     const { tokens } = state;
     for (let i = 0; i < tokens.length; i++) {
@@ -271,8 +312,6 @@ export function createSyntaxParser() {
     }
   });
 
-  // The contents that markdown-it doesn't place are placed: a cell's at the line of its row, which markdown-it gives the
-  // row only, and an ATX heading's after its `#`s, which markdown-it leaves out of it.
   md.core.ruler.push("vue_content_places", (state) => {
     const sources = findSources(state.tokens, state.env as PageEnv);
     let row: Token | undefined;
@@ -283,7 +322,6 @@ export function createSyntaxParser() {
         continue;
       }
 
-      // The text of an inline note after a table has the line of the content that references it.
       if (token.type === "table_close") {
         row = undefined;
         continue;
@@ -304,8 +342,6 @@ export function createSyntaxParser() {
     }
   });
 
-  // An inline element that its paragraph, its emphasis or its link doesn't close is reported, and so is the template
-  // of a slot in a paragraph, which Vue reads only as a child of its component.
   md.core.ruler.push("vue_inline_elements", (state) => {
     const env = state.env as PageEnv;
     const sources = findSources(state.tokens, env);
@@ -330,7 +366,6 @@ export function createSyntaxParser() {
         if (/^(em|strong|s|link)_open$/.test(child.type)) {
           open.push("markdown");
         } else if (/^(em|strong|s|link)_close$/.test(child.type)) {
-          // An element opened inside the emphasis must end with it.
           for (let top = open.pop(); top && top !== "markdown"; top = open.pop()) {
             reportUnclosed(top, "in its emphasis or link");
           }
@@ -381,9 +416,6 @@ export function createSyntaxParser() {
     }
   });
 
-  // Where each block starts on its first line, after the markers of its containers, as markdown-it's block state gives
-  // it to every block rule. It runs first and matches nothing, and the innermost block of a line, which holds the
-  // content, comes last.
   md.block.ruler.before("table", "vue_block_starts", (state, startLine) => {
     (state.env as PageEnv).source!.starts[startLine] =
       state.bMarks[startLine]! + state.tShift[startLine]!;
@@ -404,12 +436,8 @@ export function createSyntaxParser() {
     return true;
   });
 
-  // An escape stays a token of its own with its source, which the search data writes back.
   md.core.ruler.disable("text_join");
 
-  // Keep where markdown-it's images are in their content, with their URLs, read with markdown-it's own helpers. A
-  // reference image has its URL at its definition instead. The image rule as markdown-it has it is found through the
-  // public API of its ruler.
   const rules = md.inline.ruler.getRules("");
 
   md.inline.ruler.disable("image");
@@ -444,13 +472,13 @@ export function createSyntaxParser() {
     return true;
   });
 
-  // The HTML blocks of CommonMark that hold text, like `<script>`, and comments.
   md.block.ruler.at(
     "html_block",
     (state, startLine, endLine, silent) => {
       const start = state.bMarks[startLine]! + state.tShift[startLine]!;
-      if (state.sCount[startLine]! - state.blkIndent >= 4 || state.src.charCodeAt(start) !== 0x3c)
+      if (state.sCount[startLine]! - state.blkIndent >= 4 || state.src.charCodeAt(start) !== 0x3c) {
         return false;
+      }
 
       const first = state.src.slice(start, state.eMarks[startLine]);
       const sequence = RAW_BLOCKS.find(([open]) => open.test(first));
@@ -482,17 +510,14 @@ export function createSyntaxParser() {
     { alt: ["paragraph", "reference", "blockquote"] },
   );
 
-  // A line of tags is an element. A line of void or self-closing tags can't interrupt a paragraph, as an HTML block of
-  // CommonMark can't, and a line with text besides its tags is a paragraph. An element finds its closing line before
-  // its content is tokenized, as a quote or a list item finds its lines, so a closing tag inside a container the
-  // element doesn't own, like a quote, closes nothing.
   md.block.ruler.before(
     "html_block",
     "vue_element",
     (state, startLine, endLine, silent) => {
       const pos = state.bMarks[startLine]! + state.tShift[startLine]!;
-      if (state.src.charCodeAt(pos) !== 0x3c || state.sCount[startLine]! - state.blkIndent >= 4)
+      if (state.src.charCodeAt(pos) !== 0x3c || state.sCount[startLine]! - state.blkIndent >= 4) {
         return false;
+      }
 
       const first = scanTag(state.src, pos, state.eMarks[endLine - 1] ?? state.src.length);
       if (!first || first.kind === "comment") return false;
@@ -532,53 +557,7 @@ export function createSyntaxParser() {
         const element = open.at(-1);
         if (!element) break;
 
-        // The closing line is a line of tags of the element's container with its closing tag, the elements of the same
-        // name inside it counted. A fenced code block or a comment can hold a line like that, which closes nothing. The
-        // element is unclosed when a line of less indent than the container comes first.
-        let close = -1;
-        let depth = 0;
-        let fence: string | undefined;
-        for (let next = line + 1; next < endLine && close < 0; next++) {
-          const start = state.bMarks[next]! + state.tShift[next]!;
-          if (start < state.eMarks[next]! && state.sCount[next]! < state.blkIndent) break;
-          const text = state.src.slice(start, state.eMarks[next]);
-          const marker = FENCE.exec(text)?.[1];
-
-          if (fence) {
-            if (
-              marker &&
-              marker[0] === fence[0] &&
-              marker.length >= fence.length &&
-              !text.slice(marker.length).trim()
-            )
-              fence = undefined;
-            continue;
-          }
-
-          if (marker) {
-            fence = marker;
-            continue;
-          }
-
-          if (text.startsWith("<!--")) {
-            const end = state.src.indexOf("-->", start + 4);
-            if (end < 0) break;
-            while (next < endLine - 1 && state.eMarks[next]! < end) next++;
-            continue;
-          }
-
-          const scanned = scanTagLine(state, next, endLine);
-          if (!scanned) continue;
-
-          for (const tag of scanned.tags) {
-            if (tag.name !== element.name) continue;
-            if (tag.kind === "open") depth++;
-            else if (tag.kind === "close" && depth-- === 0) close = next;
-          }
-
-          if (close < 0) next = scanned.endLine;
-        }
-
+        const close = findClosingLine(state, element.name, line, endLine);
         const to = close < 0 ? endLine : close;
         // markdown-it's tokenize leaves out what is deeper than `maxNesting`.
         if (line + 1 < to && state.level >= state.md.options.maxNesting) {
@@ -600,7 +579,6 @@ export function createSyntaxParser() {
             `\`<${element.name}>\` is not closed: close it with \`</${element.name}>\` on a line of its own, at the end of its content.`,
           );
 
-          // The rest of the container is its content, so the other problems of the page are found too.
           tokenizeContent(state, line + 1, endLine);
           line = endLine - 1;
           tags = [];
@@ -611,7 +589,6 @@ export function createSyntaxParser() {
 
         tokenizeContent(state, line + 1, close);
 
-        // The line of the closing tag can open more elements.
         const next = scanTagLine(state, close, endLine)!;
         tags = next.tags;
         line = next.endLine;
@@ -627,17 +604,17 @@ export function createSyntaxParser() {
     const tag = scanTag(state.src, state.pos, state.posMax);
     if (!tag) return false;
 
-    if (!silent)
+    if (!silent) {
       Object.assign(state.push("html_inline", "", 0), {
         content: tag.raw,
         meta: { tag, at: [state.pos, tag.end] },
       });
+    }
 
     state.pos = tag.end;
     return true;
   });
 
-  // `{{ … }}` is one token, so the Markdown inside it isn't parsed.
   md.inline.ruler.after("text", "vue_interpolation", (state, silent) => {
     const { src, pos } = state;
     if (src.charCodeAt(pos) !== 0x7b || src.charCodeAt(pos + 1) !== 0x7b) return false;

@@ -6,8 +6,6 @@ import { renderSocialIcon } from "./socials";
 
 const props = defineProps<{ footer: FooterData }>();
 
-// The footer is styled with the CSS variables of the UI, so it needs no stylesheet of its own. Its props change when
-// the reader switches the language, which keeps the component.
 const socials = computed(() => Object.entries(props.footer.socials ?? {}));
 const columns = computed(() => props.footer.links ?? []);
 const grid = computed<CSSProperties>(() => ({

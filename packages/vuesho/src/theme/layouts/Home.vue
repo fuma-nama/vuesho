@@ -17,22 +17,18 @@ import {
 import { HomeLayout, type HomeLayoutProps } from "../../ui/layouts/home";
 import { useLayoutParts } from "./layout-slots";
 
+// The classes of `DocsTitle`, `DocsDescription` and `DocsBody` are copied, since importing them would put them in a
+// chunk that every page of the docs layout loads too.
+
 /**
  * The home layout, with the navbar of the site. Given a `page`, it renders the page without a sidebar, and otherwise it
  * wraps its default slot, for landing pages, custom pages and views.
- *
- * The title, description and content copy the classes of `DocsTitle`, `DocsDescription` and `DocsBody` of
- * `ui/layouts/docs/page` instead of importing them, because the import would put them in a chunk of their own that
- * every page of the docs layout loads too. `scripts/check-port.ts --all` checks the copied classes against those
- * files.
  */
 const props = defineProps<{
-  // Any content page, so the layout fits any key of `layouts`.
   page?: Page;
   layoutProps?: Partial<SiteLayoutProps<HomeLayoutProps>>;
 }>();
 defineSlots<Pick<HomeSlots, "default"> & PartSlots<HomeSlots, "layout">>();
-// The content of the page, inside the components of the slot `page-content`.
 const PageContent = useWrappingSlot("page-content");
 const layoutProps = useLayoutProps(HomeLayout, () => props.layoutProps);
 const layoutParts = useLayoutParts("layout");

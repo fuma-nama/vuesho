@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "Ihe 1",
+  "Add Item(story arguments form)": "Tinye Ihe",
+  "Back(story controls)": "Laghachi",
+  "Breadcrumb(story controls)": "Ụzọ nsoro",
+  "Encountered error when rendering the component.(story error boundary)": "Njehie mere mgbe a na-egosipụta akụkụ ahụ.",
+  "Enter value(story arguments form)": "Tinye uru",
+  "Fullscreen(story controls)": "Ihuenyo zuru ezu",
+  "Not set(story arguments form)": "Edobeghị ya",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Wepụ ihe",
+  "Remove(story arguments form)": "Wepụ",
+  "Reset(story controls)": "Weghachite ntọala mbụ",
+  "Reset(story error boundary)": "Weghachite ntọala mbụ",
+  "Select(story arguments form)": "Họrọ",
+  "Show Property(story arguments form)": "Gosi Property",
+  "Switch Field(story controls)": "Gbanwee oghere",
+  "Type(story arguments form)": "Ụdị",
+  "Unset(story arguments form)": "Wepụ ntọala",
+  "Variant(story controls)": "Ụdị dị iche",
+  "{count} items(story arguments form)": "Ihe {count}"
+}

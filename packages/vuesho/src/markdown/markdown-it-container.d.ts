@@ -1,4 +1,3 @@
-// The plugin ships no types of its own.
 declare module "markdown-it-container" {
   import type { MarkdownIt } from "markdown-it";
 

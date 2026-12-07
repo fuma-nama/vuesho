@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, type HTMLAttributes } from "vue";
-import { motion } from "motion-v";
 import * as Base from "vuesho/ui/components/sidebar/base";
 import { cn } from "cn";
 
@@ -15,20 +14,15 @@ const className = computed(() =>
     props.class,
   ),
 );
-const variants = {
-  show: {
-    opacity: 1,
-  },
-  hide: {
-    opacity: 0,
-  },
-};
+const contentClass = computed(() =>
+  cn("transition-opacity duration-300 ease-[ease] starting:opacity-0", !open.value && "opacity-0"),
+);
 </script>
 
 <template>
   <Base.SidebarFolderContent :class="className">
-    <motion.div initial="hide" :animate="open ? 'show' : 'hide'" exit="hide" :variants="variants">
+    <div :class="contentClass">
       <slot />
-    </motion.div>
+    </div>
   </Base.SidebarFolderContent>
 </template>

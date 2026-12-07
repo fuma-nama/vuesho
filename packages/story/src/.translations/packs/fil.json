@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 aytem",
+  "Add Item(story arguments form)": "Magdagdag ng Aytem",
+  "Back(story controls)": "Bumalik",
+  "Breadcrumb(story controls)": "Landas ng Nabigasyon",
+  "Encountered error when rendering the component.(story error boundary)": "Nagkaroon ng error habang nire-render ang component.",
+  "Enter value(story arguments form)": "Maglagay ng halaga",
+  "Fullscreen(story controls)": "Buong Screen",
+  "Not set(story arguments form)": "Hindi nakatakda",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Alisin ang Item",
+  "Remove(story arguments form)": "Alisin",
+  "Reset(story controls)": "Ibalik sa orihinal",
+  "Reset(story error boundary)": "Ibalik sa orihinal",
+  "Select(story arguments form)": "Pumili",
+  "Show Property(story arguments form)": "Ipakita ang Property",
+  "Switch Field(story controls)": "Palitan ang Field",
+  "Type(story arguments form)": "Uri",
+  "Unset(story arguments form)": "Alisin ang pagkakatakda",
+  "Variant(story controls)": "Baryante",
+  "{count} items(story arguments form)": "{count} item"
+}

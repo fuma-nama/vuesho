@@ -1,5 +1,3 @@
-// The global setup loads this with `ssrLoadModule()`, so the stories render with the `.vue` files compiled for the
-// server.
 import { renderApps } from "@vuesho/testing/app";
 import { createStoryApp } from "./app";
 

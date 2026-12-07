@@ -94,7 +94,6 @@ function onPointerLeave(e: PointerEvent) {
       () => {
         hover.value = false;
       },
-      // When the pointer leaves near the edge of the window, close after a longer delay.
       window.innerWidth - e.clientX < 30 ? 700 : 50,
     );
   }

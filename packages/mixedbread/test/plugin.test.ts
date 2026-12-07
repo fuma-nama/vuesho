@@ -4,10 +4,7 @@ import { defineI18n } from "vuesho/i18n";
 import { getSearchDialogProps, serve } from "@vuesho/testing/serve";
 import { mixedbreadPlugin } from "../src";
 
-// Tests the options the plugin gives its dialog, the search route, and the files a build uploads to the store.
-
 const calls: { method: string; args: unknown }[] = [];
-/** the files the store has before a build */
 let stored: { id: string; external_id: string; metadata: { hash: string } }[] = [];
 vi.mock("@mixedbread/sdk", () => ({
   default: class {
@@ -56,7 +53,6 @@ const files: SourceFile<{ pageData: { title?: string }; metaData: {} }>[] = [
   { type: "meta", path: "guide/meta.json", data: { title: "Guide" } },
 ];
 
-/** the headings and text of each page, as a content source gives them */
 const content: Plugin = {
   name: "content",
   getPageStructuredData: (page) =>
@@ -68,7 +64,6 @@ const content: Plugin = {
       : undefined,
 };
 
-/** A site with `plugin`, which serves and builds it, with the options it gives the search dialog of a language. */
 function siteOf(plugin: Plugin<any>, languages?: string[]) {
   const i18n = languages && defineI18n({ languages, defaultLanguage: languages[0]! });
   const served = serve(createSite({ files }, { i18n }).plugins(content, plugin));
@@ -80,7 +75,6 @@ const options = { storeIdentifier: "docs", apiKey: "search-key" };
 test("the dialog fetches the results from the server, which keeps the keys", async () => {
   const started = await siteOf(mixedbreadPlugin({ ...options, writeApiKey: "write-key" }));
   const dialog = await started.dialog("en");
-  // each search is a request to Mixedbread, so the dialog waits longer after a keystroke
   expect(dialog).toEqual({ delayMs: 300, type: "fetch" });
   expect(JSON.stringify(dialog)).not.toMatch(/search-key|write-key/);
 });
@@ -153,7 +147,6 @@ test("a build uploads a file per page, and deletes the files of removed pages", 
   ]);
 });
 
-// The plugin fills it through `syncIndexes()` of the core, whose tests cover an empty key.
 test("a build without `writeApiKey` leaves the store to the site", async () => {
   await (await siteOf(mixedbreadPlugin(options))).build();
   expect(calls).toEqual([]);

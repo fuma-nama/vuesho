@@ -5,7 +5,7 @@ import { Spinner } from "@vuesho/api-docs/ui/components/spinner";
 import { useOpenIdConnectFlows, type AuthField } from "@vuesho/openapi/playground";
 import OAuthForm from "./OAuthForm.vue";
 
-/** The flows of an OpenID Connect scheme come from its configuration, loaded once mounted. */
+/** The flows of an OpenID Connect scheme, from its configuration, loaded once mounted. */
 const props = defineProps({
   field: { type: Object as PropType<AuthField>, required: true },
   configUrl: { type: String, required: true },

@@ -5,14 +5,13 @@ import { getPythonPage, type RenderedPage } from "./source";
 import { badgeVariants } from "./ui/badge";
 
 /**
- * Renders the pages of the sources of `createPython()`, with the body `python` of its theme, and adds a `module` or
- * `class` badge after the name of each page in the page tree, as the loader plugin of `fumadocs-python` does.
+ * Renders the pages of the sources of `createPython()`, and adds a `module` or `class` badge after the name of each page
+ * in the page tree.
  */
 export function pythonPlugin<C extends AppShape>(): Plugin<
   C,
   { bodies: { python: { tree: Root; highlighted: Record<string, Root> } } }
 > {
-  // A page renders once per start of the site, which has its own base path, and per language, whose pages it links.
   const renderedPages = createCache<Promise<RenderedPage>>();
   const getRenderedPage = (ctx: Context, page: AppShape["page"]) => {
     const python = getPythonPage(page);
@@ -25,7 +24,6 @@ export function pythonPlugin<C extends AppShape>(): Plugin<
     name: "python",
     theme: "@vuesho/python/theme",
     stylesheet: "@vuesho/python/css/python.css",
-    // The JSON of each source, which a built server reads again when the source loads it.
     serverFiles() {
       return [...new Set(this.getPages().flatMap((page) => getPythonPage(page)?.file ?? []))];
     },
@@ -44,8 +42,8 @@ export function pythonPlugin<C extends AppShape>(): Plugin<
     getPageText: (page) => getPythonPage(page)?.markdown(),
     transformPageTree: {
       file(node, filePath) {
-        // A folder takes its name from its index page, which stays plain.
-        if (!filePath || filePath.endsWith("/index.md")) return node;
+        const isFolderIndex = filePath?.endsWith("/index.md");
+        if (!filePath || isFolderIndex) return node;
 
         const file = this.storage.read(filePath);
         const python = file?.format === "page" ? getPythonPage(file) : undefined;
@@ -53,7 +51,6 @@ export function pythonPlugin<C extends AppShape>(): Plugin<
 
         const badgeClass = `${badgeVariants({ color: python.kind })} ms-auto py-0 text-nowrap`;
         const badge = h("span", { class: badgeClass }, python.kind);
-        // A text or a VNode is already a child of a VNode, and a component is rendered.
         const name = typeof node.name === "string" || isVNode(node.name) ? node.name : h(node.name);
         node.name = h(Fragment, [name, " ", badge]);
 

@@ -1,5 +1,3 @@
-// The remark of Fumadocs, which the tests compare the compiler's ids with: remark and its plugins are dependencies of
-// `fumadocs-core`, so they load as Fumadocs loads them, with the installed versions.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -9,7 +7,6 @@ const core = createRequire(import.meta.url).resolve("fumadocs-core/package.json"
 const load = async (specifier: string) =>
   import(pathToFileURL(createRequire(core).resolve(specifier)).href);
 
-/** Reads `$…$` as inline math, a node without children whose value is the TeX, as remark-math does. */
 function remarkInlineMath() {
   return (tree: any) => {
     const visit = (node: any) => {
@@ -30,17 +27,12 @@ function remarkInlineMath() {
   };
 }
 
-/** Parses Markdown with remark and inline math, into a tree of mdast. */
 export async function parseMarkdown(source: string): Promise<any> {
   const { remark } = await load("remark");
   const processor = remark().use(remarkInlineMath);
   return processor.run(processor.parse(source));
 }
 
-/**
- * The ids that `remarkBlockId` of Fumadocs gives the blocks of `test/fixtures/block-ids.md`, as `tag#id` in the order
- * of the document, through remark-gfm, inline math and remark-rehype.
- */
 export async function blockIds(): Promise<string[]> {
   const [{ remark }, { default: remarkGfm }, { default: remarkRehype }, { remarkBlockId }] =
     await Promise.all([

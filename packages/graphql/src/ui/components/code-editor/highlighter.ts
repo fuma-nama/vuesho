@@ -4,10 +4,6 @@ import type { DynamicCodeblockProps } from "vuesho/ui/components/dynamic-codeblo
 
 const languages = new WeakMap<Highlighter, Map<string, Promise<void>>>();
 
-/**
- * Loads the highlighter of a page and a language of it, once each. The source suspends the editor on the same load,
- * which keystrokes don't repeat once the language has loaded.
- */
 export async function loadHighlighter(
   highlighter: DynamicCodeblockProps["highlighter"] | undefined,
   lang: string,

@@ -41,7 +41,6 @@ declare module "hast" {
   }
 }
 
-/** HTML written as it is, like the `raw` node of `mdast-util-to-hast`. */
 interface Raw extends Literal {
   type: "raw";
 }
@@ -74,7 +73,6 @@ export const createHighlighter = (
   options.highlighter?.({ transformers }) ??
   create({ themes: options.themes, shikiTransformers: transformers });
 
-/** The attributes of properties, by name, with `true` for an attribute without a value. */
 export function toAttributeEntries(properties: Properties | undefined, schema: Schema = html) {
   const out: [string, string | true][] = [];
 
@@ -92,13 +90,13 @@ export function toAttributeEntries(properties: Properties | undefined, schema: S
 
 function toAttributeRecord(properties: Properties | undefined): Record<string, string> {
   const record: Record<string, string> = {};
-  for (const [name, value] of toAttributeEntries(properties))
+  for (const [name, value] of toAttributeEntries(properties)) {
     record[name] = value === true ? "" : value;
+  }
 
   return record;
 }
 
-/** The attributes as HTML, each after a space. */
 export function formatAttributes(
   properties: Properties | undefined,
   schema: Schema = html,
@@ -111,14 +109,9 @@ export function formatAttributes(
   return out;
 }
 
-/** The schema of an element and its content: SVG from `<svg>` on. */
 export const resolveSchema = (tagName: string, parent: Schema = html) =>
   tagName === "svg" ? svg : parent;
 
-/**
- * Writes hast as HTML. Text escapes `&` and `<`, `raw` is written as it is, and an element
- * of SVG without content keeps its end tag, since only HTML has void elements.
- */
 export function toHtml(nodes: readonly ElementContent[], parent: Schema = html): string {
   let out = "";
 
@@ -160,8 +153,6 @@ export async function highlightCode(
     highlighter?: Highlighter;
   },
 ): Promise<HighlightedCode> {
-  // The site's highlighter, from `highlight` of `markdown` of the config, or the built-in one outside a site. Vite
-  // replaces `import.meta.env.SSR`, so the browser's build leaves out the site's highlighter, which reads the server.
   if (import.meta.env.SSR && !highlighter) {
     const site = await import("../markdown/site");
     highlighter = await site.getSiteHighlighter();
@@ -172,7 +163,6 @@ export async function highlightCode(
     highlighter = builtIn;
   }
 
-  // A missing language is highlighted as plain text, so an error here, like one of a transformer, goes to the caller.
   await highlighter.loadLanguage?.(lang);
 
   const pre = highlighter

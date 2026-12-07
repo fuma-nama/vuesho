@@ -14,9 +14,7 @@ import {
 import { chevronClassName, countCollapsed, crumbClassName, formatName } from "./context";
 import UnionSelect from "./UnionSelect.vue";
 
-/**
- * The path from `from`. The crumbs between the first and the last collapse into a menu when they don't fit.
- */
+/** The path from `from`, whose middle crumbs collapse into a menu when they don't fit. */
 const props = defineProps({
   from: { type: Number, required: true },
   unions: { type: Array as PropType<SchemaUnion[]>, required: true },
@@ -29,26 +27,25 @@ const collapsed = shallowRef(0);
 const hidden = computed(() => Math.min(collapsed.value, Math.max(0, last.value - props.from - 1)));
 const crumbs = computed(() => {
   const out: { index: number; name: string }[] = [];
-  for (let i = props.from; i <= last.value; i++)
+  for (let i = props.from; i <= last.value; i++) {
     out.push({ index: i, name: formatName(path.value[i]!.name) });
+  }
   return out;
 });
 const menuItems = computed(() =>
   crumbs.value.filter(({ index }) => index > props.from && index <= props.from + hidden.value),
 );
 const shown = computed(() => crumbs.value.filter((crumb) => !menuItems.value.includes(crumb)));
-// The copy is remounted for other crumbs, to measure them.
-const names = computed(() => crumbs.value.map(({ name }) => `${name}\0`).join(""));
+const copyKey = computed(() => crumbs.value.map(({ name }) => `${name}\0`).join(""));
 
-// The hidden copy of all crumbs is measured when it renders, and again when it is resized.
-let measured: HTMLElement | undefined;
+let measuredCopy: HTMLElement | undefined;
 let observer: ResizeObserver | undefined;
 function measure(copy: unknown) {
   const element = copy instanceof HTMLElement ? copy : undefined;
-  if (element === measured) return;
+  if (element === measuredCopy) return;
   observer?.disconnect();
   observer = undefined;
-  measured = element;
+  measuredCopy = element;
   if (!element) return;
 
   const parent = element.parentElement!;
@@ -69,7 +66,6 @@ function copyClass(index: number) {
   return cn("px-1.5 py-1", index === last.value && "font-medium");
 }
 
-// The root has margins instead of paddings, so `clientWidth` is the space of the crumbs.
 function crumbClass(index: number) {
   return cn(
     "flex items-center gap-0.5 overflow-hidden",
@@ -80,7 +76,6 @@ function crumbClass(index: number) {
 
 <template>
   <div class="relative ms-1.5 me-1 flex h-9 min-w-0 flex-1 items-center font-mono text-[0.8125rem]">
-    <!-- The space is shared equally, so only the crumbs longer than their share truncate. -->
     <ol class="grid min-w-0 auto-cols-[minmax(0,max-content)] grid-flow-col items-center">
       <template v-for="(crumb, i) in shown" :key="crumb.index">
         <li :class="crumbClass(crumb.index)">
@@ -132,7 +127,12 @@ function crumbClass(index: number) {
         <UnionSelect :union="union" />
       </template>
     </div>
-    <ol :key="names" :ref="measure" aria-hidden="true" class="invisible absolute top-0 flex w-max">
+    <ol
+      :key="copyKey"
+      :ref="measure"
+      aria-hidden="true"
+      class="invisible absolute top-0 flex w-max"
+    >
       <li v-for="crumb in crumbs" :key="crumb.index" class="flex items-center gap-0.5">
         <ChevronRightIcon v-if="crumb.index > from" :class="chevronClassName" />
         <span :class="copyClass(crumb.index)">{{ crumb.name }}</span>

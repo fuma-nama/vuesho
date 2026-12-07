@@ -7,15 +7,11 @@ import { createTempDir, writeFiles } from "@vuesho/testing/files";
 import { add } from "../../../src/cli/add/add";
 import type { Project } from "../../../src/cli/add/project";
 
-// A package installed from npm ships its build, not its sources, so `vuesho add` downloads them from the tag of its
-// version on GitHub. A server on a free port stands in for `raw.githubusercontent.com`.
-
 const servers: Server[] = [];
 afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) => new Promise((done) => server.close(done))));
 });
 
-/** The sources of the package in its repository, at `packages/ui` of `acme/ui`. */
 const sources: Record<string, string> = {
   "src/ui/card/index.ts": 'export { default as Card } from "./Card.vue";\n',
   "src/ui/card/Card.vue":
@@ -25,7 +21,6 @@ const sources: Record<string, string> = {
   "src/ui/banner/index.ts": 'export const Banner = "banner";\n',
 };
 
-/** The package as npm installs it: its build, whose list names its sources, the imports of each, and its exports. */
 async function installedPackage(): Promise<string> {
   const dir = await createTempDir("vuesho-installed-");
   writeFiles(dir, {
@@ -52,7 +47,6 @@ async function installedPackage(): Promise<string> {
   return dir;
 }
 
-/** Serves the sources at the tag of the version, recording each path it is asked for. */
 async function serve(tag = "@acme/ui@1.2.3"): Promise<{ url: string; requested: string[] }> {
   const requested: string[] = [];
   const prefix = `/acme/ui/refs/tags/${tag}/packages/ui/`;
@@ -91,8 +85,6 @@ test("the sources of an installed package come from the tag of its version, only
   expect(readFileSync(path.join(dir, "card/Card.vue"), "utf8")).toBe(
     sources["src/ui/card/Card.vue"],
   );
-  // The private module the card imports comes with it, its re-exporting `index.ts` too, and the other public module isn't
-  // downloaded.
   expect([...along]).toEqual(["utils"]);
   expect(requested.sort()).toEqual(
     [
@@ -114,7 +106,6 @@ test("a version without its tag fails before writing, naming the version, the UR
 });
 
 test("without a network, the copy fails and leaves the project as it was", async () => {
-  // A port that nothing listens on once the server closes.
   const { url } = await serve();
   await new Promise((done) => servers.pop()!.close(done));
   const target = await project(await installedPackage(), url);

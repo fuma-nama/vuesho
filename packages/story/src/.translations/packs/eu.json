@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 elementu",
+  "Add Item(story arguments form)": "Gehitu elementua",
+  "Back(story controls)": "Atzera",
+  "Breadcrumb(story controls)": "Nabigazio-arrastoa",
+  "Encountered error when rendering the component.(story error boundary)": "Errorea gertatu da osagaia errendatzean.",
+  "Enter value(story arguments form)": "Sartu balioa",
+  "Fullscreen(story controls)": "Pantaila osoa",
+  "Not set(story arguments form)": "Ezarri gabe",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Kendu elementua",
+  "Remove(story arguments form)": "Kendu",
+  "Reset(story controls)": "Berrezarri",
+  "Reset(story error boundary)": "Berrezarri",
+  "Select(story arguments form)": "Hautatu",
+  "Show Property(story arguments form)": "Erakutsi propietatea",
+  "Switch Field(story controls)": "Aldatu eremua",
+  "Type(story arguments form)": "Mota",
+  "Unset(story arguments form)": "Kendu ezarpena",
+  "Variant(story controls)": "Aldaera",
+  "{count} items(story arguments form)": "{count} elementu"
+}

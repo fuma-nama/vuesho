@@ -20,18 +20,17 @@ const { path, open, back } = useSchemaUI();
 const index = computed(() => path.value.length - 1);
 const item = computed(() => path.value[index.value]!);
 const panelKey = computed(() => `${index.value}\0${item.value.name}\0${item.value.$ref}`);
-// The filter of each panel starts empty.
-const filter = shallowRef({ key: "", value: "" });
-const search = computed(() => (filter.value.key === panelKey.value ? filter.value.value : ""));
+const panelFilter = shallowRef({ panelKey: "", text: "" });
+const search = computed(() =>
+  panelFilter.value.panelKey === panelKey.value ? panelFilter.value.text : "",
+);
 const query = computed(() => search.value.trim().toLowerCase());
-// The side that the next panel slides in from.
 const motion = shallowRef<keyof typeof motionClassNames>();
 const header = useTemplateRef<HTMLDivElement>("header");
 const filterable = computed(
   () => item.value.schema.type === "object" && item.value.schema.props.length > 0,
 );
-// The root property above already describes its own schema.
-const described = computed(
+const describedByRootProperty = computed(
   () => props.from > 0 && index.value === props.from && item.value.$ref === path.value[0]!.$ref,
 );
 const properties = computed(() => {
@@ -42,7 +41,6 @@ const properties = computed(() => {
   );
 });
 
-// The opened schema replaces the properties above, so this scrolls back to the breadcrumbs.
 async function navigate(direction: keyof typeof motionClassNames, update: () => void) {
   // The panel renders before the scroll, since Safari stops a scroll when the layout changes.
   motion.value = direction;
@@ -57,7 +55,6 @@ provide(TypeKey, {
 
 const className = computed(() =>
   cn(
-    // A scroll container, like `overflow-hidden`, would drop the scroll margin of the header.
     "@container overflow-clip rounded-xl border bg-fd-card text-fd-card-foreground",
     scrollMarginClassName,
     props.class,
@@ -67,7 +64,6 @@ const headerClassName = cn("not-prose flex flex-wrap border-b", scrollMarginClas
 const actionsClassName = computed(() =>
   cn(
     "flex h-9 items-center gap-1 pe-1",
-    // It takes a row of its own in narrow cards, to leave the breadcrumbs room.
     filterable.value && "@max-xl:basis-full @max-xl:border-t @max-xl:ps-1.5",
   ),
 );
@@ -80,7 +76,7 @@ const panelClassName = computed(() =>
   ),
 );
 function onFilter(event: Event) {
-  filter.value = { key: panelKey.value, value: (event.target as HTMLInputElement).value };
+  panelFilter.value = { panelKey: panelKey.value, text: (event.target as HTMLInputElement).value };
 }
 </script>
 
@@ -116,7 +112,7 @@ function onFilter(event: Event) {
       </div>
     </div>
     <div :key="panelKey" :class="panelClassName">
-      <SchemaDescription v-if="!described" :schema="item.schema" class="py-2.5" />
+      <SchemaDescription v-if="!describedByRootProperty" :schema="item.schema" class="py-2.5" />
       <template v-if="item.schema.type === 'object'">
         <ObjectProperty
           v-for="prop in properties"

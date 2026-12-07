@@ -34,6 +34,7 @@
     "types:check": "vue-tsc --noEmit"
   },
   "dependencies": {
+    "@fumari/oxc-wasm": "^0.1.0",
     "vue-component-meta": "^3.3.14"
   },
   "devDependencies": {

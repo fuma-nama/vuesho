@@ -1,4 +1,4 @@
-// Copied from `packages/asyncapi/src/utils/pages/to-static-data.ts` of Fumadocs at `@fumadocs/asyncapi@0.6.3`.
+// Copied from `packages/asyncapi/src/utils/pages/to-static-data.ts` of Fumadocs.
 
 import Slugger, { slug } from "github-slugger";
 import type { StructuredData, TOCEntry } from "vuesho/config";
@@ -7,7 +7,6 @@ import { resolveOperation } from "../document/schema";
 import type { AsyncAPIObject } from "../types";
 import type { AsyncAPIPageProps } from "./builder";
 
-/** The table of contents of a page and its headings and text for search. */
 export function toStaticData(
   page: AsyncAPIPageProps,
   document: AsyncAPIObject,
@@ -27,7 +26,6 @@ export function toStaticData(
   for (const item of page.operations ?? []) {
     const info = resolveOperation(doc, item.id);
     if (!info) continue;
-    // The anchors of an operation are under its heading when the page shows titles.
     let prefix = "";
     let heading: string | undefined;
 

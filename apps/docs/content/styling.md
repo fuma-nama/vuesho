@@ -242,3 +242,13 @@ These classes style your components like the UI:
   </div>
 </template>
 ```
+
+## Schema Type Labels
+
+The schemas on [OpenAPI](/api-docs/openapi), [GraphQL](/api-docs/graphql) and [AsyncAPI](/api-docs/asyncapi) pages label each value's type. The label carries the type in `data-type`, so CSS can color it:
+
+```css title="src/theme.css"
+[data-type="string"] {
+  color: var(--color-green-600);
+}
+```

@@ -14,8 +14,6 @@ import { createProject, listenDev, startDev } from "@vuesho/testing/project";
 import { serve as serveSite } from "@vuesho/testing/serve";
 import { epubPlugin } from "../src";
 
-// The book of a site has a chapter for each page with text, in the order of the page tree, with the images of the pages.
-
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
   "base64",
@@ -25,7 +23,6 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>';
 const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "vuesho-epub-")));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-/** A site of pages in the order of `pages`, each with the text of its file in `texts`. */
 function siteOf(texts: Record<string, string | undefined>, ...plugins: Plugin[]) {
   const names = Object.keys(texts).map((file) => file.replace(/\.md$/, ""));
   return createSite({
@@ -47,7 +44,6 @@ function siteOf(texts: Record<string, string | undefined>, ...plugins: Plugin[])
     .config({ site: { name: "Acme Docs" } });
 }
 
-/** The bytes of the book that a build of the site writes at `at`, with `files` in its output, like those of `public/`. */
 async function buildBook(site: Site, files: Record<string, string> = {}, at = "/docs.epub") {
   const { files: output } = await serveSite(site, { output: files }).build();
   const book = output.get(at);
@@ -55,17 +51,14 @@ async function buildBook(site: Site, files: Record<string, string> = {}, at = "/
   return book as Uint8Array;
 }
 
-/** The book of a site, at `/docs.epub` of its build. */
 const bookOf = async (site: Site, files?: Record<string, string>) =>
   open(await buildBook(site, files));
 
-/** The files of a book, with the text of each. */
 function open(book: Uint8Array) {
   const files = unzipSync(book);
   return { names: Object.keys(files), text: (name: string) => strFromU8(files[name]!), files };
 }
 
-/** Parses XHTML as a reader does, so a document that isn't well-formed fails. */
 function parseXhtml(text: string) {
   const document = new new JSDOM().window.DOMParser().parseFromString(
     text,
@@ -92,7 +85,6 @@ describe("the book", () => {
         }),
       ),
     );
-    // `mimetype` is the first file and isn't compressed, so a reader finds the type at a fixed place.
     expect(strFromU8(bytes.subarray(30, 58))).toBe("mimetypeapplication/epub+zip");
     expect(bytes[8]).toBe(0);
 
@@ -179,7 +171,6 @@ A note[^1].
       "https://vuejs.org",
       "/away",
     ]);
-    // Each link leads to a file of the book.
     expect(book.names).toEqual(
       expect.arrayContaining([
         "OEBPS/chapter-0.xhtml",
@@ -284,7 +275,6 @@ A note[^1].
     );
     vi.stubEnv("SOURCE_DATE_EPOCH", undefined);
     onTestFinished(() => void vi.unstubAllEnvs());
-    // The builds are at two times, which a book dated by the clock would show.
     vi.useFakeTimers({ toFake: ["Date"] });
     onTestFinished(() => void vi.useRealTimers());
     vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
@@ -330,15 +320,13 @@ A note[^1].
 });
 
 describe("images", () => {
-  /** Serves `/remote.png`, and a 404 for every other path. */
   async function remote(): Promise<string> {
     const server = createServer((request, response) => {
-      if (request.url === "/remote.png")
+      if (request.url === "/remote.png") {
         response.writeHead(200, { "Content-Type": "image/png" }).end(PNG);
-      // A service whose path looks like an image.
-      else if (request.url === "/internal.png")
+      } else if (request.url === "/internal.png") {
         response.writeHead(200, { "Content-Type": "application/json" }).end('{"secret":1}');
-      else response.writeHead(404).end();
+      } else response.writeHead(404).end();
     }).listen(0);
     onTestFinished(() => void server.close());
     await once(server, "listening");
@@ -389,7 +377,6 @@ describe("images", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     onTestFinished(() => warn.mockRestore());
     const origin = await remote();
-    // A file of the disk, which the book, a public file, never holds.
     const dir = mkdtempSync(path.join(tmpdir(), "vuesho-epub-"));
     onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
     writeFileSync(path.join(dir, "secret.png"), "secret");
@@ -443,7 +430,6 @@ describe("images", () => {
     const file = path.join(dir, "cover.png");
     writeFileSync(file, PNG);
     const origin = await remote();
-    // A path that starts with `/` is a path of the site.
     for (const cover of [path.relative(process.cwd(), file), `${origin}/remote.png`]) {
       const book = await bookOf(siteOf({ "index.md": "Hi.\n" }, epubPlugin({ cover })));
       expect(book.files["OEBPS/cover.png"], cover).toEqual(new Uint8Array(PNG));
@@ -496,7 +482,6 @@ export default createSite(docs.toSource())
   .plugins(epubPlugin({ outputPath: "book/docs.epub" }))
   .config({ site: { name: "Acme" } });
 `,
-        // Every image of the browser build is a file, rather than a data URL in the page.
         "vite.config.ts": `import { defineConfig } from "vite";
 import vuesho from "vuesho/vite";
 
@@ -522,12 +507,10 @@ export default defineConfig({ base: "/docs/", build: { assetsInlineLimit: 0 }, p
     ]);
     expect(book.files["OEBPS/images/0.png"]).toEqual(new Uint8Array(PNG));
     expect(book.files["OEBPS/images/1.png"]).toHaveLength(PNG.length + 1);
-    // A link to a page of the book, written with the base path, leads to its chapter.
     expect(book.text("OEBPS/chapter-1.xhtml")).toContain('<a href="chapter-0.xhtml">home</a>');
     expect(readFileSync(path.join(root, "book/docs.epub"))).toEqual(bytes);
   });
 
-  // The dev server reads no `vite.config.ts`, so its base path is `/`.
   test("the dev server has no book, which only a build writes", async () => {
     const origin = await listenDev(await startDev(root));
     expect((await fetch(`${origin}/docs.epub`)).status).toBe(404);

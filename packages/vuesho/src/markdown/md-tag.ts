@@ -11,7 +11,6 @@ export type MarkdownValue =
 /** A template tag that awaits its values and joins them into Markdown. */
 type MarkdownTag = (strings: TemplateStringsArray, ...values: MarkdownValue[]) => Promise<string>;
 
-/** Stands in for the values while the template is dedented, so a line that holds only a value counts as content. */
 const PLACEHOLDER = "\0";
 
 async function resolveText(value: unknown): Promise<string> {
@@ -26,7 +25,6 @@ export function prefixLines(text: string, prefix: string): string {
   return text.replace(/^.*$/gm, (line) => (line.length === 0 ? empty : prefix + line));
 }
 
-/** The longest run of backticks in a text, which a delimiter of code must be longer than. */
 function findLongestTicks(text: string): number {
   let longest = 0;
   for (const run of text.match(/`+/g) ?? []) longest = Math.max(longest, run.length);
@@ -48,7 +46,6 @@ export const md: MarkdownTag & {
   escape(text: string): string;
 } = Object.assign(
   async function md(strings: TemplateStringsArray, ...values: MarkdownValue[]): Promise<string> {
-    // The template is dedented: its first line and its last when blank go, and the indent its lines share.
     let parts: readonly string[] = strings;
     const lines = strings.join(PLACEHOLDER).split("\n");
 
@@ -95,11 +92,9 @@ export const md: MarkdownTag & {
     },
     code(text: string): string {
       const fence = "`".repeat(findLongestTicks(text) + 1);
-      // A space on each side keeps a backtick at an end of the code apart from the delimiter.
       return /^`|`$/.test(text) ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`;
     },
     table(rows: readonly (readonly string[])[]): string {
-      // A cell is one line, and a `|` ends it, in inline code too, unless it is escaped.
       const cells = rows.map((row) =>
         row.map((cell) =>
           cell.trim().replace(/\s*\n\s*|(?<!\\)\|/g, (match) => (match === "|" ? "\\|" : " ")),
@@ -109,7 +104,6 @@ export const md: MarkdownTag & {
       const widths: number[] = [];
 
       for (const row of cells) {
-        // The delimiter row needs three hyphens.
         for (const [i, cell] of row.entries()) widths[i] = Math.max(widths[i] ?? 3, cell.length);
       }
 

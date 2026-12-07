@@ -13,7 +13,6 @@ function create() {
   return createGraphQL({ input: { store } });
 }
 
-/** What the plugin renders of a page: the props of its body, its table of contents and its Markdown. */
 function pluginOf() {
   const plugin = graphqlPlugin() as unknown as Record<
     "getPageBody" | "getPageToc" | "getPageText",
@@ -26,7 +25,6 @@ function pluginOf() {
   };
 }
 
-/** The data of a page of the source, and what the badge of the page in the page tree shows. */
 const pageOf = (data: object) =>
   data as { title: string; description?: string } & Record<symbol, { meta: object }>;
 
@@ -55,7 +53,6 @@ describe("GraphQL source", () => {
 
     expect(file?.type).toBe("page");
     const data = pageOf(file!.data);
-    // The browser receives the data as JSON, without the schema.
     expect(JSON.parse(JSON.stringify(data))).toEqual({
       title: "Orders",
       description: "List all orders.",
@@ -68,7 +65,6 @@ describe("GraphQL source", () => {
       showDescription: false,
     });
 
-    // The pages of types are opt-in.
     expect(files.some((file) => file.path.startsWith("objects/"))).toBe(false);
     const typeServer = create();
     const typeFiles = await typeServer.staticSource({ includeTypes: true }).files();
@@ -102,7 +98,6 @@ describe("GraphQL source", () => {
     const file = files[0]!;
     expect(file.path).toBe("store.md");
 
-    // The items of a page of a schema show their descriptions in its body.
     const props = pluginOf().props(file.data);
     expect(props.showTitle).toBe(true);
     expect(props.showDescription).toBe(true);
@@ -123,7 +118,6 @@ describe("GraphQL source", () => {
       ]
     `);
 
-    // The page is named after the ID of the schema, which may have a dot.
     const versioned = await createGraphQL({ input: { "store.v2": store } })
       .staticSource({ per: "file" })
       .files();

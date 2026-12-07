@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 ንጥል",
+  "Add Item(story arguments form)": "ንጥል ያክሉ",
+  "Back(story controls)": "ተመለስ",
+  "Breadcrumb(story controls)": "የአሰሳ መንገድ",
+  "Encountered error when rendering the component.(story error boundary)": "ክፍሉን በማሳየት ላይ ስህተት አጋጥሟል።",
+  "Enter value(story arguments form)": "እሴት ያስገቡ",
+  "Fullscreen(story controls)": "ሙሉ ማያ ገጽ",
+  "Not set(story arguments form)": "አልተወሰነም",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "ንጥል ያስወግዱ",
+  "Remove(story arguments form)": "ያስወግዱ",
+  "Reset(story controls)": "ወደ መጀመሪያው ይመልሱ",
+  "Reset(story error boundary)": "ወደ መጀመሪያው ይመልሱ",
+  "Select(story arguments form)": "ይምረጡ",
+  "Show Property(story arguments form)": "Property ያሳዩ",
+  "Switch Field(story controls)": "መስክ ይቀይሩ",
+  "Type(story arguments form)": "ዓይነት",
+  "Unset(story arguments form)": "የተወሰነውን እሴት ያስወግዱ",
+  "Variant(story controls)": "ልዩ ስሪት",
+  "{count} items(story arguments form)": "{count} ንጥሎች"
+}

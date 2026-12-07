@@ -1,8 +1,6 @@
 /**
- * The runtime of the app, which code that Vuesho writes or ships imports by the package's name, so a page has one copy of
- * it: the code that the compiler and the Vite plugin write into a site's modules, and the theme and the UI of
- * `vuesho`, along with the copies of them that `vuesho add` makes, like a copied theme. It changes with those importers
- * in any release. A site's own code uses `vuesho/client`.
+ * The runtime of the app for the code that Vuesho writes or ships, and the copies that `vuesho add` makes. It changes
+ * in any release: a site's own code uses `vuesho/client`.
  *
  * @module
  */

@@ -5,7 +5,6 @@ import { beforeAll, describe, expect, onTestFinished, test } from "vitest";
 import { build, listFiles, listen, runVuesho } from "@vuesho/testing/cli";
 import { createProject, writeProject } from "@vuesho/testing/project";
 
-// These tests run the binary from the build of the package, as a site runs it, so `pnpm build` must run first.
 test(
   "`vuesho build` compiles a site with only its pages for production, without `NODE_ENV` set",
   { timeout: 120_000 },
@@ -18,11 +17,8 @@ test(
     delete env.NODE_ENV;
     const { status, log } = runVuesho(["build", root], { env });
     expect(status, log).toBe(0);
-    // The default config lists the recommended preset without the plugins that need `site.baseUrl`, so nothing warns.
     expect(log).not.toContain("[Vuesho]");
     expect(existsSync(path.join(root, ".output/public/llms.txt"))).toBe(true);
-    // Vue's warnings and the ids of hot updates are code of development, which a production build leaves out. The chunks
-    // of the pages of the content are in a folder of their own.
     const assets = listFiles(path.join(root, ".output/public/assets"));
     const pages = listFiles(path.join(root, ".output/public/_vuesho/m"));
     expect(assets.filter((file) => path.basename(file).startsWith("about-"))).toHaveLength(1);
@@ -68,13 +64,10 @@ export default createSite({ docs: docs.toSource(), blog: blog.toSource({ baseDir
   },
 );
 
-// A hook of Node that fails to find `typescript`, as on a site without it, in the process and its workers.
 const WITHOUT_TYPESCRIPT = `data:text/javascript,${encodeURIComponent(
   'import { registerHooks } from "node:module"; registerHooks({ resolve(specifier, context, next) { if (/^typescript(\\/|$)/.test(specifier)) throw Object.assign(new Error(`Cannot find module "${specifier}"`), { code: "MODULE_NOT_FOUND" }); return next(specifier, context); } });',
 )}`;
 
-// Vue's compiler needs TypeScript for a props type imported from another file, which the components of the UI have, so
-// the UI ships compiled. A component of the site with such a type needs it, as Vue documents.
 test(
   "`vuesho build` renders each include as a component of its own, in the browser's build and the server's",
   { timeout: 120_000 },
@@ -103,7 +96,6 @@ test("a site without TypeScript builds with the UI", { timeout: 120_000 }, async
   expect(status, log).toBe(0);
   expect(readFileSync(path.join(root, ".output/public/index.html"), "utf8")).toContain("Hello.");
 
-  // The hook works: a component of the site whose props type is imported needs TypeScript.
   const typed = await writeProject({
     "content/index.md": "---\ntitle: Home\n---\n\nHello.\n",
     "src/pages/about.vue":
@@ -130,7 +122,6 @@ for (const page of ctx.getPages()) console.log("page", page.url);
 console.log((await ctx.getPageMarkdown("/guide"))?.replaceAll("\\n", "|"));
 console.log("render", ctx.getPageRender("/guide"));
 `,
-        // The script reads the rules of Nitro's config, as development does.
         "nitro.config.ts": 'export default { routeRules: { "/guide": { prerender: false } } };\n',
         "scripts/runtime.ts":
           'import { useRuntimeConfig } from "nitro/runtime-config";\nconsole.log(useRuntimeConfig());\n',
@@ -138,7 +129,6 @@ console.log("render", ctx.getPageRender("/guide"));
       undefined,
       ["nitro"],
     );
-    // The script's path is from the folder the command runs in, and the root of the site follows it.
     const { status, log } = runVuesho(["run", "pages.ts", root], {
       cwd: path.join(root, "scripts"),
     });
@@ -146,13 +136,11 @@ console.log("render", ctx.getPageRender("/guide"));
     expect(log).toContain("page /guide\npage /\n");
     expect(log).toContain("# Guide||## Setup [#setup]||Run it.");
     expect(log).toContain("render dynamic");
-    // Nitro's runtime has no server to run in.
     const runtime = runVuesho(["run", "scripts/runtime.ts"], { cwd: root });
     expect(runtime.status).toBe(1);
     expect(runtime.log).toContain(
       '"scripts/runtime.ts" imports "nitro/runtime-config", a module of Nitro\'s runtime, which `vuesho run` runs without: read a value of the deployment from `process.env`',
     );
-    // An error of the script has its file and line.
     await writeFile(
       path.join(root, "scripts/throws.ts"),
       "const pages: { text: string }[] = [];\nconsole.log(pages[0]!.text);\n",
@@ -167,7 +155,6 @@ console.log("render", ctx.getPageRender("/guide"));
   },
 );
 
-// The build generates the files without Nitro, whose runtime would give its stubs, like an empty runtime config.
 test(
   "an import of Nitro's runtime fails the generation, naming the file and the fix, and a dynamic one on demand builds",
   { timeout: 120_000 },
@@ -222,8 +209,6 @@ export default defineConfig({ plugins: [vuesho()], nitro: { runtimeConfig: { api
   },
 );
 
-// One site for the cases of a build whose config they share. It reads a file by a path relative to its root, leaves a
-// timer running, writes a file from a \`build\` hook, has public files, and lists the recommended preset.
 describe("`vuesho build` of a site with a config, public files and the recommended preset", () => {
   let root: string;
   let out: string;
@@ -235,7 +220,6 @@ describe("`vuesho build` of a site with a config, public files and the recommend
       "greeting.txt": "Hi from the root",
       "public/square.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>\n',
       "public/hello.txt": "hello",
-      // It sits at the path of the route that serves robots.txt, so the test sees which one wins.
       "public/robots.txt": "User-agent: *\nDisallow: /\n",
       "vuesho.config.ts": `import { appendFileSync, readFileSync } from "node:fs";
 import { createSite, recommendedPreset } from "vuesho/config";
@@ -269,8 +253,6 @@ export default createSite(docs.toSource()).plugins(
 );
 `,
     });
-    // The root is relative to the folder the command runs in. A build takes seconds, so a process that the timer keeps
-    // alive is stopped and fails the test.
     result = runVuesho(["build", path.basename(root)], {
       cwd: path.dirname(root),
       timeout: 90_000,
@@ -304,19 +286,17 @@ export default createSite(docs.toSource()).plugins(
     expect(readFileSync(path.join(out, "robots.txt"), "utf8")).toBe("User-agent: *\nDisallow: /\n");
   });
 
-  // Reka UI is bundled into the server, since Node would walk its hundreds of modules again for each page the
-  // generation imports.
   test("the built server bundles Reka UI rather than importing it", () => {
     const server = listFiles(path.join(root, "node_modules/.nitro/vite/services/ssr")).filter(
       (file) => /\.m?js$/.test(file),
     );
     const code = server.map((file) => readFileSync(file, "utf8"));
     expect(code.some((text) => text.includes("reka-ui@"))).toBe(true);
-    for (const [i, text] of code.entries())
+    for (const [i, text] of code.entries()) {
       expect(/\bfrom\s*["']reka-ui["']/.test(text), server[i]).toBe(false);
+    }
   });
 
-  /** The files of the scripts that a page loads first. */
   const initialScripts = (page: string) => {
     const html = readFileSync(path.join(out, page), "utf8");
     const hrefs = [
@@ -326,9 +306,6 @@ export default createSite(docs.toSource()).plugins(
     return hrefs;
   };
 
-  // The parser of search results renders their Markdown with markdown-it, which it imports. It belongs in the chunks the
-  // search dialog loads, not in those a page loads first. It reads the bodies of a table, as no other module of a page
-  // does.
   test("the renderer of search results loads with the search dialog, not with the page", () => {
     const parser = (file: string) => readFileSync(file, "utf8").includes(".tBodies");
     expect(listFiles(path.join(out, "assets")).some(parser)).toBe(true);
@@ -336,16 +313,12 @@ export default createSite(docs.toSource()).plugins(
   });
 
   test("a page loads the code of `Image` only when it renders an image", () => {
-    // A text of an error of `Image` in the browser.
     const image = (file: string) => readFileSync(file, "utf8").includes("whole number of pixels");
     expect(initialScripts("image/index.html").some(image)).toBe(true);
     expect(initialScripts("index.html").some(image)).toBe(false);
   });
 
-  // The app hydrates a page once its layout loads, so a layout that the app imports only once it starts costs a round
-  // trip.
   test("a page in the docs layout of the default theme loads the code of the layout with the page", () => {
-    // The id of the container of the docs layout.
     const docs = (file: string) => readFileSync(file, "utf8").includes("nd-docs-layout");
     expect(initialScripts("index.html").some(docs)).toBe(true);
   });
@@ -437,8 +410,6 @@ export default defineConfig({
       new TextDecoder().decode(bytes.subarray(8, 12)) === "WEBP";
     expect(isWebp(readFileSync(path.join(root, ".output/public/index.webp")))).toBe(true);
     expect(existsSync(path.join(root, ".output/public/live.webp"))).toBe(false);
-    // Takumi stays a package next to the server instead of being bundled, since the bundle would get its WebAssembly
-    // build.
     const server = path.join(root, ".output/server");
     expect(existsSync(path.join(server, "node_modules/@takumi-rs/core/package.json"))).toBe(true);
     expect(
@@ -478,7 +449,6 @@ export default createSite(docs.toSource())
       undefined,
       ["takumi-js"],
     );
-    // Without a preset, Nitro picks its static one.
     build(root, { NITRO_PRESET: "" });
     const info = JSON.parse(readFileSync(path.join(root, ".output/nitro.json"), "utf8"));
     expect(info.preset).toBe("static");

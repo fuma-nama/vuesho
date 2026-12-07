@@ -1,9 +1,6 @@
 import type { StateCore, Token } from "markdown-it";
 import { readIncludeSite, readTag, createVueElement, type ElementOutputs } from "./vue-elements";
 
-// The tree of a page's tokens, and Vue's `v-if` chains on it, which steps and code tabs read, after
-// `packages/shared/show.ts` of Fumadocs, whose branch is `<show when>` where Vuesho's is an arm of a chain.
-
 export interface Node {
   token: Token;
   close?: Token;
@@ -26,7 +23,6 @@ export const createElementNode = (
   children,
 });
 
-/** The nesting of a token in the tree, where the tags of inline elements nest too. */
 function readNesting(token: Token): number {
   if (token.type !== "html_inline") return token.nesting;
 
@@ -65,16 +61,11 @@ export function buildTree(tokens: readonly Token[], inline?: Token): Node[] {
   return root;
 }
 
-/**
- * An inline token keeps its own children. It walks without recursion, since elements nest as deep as a page writes them,
- * deeper than a call stack.
- */
 export function flattenTree(
   nodes: readonly Node[],
   replace?: (node: Node) => readonly Token[] | undefined,
 ): Token[] {
   const out: Token[] = [];
-  // The nodes and closing tokens left, the next last.
   const left: (Node | Token)[] = nodes.toReversed();
   while (left.length > 0) {
     const node = left.pop()!;
@@ -111,16 +102,12 @@ function readArm({ token }: Node): Arm | undefined {
   return { directive, condition: found.value };
 }
 
-/** What Vue skips between the arms of a chain: comments and blank text. */
 const isBetweenArms = ({ token }: Node) =>
   readTag(token)?.kind === "comment" ||
   (token.type === "html_block" && token.content.trimStart().startsWith("<!--")) ||
   token.type === "softbreak" ||
   (token.type === "text" && !token.content.trim());
 
-/**
- * A chain goes on across what Vue skips between its arms.
- */
 function computeGuards(siblings: readonly Node[]): (string | undefined)[] {
   const guards: (string | undefined)[] = [];
   let failed: string[] | undefined;
@@ -132,7 +119,6 @@ function computeGuards(siblings: readonly Node[]): (string | undefined)[] {
     }
 
     if (arm.directive === "v-if") failed = [];
-    // A `v-else` or `v-else-if` outside a chain is none of its arms.
     if (!failed) continue;
     const conditions = failed.map((condition) => `!(${condition})`);
     if (arm.condition !== undefined) conditions.push(`(${arm.condition})`);
@@ -145,10 +131,6 @@ function computeGuards(siblings: readonly Node[]): (string | undefined)[] {
   return guards;
 }
 
-/**
- * Visits a node and its descendants in document order, with the conditions of the branches around each, its own
- * included, outermost first. Returning `skip` skips the children of a node.
- */
 type Visitor = (node: Node, when: readonly string[]) => "skip" | void;
 
 function walk(node: Node, when: readonly string[], visit: Visitor) {
@@ -161,10 +143,6 @@ function walk(node: Node, when: readonly string[], visit: Visitor) {
   }
 }
 
-/**
- * A `<template>` with `v-if`, `v-else-if` or `v-else`, or the content of an include, whose content belongs to the list
- * around it.
- */
 export const isBranch = (node: Node) =>
   readIncludeSite(node.token) !== undefined ||
   (node.token.type === "vue_open" && node.token.info === "template" && readArm(node) !== undefined);
@@ -175,17 +153,6 @@ interface ListItem<T> {
   when: readonly string[];
 }
 
-/**
- * Groups the lists among sibling nodes, like steps and the tabs of code blocks, as `groupLists()` of Fumadocs. A branch
- * doesn't break a list: the nodes inside it are nodes of the list around it, unless one of them ends the list. A list
- * has an item outside branches, and a branch groups the lists inside it otherwise. A list that would end between the
- * arms of a chain ends before the chain, so the arms stay siblings, as Vue needs them.
- *
- * @param test - reads a node as an item of the list; `false` ends the list, and the nodes without a result are its
- *   content. `first` is the first item of the list, and `when` the conditions of the branches around the node.
- * @param build - the nodes that replace the nodes of a list.
- * @returns the siblings, or nothing without a list.
- */
 export function groupLists<T extends object>(
   children: Node[],
   test: (node: Node, first: Node | undefined, when: readonly string[]) => T | false | void,
@@ -193,7 +160,6 @@ export function groupLists<T extends object>(
 ): Node[] | undefined {
   const out: Node[] = [];
   const guards = computeGuards(children);
-  /** The nodes before it are in `out`. */
   let done = 0;
   let changed = false;
   let branches = false;
@@ -271,7 +237,6 @@ export function groupLists<T extends object>(
         continue;
       }
 
-      // The node may start another list.
       close(i);
       i--;
       continue;
@@ -292,9 +257,11 @@ export function groupTree(
   parent?: Node,
 ): Node[] {
   const out = group(nodes, parent) ?? nodes;
-  for (const node of out)
-    if (node.token.type !== "inline" && node.children.length > 0)
+  for (const node of out) {
+    if (node.token.type !== "inline" && node.children.length > 0) {
       node.children = groupTree(node.children, group, isBranch(node) ? parent : node);
+    }
+  }
 
   return out;
 }

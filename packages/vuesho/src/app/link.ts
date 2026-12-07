@@ -31,7 +31,6 @@ export const Link = /* @__PURE__ */ defineComponent(
       const safe = sanitizeHref(href);
 
       if (props.external ?? isExternalHref(href)) {
-        // The attributes given to the link win over these, as in the `Link` of Fumadocs.
         return h(
           "a",
           { href: safe, rel: "noreferrer noopener", target: "_blank", ...attrs },
@@ -39,8 +38,6 @@ export const Link = /* @__PURE__ */ defineComponent(
         );
       }
 
-      // A link to a hash renders a plain anchor without routing, and so does a link without `href`, like an anchor
-      // that only marks a place with its `id`.
       const to = href === "" || href.startsWith("#") ? undefined : router.resolve(href);
       if (!to) {
         return h(
@@ -57,15 +54,12 @@ export const Link = /* @__PURE__ */ defineComponent(
       return h(
         "a",
         mergeProps(attrs, {
-          // A relative `href` stays as written, since the browser resolves it to the same URL.
           href: href.startsWith("/") ? to.href : safe,
           "aria-current": to.path === router.currentRoute.value.path ? "page" : undefined,
           onMouseenter: prefetch,
           onFocus: prefetch,
           onTouchstart: prefetch,
           onClick(event: MouseEvent) {
-            // Only a plain click navigates in the app: the browser handles a click with a modifier, a download and
-            // another target.
             if (event.defaultPrevented || event.button !== 0) return;
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 

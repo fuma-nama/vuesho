@@ -2,7 +2,6 @@
 import { isVNode } from "vue";
 import { isPlainObject } from "@vuesho/stf";
 
-/** Objects of arguments. Other values, like VNodes, are kept as they are. */
 function isArgsObject(value: unknown): value is Record<string, unknown> {
   return isPlainObject(value) && !isVNode(value);
 }
@@ -26,10 +25,7 @@ export function mergeArgs(target: unknown, source: unknown): unknown {
   return out;
 }
 
-/**
- * The props and the slots that render a component with `args`. An argument named after a slot, like `#default`, holds
- * the content of that slot, as `children` holds the content of a React component.
- */
+/** The props and the slots that render a component with `args`, where an argument like `#default` holds a slot. */
 export function splitArgs(args: Record<string, unknown>): {
   props: Record<string, unknown>;
   slots: Record<string, unknown>;
@@ -38,7 +34,6 @@ export function splitArgs(args: Record<string, unknown>): {
   const slots: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(args)) {
     if (!key.startsWith("#")) props[key] = value;
-    // An unset slot keeps the content the component gives it.
     else if (value !== undefined) slots[key.slice(1)] = value;
   }
   return { props, slots };

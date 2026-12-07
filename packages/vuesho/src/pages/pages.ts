@@ -10,7 +10,7 @@ import {
 import { createSiteI18n } from "../i18n/i18n";
 import { renderPageForm } from "../markdown/outputs-server";
 import { loadHeadingIds, moduleKey, type ModuleRef } from "../markdown/site";
-import { normalizeUrlPath } from "../routes/paths";
+import { encodePath, normalizeUrlPath } from "../routes/paths";
 import {
   matchRoute,
   respondNotFound,
@@ -49,7 +49,6 @@ import {
 } from "./app-data";
 import { serializeLayoutProps, serializePageData, serializePageTree, toJson } from "./serialize";
 
-// The modules of pages that a response uses, which the build records for each file it writes.
 const usedModules = new AsyncLocalStorage<Set<string>>();
 
 export const recordModules = <T>(modules: Set<string>, run: () => Promise<T>) =>
@@ -74,7 +73,6 @@ export function createPages({
   // Its head and browser build are read at render time, since a new evaluation of the server replaces them.
   env: Pick<SiteEnv, "head" | "assets">;
 }) {
-  /** The result of the latest plugin whose content hook `name` gives one for the page. */
   async function fromLatestPlugin<K extends keyof ContentHooks>(
     name: K,
     page: Page,
@@ -86,8 +84,6 @@ export function createPages({
     }
   }
 
-  // A page of a collection has its file from the root of the project, which a built server keeps, without the query of
-  // its module, and a page of a source read at runtime, like a folder of Markdown, its path from where the server runs.
   function getPageFile(page: Page): string | undefined {
     const ref = (page.data as { [moduleKey]?: ModuleRef })[moduleKey];
     if (ref || page.absolutePath === undefined) return ref?.file.split("?")[0];
@@ -95,7 +91,6 @@ export function createPages({
     return relative(process.cwd(), page.absolutePath).split(sep).join("/");
   }
 
-  // The pages of each file, built once per version of the content, which the loader is a new object for.
   const byFiles = createCache<Map<string, Page[]>>();
 
   async function transformPage(data: PageData, env: PageEnv): Promise<PageData> {
@@ -104,7 +99,6 @@ export function createPages({
 
     let out: PageData = Object.freeze(defined);
 
-    // Plugins run in order, each on the data the one before returned, so a later plugin's field wins.
     for (const plugin of plugins) {
       const changed = await plugin.transformPage?.call(ctx, out, env);
       if (changed) out = Object.freeze({ ...out, ...changed });
@@ -126,7 +120,6 @@ export function createPages({
     );
   }
 
-  // By key, the site's head wins over those of plugins, where a later plugin wins, which win over the theme's.
   async function collectHead(
     page: PageEnv,
     pageData: PageData,
@@ -137,7 +130,6 @@ export function createPages({
       ...plugins.map((plugin) => plugin.head?.call(ctx, at)),
     ]);
 
-    // A later list wins by key. The theme runs in Vite, so the URLs of its tags have the base path already.
     const tags = mergeHead(
       env.head ?? [],
       ...[...ofPlugins, own].map((list) => addBaseToTags(list, ctx.base)),
@@ -146,8 +138,6 @@ export function createPages({
     return tags.length > 0 ? { head: tags } : {};
   }
 
-  // With `outputs`, the content has the ids of the headings that the render of the page's outputs gives. That render
-  // reads the content with `outputs: false`.
   async function resolveBodyContent(
     page: Page,
     owner: string,
@@ -156,9 +146,6 @@ export function createPages({
     const body = await ctx.getPageBody(page);
     const mod = body && "load" in body ? await body.load() : undefined;
 
-    // A link to a file leads to its page in the language of the linking page, which may show the fallback language,
-    // and for a dynamic file, to the page with the linking page's params. A file in two collections leads to its page
-    // in the source of the linking page first. A link to no page stays as written.
     let links: Record<string, string> | undefined;
 
     if (mod?.links?.length) {
@@ -180,13 +167,10 @@ export function createPages({
         return out;
       });
 
-      for (const key of mod.links) {
-        const [file, hash] = key.split("#", 2);
-
-        // A page of the file in the language of the linking page, with its params, and of its type if one is.
+      for (const { file, suffix } of mod.links) {
         let found: Page | undefined;
 
-        for (const other of pagesOfFiles.get(file ?? "") ?? []) {
+        for (const other of pagesOfFiles.get(file) ?? []) {
           if (other.locale !== page.locale) continue;
           const params = Object.entries(other.params ?? {});
           if (!params.every(([name, value]) => page.params?.[name] === value)) continue;
@@ -198,7 +182,7 @@ export function createPages({
           }
         }
 
-        if (found) links[key] = hash === undefined ? found.url : `${found.url}#${hash}`;
+        if (found) links[file + suffix] = encodePath(found.url) + suffix;
       }
     }
 
@@ -219,7 +203,6 @@ export function createPages({
 
       usedModules.getStore()?.add(body.file);
 
-      // A page imports a chunk that the build kept private from a URL that names the page.
       const file = files.private && parsePageChunkFile(files.url);
       const module = file ? formatPrivateModuleUrl(ctx.base, page.url, file) : files.url;
       const { css, js } = await collectNavigationFiles(build, files, module);
@@ -265,13 +248,10 @@ export function createPages({
       ...(links && { links }),
       ...(imageSizes && { imageSizes }),
       ...(headingIds && { headingIds }),
-      // The render of a page's outputs reads no head.
       ...(outputs && (await collectHead(env, pageData))),
     };
   }
 
-  // A page of a page route, or none for a 404. A page read for its data alone, like for its Markdown, has no head and
-  // leaves out the content of other pages, which only its component renders.
   async function loadRoutePage(
     entry: Entry,
     env: PageEnv & { route: PageRoute },
@@ -283,7 +263,6 @@ export function createPages({
     const info = entry.info!;
     const at: PageRouteEnv = { params, lang: route.lang, request };
 
-    // A function that returns `undefined` means a 404.
     const [own, view, props, contentOf] = await Promise.all([
       info.data ? info.data(at) : {},
       info.view?.(at),
@@ -292,7 +271,6 @@ export function createPages({
     ]);
 
     if (own === undefined || (info.kind === "view" && !view) || props === undefined) {
-      // A page the build generates can't be a 404.
       if (route.render === "static" && routes.findListed(url)?.entry === entry) {
         throw new VueshoError(
           `${entry.owner} returns nothing for "${url}", which its \`staticParams\` list: return its page, or leave its params out.`,
@@ -307,7 +285,6 @@ export function createPages({
     const serializedData = await toJson<PageData>(pageData, owner, "pageData");
     const head = whole ? await collectHead(env, pageData) : undefined;
 
-    // The content of the other pages that the page shows, by key.
     let shown: Record<string, PageBodyContent> | undefined;
     if (contentOf) {
       const entries = await Promise.all(
@@ -351,7 +328,6 @@ export function createPages({
     };
   }
 
-  // The title comes first, so the Markdown is never empty.
   async function composeMarkdown(env: HeadEnv, text: string | undefined): Promise<string> {
     text = text?.trim() || undefined;
 
@@ -366,12 +342,6 @@ export function createPages({
     return markdown;
   }
 
-  /**
-   * The page at a URL as hooks receive it, its content page or a page of its page route, whose data, content and
-   * Markdown are read when asked, or none. A page of a route reads the request only where it renders on demand, since
-   * only there does its function tell whether a page is there, and the build generates the others, so their data is
-   * read alone.
-   */
   function resolvePage(path: string, request?: Request) {
     const url = normalizeUrlPath(path);
     const found = routes.resolve(url);
@@ -400,13 +370,11 @@ export function createPages({
     const own = dynamic ? request : undefined;
     const renderPage = () => loadRoutePage(entry, env, params, own, false);
 
-    // A page the build generates reads its data alone, and one on demand renders to tell whether it is there.
     async function loadData() {
       if (!dynamic && routes.findListed(url)?.entry === entry) return ctx.getPageData(route, url);
       return (await renderPage())?.pageData;
     }
 
-    // The Markdown of its form, or of its route's `markdown`, after the page tells it is there.
     const { form, markdown } = entry.info!;
     async function renderPageMarkdown() {
       const content = await renderPage();
@@ -446,7 +414,6 @@ export function createPages({
     fromLatestPlugin,
     getPageFile,
     async getPageData(target: Page | PageRoute, path?: string): Promise<PageData> {
-      // Only a page route has `pages`.
       if ("pages" in target) {
         const entry = routes.findRouteEntry(target);
         if (!entry) {
@@ -493,7 +460,6 @@ export function createPages({
         { page, path: page.url, lang: page.locale ?? ctx.defaultLanguage },
       );
     },
-    // The data of a page names the modules of its build, which the app of another build mustn't mix with its own.
     async getContent(path: string, request?: Request) {
       const content = await resolvePage(path, request)?.loadContent();
       return content && env.assets ? { ...content, build: env.assets.entry } : content;
@@ -506,21 +472,18 @@ export function createPages({
     },
     getPageMarkdown: async (path: string, request?: Request) =>
       resolvePage(path, request)?.loadMarkdown?.(),
-    /** The content of a page without its table of contents and the ids its render gives, which the render reads. */
     async loadContentWithoutOutputs(page: Page): Promise<PageContent> {
       const own: PageEnv = { page, path: page.url, lang: page.locale ?? ctx.defaultLanguage };
       const content = await loadContentPage(page, own, false);
 
       return env.assets ? { ...content, build: env.assets.entry } : content;
     },
-    // A chunk the build kept private, for the page whose module loads it, or a 404.
     async servePrivateModule(key: string, file: string): Promise<Response> {
       const url = parsePrivateModuleKey(key);
       const page = url === undefined ? undefined : ctx.getPage(url);
       const body = page && (await ctx.getPageBody(page));
       if (!body || !("file" in body)) return respondNotFound();
 
-      // Only a chunk that the page's module loads from its folder.
       const build = env.assets;
       const files = await build?.getModuleFiles(body.file);
       const loads = files?.private?.includes(file) || files?.lazy?.includes(file);
@@ -541,7 +504,6 @@ export function createPages({
 }
 
 export function pagesPlugin(): Plugin {
-  // A tree serializes once, and the content a request reads has trees of its own.
   const trees = createCache<Promise<SerializedPageTree>>();
 
   return {
@@ -553,7 +515,6 @@ export function pagesPlugin(): Plugin {
       if (pages.hasPrivateModules()) {
         createApi({
           path: `${PRIVATE_MODULES}[page]/[file]`,
-          // Only a page that renders on demand has private chunks.
           render: "dynamic",
           page: (params) => parsePrivateModuleKey(params.page),
           GET: (_request, { params }) => pages.servePrivateModule(params.page, params.file),
@@ -589,8 +550,6 @@ export function pagesPlugin(): Plugin {
         });
       }
 
-      // One route serves the page data of every language, and follows its page, so the build generates the data of the
-      // pages it generates.
       createDataRoute({
         path: PAGE_DATA_ROUTE,
         staticParams: () => {

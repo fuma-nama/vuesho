@@ -15,14 +15,6 @@ import { slug as githubSlug } from "github-slugger";
 import { warn } from "../site/error";
 import { appStateKey, headingIdsKey } from "./composables";
 
-// The components that compiled pages render around their content so that the outputs of a page come from its render:
-// the server renders a page's outputs component, whose recorders keep the vnodes the page rendered, which the walk of
-// `markdown/outputs-server.ts` reads, and a heading whose id depends on the render takes the id the walk gave it.
-
-/**
- * What a component of the outputs rendered: its content, or each call of its slots, with their props, and the props it
- * receives, as Vue resolves the page's.
- */
 export interface Recorded {
   content?: VNode[];
   calls: { name: string; props: unknown; vnodes: VNode[] }[];
@@ -31,10 +23,8 @@ export interface Recorded {
 
 const records = new WeakMap<object, Recorded>();
 
-/** What a component of the outputs recorded, by the object of its `_r` prop. */
 export const getRecord = (key: object): Recorded | undefined => records.get(key);
 
-/** Where the root of an outputs component, a page's or an include's, gives the vnodes of its content. */
 export const contentKey: InjectionKey<(vnodes: VNode[]) => void> = Symbol.for("vuesho:outputs");
 
 /** The root of an outputs component, which gives the vnodes of its content to the component around it. */
@@ -52,13 +42,25 @@ export const MdRoot = /* @__PURE__ */ defineComponent({
   },
 });
 
-/**
- * The slot calls around the vnodes being created, set while a slot of a component that holds headings runs, which is
- * synchronous: a heading's key takes them when its vnode is created.
- */
-const path: string[] = [];
+const slotCallPath: string[] = [];
 
-/** The key of an include that a loop or a slot repeats, which the keys of its headings start with. */
+const FNV_OFFSET_BASIS = 0x811c9dc5;
+const FNV_PRIME = 0x01000193;
+
+function hashSlotProps(props: unknown): string {
+  let json: string | undefined;
+  try {
+    json = JSON.stringify(props);
+  } catch {}
+  if (json === undefined) return "";
+
+  let hash = FNV_OFFSET_BASIS;
+  for (let i = 0; i < json.length; i++) {
+    hash = Math.imul(hash ^ json.charCodeAt(i), FNV_PRIME);
+  }
+  return (hash >>> 0).toString(36);
+}
+
 const includeKey: InjectionKey<string> = Symbol.for("vuesho:include-key");
 
 /**
@@ -67,7 +69,7 @@ const includeKey: InjectionKey<string> = Symbol.for("vuesho:include-key");
  * with one key render the same content.
  */
 export const computeHeadingKey = (site: number, loops: readonly unknown[]) =>
-  `${inject(includeKey, "")}${site}|${loops.map(String).join(",")}|${path.join("/")}/`;
+  `${inject(includeKey, "")}${site}|${loops.map(String).join(",")}|${slotCallPath.join("/")}/`;
 
 /**
  * A component of a page's content. In the outputs render, it records each call of the component's slots (`_r`); in
@@ -101,14 +103,11 @@ export const MdComponent = /* @__PURE__ */ defineComponent({
 
     if (props._r) {
       records.set(props._r, record);
-      // An include is a component whose root gives its content.
       provide(contentKey, (vnodes) => {
         record.content = vnodes;
       });
     }
 
-    // The props the component receives, which the walk gives its form: a component that declares the same props takes
-    // the page's as Vue resolves them, like `true` for a bare attribute of a `Boolean` prop.
     const declared =
       typeof props._md === "string" ? undefined : (props._md as ComponentOptions).props;
 
@@ -128,7 +127,6 @@ export const MdComponent = /* @__PURE__ */ defineComponent({
 
       const recordedProps = PropsRecorder && h(PropsRecorder, attrs);
 
-      // The outputs read nothing a component without slots renders, but an include's content, so they leave it out.
       if (props._r && !props._include && Object.keys(slots).length === 0) {
         return recordedProps ?? null;
       }
@@ -137,36 +135,18 @@ export const MdComponent = /* @__PURE__ */ defineComponent({
 
       for (const name of Object.keys(slots)) {
         wrapped[name] = (own) => {
-          if (props._path) {
-            // A short hash of the props of the call, as a part of the key of the headings it renders.
-            let text: string | undefined;
-            try {
-              text = JSON.stringify(own);
-            } catch {
-              // Props that JSON can't hold, like a cycle, leave the calls apart by their order alone.
-            }
-
-            // FNV-1a, which gives the server and the browser the same key for the same props.
-            const json = text ?? "";
-            let hash = 0x811c9dc5;
-            for (let i = 0; i < json.length; i++)
-              hash = Math.imul(hash ^ json.charCodeAt(i), 0x01000193);
-
-            path.push(`${name}:${text === undefined ? "" : (hash >>> 0).toString(36)}`);
-          }
+          if (props._path) slotCallPath.push(`${name}:${hashSlotProps(own)}`);
 
           try {
             const vnodes = slots[name]!(own);
             if (props._r) record.calls.push({ name, props: own, vnodes });
             return vnodes;
           } finally {
-            if (props._path) path.pop();
+            if (props._path) slotCallPath.pop();
           }
         };
       }
 
-      // An element takes the content of its default slot, and the outputs render the content of an element a rule
-      // adds, like code tabs, as their Markdown has it, every tab included.
       if (typeof props._md === "string") return h(props._md, attrs, wrapped.default?.(undefined));
       if (props._rule && props._r) return wrapped.default?.(undefined);
 
@@ -176,8 +156,7 @@ export const MdComponent = /* @__PURE__ */ defineComponent({
   },
 });
 
-/** The ids that headings without an id from the server took, so two of them don't take one. */
-const slugged = new WeakMap<object, Set<string>>();
+const takenIdsOfPage = new WeakMap<object, Set<string>>();
 
 /** The slug of the page's headings, which a heading without an id from the server slugs its text with. */
 export const headingSlugKey: InjectionKey<(text: string) => string> =
@@ -193,7 +172,6 @@ export const MdHeading = /* @__PURE__ */ defineComponent({
   setup(props, { slots }) {
     const pageIds = inject(headingIdsKey, undefined);
 
-    // Each instance of a key claims the first index that no other instance holds.
     const claimed = pageIds?.claimed.get(props._key) ?? new Set<number>();
     pageIds?.claimed.set(props._key, claimed);
 
@@ -205,14 +183,12 @@ export const MdHeading = /* @__PURE__ */ defineComponent({
     let id = pageIds?.ids[props._key]?.[index];
 
     if (id === undefined) {
-      // A heading the server didn't render, like one that renders once its component is mounted, slugs its text apart
-      // from the page's ids.
       const slug = inject(headingSlugKey, githubSlug);
 
       let takenIds: Set<string> | undefined;
       if (pageIds) {
-        takenIds = slugged.get(pageIds) ?? new Set(Object.values(pageIds.ids).flat());
-        slugged.set(pageIds, takenIds);
+        takenIds = takenIdsOfPage.get(pageIds) ?? new Set(Object.values(pageIds.ids).flat());
+        takenIdsOfPage.set(pageIds, takenIds);
       }
 
       const base = slug(props.text);

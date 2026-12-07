@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The playground of an operation sends its request from the browser, through the proxy that the data route of the
-// document names, and shows the response.
 import { afterEach, expect, test, vi } from "vitest";
 import { createApp, h, type Component } from "vue";
 import { mount, stubBrowser } from "@vuesho/testing/dom";
@@ -16,7 +14,6 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** An operation of the method QUERY of OpenAPI 3.2, which has a body. */
 const search: Document = {
   openapi: "3.2.0",
   info: { title: "Search", version: "1.0.0" },
@@ -47,11 +44,7 @@ const button = (text: string) =>
   [...document.querySelectorAll("button")].find((each) => each.textContent?.trim() === text);
 const dialog = () => document.querySelector('[role="dialog"]')!;
 
-/**
- * Mounts `Page` with the operation of `search`, sends its request from the playground, and gives the request that
- * `fetch` received.
- */
-async function sendRequest(Page: Component, extra: { proxyUrl?: string } = {}) {
+async function openPlayground(Page: Component, extra: { proxyUrl?: string } = {}) {
   const requests: [string, RequestInit][] = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init = {}) => {
     requests.push([String(url), init]);
@@ -69,15 +62,20 @@ async function sendRequest(Page: Component, extra: { proxyUrl?: string } = {}) {
   provide(app);
   mount(app);
 
-  // The trigger is in the chunk of the playground, which the page imports once it renders.
   await vi.dynamicImportSettled();
   await vi.waitFor(() => expect(button("Try in Playground")).toBeDefined());
   button("Try in Playground")!.click();
   await vi.dynamicImportSettled();
-  const send = () =>
-    document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]');
-  await vi.waitFor(() => expect(send()?.textContent).toContain("Send"));
-  send()!.click();
+  await vi.waitFor(() => expect(sendButton()?.textContent).toContain("Send"));
+  return requests;
+}
+
+const sendButton = () =>
+  document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]');
+
+async function sendRequest(Page: Component, extra: { proxyUrl?: string } = {}) {
+  const requests = await openPlayground(Page, extra);
+  sendButton()!.click();
 
   await vi.waitFor(() => expect(requests).toHaveLength(1));
   const [url, init] = requests[0]!;
@@ -108,7 +106,6 @@ test("the playground sends a QUERY request through the proxy, with the method in
     body: JSON.stringify({ q: "vue" }),
   });
 
-  // The status, the time it took, the size and the body, formatted.
   const body = JSON.stringify({ results: ["vuesho"] }, null, 2);
   await vi.waitFor(() => expect(dialog().textContent).toContain(body));
   expect(dialog().textContent).toMatch(/200\s+OK\d+ ms · 22 BBodyHeaders1Copy Text\{/);
@@ -135,4 +132,22 @@ test("a page with the default `storageKeyPrefix` doesn't read the server kept un
   );
 
   expect((await sendRequest(OpenAPIPage)).url).toBe("https://api.example.com/v1/search");
+});
+
+test("the playground doesn't send a JSON body that doesn't parse, and points to it", async () => {
+  const requests = await openPlayground(OpenAPIPage);
+  [...dialog().querySelectorAll('[role="tab"]')]
+    .find((each) => each.textContent?.trim() === "JSON")!
+    .dispatchEvent(new MouseEvent("mousedown", { button: 0, bubbles: true }));
+  await vi.waitFor(() =>
+    expect(dialog().querySelector("textarea[data-json-editor]")).not.toBeNull(),
+  );
+  const editor = dialog().querySelector<HTMLTextAreaElement>("textarea[data-json-editor]")!;
+  editor.value = '{ "q": ';
+  editor.dispatchEvent(new Event("input"));
+  await vi.waitFor(() => expect(editor.validity.valid).toBe(false));
+
+  sendButton()!.click();
+  await vi.waitFor(() => expect(document.activeElement).toBe(editor));
+  expect(requests).toEqual([]);
 });

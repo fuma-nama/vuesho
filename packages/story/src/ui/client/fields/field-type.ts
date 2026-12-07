@@ -23,7 +23,6 @@ export function useFieldType(
   node: MaybeRefOrGetter<TypeNode>,
 ): { node: Readonly<Ref<TypeNode>>; selector: Readonly<Ref<TypeSelector | undefined>> } {
   const engine = useDataEngine();
-  // Stored outside the arguments, as a value can match several members.
   const selections = useNamespace({ namespace: "unions", initial: () => ({}) });
   const [selected, setSelected] = useFieldValue<number | undefined>(
     () => [stringifyFieldKey(toValue(fieldName))],

@@ -15,12 +15,9 @@ import type {
   CodeToHastOptionsCommon,
   HighlighterCore,
 } from "shiki";
-// The type is that of the entry `vuesho/highlight`, since its module would bring the compiler into this build, which the
-// declarations of a relative import follow.
 import type { Highlighter } from "vuesho/highlight";
 
 // Declared here rather than taken from Fumadocs, whose declarations bring the types of ESTree with their augmentations.
-// The omit is distributive, since the code themes are a union of `theme` and `themes`.
 type Options<
   T = CodeToHastOptionsCommon<BundledLanguage> &
     CodeOptionsMeta &
@@ -40,8 +37,7 @@ export function createShikiHighlighter(
   shiki: HighlighterCore | (() => HighlighterCore | PromiseLike<HighlighterCore>),
   options: Options = {},
 ): ShikiHighlighter {
-  // Fumadocs calls the function for each language it loads, so the factory creates the instance once, or again after a
-  // creation that failed.
+  // Fumadocs calls the function for each language it loads.
   const factory =
     typeof shiki === "function" ? createShikiFactory({ init: async () => shiki() }) : undefined;
 

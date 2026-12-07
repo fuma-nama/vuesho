@@ -41,17 +41,12 @@ function resolveBuiltUrl({ base, experimental }: ResolvedConfig, file: string): 
 }
 
 async function ensureTransformed(environment: DevEnvironment, id: string) {
-  if (!environment.moduleGraph.getModuleById(id)?.transformResult)
+  if (!environment.moduleGraph.getModuleById(id)?.transformResult) {
     await environment.transformRequest(id);
+  }
   return environment.moduleGraph.getModuleById(id);
 }
 
-/**
- * Links the modules a page rendered to the files the browser loads for them, as Vite's SSR guide does. Nitro's `?assets`
- * names entries at build time, so it misses the layouts and slots that a theme loads lazily. In development, a page
- * inlines each stylesheet as `<style data-vite-dev-id>`, which Vite's client takes over, as Astro's
- * `astro:dev-css-content-cache` does.
- */
 export function assetsPlugins(state: State): Plugin[] {
   const { getProject: use } = state;
   const compiled = new Map<string, string>();
@@ -60,7 +55,7 @@ export function assetsPlugins(state: State): Plugin[] {
   const cssCache: Plugin = {
     name: "vuesho:assets:css",
     apply: "serve",
-    // After Vite's plugin of CSS compiles a stylesheet, and before its post plugin turns it into JavaScript
+    // Runs between Vite's plugin of CSS and its post plugin, which turns the stylesheet into JavaScript
     // (`resolvePlugins()` of Vite).
     transform(code, id) {
       if (this.environment.config.consumer === "server" && isCSSRequest(id)) compiled.set(id, code);
@@ -91,7 +86,6 @@ export function assetsPlugins(state: State): Plugin[] {
         const { config } = this.environment;
         if (config.consumer !== "client") return;
 
-        // The SSR context names no virtual module or module with a query, except a page.
         const files = Object.values(bundle);
         const chunks = files.filter((file) => file.type === "chunk");
         const index = new Map(chunks.map((chunk, i) => [chunk.fileName, i]));
@@ -157,7 +151,6 @@ export default toClientBuild(manifest, { entry: ${JSON.stringify(toRootId(config
         const file = path.resolve(config.root, module);
         const environment = this.environment as DevEnvironment;
 
-        // What loads lazily is linked once it renders (`dynamicDeps`, https://vite.dev/guide/api-environment-instances).
         const imported = new Set<string>();
         const files = new Set([readModuleId(file).file]);
         const seen = new Set<EnvironmentModuleNode>();

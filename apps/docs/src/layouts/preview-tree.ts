@@ -2,7 +2,6 @@ import { Book, Palette, Rocket, Server, Terminal } from "@lucide/vue";
 import { flattenTree } from "vuesho/page-tree";
 import type * as PageTree from "vuesho/page-tree";
 
-/** The URL of the story frame of the layouts, `src/pages/story/layouts/[...path].vue`. */
 export const frameUrl = "/story/layouts";
 
 function createPage(name: string, path: string, description: string, icon?: PageTree.Item["icon"]) {
@@ -15,10 +14,6 @@ function createPage(name: string, path: string, description: string, icon?: Page
   } satisfies PageTree.Item;
 }
 
-/**
- * The page tree of the preview, as in the layout previews of Fumadocs' docs. Its pages are paths of the frame, so
- * navigating in the preview keeps the story on screen. Its two root folders are the tabs of the layouts.
- */
 export const tree: PageTree.Root = {
   name: "Docs",
   children: [
@@ -79,5 +74,4 @@ export const tree: PageTree.Root = {
   ],
 };
 
-/** The pages of the tree, in sidebar order. */
 export const pages = flattenTree(tree.children);

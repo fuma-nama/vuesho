@@ -15,8 +15,6 @@ const className = computed(() =>
     props.class,
   ),
 );
-// The indicator of Reka UI measures the active tab for its size, thickness and position. Its top centers it, since the
-// tabs are centered in the list.
 </script>
 
 <template>

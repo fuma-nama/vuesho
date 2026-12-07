@@ -14,7 +14,6 @@ export function lucideIconsPlugin(
   } = {},
 ): Plugin {
   const { defaultIcon } = options;
-  // Like the `icon` option of the loader, a node whose icon is already a component keeps it.
   function replaceIcon<T extends PageTree.Node>(node: T): T {
     if (node.icon === undefined || typeof node.icon === "string") {
       const icon = node.icon ?? defaultIcon;

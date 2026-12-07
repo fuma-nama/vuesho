@@ -1,4 +1,4 @@
-// Ported from `packages/openapi/src/utils/create-page.tsx` of Fumadocs at `fumadocs-openapi@12.6.7`.
+// Ported from `packages/openapi/src/utils/create-page.tsx` of Fumadocs.
 
 import {
   computed,
@@ -306,7 +306,6 @@ export function useTypeScriptDefinitions(
 
 let defaultCodeUsages: CodeUsageGeneratorRegistry | undefined;
 
-/** The generator of TypeScript definitions loads when a definition is first generated. */
 const defaultTypeScriptDefinitions: NonNullable<
   OpenAPIRuntimeOptions["generateTypeScriptDefinitions"]
 > = (schema, ctx) =>
@@ -343,7 +342,6 @@ export function createOpenAPIRenderer({
     highlighter,
     components: {
       SchemaUI,
-      // This fills in the Markdown, code block and heading that the page didn't replace.
       ...createPageComponents({ highlighter, components: { Markdown, CodeBlock, Heading } }),
       Layout,
       ...layouts,
@@ -375,15 +373,15 @@ export function createOpenAPIRenderer({
       provide(OpenAPIKey, runtime);
       provide(RenderContextKey, ctx);
 
-      /** The UI of the operation of a path or a webhook, which fails when the document has none. */
       function renderOperation(type: "operation" | "webhook", name: string, method: HttpMethods) {
         const { dereferenced, resolve } = runtime.value.doc;
         const what = type === "operation" ? "path" : "webhook";
         const pathItem = resolve(
           type === "operation" ? dereferenced.paths?.[name] : dereferenced.webhooks?.[name],
         );
-        if (!pathItem)
+        if (!pathItem) {
           throw new Error(`[Vuesho] The ${what} ${name} isn't in the OpenAPI document.`);
+        }
         const operation = pathItem[method];
         if (!operation) {
           throw new Error(

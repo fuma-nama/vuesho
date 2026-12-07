@@ -26,7 +26,6 @@ const schemaKeys = computed(() =>
 );
 const options = computed(() => {
   const field = props.field as Schema & {
-    /** Renders the fields only when added. Defaults to `true` for objects with over 100 properties. */
     "x-playground-lazy"?: boolean;
   };
   const {

@@ -19,8 +19,8 @@ test("a dynamic file is a page per params, and a file at a literal path wins", a
       collectionOf({
         "[framework]/meta.json": { staticParams: [{ framework: "waku" }, { framework: "astro" }] },
         "[framework]/deploy.md": { title: "Deploy" },
-        // This file is a page only for the values that both its folder and its frontmatter list.
         "[framework]/adapters.md": { title: "Adapters", staticParams: [{ framework: "astro" }] },
+        "[framework]/next.md": { title: "Next", staticParams: [{ framework: "next" }] },
         "astro/deploy.md": { title: "Deploy on Astro" },
       }).toSource(),
     ),
@@ -40,6 +40,7 @@ test("a dynamic file is a page per params, and a file at a literal path wins", a
   expect(pages.map((page) => page.url).sort()).toEqual([
     "/astro/adapters",
     "/astro/deploy",
+    "/next/next",
     "/waku/deploy",
   ]);
   expect((await site.build()).paths).toEqual(
@@ -84,6 +85,27 @@ test("the pages of a dynamic file are each a page in every language: their own t
   expect(ctx.getFallbackOrigin(ctx.getPage("/cn/astro/deploy")!)).toBeUndefined();
 });
 
+test("a shared meta file lists params, and a file of the language comes before a shared one, which comes before the fallback", async () => {
+  const i18n = defineI18n({ languages: ["en", "cn", "jp"], defaultLanguage: "en" });
+  const site = serve(
+    createSite(
+      collectionOf({
+        "[framework]/meta.$.json": { staticParams: [{ framework: "waku" }] },
+        "[framework]/deploy.md": { title: "Deploy" },
+        "notes.md": { title: "Notes" },
+        "notes.$.md": { title: "Shared Notes" },
+        "notes.cn.md": { title: "笔记" },
+      }).toSource(),
+      { i18n },
+    ),
+  );
+
+  expect(await content(site, "/en/waku/deploy")).toMatchObject({ params: { framework: "waku" } });
+  expect((await content(site, "/en/notes")).pageData.title).toBe("Notes");
+  expect((await content(site, "/cn/notes")).pageData.title).toBe("笔记");
+  expect((await content(site, "/jp/notes")).pageData.title).toBe("Shared Notes");
+});
+
 test("the data of a file at each params, which the build ran from code, is the data of each page and folder", async () => {
   const at = (entries: Record<string, object>) => ({
     "~at": Object.fromEntries(
@@ -93,7 +115,6 @@ test("the data of a file at each params, which the build ran from code, is the d
   const site = serve(
     createSite(
       collectionOf({
-        // This stands for the data module that the build writes for a `meta.ts`.
         "[framework]/meta.json": {
           staticParams: [{ framework: "waku" }, { framework: "astro" }],
           ...at({ waku: { title: "Waku", pages: ["index"] }, astro: { title: "Astro" } }),
@@ -109,13 +130,53 @@ test("the data of a file at each params, which the build ran from code, is the d
     ),
   );
   expect((await content(site, "/astro")).pageData.description).toBe("Start on Astro.");
-  // The `data` of a page holds its own values, without the table of every params.
   expect(await content(site, "/waku")).toHaveProperty("data", {
     title: "Quick Start",
     description: "Start on Waku.",
   });
   const tree = getSiteContext().getPageTree();
   expect(tree.children.map((node) => node.name).sort()).toEqual(["Astro", "Waku"]);
+});
+
+test("a meta file of a dynamic folder can give its data asynchronously, at the params its pages fill", async () => {
+  const runs: string[] = [];
+  const site = serve(
+    createSite({
+      files: [
+        {
+          type: "meta",
+          path: "[framework]/meta.json",
+          data: { staticParams: [{ framework: "waku" }, { framework: "astro" }] },
+          dataAt: async ({ framework }) => {
+            runs.push(framework!);
+            return { title: framework!.toUpperCase() };
+          },
+        },
+        { type: "page", path: "[framework]/index.md", data: { title: "Home" } },
+      ],
+    }),
+  );
+  expect((await site(toPageDataPath("/waku"))).status).toBe(200);
+  const tree = getSiteContext().getPageTree();
+  expect(tree.children.map((node) => node.name).sort()).toEqual(["ASTRO", "WAKU"]);
+  expect(runs.sort()).toEqual(["astro", "waku"]);
+});
+
+test("a file of a dynamic folder without data at the params the loader makes fails, naming the file and the fix", async () => {
+  const site = serve(
+    createSite(
+      collectionOf({
+        "[framework]/meta.json": {
+          staticParams: [{ framework: "waku" }, { framework: "astro" }],
+          "~at": { [JSON.stringify({ framework: "waku" })]: { title: "Waku" } },
+        },
+        "[framework]/index.md": { title: "Home" },
+      }).toSource(),
+    ),
+  );
+  await expect(site("/waku")).rejects.toThrow(
+    'content/[framework]/meta.json has no data at the params {"framework":"astro"}, which a file of another source fills: give the files of its folder to its collection.',
+  );
 });
 
 test("a param whose values nothing lists for a page fails when the site starts, naming the file", async () => {
@@ -137,8 +198,6 @@ test("the Markdown of a page is a function of its params, and of the custom prop
     "[framework]/meta.json": { staticParams: [{ framework: "waku" }, { framework: "astro" }] },
     "[framework]/deploy.md": { title: "Deploy" },
   });
-  // The outputs component the compiler writes for `## On {{ framework }}` and `Deploy on {{ framework }}` with a version
-  // when it has one.
   files.pages.load["./[framework]/deploy.md"] = async () => ({
     default: () => null,
     outputs: (props: { framework: string; version?: string }) =>

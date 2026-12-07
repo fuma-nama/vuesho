@@ -1,5 +1,3 @@
-// The data of a changelog, which the server gives and the UI renders in the app, as JSON.
-
 /** An entry of a changelog, like a release. */
 export interface ChangelogEntry {
   /** A unique ID, like a release tag or a page URL. */

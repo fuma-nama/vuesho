@@ -13,7 +13,6 @@ const open = shallowRef(false);
 const className = computed(() =>
   cn(
     "border-b border-fd-border/60 motion-safe:transition-[opacity,translate] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:starting:opacity-0",
-    // Entries slide in from the side of their sender.
     props.received ? "motion-safe:starting:-translate-x-2" : "motion-safe:starting:translate-x-2",
   ),
 );

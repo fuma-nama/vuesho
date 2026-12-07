@@ -9,8 +9,7 @@ import {
   type SourceOptions,
 } from "@vuesho/api-docs/server";
 import { KindLabel } from "./ui/components/badge";
-import type { Translations } from "./.translations";
-import packs from "./.translations/packs.json";
+import { packs, type Translations } from "./.translations";
 import { loadExamples } from "./examples/load";
 import {
   getPageProps,
@@ -25,7 +24,6 @@ import { loadSchema, type GraphQLSchemaInput, type LoadedSchema } from "./schema
 import type { NamedTypeKind, OperationKind } from "./schema/schema";
 import { VueshoError } from "vuesho/config";
 
-/** What the page tree shows of the item of a page. */
 interface InternalGraphQLMeta {
   kind?: OperationKind | NamedTypeKind;
   deprecated?: boolean;
@@ -69,8 +67,6 @@ export function createGraphQL(options: CreateGraphQLOptions): GraphQLServer {
     name: "graphql",
     kind: "GraphQL schema",
     input: options.input,
-    // An operation of a list of examples belongs to the schemas it is valid in, so the examples of a schema are known
-    // once every schema has loaded.
     load: async (input, _id, onRead): Promise<LoadedSchema> => ({
       ...(await loadSchema(input, onRead)),
       examples: {},
@@ -89,9 +85,8 @@ export function createGraphQL(options: CreateGraphQLOptions): GraphQLServer {
     entries: (id, { schema }, options: GraphQLSourceOptions) => schemaToPages(id, schema, options),
     page(entry, { id }) {
       const props = getPageProps(id, entry);
-      // The description of an operation or a type is the description of its page, and a page of several items has
-      // theirs in its body.
-      if (entry.type !== "page") props.showDescription = false;
+      const describedByPage = entry.type !== "page";
+      if (describedByPage) props.showDescription = false;
 
       return {
         props,
@@ -103,7 +98,6 @@ export function createGraphQL(options: CreateGraphQLOptions): GraphQLServer {
     },
   });
 
-  // A record of examples names the schemas of `input` only.
   for (const id of Array.isArray(examples) ? [] : Object.keys(examples)) {
     if (!documents.ids.includes(id)) {
       throw new VueshoError(
@@ -151,7 +145,6 @@ export function graphqlPlugin<C extends AppShape>({
         }
       : undefined,
     async data(_id, { sdl, examples, playground }, pages): Promise<GraphQLSchemaData> {
-      // The pages of the named types and the operations of the schema, which the page localizes.
       const links: GraphQLSchemaData["links"] = { types: {}, operations: {} };
       for (const { path, props } of pages) {
         for (const item of props.items ?? []) {
@@ -160,7 +153,6 @@ export function graphqlPlugin<C extends AppShape>({
         }
       }
 
-      // A path of the site, like the route of a mock endpoint, gets the base path, as a link does.
       const withBase = (url?: string) =>
         url?.startsWith("/") && !url.startsWith("//") ? this.addBasePath(url) : url;
       const own = playground && {

@@ -48,10 +48,6 @@ export function createPageComponents({
   };
 }
 
-/**
- * The code block of `vuesho` with the highlighter: its default one without it, and for a function that loads it, the
- * block that loads it when a language is first needed, as the source's `resolveHighlighter()` wraps a factory of Shiki.
- */
 function defaultCodeBlock(highlighter: DynamicCodeblockProps["highlighter"] | undefined) {
   if (!highlighter) return DynamicCodeBlock;
   if (typeof highlighter !== "function") return createDynamicCodeBlock({ highlighter });

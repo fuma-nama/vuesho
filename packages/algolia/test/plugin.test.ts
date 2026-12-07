@@ -5,8 +5,6 @@ import { buildIndexDefault } from "vuesho/search";
 import { getSearchDialogProps, serve } from "@vuesho/testing/serve";
 import { algoliaPlugin } from "../src";
 
-// Tests the options the plugin gives its dialog, and the records a build writes to the index.
-
 const calls: { method: string; args: unknown }[] = [];
 vi.mock("algoliasearch", () => ({
   algoliasearch: (appId: string, key: string) => {
@@ -28,7 +26,6 @@ const files: SourceFile<{ pageData: { title?: string }; metaData: {} }>[] = [
   { type: "meta", path: "guide/meta.json", data: { title: "Guide" } },
 ];
 
-/** the headings and text of each page, as a content source gives them */
 const content: Plugin = {
   name: "content",
   getPageStructuredData: (page) =>
@@ -45,7 +42,6 @@ const content: Plugin = {
 
 const options = { appId: "APP", apiKey: "search-key", indexName: "docs" };
 
-/** A site with `plugin`, which serves and builds it, with the options it gives the search dialog of a language. */
 function siteOf(plugin: Plugin<any>, languages?: string[]) {
   const i18n = languages && defineI18n({ languages, defaultLanguage: languages[0]! });
   const served = serve(createSite({ files }, { i18n }).plugins(content, plugin));
@@ -56,7 +52,6 @@ test("the dialog receives the search key", async () => {
   const plugin = algoliaPlugin({ ...options, writeApiKey: "write-key", tags: [] });
   const dialog = await (await siteOf(plugin)).dialog("en");
   expect(dialog).toEqual({ ...options, tags: [] });
-  // the write key stays on the server
   expect(JSON.stringify(dialog)).not.toContain("write-key");
 });
 
@@ -69,7 +64,6 @@ test("a build replaces the records of the index with the pages", async () => {
     objects: { url: string; breadcrumbs?: string[]; section?: string; content: string }[];
   };
   expect(indexName).toBe("docs");
-  // a record has the fields the dialog reads: its title, the id of its page, its URL and its content
   expect(objects).toContainEqual(
     expect.objectContaining({
       title: "Installation",
@@ -117,7 +111,6 @@ test("on a site with languages, each language has its own index", async () => {
   expect(indexes).toEqual(["docs_en", "docs_cn"]);
 });
 
-// The plugin fills it through `syncIndexes()` of the core, whose tests cover an empty key.
 test("a build without `writeApiKey` leaves the index to the site", async () => {
   await (await siteOf(algoliaPlugin(options))).build();
   expect(calls).toEqual([]);

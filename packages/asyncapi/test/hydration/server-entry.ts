@@ -1,6 +1,3 @@
-// The global setup loads this with `ssrLoadModule()`. The server of a site with the chat document sends the page of a
-// document and the value of the data route of the document, and its app renders the page without `window` and
-// `document`.
 import { createSite } from "vuesho/config";
 import { fetchSentPage, serve } from "@vuesho/testing/serve";
 import { createContentApp, renderApps } from "@vuesho/testing/app";
@@ -8,7 +5,6 @@ import { asyncapiPlugin, createAsyncAPI } from "../../src";
 import { chat } from "../fixtures/chat";
 import { asyncapiEntry } from "../render";
 
-/** What the server sends for the page: its content, and the values of the data routes it reads. */
 async function readPage() {
   const asyncapi = createAsyncAPI({ input: { chat } });
   const source = await asyncapi.staticSource({ per: "file" });

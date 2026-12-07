@@ -259,7 +259,6 @@ export function useArray(
   options: { defaultValue?: DefaultValue<unknown[]> } = {},
 ) {
   const engine = useDataEngine();
-  // It observes the length of the array, not its items.
   const [items] = useFieldValue(field, {
     defaultValue: options.defaultValue,
     compute(value): ArrayItemInfo[] {
@@ -271,7 +270,6 @@ export function useArray(
         index,
       }));
     },
-    // The items change with the length of the array, not with the values of its items.
     isChanged: (prev, next) => prev.length !== next.length,
   });
 
@@ -306,7 +304,6 @@ export function useObject<T>(
   options: MaybeRefOrGetter<UseObjectOptions<T>>,
 ) {
   const engine = useDataEngine();
-  // It observes the keys of the object, not their values.
   const [objectKeys] = useFieldValue(field, {
     defaultValue: toValue(options).defaultValue,
     compute: (value) => (isPlainObject(value) ? Object.keys(value) : []),

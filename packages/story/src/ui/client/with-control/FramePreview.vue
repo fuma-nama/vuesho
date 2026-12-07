@@ -26,7 +26,6 @@ onMounted(() => {
       const observer = new ResizeObserver(() => {
         scale.value = element.clientWidth / width;
       });
-      // The frame shares the main thread with the page, so it loads when the page is idle.
       const idle = window.requestIdleCallback ?? window.setTimeout;
       const handle = idle(() => observer.observe(element));
       onCleanup(() => {
@@ -46,7 +45,6 @@ function setFrame(element: Element | ComponentPublicInstance | null) {
 const viewportStyle = computed(() => ({ aspectRatio: `${props.width} / ${props.height}` }));
 // `transform` is reset in fullscreen, unlike `scale`.
 const frameStyle = computed(() => ({ transform: `scale(${scale.value})` }));
-// Without `Container`, the viewport renders as it is.
 const Bare: FunctionalComponent = (_, { slots }) => slots.default?.();
 </script>
 

@@ -1,11 +1,6 @@
 import { onMounted, shallowRef, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue";
 
-/**
- * Whether the content of a scroll container overflows it, as Base UI's scroll area measures it to make its viewport a
- * tab stop only when it scrolls, which Reka UI's always is.
- *
- * @returns `false` on the server, during hydration, and until the element is measured, as in Base UI.
- */
+// Base UI's scroll area makes its viewport a tab stop only when it scrolls, where Reka UI's always is one.
 export function useHasOverflow(
   element: MaybeRefOrGetter<HTMLElement | null | undefined>,
 ): Readonly<Ref<boolean>> {
@@ -17,7 +12,6 @@ export function useHasOverflow(
       (element, _, onCleanup) => {
         if (!element) return;
 
-        // The content resizes when a folder of the sidebar opens, and the viewport when the window does.
         const observer = new ResizeObserver(() => {
           hasOverflow.value =
             element.scrollHeight > element.clientHeight ||

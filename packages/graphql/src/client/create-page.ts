@@ -1,4 +1,4 @@
-// Ported from `packages/graphql/src/utils/create-page.tsx` of Fumadocs at `@fumadocs/graphql@0.5.3`.
+// Ported from `packages/graphql/src/utils/create-page.tsx` of Fumadocs.
 
 import {
   computed,
@@ -258,7 +258,6 @@ export function createGraphQLRenderer({
     codeUsages,
     components: {
       SchemaUI,
-      // This fills in the Markdown, code block and heading that the page didn't replace.
       ...createPageComponents({ highlighter, components: { Markdown, CodeBlock, Heading } }),
       Layout,
       ...layouts,
@@ -280,7 +279,6 @@ export function createGraphQLRenderer({
       const { lang, localizePath } = useSite();
       // The UI compares the types of the schema by identity, so Vue never wraps them in its proxies.
       const schema = computed(() => markRaw(buildSchemaFromSDL(data.value.sdl)));
-      // A page of a source is in every language, at its path behind the prefix of the language.
       const links = computed<GraphQLLinks>(() => {
         const localize = (paths: Record<string, string>) =>
           Object.fromEntries(
@@ -300,7 +298,6 @@ export function createGraphQLRenderer({
           examples: data.value.examples,
         })),
       );
-      // The playground of the schema, which each page reads from the data of its schema, under the page's own options.
       provide(RenderContextKey, {
         ...ctx,
         get playground() {

@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 آئٹم",
+  "Add Item(story arguments form)": "آئٹم شامل کریں",
+  "Back(story controls)": "واپس",
+  "Breadcrumb(story controls)": "صفحے کا راستہ",
+  "Encountered error when rendering the component.(story error boundary)": "کمپوننٹ رینڈر کرتے وقت خرابی پیش آئی۔",
+  "Enter value(story arguments form)": "قدر درج کریں",
+  "Fullscreen(story controls)": "پوری اسکرین",
+  "Not set(story arguments form)": "متعین نہیں",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "آئٹم ہٹائیں",
+  "Remove(story arguments form)": "ہٹائیں",
+  "Reset(story controls)": "اصل حالت میں بحال کریں",
+  "Reset(story error boundary)": "اصل حالت میں بحال کریں",
+  "Select(story arguments form)": "منتخب کریں",
+  "Show Property(story arguments form)": "Property دکھائیں",
+  "Switch Field(story controls)": "فیلڈ تبدیل کریں",
+  "Type(story arguments form)": "قسم",
+  "Unset(story arguments form)": "تعیین ختم کریں",
+  "Variant(story controls)": "متبادل صورت",
+  "{count} items(story arguments form)": "{count} آئٹمز"
+}

@@ -1,4 +1,4 @@
-// Ported from `packages/asyncapi/src/utils/use-server.tsx` of Fumadocs at `@fumadocs/asyncapi@0.6.3`.
+// Ported from `packages/asyncapi/src/utils/use-server.tsx` of Fumadocs.
 
 import {
   defineComponent,
@@ -41,10 +41,11 @@ const keyOfServer = (server: SelectedServer) => server.id;
 /** Gives the servers of the page or of the channel of an operation, and the selected one. */
 export function useServer(): ServerContext {
   const ctx = inject(ServerKey, null);
-  if (!ctx)
+  if (!ctx) {
     throw new Error(
       "[Vuesho] `useServer()` is called outside an AsyncAPI page: call it in a component under a page that `createAsyncAPIRenderer()` created.",
     );
+  }
 
   return ctx;
 }

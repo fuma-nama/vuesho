@@ -8,8 +8,6 @@ import { parseFrontmatter } from "vuesho/markdown";
 import { changelogPages } from "../src/tegami";
 import { changelogPlugin } from "../src";
 
-// The pages that the plugin of Tegami writes when it applies a draft, and that a collection reads.
-
 const entry = (filename: string, data: Partial<ChangelogEntry>): ChangelogEntry => ({
   id: filename,
   filename,
@@ -60,7 +58,6 @@ test("each entry is a page with its title, the date of the release and the versi
         packages: new Map([["vuesho", { type: "patch" }]]),
         sections: [{ depth: 2, title: "Section", content: "Text." }],
       }),
-      // An entry of a package without a version, or that the draft doesn't bump, has no page.
       entry("2026-07-11-ghi.md", {
         packages: new Map([["private", { type: "patch" }]]),
         sections: [{ depth: 3, title: "Private", content: "Text." }],
@@ -95,7 +92,6 @@ test("each entry is a page with its title, the date of the release and the versi
     ].join("\n"),
   );
 
-  // A collection reads the pages with the frontmatter grammar of the site, and the field of the plugin.
   const { data } = parseFrontmatter(pages["2026-07-10-def.md"]!);
   expect(data).toMatchObject({
     title: 'A "quoted" title: here',
@@ -117,7 +113,6 @@ test("a draft without a page to write creates no folder", async () => {
 test("a package that two providers publish, or that an entry names twice, has one version in the page", async () => {
   const cwd = await mkdtemp(path.join(tmpdir(), "vuesho-changelog-"));
   onTestFinished(() => rm(cwd, { recursive: true, force: true }));
-  // `getByName()` gives the package of each provider, like npm and JSR, by its name or its ID.
   const packages = [
     { id: "npm:vuesho", name: "vuesho", version: "1.2.3" },
     { id: "jsr:vuesho", name: "vuesho", version: "1.2.3" },

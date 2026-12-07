@@ -1,45 +1,33 @@
 import { toReservedPath } from "../routes/paths";
 
-/**
- * The folder of the chunks of pages in the browser build, with the chunks that only pages load. It is two folders deep,
- * like `PRIVATE_MODULES`, so a chunk that the server serves from there imports the chunks of the app, like
- * `../../assets/vue.js`, at the URLs the app loads them from, and the browser runs one copy of each.
- */
 export const PAGE_CHUNKS = toReservedPath("/m/").slice(1);
 
-/**
- * The start of the path of the chunks that the build kept out of its public output, served at
- * `/_vuesho/p-<page>/<file>`, where the key of the page completes the folder, so a chunk that one of them imports from
- * its own folder is requested for the page too.
- */
 export const PRIVATE_MODULES = toReservedPath("/p-");
 
 const PAGE_CHUNK = new RegExp(`/${PAGE_CHUNKS}([^/]+)$`);
 
-/** The file of a chunk of `PAGE_CHUNKS` by its URL, or none for another chunk. */
 export const parsePageChunkFile = (url: string) => PAGE_CHUNK.exec(url)?.[1];
 
-/**
- * The URL of a chunk that the server serves for a page, with the base path. It names the page, in one segment of
- * base64url, so middleware receives the page of the request, and the route serves the chunk only for a page that the
- * request's content has.
- */
-export function formatPrivateModuleUrl(base: string, page: string, file: string): string {
-  // base64url of the UTF-8 bytes of the path.
-  const base64 = btoa(String.fromCharCode(...new TextEncoder().encode(page)));
-  const key = base64.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-
-  return `${base}${PRIVATE_MODULES.slice(1)}${key}/${file}`;
+function encodeBase64Url(text: string): string {
+  const base64 = btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+  return base64.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
-/** The page that a key of `formatPrivateModuleUrl()` names, or none. */
+function decodeBase64Url(encoded: string): string {
+  const binary = atob(encoded.replaceAll("-", "+").replaceAll("_", "/"));
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
+export function formatPrivateModuleUrl(base: string, page: string, file: string): string {
+  return `${base}${PRIVATE_MODULES.slice(1)}${encodeBase64Url(page)}/${file}`;
+}
+
 export function parsePrivateModuleKey(key: string): string | undefined {
   if (!/^[\w-]+$/.test(key)) return;
 
   try {
-    const binary = atob(key.replaceAll("-", "+").replaceAll("_", "/"));
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    const page = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    const page = decodeBase64Url(key);
     return page.startsWith("/") ? page : undefined;
   } catch {
     return;
@@ -82,9 +70,7 @@ export interface ClientBuild {
   privateModules?: Readonly<Record<string, () => Promise<string>>>;
 }
 
-/** The manifest of the browser build: its chunks, as the server of a build reads them. */
 export interface ClientManifest {
-  /** Each chunk: its URL, its stylesheets, the chunks it imports and loads with `import()`, and its default export. */
   chunks: [
     url: string,
     css: string[],
@@ -92,16 +78,10 @@ export interface ClientManifest {
     dynamicImports: number[],
     exportsDefault: boolean,
   ][];
-  /** The chunk of each module, by its id from the root. */
   modules: Record<string, number>;
-  /** The one stylesheet of a build that doesn't split its CSS, which every page loads. */
   css: string[];
 }
 
-/**
- * The stylesheets and chunks of the module of a body, which its page imports from `module`. That URL isn't the chunk's
- * own for a chunk the server serves, so its files load from the folder of that URL.
- */
 function collectBodyFiles(files: ModuleFiles, module: string): { css: Stylesheet[]; js: string[] } {
   const folder = module.slice(0, module.lastIndexOf("/") + 1);
   const own = files.private?.map((file) => folder + file) ?? [module];
@@ -109,14 +89,9 @@ function collectBodyFiles(files: ModuleFiles, module: string): { css: Stylesheet
   return { css: files.css, js: [...own, ...files.js] };
 }
 
-/** The URLs of the stylesheets that are files, without the text of a stylesheet in development. */
 const collectStylesheetFiles = (css: readonly Stylesheet[]) =>
   css.flatMap((each) => ("href" in each ? [each.href] : []));
 
-/**
- * The stylesheets and modules that a page loads for the modules it rendered and the files of its bodies, each body by
- * the URL its page imports it from.
- */
 export async function collectAssets(
   build: ClientBuild,
   modules: readonly string[],
@@ -142,7 +117,6 @@ export async function collectAssets(
     }
   }
 
-  // The modules of the bodies come first, since the app imports them before it renders.
   for (const files of [...ofBodies, ...ofModules]) {
     for (const href of files?.js ?? []) js.add(href);
   }
@@ -150,11 +124,6 @@ export async function collectAssets(
   return { entry: build.entry, css: [...css.values()], js: [...js] };
 }
 
-/**
- * What a navigation to a page loads for the module of a body, besides the module itself and what the app loaded: the
- * URLs of its stylesheets and of its chunks. In development, Vite's client loads the CSS of a module itself, so there
- * are none.
- */
 export async function collectNavigationFiles(
   build: Pick<ClientBuild, "app" | "getModuleFiles">,
   files: ModuleFiles,
@@ -175,11 +144,6 @@ export async function collectNavigationFiles(
   };
 }
 
-/**
- * The browser build of a manifest, as the server reads it. `moved` are the chunks the build moved into the server: one of
- * them loads a public chunk of `PAGE_CHUNKS` from the folder of its page too, so the server also serves there a module
- * that re-exports each public chunk of the folder, and the browser runs one copy of it.
- */
 export function toClientBuild(
   manifest: ClientManifest,
   { entry, app }: { entry: string; app: string },
@@ -189,23 +153,17 @@ export function toClientBuild(
   const privateModules = { ...moved };
 
   if (Object.keys(moved).length > 0) {
-    for (const chunk of manifest.chunks) {
-      const url = chunk[0];
+    for (const [url, , , , exportsDefault] of manifest.chunks) {
       const file = parsePageChunkFile(url);
       if (file === undefined || isPrivate(url)) continue;
 
       const from = JSON.stringify(url);
-      const reexportDefault = chunk[4] ? `export { default } from ${from};\n` : "";
+      const reexportDefault = exportsDefault ? `export { default } from ${from};\n` : "";
       privateModules[file] = async () => `export * from ${from};\n${reexportDefault}`;
     }
   }
 
-  /**
-   * The chunks of `PAGE_CHUNKS` that a private chunk loads from the folder of its URL: those it imports through
-   * private chunks, since a public one loads its imports from the public output, and with `lazy`, every one it reaches
-   * with imports and `import()`, since Vite preloads those from the folder of the importing chunk.
-   */
-  const collectPrivateFiles = (at: number, lazy: boolean) => {
+  const collectPrivateFiles = (at: number, followDynamicImports: boolean) => {
     const files = new Set<string>();
     const visit = (i: number) => {
       const [url, , imports, dynamicImports] = manifest.chunks[i]!;
@@ -213,9 +171,9 @@ export function toClientBuild(
       if (file === undefined || files.has(file)) return;
       files.add(file);
 
-      if (!lazy && !isPrivate(url)) return;
+      if (!followDynamicImports && !isPrivate(url)) return;
       for (const next of imports) visit(next);
-      if (lazy) {
+      if (followDynamicImports) {
         for (const next of dynamicImports) visit(next);
       }
     };
@@ -238,7 +196,6 @@ export function toClientBuild(
       const cached = known.get(at);
       if (cached) return cached;
 
-      // The stylesheets of the imports come first, as Vite orders those of a chunk.
       const css = new Set(manifest.css);
       const js = new Set<string>();
       const visit = (i: number) => {
@@ -271,7 +228,6 @@ export function toClientBuild(
       known.set(at, files);
       return files;
     },
-    // A chunk outside `PAGE_CHUNKS` is always a file of the public output.
     findUnusedPageChunks(modules) {
       const loaded = new Set<number>();
       const load = (i: number) => {

@@ -2,16 +2,13 @@ import type { AppShape, Plugin } from "vuesho/config";
 import { createIndexRoutes, getIndexValues } from "vuesho/search";
 import { createAgentPages, listMarkdownPages } from "./pages";
 import { toSortedResults } from "./search";
-import { SEARCH_PATH, WEBMCP_DATA, type WebMCPData } from "./paths";
+import { PAGE_LISTS_PATH, SEARCH_PATH, WEBMCP_DATA, type WebMCPData } from "./paths";
 
 /**
- * Registers the WebMCP tools `search_docs`, `read_page` and `open_page` on every page. On a static site, `search_docs`
- * searches the index of the language, which the build writes, and on demand it searches on the server. `read_page`
- * reads the pages with a Markdown version. The tools read `/_ai/webmcp.json` when an agent calls them.
+ * Registers the WebMCP tools `search_docs`, `list_pages`, `read_page` and `open_page` on every page. `read_page` reads
+ * the pages with a Markdown version.
  */
 export function webmcpPlugin<C extends AppShape = AppShape>(): Plugin<C> {
-  // `read_page` fetches the Markdown of a page in the browser, so the tools read the pages with a Markdown version, by
-  // the default options of the other AI plugins.
   const pages = createAgentPages<C>();
 
   return {
@@ -31,16 +28,23 @@ export function webmcpPlugin<C extends AppShape = AppShape>(): Plugin<C> {
           const links = await Promise.all(
             this.languages.map((lang) => listMarkdownPages(this, lang)),
           );
-          const data: WebMCPData = {
-            index: getIndexValues(this, options),
-            pages: links.flat(),
-          };
+
+          const data: WebMCPData = { index: getIndexValues(this, options), pages: links.flat() };
           return Response.json(data);
         },
       });
 
-      // The index of the pages agents read, which the MCP server and the chat search too with their default options,
-      // rather than the indexes of the site's search.
+      for (const lang of this.languages) {
+        fns.createApi({
+          path: `${PAGE_LISTS_PATH}/${lang}.md`,
+          render,
+          GET: async () =>
+            new Response(await pages.list(this, lang), {
+              headers: { "Content-Type": "text/markdown; charset=utf-8" },
+            }),
+        });
+      }
+
       createIndexRoutes(this, fns, options, (_, { lang }) => ({
         search: async (query, { limit }) =>
           toSortedResults(await pages.search(this, query, { lang, limit })),

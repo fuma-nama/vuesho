@@ -8,7 +8,6 @@ import type { VueshoOptions } from "../../src/vite/state";
 import { listenDev, startDev, writeProject } from "@vuesho/testing/project";
 import { writeFiles } from "@vuesho/testing/files";
 
-/** The config that Vite resolves with the plugins of `vuesho()` for a project. */
 const resolved = (root: string, options?: VueshoOptions, define?: Record<string, string>) =>
   resolveConfig(
     { root, configFile: false, logLevel: "silent", plugins: [vuesho(options)], define },
@@ -21,13 +20,11 @@ function pluginOf(options: VueshoOptions, name: string): any {
 }
 
 test("the theme module is used as written, and the default theme without one", async () => {
-  // A site without `vuesho.config` needs its `content` folder.
   const root = await writeProject({ "content/index.md": "---\ntitle: Home\n---\n" });
   const plugins = (vuesho() as unknown[]).flat(Infinity) as any[];
   const byName = (name: string) => plugins.find((plugin) => plugin.name === name);
   await byName("vuesho").config({ root }, { command: "build" });
   const plugin = byName("vuesho:theme");
-  // The themes of plugins resolve from the root, so the context keeps the id as it is.
   const context = {
     environment: { name: "client", config: { consumer: "client" } },
     resolve: async (id: string) => ({ id }),
@@ -36,7 +33,6 @@ test("the theme module is used as written, and the default theme without one", a
   const load = (): Promise<string> => plugin.load.handler.call(context, "\0virtual:vuesho/theme");
   const fallback = await load();
   expect(fallback).toContain('export { default } from "vuesho/theme/default"');
-  // The errors of the server name the file of the theme, and tell a site without one to create it.
   expect(fallback).toContain('import theme0 from "vuesho/theme/search/minisearch";');
   expect(fallback).toContain(
     'export const plugins = [{ plugin: "minisearch", module: "vuesho/theme/search/minisearch", theme: theme0 }];',
@@ -45,7 +41,6 @@ test("the theme module is used as written, and the default theme without one", a
   await mkdir(path.join(root, "src"));
   await writeFile(path.join(root, "src/theme.ts"), "export default {};");
   const theme = await load();
-  // A theme module gets nothing of the default theme, since a theme builds on it with `extends`.
   expect(theme).not.toContain("vuesho/theme/default");
   expect(theme).toContain(`export { default } from ${JSON.stringify(`${root}/src/theme.ts`)}`);
 });
@@ -89,16 +84,13 @@ test("in development, Vite scans the theme module of the plugin as a file, even 
 });
 
 test("fails once on an optional peer dependency the site imports without having it", async () => {
-  // The site has none of the optional peers, which the package itself has.
   const root = await realpath(await mkdtemp(path.join(tmpdir(), "vuesho-peers-")));
   onTestFinished(() => rm(root, { recursive: true, force: true }));
   await mkdir(path.join(root, "content"));
   const plugins = (vuesho() as unknown[]).flat(Infinity) as any[];
   const plugin = plugins.find((each) => each.name === "vuesho:optional-peers");
-  // The plugin learns the root of the project once the config resolves.
   await plugins.find((each) => each.name === "vuesho").config({ root }, { command: "serve" });
   const importer = `${root}/node_modules/vuesho/src/theme/og/OGImage.vue?vue&type=script`;
-  // Vite resolves a missing optional peer dependency to something that isn't a file.
   const missing = {
     resolve: async (id: string) => ({ id: `\0missing:${id}` }),
     error(message: string): never {
@@ -108,7 +100,6 @@ test("fails once on an optional peer dependency the site imports without having 
   await expect(plugin.resolveId.handler.call(missing, "takumi-js", importer, {})).rejects.toThrow(
     '[Vuesho] node_modules/vuesho/src/theme/og/OGImage.vue imports "takumi-js", an optional peer dependency of vuesho that the site doesn\'t have: install takumi-js in the site.',
   );
-  // The error comes once, since the other imports of the build would repeat it.
   await expect(plugin.resolveId.handler.call(missing, "takumi-js", importer, {})).resolves.toEqual({
     id: "\0missing:takumi-js",
   });
@@ -123,13 +114,11 @@ test("fails once on an optional peer dependency the site imports without having 
   await expect(plugin.resolveId.handler.call(missing, "flexsearch", importer, {})).resolves.toEqual(
     { id: "\0missing:flexsearch" },
   );
-  // The plugin's filter takes the optional peers only.
   expect(plugin.resolveId.filter.id.some((pattern: RegExp) => pattern.test("vue"))).toBe(false);
 });
 
 test("the packages built on Vuesho that the site's packages built on it depend on are compiled too", async () => {
   const manifest = (fields: object) => JSON.stringify(fields);
-  // Package managers install the dependencies of a package next to it, in its own `node_modules`.
   const root = await writeProject({
     "content/index.md": "---\ntitle: Home\n---\n",
     "package.json": manifest({ dependencies: { "acme-md": "1.0.0" } }),
@@ -145,9 +134,7 @@ test("the packages built on Vuesho that the site's packages built on it depend o
     "node_modules/acme-md/node_modules/acme-util/package.json": manifest({ name: "acme-util" }),
   });
   const config = await resolved(root);
-  // Nitro adds a pattern of its own.
   const named = [config.ssr.noExternal].flat().filter((entry) => typeof entry === "string");
-  // Reka UI is bundled with them, so the generation doesn't load its modules.
   expect(named).toEqual(["vuesho", "acme-md", "acme-content", "reka-ui"]);
   expect(config.optimizeDeps.exclude).toEqual(["vuesho", "acme-md", "acme-content"]);
 });
@@ -182,7 +169,6 @@ test("with `trailingSlash`, the server and the app end a URL without a file exte
     "content/index.md":
       '---\ntitle: Home\n---\n\n[Guide](./guide.md) <a href="./guide.md">Raw</a>\n',
     "content/guide.md": "---\ntitle: Guide\n---\n",
-    // A layout of the site's own, so the page renders without the components of the UI's layouts.
     "src/theme.ts": `import { defineTheme } from "vuesho/theme";
 import Page from "./Page.vue";
 
@@ -203,7 +189,6 @@ defineProps(["page"]);
 </template>
 `,
   });
-  // The browser build and the server read one constant of the build.
   const config = await resolved(root, { trailingSlash: true });
   expect(config.define?.["import.meta.env.VUESHO_TRAILING_SLASH"]).toBe("true");
 
@@ -229,8 +214,6 @@ export default createSite({ files: [] }).plugins({ name: "x", theme: "/src/x/the
 });
 
 test("a package linked from outside the site imports the site's `vuesho` and `vue`, not the copies in its own folder", async () => {
-  // A package in development, linked into the site, has its own install of its peers, here copies that tell themselves
-  // apart from those of the site.
   const linked = await realpath(await mkdtemp(path.join(tmpdir(), "vuesho-acme-")));
   onTestFinished(() => rm(linked, { recursive: true }));
   const copy = (name: string) => ({
@@ -275,7 +258,6 @@ export default createSite({ files: [{ type: "page", path: "index.md", data: { ti
   });
   await symlink(linked, path.join(root, "node_modules/acme"));
   const server = await startDev(root);
-  // The browser loads the site's.
   for (const id of ["vue", "vuesho/client"]) {
     const resolved = await server.environments.client.pluginContainer.resolveId(
       id,
@@ -283,7 +265,6 @@ export default createSite({ files: [{ type: "page", path: "index.md", data: { ti
     );
     expect(resolved?.id.startsWith(linked), id).toBe(false);
   }
-  // The server and the run of the config, which gives the route rules of the plugins, import the site's.
   const response = await fetch(`${await listenDev(server)}/api/acme`);
   expect(await response.text()).toBe("site");
   expect(response.headers.get("x-acme")).toBe("site");

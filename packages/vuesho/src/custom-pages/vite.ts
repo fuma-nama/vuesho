@@ -16,7 +16,6 @@ import {
   stripDefinePage,
 } from "./define-page";
 
-/** The pages, sorted by path, since routes of one rank match in this order and a file system gives none. */
 export async function scanPages(
   dir: string,
   root: string,
@@ -27,8 +26,15 @@ export async function scanPages(
     const entry = normalizePath(own);
     if (!isPageFile(entry)) continue;
 
+    const at = normalizePath(path.relative(root, path.join(dir, entry)));
+    if (/[?#%]/.test(entry)) {
+      throw new VueshoError(
+        `The page "${at}" has "?", "#" or "%" in its path, which Vite reads as a query, a hash or an escape, so it can't load the file: rename it.`,
+      );
+    }
+
     const route = { path: toRoutePath(entry) };
-    validateRoute(route, `The page "${normalizePath(path.relative(root, path.join(dir, entry)))}"`);
+    validateRoute(route, `The page "${at}"`);
     pages.push({ path: route.path, file: normalizePath(path.join(dir, entry)) });
   }
 
@@ -38,11 +44,6 @@ export async function scanPages(
   });
 }
 
-/**
- * The pages that Vite scans for dependencies, as patterns of `optimizeDeps.entries`. A page whose call has imports of
- * its own is left out, so a package of the server is never bundled for the browser, which finds the page's
- * dependencies once it loads it.
- */
 export async function listScannedPages({ root, pagesDir }: Project): Promise<string[]> {
   const scanned: string[] = [];
 
@@ -51,7 +52,6 @@ export async function listScannedPages({ root, pagesDir }: Project): Promise<str
     try {
       ofServer = hasServerImports(await readFile(file, "utf8"), file);
     } catch {
-      // A page that can't be read, or misuses the macro, is reported when it compiles.
       ofServer = true;
     }
 
@@ -61,16 +61,8 @@ export async function listScannedPages({ root, pagesDir }: Project): Promise<str
   return scanned;
 }
 
-/**
- * `virtual:vuesho/routes`, the components of the pages for the app, and `virtual:vuesho/pages`, the options of their
- * `definePage()` for the server, each a module of its own that the browser never imports. The server reads them when
- * the site starts, so `version` changes with them, and the server starts the site again.
- */
 export function customPagesPlugin({ getProject: use }: State): Plugin {
-  // The options of each page the server loaded, to tell whether an edit changed them.
   const loaded = new Map<string, string>();
-  // The module of the options of each page by its source, which the list of pages hashes and the server loads, so a
-  // page compiles once per source.
   const compiled = new Map<
     string,
     { source: string; out: ReturnType<typeof generatePageOptionsModule> }
@@ -95,7 +87,6 @@ export function customPagesPlugin({ getProject: use }: State): Plugin {
     async hotUpdate({ type, file, modules, read }) {
       const graph = this.environment.moduleGraph;
 
-      // A page added or removed changes the lists.
       if (type !== "update") {
         if (!isPage(file)) return;
 
@@ -108,8 +99,6 @@ export function customPagesPlugin({ getProject: use }: State): Plugin {
         return;
       }
 
-      // The options of a page are the server's, while the browser has its component: when they change, the server
-      // lists a new version of the pages, and the browser reloads if it has the page.
       const before = loaded.get(file);
       if (before === undefined || modules.length === 0) return;
 
@@ -170,7 +159,6 @@ export function customPagesPlugin({ getProject: use }: State): Plugin {
           );
         }
 
-        // `virtual:vuesho/pages`: the options of each page, with a version that hashes them.
         const { preserveSymlinks } = this.environment.config.resolve;
         const pages = await scanPages(pagesDir, root);
         const hash = createHash("sha256");
@@ -188,7 +176,6 @@ export function customPagesPlugin({ getProject: use }: State): Plugin {
             `{ file: ${JSON.stringify(fromRoot)}, path: ${JSON.stringify(page.path)}, options: () => options${i} }`,
           );
 
-          // A misuse of the macro is reported when the page's options load.
           const source = await readFile(page.file, "utf8");
           const options = await compilePageOptions(page.file, source).catch(() => undefined);
           hash.update(JSON.stringify([fromRoot, page.path, options?.code ?? null]));

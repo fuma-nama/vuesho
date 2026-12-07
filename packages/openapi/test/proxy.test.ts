@@ -55,11 +55,9 @@ test("refuses private networks with `public`", async () => {
     "240.0.0.1",
     "[::1]",
     "[::ffff:127.0.0.1]",
-    // This host never resolves, and must look the same as a private host.
     "nonexistent.invalid",
   ]) {
     const res = await request(proxy, `http://${host}:${port}`);
-    // The message names the host as the connection resolves it, without the brackets of an IPv6 address.
     const hostname = new URL(`http://${host}`).hostname.replace(/^\[(.*)\]$/, "$1");
     expect(res.status).toBe(400);
     expect(await res.json()).toBe(
@@ -73,7 +71,6 @@ test("refuses private networks with `public`", async () => {
 });
 
 test("never reuses connections opened elsewhere", async () => {
-  // This leaves a keep-alive socket to the server in the shared pool of `node:http`.
   await new Promise((resolve) =>
     get(`http://localhost:${port}`, (res) => res.resume().on("end", resolve)),
   );
@@ -106,7 +103,6 @@ test("trusts allowed origins", async () => {
 test("forwards request bodies", async () => {
   const proxy = createProxy({ allowedOrigins: [`http://localhost:${port}`] });
 
-  // Streamed bodies have no `content-length`.
   for (const headers of [undefined, { "content-length": "5" }]) {
     const res = await request(proxy, `http://localhost:${port}`, {
       method: "POST",
@@ -214,7 +210,6 @@ test("reaches the public servers of the documents by default, without the cookie
       },
     },
   });
-  // `filterRequest` stops the request before it is sent, and records the headers it has.
   let cookie: string | null | undefined;
   const proxy = createProxy({
     openapi,
@@ -223,11 +218,9 @@ test("reaches the public servers of the documents by default, without the cookie
       return false;
     },
   });
-  // A server of an operation, with a value of the enum of a variable.
   const res = await request(proxy, "https://us.example.com/a", { headers: { cookie: "a=1" } });
   expect(res.status).toBe(403);
   expect(cookie).toBeNull();
-  // A server on the machine of the site, which a reader of the site would reach.
   const local = await request(proxy, `http://localhost:${port}`);
   expect(local.status).toBe(400);
   expect(await local.json()).toBe(
@@ -268,7 +261,6 @@ test("by default, the proxy reaches the public origins of the servers of a docum
       },
     },
   });
-  // `filterRequest` refuses every request the origins allow, before it is sent.
   const proxy = createProxy({ openapi, filterRequest: () => false });
   const statusOf = async (url: string) => (await request(proxy, url)).status;
 
@@ -323,7 +315,6 @@ test("`overrides` change the request before it is sent, and the response before 
 test("works with the global dispatcher of undici", async () => {
   const { Agent, getGlobalDispatcher, setGlobalDispatcher } = await import("undici");
   const previous = getGlobalDispatcher();
-  // Apps install a dispatcher like this, such as `EnvHttpProxyAgent`.
   const agent = new Agent();
   setGlobalDispatcher(agent);
   try {

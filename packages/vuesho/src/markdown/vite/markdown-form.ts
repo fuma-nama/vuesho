@@ -4,14 +4,13 @@ import { finishEdit, parseFileScripts, removePart, type Node, type Script } from
 function findMarkdownForm(scripts: Script[]) {
   for (const script of scripts) {
     for (const statement of script.body) {
-      // The options of the component that the statement gives, where Vue documents them: `defineOptions()` of
-      // `<script setup>`, or `export default` of `<script>`, in `defineComponent()` or not.
       let options: Node | undefined;
 
       if (script.setup) {
         const call = statement.type === "ExpressionStatement" ? statement.expression : undefined;
-        if (call?.type === "CallExpression" && call.callee.name === "defineOptions")
+        if (call?.type === "CallExpression" && call.callee.name === "defineOptions") {
           options = call.arguments[0];
+        }
       } else if (statement.type === "ExportDefaultDeclaration") {
         const declaration = statement.declaration as Node;
         options =
@@ -38,7 +37,6 @@ function findMarkdownForm(scripts: Script[]) {
 
 export const hasMarkdownForm = (scripts: Script[]) => findMarkdownForm(scripts) !== undefined;
 
-/** A file whose script doesn't parse is left as it is, and Vue's compiler reports it. */
 export function stripMarkdownForm(source: string, file: string) {
   const scripts = parseFileScripts(source, file)?.scripts;
   if (!scripts) return;
@@ -55,10 +53,6 @@ export function stripMarkdownForm(source: string, file: string) {
   return finishEdit(s, file);
 }
 
-/**
- * The Markdown form of a component runs on the server only, so the browser build leaves it out, with the imports only
- * it uses.
- */
 export function markdownFormPlugin(): Plugin {
   return {
     name: "vuesho:markdown-form",

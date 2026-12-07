@@ -18,21 +18,20 @@ const slots = defineSlots<{
 }>();
 const { lang } = useSite();
 
-const app = inject(AppChatKey);
-if (!app) {
+const appChat = inject(AppChatKey);
+if (!appChat) {
   throw new Error("`AIChat` renders in a site with `chatPlugin()`, whose theme holds the chat.");
 }
 
-app.chat ??= app.scope.run(() =>
+appChat.chat ??= appChat.scope.run(() =>
   useChat<ChatUIMessage>({
     id: "search",
     throttle: 40,
     transport: new DefaultChatTransport({ api: addBasePath(CHAT_PATH) }),
   }),
 );
-const chat = app.chat!;
+const chat = appChat.chat!;
 
-/** The search tool renders its results, and the slot `renderPart` any other part. */
 function renderPart(part: ChatUIMessage["parts"][number], live: boolean): VNodeChild {
   if (part.type === "tool-search") return h(AIChatSearch, { part, live });
   return slots.renderPart?.({ part, live });
@@ -40,14 +39,13 @@ function renderPart(part: ChatUIMessage["parts"][number], live: boolean): VNodeC
 
 provide(ChatKey, {
   options: computed(() => {
-    const own: AIChatOptions<ChatUIMessage> = {
+    const typedOptions: AIChatOptions<ChatUIMessage> = {
       chat,
       renderPart,
       suggestions: props.suggestions,
       description: slots.description,
     };
-    // The UI reads the options of any message type, as `AIChatProvider` gives them.
-    return own as unknown as AIChatOptions;
+    return typedOptions as unknown as AIChatOptions;
   }),
   busy: computed(() => chat.status.value === "streaming" || chat.status.value === "submitted"),
   send(text) {

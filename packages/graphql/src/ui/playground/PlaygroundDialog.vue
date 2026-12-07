@@ -88,7 +88,6 @@ function onKeyDown(event: KeyboardEvent) {
             </DialogClose>
           </div>
         </div>
-        <!-- One form, so Enter in any input sends. -->
         <form novalidate class="contents" @submit="onSubmit">
           <EndpointBar :playground="playground" />
           <ViewSwitch v-model:value="view" :items="views" />

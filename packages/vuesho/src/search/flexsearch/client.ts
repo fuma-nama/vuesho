@@ -1,6 +1,5 @@
 /**
- * The FlexSearch engine in the browser, which the dialog of its theme loads on the first search: its default export
- * searches the index that `flexsearchPlugin()` exports.
+ * The FlexSearch engine in the browser: its default export searches the index that `flexsearchPlugin()` exports.
  *
  * @module
  */

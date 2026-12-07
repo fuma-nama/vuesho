@@ -12,22 +12,13 @@ import { getFilesRead, type GeneratedDoc, type Generator } from "../generator";
 import { readEntry, renderSearchRow, typeTableToMarkdown } from "./markdown";
 import type { AutoTypeTablePluginOptions } from "./plugin";
 
-/** The tags of the element, in the case of HTML and of a Vue component. */
 const TAG_NAMES = new Set(["auto-type-table", "AutoTypeTable"]);
-// The attributes the build reads, which are text, so a bound one fails.
 const BUILD_ATTRIBUTES = new Set(["path", "name", "type", "cwd"]);
 // Vue reads a name like these whole after `#`, so a slot of `TypeTable` can have it. An entry or a parameter of another
 // name, like one with a space, has its fields as text.
 const SLOT_NAME = /^[\w$-]+(?:\.[\w$-]+)*$/;
-/** The name of the prop that an attribute binds, like `path` of `:path` or `v-bind:path.camel`. */
 const BOUND_ATTRIBUTE = /^(?::|v-bind:|\.)([^.[\]]+)/;
 
-/**
- * `<auto-type-table>` of a page, as a plugin of markdown-it: the table of the properties of a type, from the export
- * `name` of the file at `path` (relative to the file, or to the working directory with `cwd`), or from `type`. It renders
- * `TypeTable` of the components of the pages, with the types highlighted by the page's highlighter and the descriptions as
- * Markdown, and the page's Markdown and search have the table.
- */
 export function autoTypeTable(
   md: MarkdownIt,
   options: AutoTypeTablePluginOptions & { generator: Generator },
@@ -41,13 +32,11 @@ export function autoTypeTable(
   // The rule runs after the inline rules, so before the include, where `env.file` is the included file whose paths it
   // resolves.
   md.core.ruler.after("inline", "auto_type_table", (state) => {
-    // The tables of an element, or none after a problem that it reports.
     state.tokens = replaceElements(state.tokens, TAG_NAMES, (tag): Token[] => {
       const env = state.env as MarkdownEnv;
       const { info: name } = tag;
       const report = (code: string, message: string) => diagnose(state, tag, code, message);
 
-      // The attributes the build reads, and those `TypeTable` receives.
       const table: { path?: string; name?: string; type?: string; cwd?: boolean } = {};
       const attributes: Record<string, string | null> = {};
       for (const { name: written, value } of readTagAttributes(tag) ?? []) {
@@ -106,7 +95,6 @@ export function autoTypeTable(
         return [];
       }
 
-      // The tokens of `TypeTable` for each table, with a slot for each field of an entry that isn't text.
       const tokens: Token[] = [];
       for (const doc of docs) {
         const id = attributes.id ?? `type-table-${doc.id}`;
@@ -115,8 +103,7 @@ export function autoTypeTable(
           attrs: Record<string, string | null>,
           nesting: 1 | -1,
         ) => createVueElement(state, name, attrs, nesting, tag);
-        // A type is inline code of TypeScript, which the page's highlighter colors, in the DOM of `renderTypeToHast` of
-        // `fumadocs-typescript`.
+        // The DOM of `renderTypeToHast` of `fumadocs-typescript`.
         const createTypeTokens = (text: string) => {
           const code = new state.Token("code_inline", "code", 0);
           code.content = text;
@@ -142,7 +129,6 @@ export function autoTypeTable(
             createElementToken("template", {}, -1),
           );
 
-        // The prop `type` of `TypeTable`: the node of each entry, by its name.
         const tableType: Record<string, Record<string, unknown>> = {};
         const entries = doc.entries.map(readEntry);
         for (const { entry, tags } of entries) {
@@ -154,26 +140,27 @@ export function autoTypeTable(
           if (entry.typeHref) node.typeDescriptionLink = entry.typeHref;
           if (entry.deprecated) node.deprecated = true;
 
-          // An entry of a name that a slot can have gets its fields that aren't text as slots, and so do its parameters.
-          const key = SLOT_NAME.test(entry.name) ? entry.name : undefined;
-          if (key === undefined) {
+          const slotKey = SLOT_NAME.test(entry.name) ? entry.name : undefined;
+          if (slotKey === undefined) {
             node.typeDescription = entry.type;
             node.default = tags.default;
             node.description = entry.description || undefined;
             node.returns = tags.returns;
           } else {
-            addSlot(`${key}.type`, createTypeTokens(entry.simplifiedType));
-            addSlot(`${key}.typeDescription`, createTypeTokens(entry.type));
-            if (tags.default) addSlot(`${key}.default`, createTypeTokens(tags.default));
-            if (entry.description) addSlot(`${key}.description`, parseMarkdown(entry.description));
-            if (tags.returns) addSlot(`${key}.returns`, parseMarkdown(tags.returns));
+            addSlot(`${slotKey}.type`, createTypeTokens(entry.simplifiedType));
+            addSlot(`${slotKey}.typeDescription`, createTypeTokens(entry.type));
+            if (tags.default) addSlot(`${slotKey}.default`, createTypeTokens(tags.default));
+            if (entry.description) {
+              addSlot(`${slotKey}.description`, parseMarkdown(entry.description));
+            }
+            if (tags.returns) addSlot(`${slotKey}.returns`, parseMarkdown(tags.returns));
           }
           if (!tags.params) continue;
 
           const parameters: { name: string; description: string }[] = [];
           for (const param of tags.params) {
-            if (key !== undefined && param.description && SLOT_NAME.test(param.name)) {
-              addSlot(`${key}.parameters.${param.name}`, parseMarkdown(param.description));
+            if (slotKey !== undefined && param.description && SLOT_NAME.test(param.name)) {
+              addSlot(`${slotKey}.parameters.${param.name}`, parseMarkdown(param.description));
               parameters.push({ name: param.name, description: "" });
             } else {
               parameters.push({ name: param.name, description: param.description });
@@ -191,7 +178,6 @@ export function autoTypeTable(
           1,
           tag,
           {
-            // A type written without a file or a name has no name of its own for a heading.
             markdown: typeTableToMarkdown(
               doc,
               { heading: table.path !== undefined || table.name !== undefined },

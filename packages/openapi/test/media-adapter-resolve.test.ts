@@ -19,7 +19,6 @@ describe("Media Adapter Resolution", () => {
   });
 
   test("resolves +json suffix variants", () => {
-    // These all resolve to the adapter of `application/json`.
     const variants = [
       "application/json-patch+json",
       "application/merge-patch+json",
@@ -48,7 +47,6 @@ describe("Media Adapter Resolution", () => {
   test("resolves text/plain with parameters", () => {
     const adapter = resolveMediaAdapter("text/plain; charset=utf-8", defaultAdapters);
     expect(adapter).toBe(defaultAdapters["text/plain"]);
-    // The text itself, not a JSON string.
     expect(adapter?.encode({ body: 'say "hi"' })).toBe('say "hi"');
   });
 

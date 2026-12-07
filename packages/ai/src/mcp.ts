@@ -56,7 +56,6 @@ export function mcpPlugin<C extends AppShape = AppShape>(
             name: info?.name ?? this.site.name ?? "docs",
             version: info?.version ?? "1.0.0",
           },
-          // The tools never change, and a stream to watch them would hold a serverless function open.
           { capabilities: { tools: { listChanged: false } } },
         );
 

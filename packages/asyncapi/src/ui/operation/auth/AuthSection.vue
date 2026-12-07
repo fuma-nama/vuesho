@@ -5,14 +5,11 @@ import { SectionHeader } from "../section";
 import RequirementCard from "./RequirementCard.vue";
 import { useSecurityGroups } from "./security-groups";
 
-/**
- * The security schemes of the server and of the operation. One of each list authorizes the operation.
- */
+/** The security schemes of the server and of the operation. One of each list authorizes the operation. */
 defineProps<{ headingLevel: number }>();
 const t = useTranslations({ note: "operation page" });
 const groups = useSecurityGroups();
 const { server } = useServer();
-// The lists differ by server, so a card is keyed by the server, which selects its first scheme again.
 </script>
 
 <template>

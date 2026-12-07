@@ -15,11 +15,6 @@ export function useTabContext() {
   return ctx;
 }
 
-/**
- * The index of this child among its siblings, inspired by Headless UI. Children register in the context in the order
- * they are set up, which works both with prerendering and with rendering in the browser only. The collection is
- * reactive, so the later siblings follow when one unmounts.
- */
 export function useCollectionIndex() {
   const key = useId();
   const { collection } = useTabContext();

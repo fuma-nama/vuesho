@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 элемент",
+  "Add Item(story arguments form)": "Дадаць элемент",
+  "Back(story controls)": "Назад",
+  "Breadcrumb(story controls)": "Навігацыйны ланцужок",
+  "Encountered error when rendering the component.(story error boundary)": "Падчас адлюстравання кампанента адбылася памылка.",
+  "Enter value(story arguments form)": "Увядзіце значэнне",
+  "Fullscreen(story controls)": "На ўвесь экран",
+  "Not set(story arguments form)": "Не зададзена",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Выдаліць элемент",
+  "Remove(story arguments form)": "Выдаліць",
+  "Reset(story controls)": "Скінуць",
+  "Reset(story error boundary)": "Скінуць",
+  "Select(story arguments form)": "Выбраць",
+  "Show Property(story arguments form)": "Паказаць property",
+  "Switch Field(story controls)": "Пераключыць поле",
+  "Type(story arguments form)": "Тып",
+  "Unset(story arguments form)": "Прыбраць значэнне",
+  "Variant(story controls)": "Варыянт",
+  "{count} items(story arguments form)": "{count} элементаў"
+}

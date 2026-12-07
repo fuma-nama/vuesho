@@ -24,16 +24,21 @@ const buttonClassName = cn(
   <span
     v-if="schema.type === 'primitive' && !schema.description && !schema.infoTags?.length"
     :class="typeClassName"
+    :data-type="schema.primitive"
   >
     <slot />
   </span>
-  <span v-else-if="schema.type === 'and' || schema.type === 'or'" :class="listClassName">
+  <span
+    v-else-if="schema.type === 'and' || schema.type === 'or'"
+    :class="listClassName"
+    :data-type="schema.type"
+  >
     <template v-for="(item, i) in schema.items" :key="item.$type">
       <template v-if="i > 0">{{ schema.type === "and" ? "&" : "|" }}</template>
       <TypeInfo :name="name" :type="item.$type">{{ item.name }}</TypeInfo>
     </template>
   </span>
-  <span v-else-if="schema.type === 'array'" :class="arrayClassName">
+  <span v-else-if="schema.type === 'array'" :class="arrayClassName" data-type="array">
     {{ "array<" }}
     <TypeInfo :name="`${name}[]`" :type="schema.item.$type">
       {{ refs[schema.item.$type]!.aliasName }}
@@ -44,6 +49,7 @@ const buttonClassName = cn(
     v-else
     type="button"
     :aria-expanded="isExpanded?.(name, type)"
+    :data-type="schema.type === 'primitive' ? schema.primitive : schema.type"
     :class="buttonClassName"
     @click="open(name, type)"
   >

@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 element",
+  "Add Item(story arguments form)": "Afegiu un element",
+  "Back(story controls)": "Enrere",
+  "Breadcrumb(story controls)": "Fil d'Ariadna",
+  "Encountered error when rendering the component.(story error boundary)": "S'ha produït un error en renderitzar el component.",
+  "Enter value(story arguments form)": "Introduïu un valor",
+  "Fullscreen(story controls)": "Pantalla completa",
+  "Not set(story arguments form)": "Sense definir",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Elimineu l'element",
+  "Remove(story arguments form)": "Elimineu",
+  "Reset(story controls)": "Restabliu",
+  "Reset(story error boundary)": "Restabliu",
+  "Select(story arguments form)": "Seleccioneu",
+  "Show Property(story arguments form)": "Mostreu la propietat",
+  "Switch Field(story controls)": "Canvieu de camp",
+  "Type(story arguments form)": "Tipus",
+  "Unset(story arguments form)": "Esborreu el valor",
+  "Variant(story controls)": "Variant",
+  "{count} items(story arguments form)": "{count} elements"
+}

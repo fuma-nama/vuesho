@@ -9,7 +9,6 @@ const cwd = fileURLToPath(new URL("./", import.meta.url));
 const schemaFile = path.join(cwd, "./fixtures/store.graphql");
 const examplesFile = path.join(cwd, "./fixtures/examples.graphql");
 
-/** The examples of the documents `input` for the schema of `sdl`. */
 async function load(input: string[], sdl = schemaFile) {
   return (await loadExamples(input, { store: await loadSchema(sdl) })).store!;
 }
@@ -29,7 +28,6 @@ describe("loadExamples", () => {
     ]);
     expect(customerWithOrders!.name).toBe("Customer With Orders");
     expect(customerName!.name).toBe("Customer Name");
-    // `__typename` isn't a root field, and the operation belongs to both fields.
     expect(store["query:orders"]).toEqual([dashboard]);
   });
 
@@ -38,7 +36,6 @@ describe("loadExamples", () => {
       "A customer with their latest orders.\n\n- `first` limits the orders",
     );
     expect(dashboard!.description).toBe("Search results with the pending orders.");
-    // A comment after code belongs to that line.
     expect(customerName!.description).toBeUndefined();
   });
 
@@ -51,7 +48,6 @@ describe("loadExamples", () => {
     expect(customerWithOrders!.query).toContain(
       "query CustomerWithOrders($id: ID!, $first: Int) {",
     );
-    // A non-null variable without a default is sampled, and a nullable one can be absent.
     expect(dashboard!.variables).toEqual({ term: "string" });
   });
 
@@ -114,7 +110,6 @@ fragment Name on Customer {
       ]),
     ).rejects.toThrow('"Aliases" passes $other to "id" of Query.customer');
 
-    // The aliases of root fields with the right variables, and the arguments of nested fields, are free.
     const store = await load([
       "query Aliased($id: ID!) { someone: customer(id: $id) { orders(first: 3) { id } } }",
     ]);
@@ -166,7 +161,6 @@ describe("the examples of several schemas", () => {
       'Invalid GraphQL example in GraphQL text:\n\nIn schema "a":\n\nCannot query field "c" on type "Query".',
     );
     await expect(examplesOf(["query C { c }"])).rejects.toThrow('In schema "b":');
-    // A schema loads with the others, which its examples depend on.
     const graphql = createGraphQL({ input, examples: ["query A { a }"] });
     expect(Object.keys((await graphql.get("a")).examples)).toEqual(["query:a"]);
   });
@@ -199,7 +193,6 @@ describe("the sources", () => {
     const textOf = (filePath: string) =>
       plugin.getPageText({ data: files.find((file) => file.path === filePath)!.data });
 
-    // The Markdown of a page has the examples of its operation.
     expect(textOf("queries/customer.md")).toContain("Customer With Orders");
     expect(textOf("queries/customer.md")).toContain("Customer Name");
     expect(textOf("mutations/createOrder.md")).not.toContain("Customer Name");
@@ -218,7 +211,6 @@ describe("the sources", () => {
     await server.staticSource().files();
     expect(fetch).toHaveBeenCalledTimes(1);
 
-    // The site reads a dynamic source again when it is stale, which reads its documents again.
     const dynamic = createGraphQL(options).dynamicSource();
     const first = await dynamic.files({});
     const second = await dynamic.files({});

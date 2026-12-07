@@ -5,8 +5,6 @@ import { describe, expect, onTestFinished, test } from "vitest";
 import { createGenerator } from "../src";
 import { getFilesRead } from "../src/generator";
 
-// A `.vue` file is read by `vue-component-meta`: the table of the props of its default export, or of an export `name`.
-
 const fixtures = path.join(import.meta.dirname, "fixtures");
 const vue = path.join(fixtures, "vue");
 const generator = createGenerator({ tsconfigPath: path.join(fixtures, "tsconfig.json") });
@@ -41,7 +39,7 @@ test("script setup with type props and `withDefaults()`, without `@internal` and
             "description": "",
             "name": "disabled",
             "required": false,
-            "simplifiedType": "union",
+            "simplifiedType": "boolean",
             "tags": [
               {
                 "name": "deprecated",
@@ -136,7 +134,6 @@ describe("problems", () => {
 });
 
 test("a component that imports a module TypeScript can't find fails, rather than giving props of `any`", () => {
-  // The file is temporary, since a file of the fixtures with this import would fail the type check of the package.
   const file = path.join(mkdtempSync(path.join(tmpdir(), "vuesho-vue-")), "Aliased.vue");
   onTestFinished(() => rmSync(path.dirname(file), { recursive: true, force: true }));
   writeFileSync(
@@ -148,7 +145,6 @@ test("a component that imports a module TypeScript can't find fails, rather than
       "</script>",
     ].join("\n"),
   );
-  // The config is named from the working folder, the root of the site.
   const config = path.relative(process.cwd(), path.join(fixtures, "tsconfig.json"));
   expect(() => generator.generateTypeTable({ path: file })).toThrow(
     `Aliased.vue\` imports a module that TypeScript can't find with \`${config}\`: Cannot find module '@/types'`,
@@ -158,7 +154,6 @@ test("a component that imports a module TypeScript can't find fails, rather than
 test("the program holds the component and the declaration files of the config, like `env.d.ts`", () => {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "vuesho-vue-")));
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-  // The project is in the temporary folder, so it finds `vue` in the package's `node_modules`.
   const modules = path.join(import.meta.dirname, "../node_modules/*");
   const compilerOptions = {
     module: "ESNext",
@@ -192,6 +187,5 @@ test("the program holds the component and the declaration files of the config, l
     },
   );
   expect(docs[0]!.entries.map((entry) => entry.name)).toEqual(["size"]);
-  // Another file of the project isn't read, so its edit doesn't compile the page again.
   expect(getFilesRead(docs)).not.toContain(path.join(dir, "other.ts"));
 });

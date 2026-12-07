@@ -20,7 +20,6 @@ async function filesOf(input: CreateOpenAPIOptions["input"], options: OpenAPISou
   const openapi = createOpenAPI({ input });
   const files = await openapi.staticSource(options).files();
   const plugin = openapiPlugin();
-  /** The props of the body of a page, which the plugin renders. */
   const propsOf = (data: object) =>
     (plugin.getPageBody as unknown as (page: { data: object }) => { props: OpenAPIPageProps })({
       data,
@@ -28,7 +27,6 @@ async function filesOf(input: CreateOpenAPIOptions["input"], options: OpenAPISou
   return { files, propsOf };
 }
 
-/** The files of a source: a page with the data the browser receives and the props of its body, or a meta file. */
 async function summaryOf(input: CreateOpenAPIOptions["input"], options: OpenAPISourceOptions) {
   const { files, propsOf } = await filesOf(input, options);
   return files.map((file) => {
@@ -41,7 +39,6 @@ async function summaryOf(input: CreateOpenAPIOptions["input"], options: OpenAPIS
   });
 }
 
-/** A page of one operation, without its description in the body. */
 const operationPage = (
   path: string,
   document: string,
@@ -58,7 +55,6 @@ const operationPage = (
   props: { document, operations: [operation], showDescription: false },
 });
 
-/** A page of the operations of a tag or a document, each with its title. */
 const groupPage = (
   path: string,
   document: string,
@@ -250,24 +246,23 @@ describe("the pages of a static source", () => {
       { per: "operation", groupBy: "tag", meta: true },
     );
 
-    // The tag of the kind `badge` doesn't group, which a warning says.
     expect(warn).toHaveBeenCalledOnce();
     expect(out).toEqual([
       operationPage("store/products/listProducts.md", "store", "List products", {
         path: "/products",
         method: "get",
       }),
-      { path: "store/products/meta.json", data: { ...productsTag, pages: ["listProducts"] } },
       operationPage(
         "store/inventory/getInventoryForProduct.md",
         "store",
         "Get product inventory",
         inventory,
       ),
-      {
-        path: "store/inventory/meta.json",
-        data: { ...inventoryTag, pages: ["getInventoryForProduct"] },
-      },
+      operationPage("unknown/healthCheck.md", "store", "Health check", {
+        path: "/health",
+        method: "get",
+      }),
+      { path: "meta.json", data: { pages: ["store", "unknown"] } },
       {
         path: "store/meta.json",
         data: {
@@ -276,12 +271,12 @@ describe("the pages of a static source", () => {
           pages: ["products", "inventory"],
         },
       },
-      operationPage("unknown/healthCheck.md", "store", "Health check", {
-        path: "/health",
-        method: "get",
-      }),
+      { path: "store/products/meta.json", data: { ...productsTag, pages: ["listProducts"] } },
+      {
+        path: "store/inventory/meta.json",
+        data: { ...inventoryTag, pages: ["getInventoryForProduct"] },
+      },
       { path: "unknown/meta.json", data: { title: "Unknown", pages: ["healthCheck"] } },
-      { path: "meta.json", data: { pages: ["store", "unknown"] } },
     ]);
   });
 
@@ -308,7 +303,6 @@ describe("the pages of a static source", () => {
       { per: "tag", meta: true },
     );
 
-    // A group or a tag without a `summary` takes a title from its name, as Fumadocs does.
     expect(out).toEqual([
       groupPage("ksef/contexts.md", "example", "Contexts", [
         { path: "/ksef/contexts", method: "get" },
@@ -316,10 +310,10 @@ describe("the pages of a static source", () => {
       groupPage("ksef/submissions.md", "example", "Submissions", [
         { path: "/ksef/submissions", method: "post" },
       ]),
-      { path: "ksef/meta.json", data: { title: "KSeF", pages: ["contexts", "submissions"] } },
       groupPage("verification/vat.md", "example", "VAT", [{ path: "/vat/{taxId}", method: "get" }]),
-      { path: "verification/meta.json", data: { title: "Verification", pages: ["vat"] } },
       { path: "meta.json", data: { pages: ["ksef", "verification"] } },
+      { path: "ksef/meta.json", data: { title: "KSeF", pages: ["contexts", "submissions"] } },
+      { path: "verification/meta.json", data: { title: "Verification", pages: ["vat"] } },
     ]);
   });
 
@@ -360,7 +354,6 @@ describe("the pages of a static source", () => {
     ]);
     expect(file("meta.json").data).toEqual({ pages: ["store", "orders", "unknown"] });
     expect(file("store/meta.json").data).toEqual({ title: "Store", pages: ["store", "products"] });
-    // The operation is listed once, despite the repeated tag.
     expect(propsOf(file("store/products.md").data).operations).toEqual([
       { path: "/products", method: "get" },
     ]);
@@ -412,10 +405,6 @@ describe("the pages of a static source", () => {
         inventory,
         inventoryDetails,
       ),
-      {
-        path: "products/meta.json",
-        data: { ...productsTag, pages: ["getProductDetails", "getInventoryForProduct"] },
-      },
       operationPage(
         "inventory/getInventoryForProduct.md",
         "products",
@@ -423,12 +412,15 @@ describe("the pages of a static source", () => {
         inventory,
         inventoryDetails,
       ),
-      { path: "inventory/meta.json", data: { ...inventoryTag, pages: ["getInventoryForProduct"] } },
       { path: "meta.json", data: { pages: ["products", "inventory"] } },
+      {
+        path: "products/meta.json",
+        data: { ...productsTag, pages: ["getProductDetails", "getInventoryForProduct"] },
+      },
+      { path: "inventory/meta.json", data: { ...inventoryTag, pages: ["getInventoryForProduct"] } },
     ]);
   });
 
-  /** A document with a tag of a display name, and two methods on one path. */
   const shop: Document = {
     openapi: "3.2.0",
     info: { title: "Shop", version: "1.0.0" },
@@ -496,6 +488,23 @@ describe("the pages of a static source", () => {
     );
     expect(out).toEqual([groupPage("shop.md", "shop", "All of Shop", [getOrder, deleteOrder])]);
   });
+});
+
+test("documents that share the root list their pages in one meta file", async () => {
+  const schema = (title: string, operationId: string) =>
+    ({
+      openapi: "3.1.0",
+      info: { title, version: "1.0.0" },
+      paths: { [`/${operationId}`]: { get: { operationId } } },
+    }) as never;
+  const { files } = await filesOf(
+    { users: schema("Users", "listUsers"), billing: schema("Billing", "listInvoices") },
+    { meta: true },
+  );
+  const metas = files.filter((file) => file.type === "meta");
+
+  expect(metas).toHaveLength(1);
+  expect(metas[0]!.data).toEqual({ pages: ["listUsers", "listInvoices"] });
 });
 
 test("the description of an operation is the description of its page, and not in its body", async () => {

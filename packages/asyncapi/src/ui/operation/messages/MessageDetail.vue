@@ -12,8 +12,6 @@ import MessageSchemaCard from "./MessageSchemaCard.vue";
 const props = defineProps<{ item: OperationMessage }>();
 const t = useTranslations({ note: "operation page" });
 const correlationId = computed(() => dereference(props.item.message.correlationId));
-// The details are aligned with the name of the message, after the chevron.
-// A wide page puts the example beside the schemas, their tops aligned.
 </script>
 
 <template>

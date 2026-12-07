@@ -1,37 +1,22 @@
-// Fills the collection of a language, in the shape that `typesense-fumadocs-adapter` gives it, the adapter that the
-// Typesense page of Fumadocs installs: the same records, schema and search, so a collection that the adapter filled
-// works too. The adapter isn't bundled: it requires React and fumadocs-ui, and ships no license text.
+// The records, schema and search of `typesense-fumadocs-adapter`, so a collection that the adapter filled works too.
+// The adapter isn't bundled: it requires React and fumadocs-ui, and ships no license text.
 import type { Client } from "typesense";
 import type { SearchIndex } from "vuesho/search";
 
-/**
- * A record of the collection: a heading or a text of a page, or its description, in the shape of
- * `typesense-fumadocs-adapter`, the adapter that the Typesense page of Fumadocs installs.
- */
 export interface TypesenseRecord {
   objectID: string;
-  /** The id of the page, which the search groups the records by. */
   page_id: string;
   title: string;
-  /** The title of the page, which the first record of the page holds, so a search matches a page by its title. */
   searchable_title?: string;
   url: string;
   breadcrumbs?: string[];
   tag?: string[];
-  /** The heading the record is under. */
   section?: string;
-  /** The id of that heading. */
   section_id?: string;
   content: string;
-  /** The table of a table row, unique in its page. */
   table?: string;
 }
 
-/**
- * The records of a page: its description, then each text with the heading it is under, each heading before its first
- * text, and the headings without text. The first record holds the title of the page. The other fields of the index,
- * which `buildIndex` adds, are in every record.
- */
 export function toRecords(index: SearchIndex): TypesenseRecord[] {
   const { id, title, description, breadcrumbs, url, structuredData, tag, ...extra } = index;
   const { headings, contents } = structuredData;
@@ -56,7 +41,6 @@ export function toRecords(index: SearchIndex): TypesenseRecord[] {
       ...extra,
     };
 
-    // The first record holds the title of the page, so a search matches a page by its title.
     if (records.length === 0) record.searchable_title = title;
     records.push(record);
   };
@@ -64,31 +48,28 @@ export function toRecords(index: SearchIndex): TypesenseRecord[] {
   if (description) add(undefined, undefined, description);
 
   const headingsById = new Map<string, (typeof headings)[number]>();
-  for (const heading of headings)
+  for (const heading of headings) {
     if (!headingsById.has(heading.id)) headingsById.set(heading.id, heading);
+  }
 
-  const added = new Set<string>();
+  const addedHeadingIds = new Set<string>();
+  const addHeading = (heading: (typeof headings)[number]) => {
+    addedHeadingIds.add(heading.id);
+    add(heading.content, heading.id, heading.content);
+  };
   for (const item of contents) {
     const heading = item.heading ? headingsById.get(item.heading) : undefined;
-    if (heading && !added.has(heading.id)) {
-      added.add(heading.id);
-      add(heading.content, heading.id, heading.content);
-    }
+    if (heading && !addedHeadingIds.has(heading.id)) addHeading(heading);
     add(heading?.content, heading?.id, item.content, item.table);
   }
 
   for (const heading of headings) {
-    if (!added.has(heading.id)) add(heading.content, heading.id, heading.content);
+    if (!addedHeadingIds.has(heading.id)) addHeading(heading);
   }
 
   return records;
 }
 
-/**
- * Replaces the collection that the alias `name` points at, as the adapter does: it fills a new collection, keeps the
- * synonyms and curations of the old one, points the alias at the new one and deletes the old one, so the search never
- * sees a collection half filled.
- */
 export async function replaceCollection(
   client: Client,
   { name, locale, records }: { name: string; locale: string; records: TypesenseRecord[] },
@@ -99,7 +80,6 @@ export async function replaceCollection(
     .then(
       (alias) => alias.collection_name,
       (error: unknown) => {
-        // A missing alias answers 404.
         if ((error as { httpStatus?: number }).httpStatus === 404) return undefined;
         throw error;
       },
@@ -114,7 +94,6 @@ export async function replaceCollection(
   const collection = `${name}_${Date.now()}`;
   await client.collections().create({
     name: collection,
-    // The fields of the adapter, with `tag` a list and `table` stored.
     fields: [
       { name: "page_id", type: "string", facet: true },
       { name: "objectID", type: "string", index: false },
@@ -146,11 +125,12 @@ export async function replaceCollection(
   }
 
   // In batches, as the adapter imports them, so each request ends within the timeout of the client.
-  for (let i = 0; i < records.length; i += 50) {
+  const batchSize = 50;
+  for (let i = 0; i < records.length; i += batchSize) {
     await client
       .collections(collection)
       .documents()
-      .import(records.slice(i, i + 50), { action: "create" });
+      .import(records.slice(i, i + batchSize), { action: "create" });
   }
 
   await client.aliases().upsert(name, { collection_name: collection });

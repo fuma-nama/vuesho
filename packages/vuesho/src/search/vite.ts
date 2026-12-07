@@ -3,19 +3,13 @@ import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { VueshoError } from "../site/error";
 
-/**
- * Serves the module of an engine that `imports` of `package.json` names, like `#vuesho/zbsearch-database`, with the
- * default exports of the modules that the options of its plugin name, each a package export or a path from the root of
- * the project, as the theme of a plugin is. The server and the browser both import it, so both search with the same
- * modules. Vite resolves the import to the file that `imports` names before a plugin of the site can, so this loads
- * that file.
- */
+// Vite resolves the import to the file that `imports` of `package.json` names before a plugin of the site can, so this
+// loads that file.
 export function engineModulesPlugin(
   specifier: `#vuesho/${string}`,
   plugin: string,
   modules: Record<string, string | undefined>,
 ): Plugin {
-  // The file in Vite's form of an id, with `/` on Windows too.
   const file = fileURLToPath(import.meta.resolve(specifier)).replaceAll("\\", "/");
 
   return {

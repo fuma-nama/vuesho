@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// The dialog of the plugin in the app of a site, with the options the server gives it for the language of the page.
 import { afterEach, expect, test, vi } from "vitest";
 import { createSite } from "vuesho/config";
 import { defineI18n } from "vuesho/i18n";
@@ -47,10 +46,8 @@ afterEach(() => {
   requests.length = 0;
 });
 
-/** Opens the dialog of a site with `meilisearchPlugin(options)` in `lang`, with the options its server gives. */
 function open(options: MeilisearchPluginOptions, languages?: string[], lang = "en") {
   const i18n = languages && defineI18n({ languages, defaultLanguage: languages[0]! });
-  // The app of a test is in English, so it reads the options of `lang` at the path of English.
   return openSearchDialog(
     createSite({ files: [] }, { i18n }).plugins(meilisearchPlugin(options)),
     meilisearchTheme,
@@ -79,6 +76,5 @@ test("on a site with languages, the dialog searches the documents of its languag
   expect(requests[0]).toMatchObject({
     params: { filter: ['locale = "cn"', 'tag = "guide"'], limit: 20 },
   });
-  // with tags, the label is in the list of tags
   expect(document.body.textContent).toContain("Search powered by Meilisearch");
 });

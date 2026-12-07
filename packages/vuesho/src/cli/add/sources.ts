@@ -1,45 +1,26 @@
-// The sources that `vuesho add` copies, which the build of a package lists in `dist/ui-sources.json`
-// (`sourcesBuild()` of `scripts/package.ts`). A package that has its sources in its folder, like one of a workspace or a
-// linked checkout, gives them from there. A package installed from npm ships its build without them, so they are
-// downloaded from its repository at the tag of its version, as Tegami tags a release (`<name>@<version>`,
-// `plugins/git.js` of `tegami`).
 import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { toPosix } from "./imports";
 
-/** Where a GitHub repository serves the files of a tag. */
 export const GITHUB_FILES = "https://raw.githubusercontent.com";
 
-/** `dist/ui-sources.json`, with the paths of files in `src`. */
 export interface SourceList {
-  /**
-   * The files of `src/ui` and `src/theme`, and the scripts that `exports` names, each with the file that each of its
-   * relative imports resolves to, as the bundler of the build resolved it.
-   */
   files: Record<string, Record<string, string>>;
-  /** The script of each subpath of `exports` that names one, like `{ "./ui/card": "ui/card/index.ts" }`. */
   exports: Record<string, string>;
 }
 
-/** The sources of a package, by absolute paths. */
 export interface PackageSources {
-  /** Each file of the list, with the file that each of its relative imports resolves to, by specifier. */
   files: ReadonlyMap<string, ReadonlyMap<string, string>>;
-  /** The script that each subpath of `exports` names, like `./ui/card`. */
   exports: ReadonlyMap<string, string>;
-  /** The subpath of `exports` that names each of those scripts. */
   subpaths: ReadonlyMap<string, string>;
-  /** The content of a file. */
   read(file: string): Promise<Buffer>;
 }
 
 interface Repository {
   name: string;
   version: string;
-  /** The repository on GitHub, as `<owner>/<repo>`. */
   repo: string;
-  /** The folder of the package in the repository. */
   directory: string;
 }
 
@@ -56,7 +37,6 @@ function readRepository(packageDir: string): Repository {
   return { name, version, repo, directory: repository?.directory ?? "" };
 }
 
-/** Downloads a source file of the package at the tag of its version. */
 async function download(
   packageDir: string,
   repository: Repository,
@@ -84,10 +64,6 @@ async function download(
   return Buffer.from(await response.arrayBuffer());
 }
 
-/**
- * The sources of the package in `packageDir`, where `filesUrl` serves the files of a GitHub repository,
- * `raw.githubusercontent.com` by default. A package without a UI has none.
- */
 export function readSources(packageDir: string, filesUrl = GITHUB_FILES): PackageSources {
   const src = path.join(packageDir, "src");
   const listFile = path.join(packageDir, "dist/ui-sources.json");

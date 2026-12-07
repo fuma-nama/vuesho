@@ -19,7 +19,6 @@ import type { FieldEntry } from "./types";
 const props = defineProps<{ fieldName: FieldKey; node: ObjectNode }>();
 const emit = defineEmits<{ navigate: [entry: FieldEntry, siblings: FieldEntry[]] }>();
 const t = useTranslations({ note: "story arguments form" });
-// Like the attributes of elements, too many properties are shown only when added.
 const isLazy = computed(() => props.node.properties.length > 100);
 const definitions = computed(() => {
   const out: Record<string, ObjectNode["properties"][number]> = {};

@@ -55,7 +55,11 @@ onMounted(() => {
   watch(
     globalKey,
     (globalKey) => {
-      if (globalKey && localStorage.getItem(globalKey) === "true") open.value = false;
+      try {
+        if (globalKey && localStorage.getItem(globalKey) === "true") open.value = false;
+      } catch {
+        // blocked storage, the banner shows again
+      }
     },
     { immediate: true },
   );
@@ -63,7 +67,11 @@ onMounted(() => {
 
 function onClose() {
   open.value = false;
-  if (globalKey.value) localStorage.setItem(globalKey.value, "true");
+  try {
+    if (globalKey.value) localStorage.setItem(globalKey.value, "true");
+  } catch {
+    // blocked storage, the banner shows again after reloading
+  }
 }
 
 const className = computed(() =>
@@ -85,7 +93,7 @@ const layoutStyle = computed(() =>
 const hiddenStyle = computed(() => `.${globalKey.value} #${props.id} { display: none; }`);
 const hiddenScript = computed(
   () =>
-    `if (localStorage.getItem('${globalKey.value}') === 'true') document.documentElement.classList.add('${globalKey.value}');`,
+    `try { if (localStorage.getItem('${globalKey.value}') === 'true') document.documentElement.classList.add('${globalKey.value}'); } catch {}`,
 );
 const closeLabel = computed(() => t("Close Banner", { note: "aria-label" }));
 const closeClass = cn(

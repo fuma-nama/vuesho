@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// Stories render on the server and hydrate in the browser without a warning, then follow the edits of their controls.
-// `hydration/server-entry.ts` does the server half.
 import { afterEach, expect, test, vi } from "vitest";
 import { nextTick } from "vue";
 import { stubBrowser } from "@vuesho/testing/dom";
@@ -12,14 +10,9 @@ afterEach(() => {
   stubBrowser();
 });
 
-/**
- * Hydrates what the server rendered as `name`, which must keep its elements and log nothing. The page of a frame renders
- * the story only once the panel sends its arguments, so the server renders no element of it.
- */
 const hydrate = (name: StoryApp) =>
   hydratePage(name, () => ({ app: createStoryApp(name) }), name === "page" ? null : ":scope > *");
 
-/** The row of the field `name`, which its label names. */
 function rowOf(container: Element, name: string): Element {
   const label = [...container.querySelectorAll("label")].find(
     (item) => item.textContent?.trim() === name,
@@ -28,7 +21,6 @@ function rowOf(container: Element, name: string): Element {
   return label!.parentElement!.parentElement!;
 }
 
-/** The control that the label of the field `name` names: an input, or the button that opens a nested field. */
 function controlOf<T extends HTMLElement = HTMLInputElement>(container: Element, name: string): T {
   const label = rowOf(container, name).querySelector("label")!;
   return document.getElementById(label.htmlFor) as T;
@@ -49,7 +41,6 @@ test("a story hydrates, and its preview renders an edit of a control 100 ms afte
 
   type(controlOf(container, "text"), "World");
   await nextTick();
-  // Typing doesn't render the component on every keystroke.
   expect(notice().textContent).toContain("Hello");
   await vi.waitFor(() => expect(notice().textContent).toContain("World"));
 });
@@ -114,7 +105,6 @@ test("another variant resets the arguments to its own, and its fixed props have 
 });
 
 test("a frame story renders a window around the frame, and sends the arguments to its page when it is ready", async () => {
-  // The viewport gets its size at once, so the frame renders.
   class Observer {
     constructor(private readonly callback: () => void) {}
     observe() {

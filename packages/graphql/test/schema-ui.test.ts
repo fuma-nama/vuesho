@@ -12,7 +12,6 @@ const renderers = {
   renderEnumValues: () => null,
 };
 
-/** What a node of the data renders, since it is a function that renders a new node each time. */
 const rendered = (node: SchemaUINode | undefined) => (typeof node === "function" ? node() : node);
 
 const cwd = fileURLToPath(new URL("./", import.meta.url));
@@ -20,9 +19,6 @@ const schema = buildSchemaFromSDL(
   fs.readFileSync(path.join(cwd, "./fixtures/store.graphql"), "utf8"),
 );
 
-/**
- * The refs reachable from the root, `description` and `infoTags` render VNodes, keep only the shape-relevant parts.
- */
 function summarize({ $root, refs }: ReturnType<typeof generateGraphQLSchemaUI>) {
   const out: Record<string, unknown> = {};
   const queue = [$root];
@@ -49,11 +45,8 @@ describe("generateGraphQLSchemaUI", () => {
     const generated = generateGraphQLSchemaUI(schema, { type: field.type }, renderers);
     const { refs } = generated;
 
-    // generated when read
     expect(Object.keys(refs)).toEqual([]);
-    // `[Order!]!` collapses into the named type, `aliasName` keeps the annotation
     expect(refs.$root).toMatchObject({ typeName: "Order", aliasName: "[Order!]!", type: "object" });
-    // cycle: Order.customer -> Customer -> Customer.orders -> Order
     expect(refs["Order.customer"]).toMatchObject({
       typeName: "Customer",
       aliasName: "Customer!",
@@ -68,9 +61,7 @@ describe("generateGraphQLSchemaUI", () => {
   test("descriptions of named types", () => {
     const { refs } = generateGraphQLSchemaUI(schema, { type: schema.getType("Order")! }, renderers);
 
-    // built-in scalars are described by the spec
     expect(refs["Order.id"].description).toBeUndefined();
-    // enums and custom scalars describe the fields typed as them
     expect(rendered(refs["Order.status"].description)).toBe("The status of an order.");
     expect(rendered(refs["Order.createdAt"].description)).toBe(
       "Time at which the order was created.",
@@ -80,21 +71,18 @@ describe("generateGraphQLSchemaUI", () => {
   test("arguments of a field", () => {
     const { $root, refs } = generateGraphQLSchemaUI(schema, "Query.orders()", renderers);
 
-    // the arguments of an operation as the root
     expect($root).toBe("Query.orders()");
     expect(refs.$root).toBeUndefined();
     expect(refs["Query.orders()"]).toMatchObject({
       type: "object",
       props: [{ name: "filter", $type: "Query.orders(filter:)", required: false }],
     });
-    // a field opens its arguments from a tag
     expect(refs["Customer.orders"].infoTags).toContainEqual({
       label: "Arguments",
       value: "status, first",
       open: { name: "orders(…)", $ref: "Customer.orders()" },
     });
     expect(refs["Customer.orders(first:)"].infoTags).toEqual([{ label: "Default", value: "10" }]);
-    // not keys of the schemas, like the properties tools read
     expect(refs["Missing.field"]).toBeUndefined();
     expect(refs.$$typeof).toBeUndefined();
   });

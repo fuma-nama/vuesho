@@ -7,7 +7,6 @@ import { createGenerator, generatorFileCache } from "../src";
 import type { GeneratorCache } from "../src/generator/cache";
 import { createProject } from "../src/generator/project";
 
-// the projects a generator creates, counted
 vi.mock("../src/generator/project", async (importOriginal) => {
   const original = await importOriginal<typeof import("../src/generator/project")>();
   return { ...original, createProject: vi.fn(original.createProject) };
@@ -19,7 +18,6 @@ const tmp = mkdtempSync(path.join(tmpdir(), "vuesho-generator-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 const generator = createGenerator({ tsconfigPath });
-/** The tables of the export `name` of a file `index.ts` with `content`, in a folder of its own. */
 function one(
   content: string,
   name: string,
@@ -286,6 +284,9 @@ test("the short forms of types", () => {
       f: () => void;
       o: { a: 1 };
       i: { a: 1 } & { b: 2 };
+      open: boolean;
+      enabled?: boolean;
+      flag: boolean | null;
     };`,
     name: "Forms",
   });
@@ -299,6 +300,9 @@ test("the short forms of types", () => {
     "f: function",
     "o: object",
     "i: object",
+    "open: boolean",
+    "enabled: boolean",
+    "flag: union",
   ]);
 });
 
@@ -332,7 +336,6 @@ describe("type tables", () => {
     expect(() => generator.generateTypeTable({ path: file, type: "Pick<Test1, 'nope'>" })).toThrow(
       `at the end of \`${path.relative(process.cwd(), file)}\``,
     );
-    // A name the type doesn't use changes nothing in the table, even where the program reports it as an error.
     const strict = path.join(tmp, "tsconfig.unused.json");
     writeFileSync(
       strict,
@@ -370,15 +373,12 @@ describe("the cache", () => {
     const generate = () => cached.generateTypeTable({ path: path.join(dir, "a.ts"), name: "A" });
     expect(generate()[0]!.entries[0]!.type).toBe("string");
     expect(cache.map.size).toBe(1);
-    // A result of the cache is the object it holds.
     expect(generate()).toBe(generate());
-    // an edit of the imported file, which the key of the result doesn't hold
     writeFileSync(path.join(dir, "b.ts"), "export type B = number;\n");
     expect(generate()[0]!.entries[0]!.type).toBe("number");
   });
 
   test("the file system cache is in `node_modules/.vuesho/typescript` of the root of the site", () => {
-    // The root is the working folder of `vuesho`, where the cache is created.
     const cwd = process.cwd();
     const root = mkdtempSync(path.join(tmp, "project-"));
     process.chdir(root);
@@ -404,7 +404,6 @@ describe("the cache", () => {
     );
     writeFileSync(path.join(dir, "b.ts"), "export type B = string;\n");
     const spy = vi.mocked(createProject);
-    /** A table of `A` by a generator of its own, as a build has, and whether it ran TypeScript. */
     const build = () => {
       spy.mockClear();
       const own = createGenerator({ tsconfigPath, cache: generatorFileCache({ dir: folder }) });
@@ -415,11 +414,9 @@ describe("the cache", () => {
     expect(build()).toEqual({ type: "string", ran: true });
     expect(readdirSync(folder)).toHaveLength(1);
     expect(build()).toEqual({ type: "string", ran: false });
-    // an edit of the imported file, which the key of the result doesn't hold
     writeFileSync(path.join(dir, "b.ts"), "export type B = number;\n");
     expect(build()).toEqual({ type: "number", ran: true });
     expect(build()).toEqual({ type: "number", ran: false });
-    // in development too, where a cache keeps nothing unless it opts in
     const env = process.env.NODE_ENV;
     process.env.NODE_ENV = "development";
     try {

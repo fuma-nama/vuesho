@@ -39,7 +39,6 @@ const triggerClassName = computed(() =>
 const className = computed(() =>
   cn(
     "group/row grid grid-cols-[minmax(0,1fr)_auto] border-b transition-colors last:border-b-0 @max-sm:pb-3 @sm:min-h-10 @sm:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)]",
-    // The field is the unit of a table, so it highlights as a whole.
     !props.readOnly && "hover:bg-fd-accent/40 has-focus-visible:bg-fd-secondary",
   ),
 );
@@ -75,7 +74,6 @@ const popupClassName =
       <label v-else :for="htmlFor" :title="name" :class="nameClassName">{{ name }}</label>
       <span v-if="required" class="-ms-0.5 text-red-400">*</span>
     </div>
-    <!-- When stacked, the aside sits on the line of the name, above the value. -->
     <div class="contents @sm:flex @sm:min-w-0">
       <div
         class="col-span-full row-start-2 flex min-h-9 min-w-0 flex-1 items-stretch text-[0.8125rem] @max-sm:mx-4 @max-sm:overflow-hidden @max-sm:rounded-lg @max-sm:border @max-sm:bg-fd-secondary/50 @sm:min-h-10 @sm:border-s"

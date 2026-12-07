@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "Abu 1",
+  "Add Item(story arguments form)": "Ƙara Abu",
+  "Back(story controls)": "Baya",
+  "Breadcrumb(story controls)": "Hanyar kewayawa",
+  "Encountered error when rendering the component.(story error boundary)": "An samu kuskure yayin nuna ɓangaren.",
+  "Enter value(story arguments form)": "Shigar da ƙima",
+  "Fullscreen(story controls)": "Cikakken allo",
+  "Not set(story arguments form)": "Ba a saita ba",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Ku cire abu",
+  "Remove(story arguments form)": "Ku cire",
+  "Reset(story controls)": "Ku mayar da saitunan farko",
+  "Reset(story error boundary)": "Ku mayar da saitunan farko",
+  "Select(story arguments form)": "Ku zaɓa",
+  "Show Property(story arguments form)": "Ku nuna property",
+  "Switch Field(story controls)": "Ku sauya filin",
+  "Type(story arguments form)": "Nau'i",
+  "Unset(story arguments form)": "Ku cire saitin",
+  "Variant(story controls)": "Siga",
+  "{count} items(story arguments form)": "Abubuwa {count}"
+}

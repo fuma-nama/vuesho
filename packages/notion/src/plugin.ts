@@ -33,13 +33,11 @@ export interface NotionBodyProps {
   dates?: Record<string, string>;
 }
 
-/** The body of a page without its highlighted code, which the Markdown of the page reads too. */
 type LinkedBody = Omit<NotionBodyProps, "code">;
 
 /** Declares the body that the pages of the Notion plugin have. */
 export type NotionPluginTypes = { bodies: { notion: NotionBodyProps } };
 
-/** Visits each item of rich text in a block, outside of its children. */
 function walkRichText(value: unknown, visit: (item: Record<string, any>) => void): void {
   if (Array.isArray(value)) {
     for (const item of value) walkRichText(item, visit);
@@ -56,30 +54,51 @@ function walkRichText(value: unknown, visit: (item: Record<string, any>) => void
   }
 }
 
+function getBlockLinkTarget(block: NotionBlock): string | undefined {
+  if (block.type === "child_page") return toNotionId(block.id);
+  if (block.type === "link_to_page" && block.link_to_page.type === "page_id") {
+    return toNotionId(block.link_to_page.page_id);
+  }
+}
+
+function getMeetingEventDates(block: NotionBlock): string[] {
+  let notes;
+  if (block.type === "meeting_notes") notes = block.meeting_notes;
+  else if (block.type === "transcription") notes = block.transcription;
+  const event = notes?.calendar_event;
+  return event ? [event.start_time, event.end_time] : [];
+}
+
+function getRichTextLinkTarget(item: Record<string, any>): string | undefined {
+  let path = item.href;
+  const isRootPath = path?.startsWith("/") && !path.startsWith("//");
+  if (path && !isRootPath) {
+    const url = URL.parse(path);
+    path = url && /(^|\.)notion\.(so|site)$/.test(url.hostname) ? url.pathname : undefined;
+  }
+
+  const lastSegment = path?.split(/[?#]/)[0]!.split("/").pop() ?? "";
+  const pageIdAtEnd = /(?:^|-)([0-9a-f]{32}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i;
+  const match = pageIdAtEnd.exec(lastSegment);
+  if (match?.[1]) return toNotionId(match[1]);
+  if (item.type === "mention" && item.mention.type === "page") {
+    return toNotionId(item.mention.page.id);
+  }
+}
+
 /**
  * Renders the pages of every Notion data source of `createNotion()`: their blocks, with the components of the theme
  * `@vuesho/notion/theme`, and their table of contents, search index, Markdown and dates. It serves the files that Notion
  * hosts at the route of `files` of each data source.
  */
 export function notionPlugin<C extends AppShape>(): Plugin<C, NotionPluginTypes> {
-  /**
-   * The bodies with the URLs of their files, their links to the pages of the site and the dates of their meeting notes,
-   * by the pages of their language: `getLoader()` is a new object at each read of the source. A page without a
-   * translation has the page ref of its fallback, so the language is a key too.
-   */
   const linkedBodies = createCache<Promise<LinkedBody>>();
-  /** The highlighted code of each page, with the highlighter of a start of the site, in every language. */
   const highlightedCode = createCache<Promise<NotionBodyProps["code"]>>();
 
-  /**
-   * A copy of the blocks of a page for the browser, without who edited them and when, with the URLs of their files on
-   * the site, their links to the pages of the site, and the dates of their meeting notes in the language of the page.
-   */
   const getLinkedBody = (ctx: Context, page: AppShape["page"], ref: NotionPageRef) => {
-    // The language the page renders in.
     const lang = page.locale ?? ctx.defaultLanguage;
-    return linkedBodies([ctx, ctx.getLoader(), lang, ref], async () => {
-      // The Notion pages of the site in the language, by their Notion ID without dashes.
+    const loader = ctx.getLoader();
+    return linkedBodies([ctx, loader, lang, ref], async () => {
       const sitePages = new Map<string, NotionPageLinks[string]>();
       for (const each of ctx.getPages(lang)) {
         const own = getNotionPage(each.data);
@@ -104,41 +123,16 @@ export function notionPlugin<C extends AppShape>(): Plugin<C, NotionPluginTypes>
           else (getAsset(block) as { file: { url: string } }).file.url = ctx.addBasePath(url);
         }
 
-        // The Notion page that a child page or a link to a page leads to.
-        let target: string | undefined;
-        if (block.type === "child_page") target = toNotionId(block.id);
-        else if (block.type === "link_to_page" && block.link_to_page.type === "page_id") {
-          target = toNotionId(block.link_to_page.page_id);
-        }
+        const target = getBlockLinkTarget(block);
         if (target && sitePages.has(target)) pages[target] = sitePages.get(target)!;
 
-        // The start and the end of the event of meeting notes, as ISO dates.
-        let notes;
-        if (block.type === "meeting_notes") notes = block.meeting_notes;
-        else if (block.type === "transcription") notes = block.transcription;
-        const event = notes?.calendar_event;
-        for (const date of event ? [event.start_time, event.end_time] : []) {
+        for (const date of getMeetingEventDates(block)) {
           const time = new Date(date).getTime();
           dates[date] = Number.isNaN(time) ? date : dateFormat.format(time);
         }
 
-        // A link to a page of the site leads to that page, and any other link to Notion leads to Notion.
         walkRichText(block, (item) => {
-          // A link leads to a Notion page by a URL of Notion, or by a path of Notion like `/Title-<id>`.
-          let path = item.href;
-          if (path && (!path.startsWith("/") || path.startsWith("//"))) {
-            const url = URL.parse(path);
-            path = url && /(^|\.)notion\.(so|site)$/.test(url.hostname) ? url.pathname : undefined;
-          }
-
-          const segment = path?.split(/[?#]/)[0]!.split("/").pop() ?? "";
-          const match = /(?:^|-)([0-9a-f]{32}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(
-            segment,
-          );
-          let id = match?.[1] && toNotionId(match[1]);
-          if (!id && item.type === "mention" && item.mention.type === "page") {
-            id = toNotionId(item.mention.page.id);
-          }
+          const id = getRichTextLinkTarget(item);
           if (!id) return;
 
           const page = sitePages.get(id);
@@ -156,7 +150,6 @@ export function notionPlugin<C extends AppShape>(): Plugin<C, NotionPluginTypes>
     theme: "@vuesho/notion/theme",
     stylesheet: "@vuesho/notion/css/notion.css",
     routes({ createApi }) {
-      // The data sources with the same path of their files share its route, where the IDs of the pages tell them apart.
       const paths = new Set<string>();
       for (const page of this.getPages()) {
         const files = getNotionPage(page.data)?.dataSource.files;

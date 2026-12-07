@@ -2,7 +2,6 @@ import { expect, test } from "vitest";
 import type { Root } from "vuesho/page-tree";
 import { getBreadcrumbItems } from "../../src/ui/breadcrumb";
 
-// The cases of `test/index.test.ts` of `fumadocs-core`.
 const tree: Root = {
   name: "Hello World",
   children: [
