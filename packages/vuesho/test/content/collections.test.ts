@@ -12,12 +12,7 @@ import {
   type Cleanup,
 } from "@vuesho/testing/project";
 import { withNodeStackTraces } from "../stack-traces";
-import { clearGitEnv } from "@vuesho/testing/files";
 
-/**
- * Records what the plugins of `vuesho()` compile each module to, before Vite's own plugins change it, like the one
- * that expands `import.meta.glob`. A plugin listed after theirs with the same `enforce` runs after them.
- */
 function recorder() {
   const codes = new Map<string, string>();
   const plugin: Plugin = {
@@ -30,14 +25,8 @@ function recorder() {
   return { plugin, codes };
 }
 
-/** The module that gives the collections of the server their files, which imports the files of the collections. */
 const COLLECTIONS = "\0vuesho:collections";
 
-/**
- * Whether a module is the one of a file that the site imports: a file of a collection is a module of each collection
- * that lists it, with the query of the collection, which `collection` names when the file is in several, and `?vuesho-data`
- * asks for the module of its data. A part of the page, like its outputs, has a query of its own.
- */
 function isModuleOf(id: string, name: string, collection?: string) {
   const [file, query] = name.split("?");
   const [own, ownQuery] = id.split("?");
@@ -51,36 +40,27 @@ function isModuleOf(id: string, name: string, collection?: string) {
   );
 }
 
-/** The one module of `ids` that `isModuleOf()` finds, or the file itself, as a module of no collection. */
 function moduleOf(ids: Iterable<string>, name: string, collection?: string) {
   const found = [...ids].filter((id) => isModuleOf(id, name, collection));
   if (found.length > 1) throw new Error(`${name} is in several collections: name one.`);
   return found[0] ?? name;
 }
 
-/** Starts the dev server of a project. Vite names its modules by the real path of the project. */
 async function dev(project: string, cleanup?: Cleanup) {
   const root = realpathSync(project);
   const { plugin, codes } = recorder();
   const server = await startDev(project, undefined, { plugins: [plugin], cleanup });
-  // The server environment runs the app of the site, which imports the config, the data and the pages.
   const ssr = server.environments.ssr!;
   const collections = async () => {
     await ssr.transformRequest("#vuesho/collections");
     return codes.get(`ssr ${COLLECTIONS}`)!;
   };
-  /** The id of the module of a file of the project in the graph of the server (`toModuleId()`). */
   const knownId = (name: string, collection?: string) => {
     const file = path.join(root, name.split("?")[0]!);
-    // A file that Tailwind CSS reads the classes of is also an entry without an id.
     const ids: string[] = [];
     for (const { id } of ssr.moduleGraph.getModulesByFile(file) ?? []) if (id) ids.push(id);
     return moduleOf(ids, path.join(root, name), collection);
   };
-  /**
-   * The id of the module of a file of the project, which the globs of the collections import. A file added since the
-   * module of the collections loaded is in its globs once it loads again, as Vite's watcher has it load again.
-   */
   const idOf = async (name: string, collection?: string) => {
     await collections();
     const known = knownId(name, collection);
@@ -94,21 +74,13 @@ async function dev(project: string, cleanup?: Cleanup) {
     `/${path.relative(root, await idOf(name, collection))}`;
   return {
     server,
-    /** The data module of a file of a collection, as the server loads it. */
     async data(file: string, collection?: string) {
       const loaded = await ssr.pluginContainer.load(await idOf(`${file}?vuesho-data`, collection));
       return typeof loaded === "object" ? loaded?.code : loaded;
     },
-    /** The module of a page for the server. */
     page: async (file: string, collection?: string) =>
       (await ssr.transformRequest(await urlOf(file, collection)))!.code,
-    /** The module that gives the collections of the server their files. */
     collections,
-    /**
-     * The files whose change compiles a module of the server again, relative to the project when they are in it. Vite
-     * records the files that loading a module reads once the module is in its graph, so the server first imports the
-     * module of the collections, which imports the data of their files, as a site does.
-     */
     async dependencies(url: string) {
       const id = await idOf(url);
       await ssr.transformRequest(await urlOf(url));
@@ -119,28 +91,21 @@ async function dev(project: string, cleanup?: Cleanup) {
         )
         .sort();
     },
-    /** Whether the server holds the module of a page, which a change of a file it depends on drops. */
     isCompiled: (file: string, collection?: string) =>
       ssr.moduleGraph.getModuleById(knownId(file, collection))?.transformResult != null,
-    /**
-     * Tells the server that a file changed, as Vite does when its watcher reports one (`onFileChange` of its server):
-     * the hooks of the change, which Vite awaits, then the modules of the file dropped. The server of the tests runs
-     * without a watcher and without HMR, so the test awaits the steps rather than the event.
-     */
     async changed(file: string) {
       const changed = path.join(root, file);
       await server.environments.client.pluginContainer.watchChange(changed, { event: "update" });
-      for (const environment of Object.values(server.environments))
+      for (const environment of Object.values(server.environments)) {
         environment.moduleGraph.onFileChange(changed);
+      }
     },
   };
 }
 
-/** Creates the builder of a project, which runs the config of Vuesho for a build. */
 async function buildOf(root: string) {
   const { plugin, codes } = recorder();
   const builder = await createProjectBuilder(root, undefined, { plugins: [plugin] });
-  // The modules are named by the real path of the project, which is the root unless it is a link.
   const real = builder.config.root;
   const input = builder.environments.client!.config.build.rolldownOptions.input as Record<
     string,
@@ -149,21 +114,14 @@ async function buildOf(root: string) {
   const entries = Object.values(input).slice(1);
   return {
     builder,
-    /** The modules of the pages among the entries of the browser build, relative to the project. */
     entries: entries.map((id) => path.relative(real, id)),
-    /** The files of the pages among the entries of the browser build, relative to the project. */
     pages: entries.map((id) => path.relative(real, id.split("?")[0]!)),
-    /**
-     * What the plugins of `vuesho()` compiled the module of a file of the project to (`toModuleId()`) in an environment, in
-     * the last build.
-     */
     compiled(environment: string, file: string, collection?: string) {
       const ids = [...codes.keys()].flatMap((key) =>
         key.startsWith(`${environment} `) ? [key.slice(environment.length + 1)] : [],
       );
       return codes.get(`${environment} ${moduleOf(ids, path.join(real, file), collection)}`);
     },
-    /** Builds the server's environment, and returns its module that gives the collections their files. */
     async collections() {
       await builder.build(builder.environments.ssr!);
       return codes.get(`ssr ${COLLECTIONS}`)!;
@@ -171,16 +129,9 @@ async function buildOf(root: string) {
   };
 }
 
-/**
- * Runs a test concurrently with the others, since closing a dev server waits about half a second for Nitro's worker.
- * The test takes `expect`, `onTestFinished`, `writeProject` and `dev` from its context, as the global ones can't tell
- * which concurrent test is running, so its projects are removed and its servers closed when it ends.
- *
- * A test that builds a site, spies on `console` or stubs the environment runs alone, with `test`. Every instance of
- * `@vitejs/plugin-vue` in the process shares its caches of compiled components (`descriptorCache.ts` and `script.ts`
- * of its source), and a build compiles the `.vue` files of the UI with other options than a dev server. Beside the dev
- * servers, a build failed with `MISSING_EXPORT` for one of those files in 4 of 5 shuffled runs.
- */
+// A test that builds a site runs alone, with `test`: every instance of `@vitejs/plugin-vue` in the process shares its
+// caches of compiled components (`descriptorCache.ts` and `script.ts` of its source), and a build compiles the `.vue`
+// files of the UI with other options than a dev server, which failed a build with `MISSING_EXPORT`.
 const it = test.extend<{ cleanup: Cleanup; writeProject: typeof writeProject; dev: typeof dev }>({
   cleanup: async ({ onTestFinished }, use) => {
     await use((undo) =>
@@ -207,16 +158,11 @@ const schemaCode = (fields: string) => `{
   },
 }`;
 
-/**
- * A markdown-it plugin that adds a comment with its name, which tells the options a file was compiled with. The module of
- * the page renders it as a comment node with the text `marker <name>`.
- */
 const marker = (name: string) =>
   `(md) => md.core.ruler.push("marker", (state) => { const token = new state.Token("html_block", "", 0); token.content = "<!--marker ${name}-->"; state.tokens.push(token); })`;
 
 const page = (frontmatter: string, body = "Text.") => `---\n${frontmatter}\n---\n\n${body}\n`;
 
-/** A config whose collection `docs` is the content of the site, since a page compiles with the plugins of the site. */
 const withSite = (config: string) =>
   `${config}\nimport { createSite } from "vuesho/config";\nexport default createSite(docs.toSource());\n`;
 
@@ -252,7 +198,6 @@ export default createSite({
   expect(await site.page("blog/hello.md")).toContain('"marker blog"');
   expect(await site.page("src/other.md")).toContain('"marker global"');
 
-  // Each collection gets its files by what tells it from the others: its function, type, folder and patterns.
   const server = await site.collections();
   expect(server).toContain(
     `[${JSON.stringify(JSON.stringify(["defineDocs", null, null, null, null]))}, () => ({ dir: "content", absoluteDir: ${JSON.stringify(path.join(root, "content"))}, pages: { data: import.meta.glob(`,
@@ -260,7 +205,6 @@ export default createSite({
   expect(server).toContain(
     `[${JSON.stringify(JSON.stringify(["defineCollections", "doc", "blog", null]))}, () => ({ dir: "blog", absoluteDir: ${JSON.stringify(path.join(root, "blog"))}, pages:`,
   );
-  // A page compiles again when a file the build evaluated changes.
   expect(await site.dependencies("content/index.md")).toEqual(
     expect.arrayContaining(["markers.ts", "vuesho.config.ts"]),
   );
@@ -377,7 +321,6 @@ export default createSite({ docs: docs.toSource(), blog: blog.toSource({ baseDir
     "blog/hello.md": page("title: Hello", "<Note />\n\n[Link](/x)"),
   });
   const site = await dev(root);
-  // A page imports each component it uses from where it lives: its collection's folder, the site's, or the built-ins.
   const imports = async (file: string) =>
     [...(await site.page(file)).matchAll(/__vite_ssr_import__\("([^"]+)"/g)]
       .map((match) => match[1]!)
@@ -425,8 +368,6 @@ export default createSite({ docs: docs.toSource(), blog: blog.toSource({ baseDir
 `,
     "src/components/content/Badge.vue": badge("site-badge"),
     "src/components/blog/Badge.vue": badge("blog-badge"),
-    // A layout without the parts of the docs layout, which would compile much of the UI. The table of contents renders
-    // in the page, with `InlineTOC`, as the docs layout renders it.
     "src/theme.ts": `import { defineTheme } from "vuesho/theme";
 import Page from "./Page.vue";
 
@@ -453,8 +394,6 @@ defineProps(["page"]);
   expect(toc).toContain('Pricing <span class="blog-badge">new</span>');
   expect(html.match(/class="blog-badge"/g)).toHaveLength(2);
   expect(html).not.toContain("site-badge");
-  // The first page of a dev server compiles every module that renders it, in about a second on an idle machine, and
-  // more than five beside the other tests of the package.
 });
 
 it("the module of a page maps to no line of its Markdown, which it doesn't follow line by line", async ({
@@ -495,7 +434,6 @@ const docs = defineDocs({ docs: { schema } });
   expect(await site.data("content/index.md")).toBe(
     `export default { "title": "Home", "date": new Date(${Date.UTC(2026, 0, 2)}) };\n`,
   );
-  // The built-in schema of `meta.json` leaves out the fields it doesn't list, as Zod does.
   expect(await site.data("content/meta.json")).toBe(
     'export default { "title": "Docs", "pages": ["index"] };\n',
   );
@@ -524,6 +462,29 @@ const docs = defineDocs({ docs: { schema } });
   );
 });
 
+it("a file whose path has `?`, `#` or `%`, which Vite can't load, fails, naming it", async ({
+  expect,
+  writeProject,
+  dev,
+}) => {
+  const root = await writeProject({
+    "vuesho.config.ts": withSite(`import { defineDocs } from "vuesho/content";
+const docs = defineDocs();
+`),
+    "content/index.md": page("title: Home"),
+    "content/c#.md": page("title: C#"),
+    "content/why?.md": page("title: Why"),
+    "content/100%.md": page("title: Percent"),
+  });
+  const reason = `has "?", "#" or "%" in its path, which Vite reads as a query, a hash or an escape`;
+
+  await expect((await dev(root)).data("content/c#.md")).rejects.toThrow(`content/c#.md ${reason}`);
+  const build = buildOf(root);
+  for (const file of ["c#.md", "why?.md", "100%.md"]) {
+    await expect(build).rejects.toThrow(`content/${file} ${reason}`);
+  }
+});
+
 it('a collection of `type: "meta"` has the data files of its folder, validated by its schema', async ({
   expect,
   writeProject,
@@ -546,7 +507,6 @@ const authors = defineCollections({ type: "meta", dir: "authors", schema: author
   });
   const site = await dev(root);
 
-  // The collection has no pages, and its files are meta files.
   expect(await site.collections()).toMatch(
     /\(\) => \(\{ dir: "authors", absoluteDir: "[^"]+", meta: import\.meta\.glob\(\["\.\/\*\*\/\*\.\{json,yaml\}","\.\/\*\*\/meta\{,\.\*\}\.\{js,ts\}",/,
   );
@@ -555,7 +515,6 @@ const authors = defineCollections({ type: "meta", dir: "authors", schema: author
   await expect(site.data("authors/bad.json")).rejects.toThrow(
     "[Vuesho] authors/bad.json doesn't match the schema of its collection:\n  - name: expected a name",
   );
-  // A Markdown file of the folder is in no collection.
   await expect(site.data("authors/notes.md")).rejects.toThrow(
     "authors/notes.md is in no collection.",
   );
@@ -637,12 +596,10 @@ export default createSite({
   expect(await site.data("loose/page.md")).toBe(
     'export default { "title": "Page", "_meta": { "method": "GET" } };\n',
   );
-  // The schema of the collection declares the field, so its own value wins over the plugin's.
   expect(await site.data("own/page.md")).toBe(
     'export default { "title": "Page", "_meta": { "method": "get" } };\n',
   );
 
-  // The JSON Schema of the pages for editors has the fields of the plugins.
   await rm(path.join(root, "content/bad.md"));
   await (await buildOf(root)).collections();
   const schema = JSON.parse(
@@ -742,7 +699,6 @@ export default createSite({ docs: docs.toSource(), blog: blog.toSource({ baseDir
   });
 
   const build = await buildOf(root);
-  // A collection is named after its folder.
   expect(build.entries).toEqual([
     "content/blog/hello.md?collection=content",
     "content/index.md?collection=content",
@@ -763,7 +719,6 @@ export default createSite({ docs: docs.toSource(), blog: blog.toSource({ baseDir
     const code = build.compiled("client", "content/blog/hello.md", collection)!;
     expect([...code.matchAll(/"marker (\w+)"/g)].map((m) => m[1])).toEqual([marker]);
   }
-  // A post without an author is a page of the docs, and not of the blog.
   await writeFile(path.join(root, "content/blog/anonymous.md"), page("title: Anonymous"));
   const site = await dev(root);
   expect(await site.data("content/blog/hello.md", "content")).toBe(
@@ -790,7 +745,6 @@ export default createSite({ docs: docs.toSource(), blog: blog.toSource({ baseDir
     );
   expect(await markers("content")).toEqual(["docs"]);
   expect(await markers("content-blog")).toEqual(["blog"]);
-  // A change of the file drops the module of each collection.
   const compiled = () =>
     ["content", "content-blog"].map((collection) =>
       site.isCompiled("content/blog/hello.md", collection),
@@ -842,7 +796,6 @@ export default createSite({
   expect(await markers("/archive")).toEqual(["archive"]);
 });
 
-// It runs alone: it builds a site, and the stack traces of Node that it reads are global.
 test("two collections of the same folder, type and patterns fail when the config runs, naming both and the fix", async () => {
   const root = await writeProject({
     "vuesho.config.ts": `import { defineCollections, defineDocs } from "vuesho/content";
@@ -982,7 +935,6 @@ const docs = defineDocs({ docs: { markdown: () => ({ markdownItPlugins: markers 
     await marked(marker);
   };
   await edit("markers.ts", `export const markers = [${marker("second")}];\n`, "second");
-  // A change of a file that the evaluation didn't load evaluates nothing again, so the new `markers.ts` isn't read.
   await writeFile(
     path.join(root, "markers.ts"),
     `export const markers = [${marker("ignored")}];\n`,
@@ -1163,7 +1115,21 @@ export default ({ framework }: { framework: keyof typeof frameworks }) => ({
         "content/meta-code/[framework]/index.md": page("title: Home"),
         "content/meta-code/guide/meta.js": `export default { title: "Guide", pages: ["install"] };\n`,
         "content/meta-code/guide/install.md": page("title: Install"),
+        "content/nearest/[framework]/meta.ts": `export const staticParams = [{ framework: "waku" }, { framework: "astro" }];
+
+export default ({ framework }: { framework: string }) => ({ title: framework.toUpperCase() });
+`,
+        "content/nearest/[framework]/index.md": page("title: Home"),
+        "content/nearest/[framework]/deploy/next.md": page(
+          "title: Deploy\nstaticParams:\n  - framework: next",
+        ),
+        "content/listed-by-function/meta.ts": `export default () => ({ staticParams: [{ framework: "waku" }] });\n`,
+        "content/listed-by-function/[framework]/deploy.md": page(
+          "title: Deploy",
+          "<script>\nexport const frontmatter = ({ framework }) => ({ description: framework });\n</script>",
+        ),
         "content/meta-bad/[framework]/meta.ts": `export const staticParams = [{ framework: "waku" }];\nexport default () => ({ icon: 1 });\n`,
+        "content/meta-bad/[framework]/index.md": page("title: Home"),
 
         "content/script/[framework]/meta.json":
           '{ "staticParams": [{ "framework": "waku" }, { "framework": "astro" }] }',
@@ -1229,6 +1195,27 @@ export default ({ framework }: { framework: keyof typeof frameworks }) => ({
     );
   });
 
+  test("a meta file in code of a dynamic folder runs at the params that the pages under it fill, its own list or theirs", async ({
+    expect,
+  }) => {
+    const data = await site.data("content/nearest/[framework]/meta.ts");
+    expect(data).toContain(
+      '"~at": { "{\\"framework\\":\\"next\\"}": { "title": "NEXT" }, "{\\"framework\\":\\"waku\\"}": { "title": "WAKU" }, "{\\"framework\\":\\"astro\\"}": { "title": "ASTRO" } }',
+    );
+    // The values come from the pages under the folder, so a change of one runs the meta file again.
+    expect(await site.dependencies("content/nearest/[framework]/meta.ts?vuesho-data")).toContain(
+      "content/nearest/[framework]/deploy/next.md",
+    );
+  });
+
+  test("a meta file in code outside dynamic folders lists the params its function returns", async ({
+    expect,
+  }) => {
+    expect(await site.data("content/listed-by-function/[framework]/deploy.md")).toBe(
+      'export default { "title": "Deploy", "~at": { "{\\"framework\\":\\"waku\\"}": { "title": "Deploy", "description": "waku" } } };\n',
+    );
+  });
+
   test("`export const frontmatter` of a page's `<script>` is merged over its YAML, for each params of a dynamic file", async ({
     expect,
   }) => {
@@ -1258,7 +1245,7 @@ export default ({ framework }: { framework: keyof typeof frameworks }) => ({
   });
 });
 
-test("an icon from code is an import of the file, which the data module imports in its place", async () => {
+test("a value of code that isn't data, like an icon, is read from the module of the code where the site runs", async () => {
   const root = await writeProject({
     "vuesho.config.ts": withSite(
       `import { defineDocs } from "vuesho/content";\n\nconst docs = defineDocs();\n`,
@@ -1267,7 +1254,6 @@ test("an icon from code is an import of the file, which the data module imports 
       '{ "name": "icon-lib", "type": "module", "main": "index.js" }',
     "node_modules/icon-lib/index.js": `export const Rocket = { name: "Rocket", render: () => null };
 export const Boat = { name: "Boat", render: () => null };
-export default { name: "Logo", render: () => null };
 `,
     "src/icons.ts": `export { Rocket as waku, Boat as astro } from "icon-lib";\n`,
     "content/[framework]/meta.ts": `import * as icons from "../../src/icons";
@@ -1277,42 +1263,68 @@ export const staticParams = [{ framework: "waku" }, { framework: "astro" }];
 export default ({ framework }: { framework: "waku" | "astro" }) => ({ icon: icons[framework] });
 `,
     "content/[framework]/index.md": page("title: Home"),
-    "content/guide/meta.ts": `import { Rocket } from "icon-lib";\n\nexport default { title: "Guide", icon: Rocket };\n`,
+    "content/guide/meta.ts": `import { h } from "vue";
+import { Rocket } from "icon-lib";
+
+export default { title: "Guide", icon: () => h(Rocket) };
+`,
     "content/guide/index.md": page(
       "title: Guide",
-      '<script>\nimport Logo from "icon-lib";\nexport const frontmatter = { icon: Logo };\n</script>',
+      '<script lang="ts">\nconst Local = { name: "Local", render: () => null };\nexport const frontmatter = { icon: Local as object, date: new Date(0) };\n</script>',
     ),
   });
   const site = await dev(root);
+  // The data imports the module of the code by its path.
+  const real = realpathSync(root);
+  const importOf = (file: string) =>
+    `import * as _c from ${JSON.stringify(path.join(real, file))};\n`;
 
   expect(await site.data("content/[framework]/meta.ts")).toBe(
     [
-      'import { waku as _i0 } from "../../src/icons";',
-      'import { astro as _i1 } from "../../src/icons";',
-      'export default { "staticParams": [{ "framework": "waku" }, { "framework": "astro" }], "~at": { "{\\"framework\\":\\"waku\\"}": { "icon": _i0 }, "{\\"framework\\":\\"astro\\"}": { "icon": _i1 } } };',
+      importOf("content/[framework]/meta.ts").trimEnd(),
+      'const _r0 = _c.default({"framework":"waku"});',
+      'const _r1 = _c.default({"framework":"astro"});',
+      'export default { "staticParams": [{ "framework": "waku" }, { "framework": "astro" }], "~at": { "{\\"framework\\":\\"waku\\"}": { "icon": _r0["icon"] }, "{\\"framework\\":\\"astro\\"}": { "icon": _r1["icon"] } } };',
       "",
     ].join("\n"),
   );
   expect(await site.data("content/guide/meta.ts")).toBe(
-    'import { Rocket as _i0 } from "icon-lib";\nexport default { "title": "Guide", "icon": _i0 };\n',
+    `${importOf("content/guide/meta.ts")}const _r0 = _c.default;\nexport default { "title": "Guide", "icon": _r0["icon"] };\n`,
   );
+  // Data, like a `Date`, stays data.
   expect(await site.data("content/guide/index.md")).toBe(
-    'import _i0 from "icon-lib";\nexport default { "title": "Guide", "icon": _i0 };\n',
+    `${importOf("content/guide/index.md?vuesho-frontmatter")}const _r0 = _c.frontmatter;\nexport default { "title": "Guide", "icon": _r0["icon"], "date": new Date(0) };\n`,
+  );
+
+  // The module of the frontmatter is the code of the page without its types.
+  const ssr = site.server.environments.ssr!;
+  const loaded = await ssr.pluginContainer.load(
+    `${real}/content/guide/index.md?vuesho-frontmatter`,
+  );
+  expect(loaded).toBe(
+    'const Local = {\n\tname: "Local",\n\trender: () => null\n};\nexport const frontmatter = {\n\ticon: Local,\n\tdate: new Date(0)\n};\n',
   );
 
   const build = await buildOf(root);
   await build.collections();
   expect(build.compiled("ssr", "content/guide/index.md?vuesho-data")).toBe(
-    'import _i0 from "icon-lib";\nexport default { "title": "Guide", "icon": _i0 };\n',
+    `${importOf("content/guide/index.md?vuesho-frontmatter")}const _r0 = _c.frontmatter;\nexport default { "title": "Guide", "icon": _r0["icon"], "date": new Date(0) };\n`,
   );
+});
 
-  await mkdir(path.join(root, "content/local"));
-  await writeFile(
-    path.join(root, "content/local/meta.ts"),
-    `const Local = { name: "Local", render: () => null };\nexport default { icon: Local };\n`,
-  );
-  await expect(site.data("content/local/meta.ts")).rejects.toThrow(
-    "[Vuesho] content/local/meta.ts: `icon` is a value of code that is not JSON, a `Date` or an import of the file: import it in the file, or give data.",
+test("a value that isn't JSON or a `Date` from a schema fails, naming the file", async () => {
+  const root = await writeProject({
+    "vuesho.config.ts": withSite(`import { defineDocs } from "vuesho/content";
+
+const schema = ${schemaCode(`return { value: { title: value.title, url: new URL("https://example.com") } };`)};
+const docs = defineDocs({ docs: { schema } });
+`),
+    "content/index.md": page("title: Home"),
+  });
+  const site = await dev(root);
+
+  await expect(site.data("content/index.md")).rejects.toThrow(
+    "[Vuesho] content/index.md: `url` is a value that the schema of its collection made, and isn't JSON or a `Date`: the site receives the output of a schema as data, so make the value in the file's code instead, like the `frontmatter` export of a page.",
   );
 });
 
@@ -1475,7 +1487,6 @@ const docs = defineDocs({ dir: "blog", docs: { schema }, meta: { schema } });
 });
 
 test("`lastModified` warns once for its collection when git fails, as outside a repository", async () => {
-  clearGitEnv();
   const root = await writeProject({
     "vuesho.config.ts": withSite(`import { defineDocs } from "vuesho/content";
 const docs = defineDocs({ docs: { lastModified: true } });
@@ -1483,10 +1494,7 @@ const docs = defineDocs({ docs: { lastModified: true } });
     "content/index.md": page("title: Home"),
   });
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-  onTestFinished(() => {
-    warn.mockRestore();
-    vi.unstubAllEnvs();
-  });
+  onTestFinished(() => warn.mockRestore());
   const build = await buildOf(root);
   expect(await build.collections()).toContain("lastModified: {}");
   await build.collections();

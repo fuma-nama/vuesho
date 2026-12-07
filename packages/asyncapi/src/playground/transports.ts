@@ -1,4 +1,4 @@
-// Copied from `packages/asyncapi/src/playground.tsx` of Fumadocs at `@fumadocs/asyncapi@0.6.3`.
+// Copied from `packages/asyncapi/src/playground.tsx` of Fumadocs.
 
 import { EventSourceParserStream } from "eventsource-parser/stream";
 import type { PlaygroundTransport } from "./types";
@@ -9,7 +9,6 @@ export const wsTransport: PlaygroundTransport = {
     socket.binaryType = "arraybuffer";
     socket.onopen = events.open;
     socket.onmessage = (event: MessageEvent<string | ArrayBuffer>) => events.message(event.data);
-    // An error is followed by the close, and browsers tell nothing more about it.
     socket.onclose = (event) => events.close(event.code, event.reason);
 
     return {
@@ -31,9 +30,9 @@ export const sseTransport: PlaygroundTransport = {
   connect({ url, auth }, events) {
     const headers = new Headers({ Accept: "text/event-stream" });
     for (const { scheme, value } of auth) {
-      if (typeof value === "object")
+      if (typeof value === "object") {
         headers.set("Authorization", `Basic ${btoa(`${value.username}:${value.password}`)}`);
-      else if (scheme.type === "http") headers.set("Authorization", `Bearer ${value}`);
+      } else if (scheme.type === "http") headers.set("Authorization", `Bearer ${value}`);
       else headers.set(scheme.name!, value);
     }
 
@@ -48,7 +47,6 @@ export const sseTransport: PlaygroundTransport = {
           .pipeTo(new WritableStream({ write: (event) => events.message(event.data) }));
         events.close();
       })
-      // It couldn't connect, or the stream broke.
       .catch(() => events.close());
 
     return { close: () => controller.abort() };

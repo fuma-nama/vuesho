@@ -23,10 +23,11 @@ export const LayoutKey: InjectionKey<LayoutContext> = Symbol.for("fd-notebook-la
 
 export function useNotebookLayout() {
   const context = inject(LayoutKey, null);
-  if (!context)
+  if (!context) {
     throw new Error(
       "Please use <DocsPage /> (`vuesho/ui/layouts/notebook/page`) under <DocsLayout /> (`vuesho/ui/layouts/notebook`).",
     );
+  }
   return context;
 }
 

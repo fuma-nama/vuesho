@@ -22,7 +22,6 @@ export default createSite({ docs: docs.toSource(), notes }).plugins(counted({ na
 `;
   const root = await writeProject({
     "vuesho.config.ts": config(`{ name: "plain", theme: "acme/plain" }`),
-    // This module logs each run, so the test can count the runs of the config.
     "counted.ts": `import { appendFileSync } from "node:fs";\nappendFileSync(new URL("./runs.log", import.meta.url), "run\\n");\nexport const counted = (value) => value;\n`,
   });
   const runs = async () =>

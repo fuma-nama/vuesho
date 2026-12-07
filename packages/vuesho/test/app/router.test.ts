@@ -2,13 +2,11 @@ import { expect, test } from "vitest";
 import { matchRoute } from "../../src/routes/routes";
 import { createRouter, type RouterOptions } from "../../src/app/router";
 
-/** Stands in for the app, which loads the page the server answers for a path, with its params. */
 const load: RouterOptions["load"] = async (path) => ({
   params: matchRoute("/blog/[slug]", path) ?? {},
   show: () => {},
 });
 
-/** The options of a site in one language, whose paths are those of its URLs. */
 const site = {
   toPath: (url: string) => url,
   toUrl: (path: string) => path,
@@ -38,6 +36,13 @@ test("starts at the URL of the request, with its page loaded", async () => {
     params: { slug: "hello world" },
     href: "/blog/hello%20world",
   });
+  // A path keeps `%`, `?` and `#` escaped, so it is a link as it is, and a param has them decoded.
+  const reserved = await at("/blog/c%23%3f%25");
+  expect(reserved.currentRoute.value).toMatchObject({
+    path: "/blog/c%23%3F%25",
+    params: { slug: "c#?%" },
+    href: "/blog/c%23%3F%25",
+  });
 });
 
 test("reads the address bar with the base path, and links without it", async () => {
@@ -58,7 +63,6 @@ test("leaves other sites to the browser", async () => {
   expect(router.resolve("https://example.com/about")).toBeUndefined();
   expect(router.resolve("//example.com/about")).toBeUndefined();
   expect(router.resolve("mailto:hi@example.com")).toBeUndefined();
-  // Unlike `//example.com`, repeated slashes inside a path don't name a host.
   expect(router.resolve("/about//")).toMatchObject({ path: "/about" });
 });
 
@@ -74,7 +78,6 @@ test("runs the `beforeEach` hooks before the first page shows, in the order they
   router.beforeEach(() => void seen.push("last"));
   remove();
   await router.start();
-  // `from` is undefined for the page the app starts at.
   expect(seen).toEqual(["/blog/first first undefined", "last"]);
 });
 
@@ -91,7 +94,6 @@ test("a hook sends the first page to another path, or cancels it", async () => {
     href: "/docs/about",
   });
 
-  // The first navigation has no page to stay on, so cancelling it fails.
   const cancelled = createRouter({ base: "/", url: "/about", ...site });
   cancelled.beforeEach(() => false);
   await expect(cancelled.start()).rejects.toThrow(
@@ -109,14 +111,12 @@ test("takes the params of a page from its load, and shows it once the hooks let 
     base: "/",
     url: "/blog/hello",
     ...site,
-    // The server renders `/blog/hello` with the content, so it gives no params, though `/blog/[slug]` matches.
     load: async (path) => ({ params: {}, show: () => void seen.push(`show ${path}`) }),
   });
   router.beforeEach(() => void seen.push("hook"));
   await router.start();
   expect(router.currentRoute.value.params).toEqual({});
   expect(seen).toEqual(["hook", "show /blog/hello"]);
-  // Only the server knows the page of a link, so `resolve()` gives no params: the navigation brings them.
   expect(router.resolve("/blog/other")).toEqual({
     path: "/blog/other",
     query: {},

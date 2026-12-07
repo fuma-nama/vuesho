@@ -1,5 +1,3 @@
-// The composables of a search dialog: the search of a function, of the search API of the site, and the highlighting of
-// the query in the results.
 export {
   useSearchFunction,
   useHighlightQuery,

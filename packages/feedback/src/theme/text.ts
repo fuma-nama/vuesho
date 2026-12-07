@@ -2,10 +2,7 @@ import type { PluginTheme } from "vuesho/client";
 import theme from "./index";
 import FeedbackTextSlot from "./FeedbackTextSlot.vue";
 
-/**
- * The theme of the plugin with text feedback, which also wraps the content of each page. It is a module of its own, so
- * the pages of a site without text feedback load no `@floating-ui/vue`.
- */
+/** The theme of the plugin with text feedback, which also wraps the content of each page. */
 export default {
   slots: {
     ...theme.slots,

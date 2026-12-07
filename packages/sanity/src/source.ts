@@ -18,13 +18,9 @@ export interface SanityListedDocument {
 /** A document of a page, with the Portable Text of its `body`. */
 export type SanityDocument = SanityListedDocument & { body?: PortableTextBlock[] };
 
-/**
- * The key of the document on `page.data`. A symbol keeps the document out of what the browser receives, since the
- * `data` of a file of a source is sent as JSON.
- */
+// A symbol key, which JSON leaves out, keeps the document out of what the browser receives.
 export const sanityKey: unique symbol = Symbol("vuesho:sanity");
 
-/** The key of the dataset on a source of `createSanity()`, which the plugin reads with `getSources()`. */
 const datasetKey: unique symbol = Symbol("vuesho:sanity-dataset");
 
 /** The options of `createSanity()` that the plugin renders and follows the documents of a source with. */
@@ -114,27 +110,15 @@ export interface SanityIntegration {
   ) => Source<{ pageData: SanityPageData & D; metaData: {} }>;
 }
 
-/**
- * The options of a query of the published documents with live updates. As `defineLive()` of next-sanity queries them
- * (`dist/live/conditions/react-server/index.js` of next-sanity 13.4), the CDN of Sanity answers no copy that a change made
- * stale, so a query after an event has its change without the ID of the event, which only a page could give the server.
- */
+// As `defineLive()` of next-sanity 13.4 queries (`dist/live/conditions/react-server/index.js`): the CDN answers no copy
+// that a change made stale, so a query after an event has its change.
 const LIVE_QUERY = { cacheMode: "noStale" } as const;
 
-/** The query of the documents of the pages, without their bodies. */
 const LIST_QUERY = '*[_type == $docType]{ ..., "body": null }';
 
-/** The cookie of a reader in a preview: the perspective the reader reads, and its signature (`./preview.ts`). */
 export const PREVIEW_COOKIE = "vuesho-sanity-preview";
 
-/**
- * The perspectives of previews whose files a source keeps, the one read longest ago out first, so a preview keeps the
- * pages of the documents that didn't change, and fetches a body only after an edit. An editor reads Sanity's drafts or a
- * release, so a team previews a few perspectives at once, and this bounds what stays in memory when the perspectives
- * pile up, like after many releases. The bound is the source's own: once the server drops the content of a perspective,
- * the next read of it still finds its files here.
- */
-const MAX_PREVIEWS = 16;
+const MAX_KEPT_PREVIEWS = 16;
 
 /** Reads the documents of a type in Sanity as a content source, for `sanityPlugin()` to render. */
 export function createSanity({
@@ -158,16 +142,10 @@ export function createSanity({
     source<D extends object = {}>(options: SanitySourceOptions<D> = {}) {
       type SanityFile = SourceFile<{ pageData: SanityPageData & D; metaData: {} }>;
       const { baseDir, generatePath, staleTime } = options;
-      // The key of the sync tags of this source in the state of the live updates.
-      const sourceKey = {};
-      /**
-       * The file of each version of a document, by audience, so a read keeps the files of the documents that didn't
-       * change.
-       */
+      const syncTagsKey = {};
       const filesByAudience = new Map<string | undefined, Map<string, SanityFile>>();
 
       async function read(audience: string | undefined): Promise<SanityFile[]> {
-        // Queries the documents in a perspective of a preview, or as published with the client of the site.
         let queryClient: SanityClient | Promise<SanityClient> = client;
         if (audience !== undefined && preview) {
           queryClient = import("./preview").then(({ parsePerspective }) =>
@@ -182,8 +160,6 @@ export function createSanity({
         const fetch = async <R>(query: string, params: QueryParams) =>
           (await queryClient).fetch<R>(query, params, queryOptions);
 
-        // The documents, with every field but the body, which a page fetches when it renders. With live updates, the
-        // list of the published documents comes with its sync tags, which tell the events that change it.
         let documents: SanityListedDocument[];
         if (audience !== undefined || !syncTags) {
           documents = await fetch<SanityListedDocument[]>(LIST_QUERY, { docType });
@@ -193,14 +169,13 @@ export function createSanity({
             { docType },
             { ...LIVE_QUERY, filterResponse: false },
           );
-          syncTags.set(sourceKey, response.syncTags ?? []);
+          syncTags.set(syncTagsKey, response.syncTags ?? []);
           documents = response.result;
         }
 
         const files = filesByAudience.get(audience);
         const next = new Map<string, SanityFile>();
 
-        // The document of each path, so the error of two documents of one path names them, like two without a slug.
         const paths = new Map<string, string>();
         const out = documents.map((document) => {
           const key = `${document._id}:${document._updatedAt ?? JSON.stringify(document)}`;
@@ -214,7 +189,6 @@ export function createSanity({
               path = slugs.length === 0 ? "index.md" : `${slugs.join("/")}.md`;
             }
 
-            // A failed request is made again the next time.
             const loaded = createCache<Promise<SanityDocument>>();
             file = {
               type: "page",
@@ -251,13 +225,14 @@ export function createSanity({
           return file;
         });
 
-        // A map keeps the order in which its keys were set, so the audience read last moves to the end.
+        // Deleted first, so that the audience read last is the last key of the map.
         filesByAudience.delete(audience);
         filesByAudience.set(audience, next);
-        if (filesByAudience.size > MAX_PREVIEWS + 1) {
-          for (const each of filesByAudience.keys()) {
-            if (each === undefined) continue;
-            filesByAudience.delete(each);
+        const publishedAndPreviews = MAX_KEPT_PREVIEWS + 1;
+        if (filesByAudience.size > publishedAndPreviews) {
+          for (const oldestAudience of filesByAudience.keys()) {
+            if (oldestAudience === undefined) continue;
+            filesByAudience.delete(oldestAudience);
             break;
           }
         }
@@ -274,8 +249,6 @@ export function createSanity({
         };
       }
 
-      // A preview reads Sanity's drafts on each request, so a page follows the edits of the Studio, while the published
-      // pages stay for `staleTime`.
       return {
         baseDir,
         staleTime: ({ audience }) => (audience === undefined ? staleTime : 0),
@@ -290,10 +263,8 @@ export function createSanity({
   };
 }
 
-/** The document of a page of any Sanity source. */
 export const getSanityPage = (data: object): SanityPageRef | undefined =>
   (data as { [sanityKey]?: SanityPageRef })[sanityKey];
 
-/** The dataset of a source of `createSanity()`, or none for a source of another kind. */
 export const getSanityDataset = (source: object): SanityDataset | undefined =>
   (source as { [datasetKey]?: SanityDataset })[datasetKey];

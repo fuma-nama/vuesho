@@ -59,7 +59,7 @@ createApi({
   // The value of `[...slugs]` is a list of segments.
   staticParams: () => this.getPages().map((page) => ({ slugs: page.slugs })), // [!code highlight]
   GET: async (_request, { params }) => {
-    const page = this.getPage(`/${params.slugs.join("/")}`);
+    const page = this.getLoader().getPage(params.slugs);
     if (!page) return new Response("Not Found", { status: 404 });
     return Response.json(await this.getPageData(page));
   },

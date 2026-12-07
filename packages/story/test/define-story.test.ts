@@ -1,9 +1,7 @@
-// A story of `defineStory()` is a component: the Vite plugin that `storyPlugin()` gives passes it the controls of its
-// component when the build compiles the call, and it renders `Story` with them, with the table of the props as its Markdown.
 import path from "node:path";
 import { parse } from "@ungap/structured-clone/json";
+import { parseSync, type ParserOptions } from "vite";
 import { describe, expect, test } from "vitest";
-import { babelParse } from "vue/compiler-sfc";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import type { GeneratedControls, GeneratedStory } from "../src/client/types";
@@ -15,12 +13,12 @@ import { notice, noticeGenerated } from "./fixtures/notice";
 const fixtures = path.join(import.meta.dirname, "fixtures");
 const file = path.join(fixtures, "stories.ts");
 
-/** The module of `code` at `stories.ts` as the plugin transforms it, and the files the plugin watched. */
 function transform(code: string) {
   const plugin = defineStoryTransform({ tsconfigPath: path.join(fixtures, "tsconfig.json") });
   const { handler } = plugin.transform as { handler: (code: string, id: string) => unknown };
   const watched: string[] = [];
   const context = {
+    parse: (code: string, options: ParserOptions) => parseSync(file, code, options).program,
     addWatchFile: (watched_: string) => watched.push(watched_),
     error: (message: string) => {
       throw new Error(message);
@@ -30,17 +28,15 @@ function transform(code: string) {
   return { code: result?.code, watched };
 }
 
-/** The arguments the transformed module passes each `defineStory()`, as their source. */
 function callsOf(code: string): string[][] {
   const calls: string[][] = [];
-  for (const statement of babelParse(code, { sourceType: "module", plugins: ["typescript"] })
-    .program.body) {
+  for (const statement of parseSync(file, code).program.body) {
     if (statement.type !== "ExportNamedDeclaration") continue;
     const declaration = statement.declaration;
     if (declaration?.type !== "VariableDeclaration") continue;
     const init = declaration.declarations[0]!.init;
     if (init?.type !== "CallExpression") continue;
-    calls.push(init.arguments.map((argument) => code.slice(argument.start!, argument.end!)));
+    calls.push(init.arguments.map((argument) => code.slice(argument.start, argument.end)));
   }
   return calls;
 }
@@ -72,7 +68,6 @@ export const WidgetStory = story(Widget);
         "| `#default?` | `string`           |",
       ].join("\n"),
     );
-    // A story without options gets `undefined` in their place.
     expect(none).toBe("undefined");
     const own = JSON.parse(widget!) as GeneratedStory;
     expect(own.name).toBe("Widget");

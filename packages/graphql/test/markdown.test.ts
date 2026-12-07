@@ -11,7 +11,6 @@ const server = createGraphQL({
   examples: [path.join(cwd, "./fixtures/examples.graphql")],
 });
 
-/** The Markdown of a page, as `getPageText` of the plugin gives it. */
 async function getText(filePath: string, options?: GraphQLSourceOptions) {
   const files = await server.staticSource(options).files();
   const file = files.find((item) => item.path === filePath)!;
@@ -21,7 +20,6 @@ async function getText(filePath: string, options?: GraphQLSourceOptions) {
   return plugin.getPageText({ data: file.data });
 }
 
-// The description of the operation is the one of the page, which the Markdown of the page puts under its title.
 test("the page of an operation", async () => {
   await expect(await getText("queries/customer.md")).toMatchFileSnapshot(
     "./out/markdown/operation.md.snap",
@@ -47,7 +45,6 @@ test("the types of the page of a whole schema", async () => {
     includeTypes: (type) => type.name === "OrderStatus",
   });
 
-  // The SDL has the description of a type.
   expect(text).toContain(
     '## OrderStatus\n\n```graphql\n"The status of an order."\nenum OrderStatus {',
   );
@@ -82,7 +79,6 @@ type Query {
   expect(text).toContain(
     '## Types\n\n````graphql\n"""\nCall it like:\n```js\nitem()\n```\n"""\ntype Item {',
   );
-  // A built-in scalar describes GraphQL itself.
   expect(text).toContain("## Returns\n\n`Boolean`\n\n");
 });
 

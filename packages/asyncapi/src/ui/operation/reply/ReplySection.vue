@@ -8,9 +8,7 @@ import { Address } from "../connection";
 import { MessageList } from "../messages";
 import { SectionHeader } from "../section";
 
-/**
- * The reply of a request, which goes the other way of the operation.
- */
+/** The reply of a request, which goes the other way of the operation. */
 const props = defineProps<{ reply: OperationReply; headingLevel: number }>();
 const t = useTranslations({ note: "operation page" });
 const operation = useOperation();

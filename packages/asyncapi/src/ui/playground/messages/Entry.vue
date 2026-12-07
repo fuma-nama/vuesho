@@ -5,15 +5,14 @@ import { StatusEntry } from "@vuesho/api-docs/ui/components/playground/log";
 import type { LogEntry } from "@vuesho/asyncapi/playground";
 import MessageEntry from "./MessageEntry.vue";
 
-/** An entry doesn't change once added, so a busy channel renders only the new one. */
 const props = defineProps<{ entry: LogEntry }>();
 const t = useTranslations({ note: "playground" });
 const status = computed(() => {
   const { entry } = props;
   if (entry.type === "opened") return { text: t("Connected"), detail: entry.data };
-  if (entry.type === "closed")
+  if (entry.type === "closed") {
     return { text: t("Disconnected"), detail: `${entry.code ?? ""} ${entry.data ?? ""}`.trim() };
-  // Browsers hide why a connection fails.
+  }
   return {
     text: t("Connection error"),
     detail:

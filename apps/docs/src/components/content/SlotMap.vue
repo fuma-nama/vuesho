@@ -1,6 +1,4 @@
 <script setup lang="ts">
-// The slots of the docs layout, drawn where they render: those that add to a place, or with `kind="replace"` the parts
-// that a slot replaces, on a wide and a small screen.
 import { md, type MarkdownContext } from "vuesho/client";
 import { Tab, Tabs } from "vuesho/ui/components/tabs";
 import SlotBox from "../SlotBox.vue";
@@ -9,7 +7,6 @@ import { adding, descriptions, replacingDesktop, replacingMobile, slotsOf } from
 type Props = { kind?: "add" | "replace" };
 const props = withDefaults(defineProps<Props>(), { kind: "add" });
 
-// In the Markdown of the page, the map is a list of its slots and where each renders.
 defineOptions({
   markdown: ({ props }: MarkdownContext<Props>) => {
     const slots =

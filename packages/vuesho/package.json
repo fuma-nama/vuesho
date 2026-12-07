@@ -1,6 +1,6 @@
 {
   "name": "vuesho",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A docs framework for Vue, on Vite and Nitro",
   "keywords": [
     "Docs",
@@ -192,7 +192,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@fumadocs/language": "^0.2.21",
+    "@fumadocs/language": "^0.2.22",
     "@fumadocs/tailwind": "^0.1.5",
     "@lucide/vue": "^1.83.0",
     "@orama/core": "^1.2.19",
@@ -204,7 +204,7 @@
     "@vue/language-core": "^3.3.14",
     "algoliasearch": "^5.65.0",
     "flexsearch": "^0.8.212",
-    "fumadocs-core": "^16.19.7",
+    "fumadocs-core": "^16.20.0",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-mdx": "^3.0.0",
     "micromark-extension-mdxjs": "^3.0.0",
@@ -234,7 +234,7 @@
     "takumi-js": "2.x.x",
     "vite": "^8.0.0",
     "vue": "^3.5.0 || ^3.6.0-rc.15",
-    "zbsearch": "^4.0.0",
+    "zbsearch": "^4.0.4",
     "zod": "4.x.x"
   },
   "peerDependenciesMeta": {
@@ -280,7 +280,7 @@
   },
   "inlinedDependencies": {
     "@fumadocs/tailwind": "0.1.5",
-    "fumadocs-core": "16.19.7",
+    "fumadocs-core": "16.20.0",
     "npm-to-yarn": "3.2.0"
   }
 }

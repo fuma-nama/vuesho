@@ -10,7 +10,6 @@ const props = defineProps<{ protocol: string; channel: AsyncAPI.ChannelObject }>
 const t = useTranslations({ note: "channel address" });
 const bindings = useBindings(() => props.channel.bindings);
 const label = computed(() => {
-  // Like `kafka` for `kafka-secure`.
   switch (getBindingKey(props.protocol)) {
     case "kafka":
     case "mqtt":

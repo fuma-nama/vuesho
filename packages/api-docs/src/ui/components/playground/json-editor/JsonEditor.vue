@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shallowRef, watch, type PropType } from "vue";
+import { shallowRef, useTemplateRef, watch, watchPostEffect, type PropType } from "vue";
 import { useDataEngine, useFieldValue, type FieldKey } from "@vuesho/stf";
 
 const props = defineProps({
@@ -8,10 +8,12 @@ const props = defineProps({
 const engine = useDataEngine();
 const [value] = useFieldValue(() => props.fieldName);
 const draft = shallowRef({ value: value.value, text: formatJson(value.value), error: "" });
-// A change from elsewhere replaces the draft.
 watch(value, (next) => {
   if (draft.value.value !== next) draft.value = { value: next, text: formatJson(next), error: "" };
 });
+
+const textarea = useTemplateRef("textarea");
+watchPostEffect(() => textarea.value?.setCustomValidity(draft.value.error));
 
 function onInput(event: Event) {
   const text = (event.target as HTMLTextAreaElement).value;
@@ -32,7 +34,9 @@ function formatJson(value: unknown): string {
 <template>
   <div class="flex flex-col">
     <textarea
+      ref="textarea"
       aria-label="JSON"
+      data-json-editor=""
       :value="draft.text"
       spellcheck="false"
       class="min-h-60 w-full resize-none bg-transparent px-4 py-3 font-mono text-[0.8125rem] leading-relaxed outline-hidden field-sizing-content"

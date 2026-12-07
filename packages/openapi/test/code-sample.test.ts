@@ -13,7 +13,6 @@ import {
 } from "@vuesho/openapi/requests";
 import { defaultAdapters } from "../src/requests/media";
 
-/** Runs a JavaScript sample with a `fetch` that records its arguments, and gives the request it sends. */
 function runJavaScript(code: string): [string, RequestInit] {
   const calls: [string, RequestInit][] = [];
   new Function("fetch", code)((url: string, init: RequestInit) => void calls.push([url, init]));
@@ -21,7 +20,6 @@ function runJavaScript(code: string): [string, RequestInit] {
   return calls[0]!;
 }
 
-/** Runs a cURL sample in `sh`, with a `curl` that prints its arguments, and gives them. */
 function runCurl(code: string): string[] {
   const print = `curl() { for arg in "$@"; do printf '%s\\0' "$arg"; done; }`;
   const out = execFileSync("sh", ["-c", `${print}\n${code}`], { encoding: "utf8" });
@@ -61,7 +59,6 @@ describe("Code Sample Generators", () => {
     bodyMediaType: "multipart/form-data",
   } satisfies typeof data;
 
-  // A string body is sent as it is.
   const text = {
     ...data,
     method: "post",
@@ -69,7 +66,6 @@ describe("Code Sample Generators", () => {
     bodyMediaType: "text/plain",
   } satisfies typeof data;
 
-  // QUERY, of OpenAPI 3.2, is a safe method with a body.
   const query = { ...data, method: "query" } satisfies typeof data;
 
   const context = {
@@ -102,7 +98,6 @@ describe("Code Sample Generators", () => {
   });
 
   const headers = { authorization: "Bearer", "if-none-match": '"etag"', cookie: "mode=light" };
-  /** The arguments of cURL before the body: the method, the URL, the headers and the cookies. */
   const curlStart = (method: string) => [
     "-X",
     method,
@@ -180,6 +175,19 @@ describe("Code Sample Generators", () => {
     }
   });
 
+  test.each([
+    ["application/merge-patch+json", 'Encoding.UTF8, "application/merge-patch+json")'],
+    [
+      "application/merge-patch+json; charset=utf-8",
+      'Encoding.UTF8, "application/merge-patch+json")',
+    ],
+  ])("C# keeps the declared media type %s", (bodyMediaType, expected) => {
+    const sample = csharp.generate({ ...data, method: "patch", bodyMediaType }, context);
+    expect(sample).toContain(expected);
+    expect(sample).toContain("HttpMethod.Patch");
+    expect(sample).toContain('"id": "id"');
+  });
+
   test("form urlencoded bodies send the same fields in every language as the playground", () => {
     const form = {
       ...data,
@@ -204,6 +212,22 @@ describe("Code Sample Generators", () => {
     for (const generator of [go, curl, python, javascript, csharp, java, rust, ruby]) {
       expect(generator.generate(form, context)).toContain(encoded);
     }
+  });
+
+  test.each([
+    [{ id: 1 }, '{"id":1}'],
+    [[{ id: 1 }, { id: 2 }], '{"id":1}\n{"id":2}'],
+    ['{"id":1}\n{"id":2}', '{"id":1}\n{"id":2}'],
+  ])("cURL sends the NDJSON body of the playground (%j)", (body, expected) => {
+    const request = {
+      ...data,
+      method: "post",
+      body,
+      bodyMediaType: "application/x-ndjson",
+    } satisfies typeof data;
+
+    expect(runCurl(curl.generate(request, context)).at(-1)).toBe(expected);
+    expect(defaultAdapters["application/x-ndjson"].encode(request)).toBe(expected);
   });
 });
 

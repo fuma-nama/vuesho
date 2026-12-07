@@ -1,4 +1,4 @@
-// Ported from `packages/asyncapi/src/playground.tsx` of Fumadocs at `@fumadocs/asyncapi@0.6.3`.
+// Ported from `packages/asyncapi/src/playground.tsx` of Fumadocs.
 
 import type { Ref } from "vue";
 import type { Stf } from "@vuesho/stf";

@@ -14,11 +14,6 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { build, listen } from "@vuesho/testing/cli";
 import { createProject } from "@vuesho/testing/project";
 
-// A site whose server reads files with `node:fs`, which a plugin of the site names in `serverFiles`: a source that reads
-// its file when the site starts, a dynamic one that reads its file again on each request, as an OpenAPI source
-// reads a local document, and a route that reads a file. With `SHARED_FILE`, it reads a file outside the root too, as a
-// site in a monorepo reads a document of another package. The route of `uploads` lists a folder that holds no file,
-// which `serverFiles` names as a folder. Every page renders on demand.
 const files: Record<string, string> = {
   "content/index.md": "---\ntitle: Home\n---\n\nHello.\n",
   "data/started.json": '{ "title": "Started" }',
@@ -68,8 +63,6 @@ export default defineConfig({
 `,
 };
 
-// The fetch handler of a function, in a process of its own, since the server runs from the folder of its output. A
-// step `file=text` writes a file of the folder between two requests.
 const runner = `import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -103,7 +96,6 @@ afterAll(() => {
   rmSync(copies, { recursive: true, force: true });
 });
 
-/** Builds the site for `preset`, and copies `folder` of its output alone, without the project. */
 function buildAlone(preset: string, folder: string, env?: NodeJS.ProcessEnv): string {
   build(root, { NITRO_PRESET: preset, ...env });
   const copy = path.join(copies, preset);
@@ -111,7 +103,6 @@ function buildAlone(preset: string, folder: string, env?: NodeJS.ProcessEnv): st
   return copy;
 }
 
-/** Runs the steps on the handler of a copied function, and gives its answers and what it logged. */
 function runFunction(entry: string, steps: string[]): { answers: unknown[]; log: string } {
   const { stdout, stderr, status } = spawnSync(
     process.execPath,
@@ -126,7 +117,6 @@ const steps = ["/started", "/live", "/api/plain", "data/live.txt=Second", "/live
 const answers = ["Started", "First", "Plain", "Second"];
 
 test("a Node server reads the files of `serverFiles` from its output alone, and a dynamic source sees an edit there", async () => {
-  // A file of another folder of the system's temporary folder, which holds the project too.
   const shared = path.join(copies, "shared/document.txt");
   mkdirSync(path.dirname(shared));
   writeFileSync(shared, "Shared");

@@ -1,4 +1,4 @@
-// Copied from `packages/openapi/src/utils/pages/builder.ts` of Fumadocs at `fumadocs-openapi@12.6.7`.
+// Copied from `packages/openapi/src/utils/pages/builder.ts` of Fumadocs.
 
 import type { Document, HttpMethods, OperationObject, PathItemObject, TagObject } from "../types";
 import { getTagDisplayName, methodKeys } from "../document/schema";
@@ -127,7 +127,6 @@ export function fromSchema(
 ): OutputEntry[] {
   const files: OutputEntry[] = [];
   const { toPages } = config;
-  // The magic proxy of the document is shared with its pages, and `dereferenceShallow` resolves its references lazily.
   const document = dereferenceBundledDocument(bundled).dereferenced;
 
   toPages({
@@ -242,10 +241,6 @@ export interface OpenAPIPageProps {
   webhooks?: WebhookItem[];
 }
 
-/**
- * The props of the body of the page of an entry. An item keeps only what names it, since the builder's items carry more,
- * like their tags.
- */
 export function getPageProps(
   entry: PageOutput | OperationOutput | WebhookOutput,
 ): OpenAPIPageProps {

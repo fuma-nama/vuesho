@@ -1,5 +1,4 @@
-// An ambient declaration can't be imported, so it is referenced, for every program that checks this module, like
-// the tests of another package, which reach it through `test/`.
+// An ambient declaration can't be imported.
 // oxlint-disable-next-line typescript/triple-slash-reference
 /// <reference path="../../vite/virtual.d.ts" />
 import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
@@ -28,19 +27,11 @@ function toRootPath(root: string, file: string) {
 
 const COMPONENTS_ID = "virtual:vuesho/components";
 
-/** A file of a folder of components: a component of Vue, or a module whose default export is one. */
 const COMPONENT_FILE = /^(.*)\.(vue|[jt]sx?)$/;
 
-/**
- * The components of the pages by name, which a page compiles with, so it imports those it uses and leaves the elements
- * nothing replaces as elements, which Vue hoists. A collection's folder wins over the site's folder, which wins over the
- * plugins, where a later plugin's component wins, over the built-ins of `core:markdown`.
- */
 export function createPageComponents(project: () => Project) {
-  /** The components of each folder by name. A file added to one or removed restarts the dev server (`hasFolder()`). */
   const folders = new Map<string, Map<string, ComponentSource>>();
 
-  /** A lowercase name that isn't an element would replace nothing. */
   function checkName(name: string, subject: string) {
     if (isComponent(name) || loadTemplateCompiler().isNativeTag(name)) return;
     throw new VueshoError(
@@ -77,7 +68,6 @@ export function createPageComponents(project: () => Project) {
     return found;
   }
 
-  /** The components of the pages of the site, or of a collection with its folder. */
   async function resolve(folder?: string): Promise<Map<string, ComponentSource>> {
     const { root, config } = project();
     const resolved = new Map<string, ComponentSource>();
@@ -96,19 +86,18 @@ export function createPageComponents(project: () => Project) {
     return resolved;
   }
 
-  /** The components of every page: the site's, with those of the folders of the collections. */
   async function resolveAll(): Promise<ComponentMap> {
     const all = await resolve();
     for (const { pages } of await project().config.getCollections()) {
       if (!pages?.components) continue;
-      for (const [name, source] of await readFolder(normalizePath(pages.components)))
+      for (const [name, source] of await readFolder(normalizePath(pages.components))) {
         all.set(name, source);
+      }
     }
 
     return all;
   }
 
-  /** Writes the components of the pages for the type check, which can't run the config. */
   async function write() {
     const file = path.join(project().root, PAGE_COMPONENTS_FILE);
     try {
@@ -121,7 +110,6 @@ export function createPageComponents(project: () => Project) {
     }
   }
 
-  // The server's Markdown forms write a component by its name.
   const plugin: Plugin = {
     name: "vuesho:components",
     resolveId: { filter: { id: exactRegex(COMPONENTS_ID) }, handler: (id) => `\0${id}` },
@@ -147,14 +135,6 @@ export function createPageComponents(project: () => Project) {
 
 export type PageComponents = ReturnType<typeof createPageComponents>;
 
-/**
- * The build runs the module of a page's options for the ids of its headings, and the page imports it for the ids of
- * headings with values. A collection's `markdown` names its own, and the site's `markdown` gives the default, as for its other options.
- *
- * The options name it by its path, since the browser imports it, while the rest of `markdown` holds values that the
- * build evaluates in Node, which a page can't import. Fumadocs gives the same choice two options of `remarkHeading`:
- * `slug`, the function of the build, and `slugImportSource`, the module of pages.
- */
 export function createSlugModules(project: () => Project) {
   const runSlugModule = (option: string) =>
     createRunCache(async () => {

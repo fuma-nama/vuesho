@@ -1,14 +1,9 @@
-// Copied from `packages/asyncapi/src/utils/traits.ts` of Fumadocs at `@fumadocs/asyncapi@0.6.3`.
+// Copied from `packages/asyncapi/src/utils/traits.ts` of Fumadocs.
 
 import { isPlainObject } from "@vuesho/stf";
 import { dereference } from "@vuesho/api-docs/json-schema";
 
-/**
- * Merges the traits of an operation or a message: a JSON Merge Patch of each trait in order, then of the object itself,
- * which wins.
- *
- * @see https://github.com/asyncapi/spec/blob/v3.0.0/spec/asyncapi.md#traitsMergeMechanism
- */
+// https://github.com/asyncapi/spec/blob/v3.0.0/spec/asyncapi.md#traitsMergeMechanism
 export function applyTraits<T extends { traits?: object[] }>(target: T): T {
   if (!target.traits || target.traits.length === 0) return target;
   let result: unknown = {};
@@ -18,13 +13,12 @@ export function applyTraits<T extends { traits?: object[] }>(target: T): T {
   return merged as T;
 }
 
-/** `path` holds the patches being merged, at which a recursive schema stops. */
 function mergePatch(target: unknown, patch: unknown, path = new Set<unknown>()): unknown {
-  // A Reference Object merges as the object it points to.
   const value = dereference(patch);
   const base = dereference(target);
-  if (!isPlainObject(value) || !isPlainObject(base) || base === value || path.has(value))
+  if (!isPlainObject(value) || !isPlainObject(base) || base === value || path.has(value)) {
     return value;
+  }
 
   const result: Record<string, unknown> = { ...base };
   path.add(value);

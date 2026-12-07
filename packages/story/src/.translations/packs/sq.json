@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 element",
+  "Add Item(story arguments form)": "Shtoni Element",
+  "Back(story controls)": "Prapa",
+  "Breadcrumb(story controls)": "Shtegu i navigimit",
+  "Encountered error when rendering the component.(story error boundary)": "Ndodhi një gabim gjatë paraqitjes së komponentit.",
+  "Enter value(story arguments form)": "Vendosni vlerën",
+  "Fullscreen(story controls)": "Ekran i plotë",
+  "Not set(story arguments form)": "E pacaktuar",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Hiqni elementin",
+  "Remove(story arguments form)": "Hiqni",
+  "Reset(story controls)": "Rivendosni",
+  "Reset(story error boundary)": "Rivendosni",
+  "Select(story arguments form)": "Zgjidhni",
+  "Show Property(story arguments form)": "Shfaqni property",
+  "Switch Field(story controls)": "Ndërroni fushën",
+  "Type(story arguments form)": "Lloji",
+  "Unset(story arguments form)": "Hiqni vlerën",
+  "Variant(story controls)": "Varianti",
+  "{count} items(story arguments form)": "{count} elemente"
+}

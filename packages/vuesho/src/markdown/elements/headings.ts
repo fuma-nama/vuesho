@@ -1,10 +1,7 @@
 import { defineComponent, h } from "vue";
 import { Heading } from "../../ui/components/heading";
 
-/**
- * A Markdown heading with an anchor link, as `heading()` of `mdx.tsx` of Fumadocs UI. The UI port leaves that module
- * out, since `core:markdown` names the Markdown elements.
- */
+/** A Markdown heading with an anchor link, as `heading()` of `mdx.tsx` of Fumadocs UI. */
 const createHeading = (as: "h1" | "h2" | "h3" | "h4" | "h5" | "h6") =>
   defineComponent({
     inheritAttrs: false,

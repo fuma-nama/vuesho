@@ -4,16 +4,18 @@ import { Comment, Fragment, Text, Teleport, type Component, type VNode } from "v
 import { MdComponent, getRecord, type Recorded } from "../app/outputs";
 import type { Context, Runtime } from "../site/context";
 import { getErrorMessage, VueshoError } from "../site/error";
-import type { Awaitable, RouteParams, StructuredData, TOCEntry, TOCTitleNode } from "../site/types";
+import type {
+  Awaitable,
+  PageLink,
+  RouteParams,
+  StructuredData,
+  TOCEntry,
+  TOCTitleNode,
+} from "../site/types";
 import { camelize } from "../vue-template";
 import { md, prefixLines } from "./md-tag";
 import { computeHeadingIds, type Slug } from "./heading-ids";
 import type { TokenRecord } from "./env";
-
-// The outputs of a page from its render: the server renders the page's outputs component, whose recorders keep the
-// vnodes it rendered (`app/outputs.ts`), and a walk of them gives the table of contents, the ids of the headings whose
-// ids depend on the render, the search data and the Markdown, as `renderToMarkdown()` of Fumadocs walks the elements of a
-// React tree (`packages/core/src/server.ts`). Every value is the one the page renders, since Vue evaluated it.
 
 type MarkdownTarget = "markdown" | "search";
 
@@ -47,10 +49,6 @@ export interface MarkdownContext<Props = Record<string, unknown>> {
 
 declare module "vue" {
   interface ComponentCustomOptions {
-    /**
-     * The Markdown form of the component, for the Markdown of a page and the text of search. In a `.vue` file, the
-     * browser build leaves `defineOptions({ markdown })` out.
-     */
     markdown?(context: MarkdownContext<any>): Awaitable<string>;
   }
 }
@@ -72,15 +70,13 @@ export interface PageModule {
   slug?: Slug;
   tocComponents?: Readonly<Record<string, unknown>>;
   pageData?: Record<string, unknown>;
-  links?: string[];
+  links?: PageLink[];
 }
 
-/** A component without a form, as its tag with its props, as Fumadocs writes it: a value too long or not data goes. */
 function writeTag(name: string, props: [string, unknown][], inner?: string): string {
   let open = `<${name}`;
 
   for (const [key, item] of props) {
-    // An attribute without a value, which Vue gives as an empty text, is written as it is.
     if (item === true || item === "") {
       open += ` ${key}`;
       continue;
@@ -105,21 +101,14 @@ function writeTag(name: string, props: [string, unknown][], inner?: string): str
       if (json !== undefined && json.length <= 1024) {
         open += ` :${key}='${json.replaceAll("'", "&#39;")}'`;
       }
-    } catch {
-      // A value that can't be written is left out.
-    }
+    } catch {}
   }
 
   return inner === undefined ? `${open} />` : `${open}>${inner}</${name}>`;
 }
 
-/** Presentational and runtime props are neither props of a form nor written, as Fumadocs leaves out `className`. */
 const isPresentational = (name: string) => /^(?:class|style|key|ref|on[A-Z].*)$/.test(name);
 
-/**
- * The props of a component as the page gives them, camel-cased, without the presentational ones and the wrapper's, each
- * with the value the component receives, like `true` for a bare attribute of a `Boolean` prop.
- */
 function readComponentProps(vnode: VNode): Record<string, unknown> {
   const resolved = vnode.props?._r ? getRecord(vnode.props._r)?.props : undefined;
   const out: Record<string, unknown> = {};
@@ -133,7 +122,6 @@ function readComponentProps(vnode: VNode): Record<string, unknown> {
   return out;
 }
 
-/** The name by which a module exports a value. */
 function findExportName(module: Readonly<Record<string, unknown>>, value: unknown) {
   for (const [name, each] of Object.entries(module)) if (each === value) return name;
 }
@@ -163,7 +151,6 @@ function createFormContext(
         return String(written ?? "").trim();
       }
 
-      // A component's name among the components of the pages comes first, since that is the name a page writes it by.
       const module = await scope.runtime.components();
       const name = findExportName(module, type) ?? (type as { name?: string }).name ?? "Component";
 
@@ -181,7 +168,6 @@ export const renderPageForm = async (
 
 type Child = VNode | string | number | boolean | null | undefined;
 
-// Only an object of children holds slots: the text of a text vnode would be read a character at a time.
 const readSlots = (vnode: VNode) =>
   typeof vnode.children === "object" && vnode.children !== null && !Array.isArray(vnode.children)
     ? Object.entries(vnode.children as Record<string, unknown>).filter(
@@ -205,7 +191,6 @@ interface Parts {
   unrendered: Map<string, VNode[]>;
 }
 
-// The vnodes of a slot a component didn't render, made once, so each walk of the render reads the same.
 const unrenderedOf = new WeakMap<VNode, Map<string, VNode[]>>();
 
 function getParts(vnode: ComponentVNode): Parts {
@@ -297,7 +282,6 @@ const FORMATTING: Record<string, "em" | "strong" | "del" | "code"> = {
   code: "code",
 };
 
-/** The title of a heading in the table of contents, with its formatting and components, as `rehype-toc` keeps JSX. */
 function toTitleNodes(nodes: readonly Child[]): TOCTitleNode[] {
   const out: TOCTitleNode[] = [];
   const push = (node: TOCTitleNode) => {
@@ -311,8 +295,9 @@ function toTitleNodes(nodes: readonly Child[]): TOCTitleNode[] {
     } else if (isComponent(node)) {
       const props: Record<string, string> = {};
 
-      for (const [key, value] of Object.entries(readComponentProps(node)))
+      for (const [key, value] of Object.entries(readComponentProps(node))) {
         if (typeof value === "string") props[key] = value;
+      }
 
       const name = node.props._name ?? "Component";
       push({
@@ -324,9 +309,9 @@ function toTitleNodes(nodes: readonly Child[]): TOCTitleNode[] {
     } else if (node.type !== Comment && node.type !== "vuesho-slug") {
       const type = typeof node.type === "string" ? FORMATTING[node.type] : undefined;
       if (type) push({ type, children: toTitleNodes(listChildren(node)) });
-      // A link gives its text, since a link inside the link of an entry would be two links, and an image gives none.
-      else if (node.type !== "img")
+      else if (node.type !== "img") {
         for (const child of toTitleNodes(listChildren(node))) push(child);
+      }
     }
   }
 
@@ -342,24 +327,21 @@ export interface Rendered {
 
 export function readRender(content: VNode[], slug?: Slug): Rendered {
   const headings = collectHeadings(content);
-  // As `createHeadingIds()` of Fumadocs: one slugger over the headings that render, in document order, a heading with
-  // an id of its own counted too.
   const texts = headings.map(({ id, vnode }) => {
     if (id !== undefined) return { id };
 
-    // The text a heading with a key is slugged from, which the compile writes in it, with the values Vue rendered: a
-    // list when the text has values, which the slugger trims.
     const own = listChildren(vnode).find(
       (child) => typeof child === "object" && child !== null && child.type === "vuesho-slug",
     ) as VNode | undefined;
 
     let out = "";
 
-    for (const child of own ? listChildren(own) : [])
+    for (const child of own ? listChildren(own) : []) {
       out +=
         typeof child === "object" && child !== null
           ? String(child.children ?? "")
           : String(child ?? "");
+    }
 
     return own?.props && "data-trim" in own.props ? [out] : out;
   });
@@ -388,11 +370,11 @@ export function readRender(content: VNode[], slug?: Slug): Rendered {
     }
     if (heading.toc === false) continue;
     const title = toTitleNodes(listChildren(heading.vnode));
-    // The spaces at the ends of a title are the template's, like before a value that renders nothing.
     if (typeof title[0] === "string") title[0] = title[0].trimStart();
 
-    if (typeof title.at(-1) === "string")
+    if (typeof title.at(-1) === "string") {
       title[title.length - 1] = (title.at(-1) as string).trimEnd();
+    }
 
     toc.push({
       title: title.every((part) => typeof part === "string") ? title.join("") : title,
@@ -419,18 +401,15 @@ const INLINE_TAGS = new Set(
   ),
 );
 
-// With the text a heading's id is slugged from, which is no content.
 const DROP_TAGS = new Set(
   "head link meta noscript script style svg template title vuesho-slug".split(" "),
 );
 
-/** The components that search keeps as HTML tags, the default `filterElement` of Fumadocs' `remark-structure`. */
-const KEPT = /^(File|TypeTable|Callout|Card)$/;
+const KEPT_AS_TAG_IN_SEARCH = /^(File|TypeTable|Callout|Card)$/;
 
 const ROW = "\u001e";
 const CELL = "\u001f";
 
-/** Markdown with the spaces at the ends of its lines, which are the template's, gone, and one blank line at most. */
 function collapse(text: string): string {
   let out = "";
   let blank = 0;
@@ -454,9 +433,6 @@ function readBuiltInContent(vnode: VNode): Child[] {
   return readSlots(vnode).find(([name]) => name === "default")?.[1]() ?? [];
 }
 
-/**
- * The forms of the components of a render, which can wait, run first (`prepare()`), so the walk itself is synchronous.
- */
 class Writer {
   private readonly forms = new Map<VNode, string>();
   private module: Readonly<Record<string, unknown>> = {};
@@ -479,16 +455,17 @@ class Writer {
         }
         if (typeof node.props._markdown === "string") continue;
 
-        if (typeof (node.props._md as { markdown?: Form }).markdown === "function")
+        if (typeof (node.props._md as { markdown?: Form }).markdown === "function") {
           found.push(node);
-        else visit(collectInner(getParts(node)));
+        } else visit(collectInner(getParts(node)));
       }
     };
 
     visit(nodes);
 
-    if (found.some((node) => node.props._name === "component"))
+    if (found.some((node) => node.props._name === "component")) {
       this.module = await this.scope.runtime.components();
+    }
 
     await Promise.all(
       found.map(async (vnode) => {
@@ -497,13 +474,14 @@ class Writer {
         const block: State = { target: this.target, pre: false, inline: false, heading: false };
         const own: Record<string, Slot> = {};
 
-        for (const [slotName, slot] of readSlots(vnode))
+        for (const [slotName, slot] of readSlots(vnode)) {
           own[slotName] = async (props) => {
             const vnodes = props === undefined ? collectSlotContent(parts, slotName) : slot(props);
             await this.prepare(vnodes);
 
             return this.writeNodes(vnodes, block);
           };
+        }
 
         try {
           const context = createFormContext(
@@ -532,19 +510,19 @@ class Writer {
   }
 
   private writeNode(node: Child, state: State): string {
-    if (typeof node !== "object" || node === null)
+    if (typeof node !== "object" || node === null) {
       return node == null || typeof node === "boolean" ? "" : this.writeText(String(node), state);
+    }
     if (node.type === Comment) return "";
 
     if (node.type === Text) {
       const text = String(node.children ?? "");
       if (state.inline || state.pre) return this.writeText(text, state);
-      // Between blocks, whitespace, which Vue condenses to a space, ends a line, and the indent of a line is the
-      // template's.
       return /^\s*$/.test(text) ? "\n" : this.writeText(text.replace(/\n[ \t]+/g, "\n"), state);
     }
-    if (node.type === Fragment || node.type === Teleport)
+    if (node.type === Fragment || node.type === Teleport) {
       return this.writeNodes(listChildren(node), state);
+    }
     if (isComponent(node)) return this.writeComponent(node, state);
     if (typeof node.type === "string") return this.writeElement(node, state);
     return this.writeNodes(readBuiltInContent(node), state);
@@ -552,7 +530,6 @@ class Writer {
 
   private writeText(text: string, state: State): string {
     if (state.pre || !/[\\`*_[<#>+\-\d]/.test(text)) return text;
-    // Brackets are escaped where they would make a link.
     const link = /\[[^\]]*\][([:]/.test(text);
 
     return text
@@ -565,15 +542,16 @@ class Writer {
 
   writeComponent(vnode: ComponentVNode, state: State): string {
     const { _md: type, _name: name = "Component", _markdown, _rule } = vnode.props;
-    if (typeof _markdown === "string")
+    if (typeof _markdown === "string") {
       return state.inline ? _markdown : `\n${_markdown.trim()}\n\n`;
+    }
 
     const parts = getParts(vnode);
-    // An include is its content.
     if (parts.record?.content) return this.writeNodes(parts.record.content, state);
     const written = this.forms.get(vnode);
-    if (written !== undefined)
+    if (written !== undefined) {
       return state.inline || state.target === "search" ? written : `\n${written}\n\n`;
+    }
 
     let inner = "";
 
@@ -584,7 +562,7 @@ class Writer {
           ? content
           : `\n<template #${slotName}>\n${content.trim()}\n</template>\n`;
     }
-    if (_rule || (state.target === "search" && !KEPT.test(name))) return inner;
+    if (_rule || (state.target === "search" && !KEPT_AS_TAG_IN_SEARCH.test(name))) return inner;
     const props = Object.entries(readComponentProps(vnode));
 
     if (name === "component") {
@@ -598,8 +576,6 @@ class Writer {
   private wrapInTag(name: string, props: [string, unknown][], inner: string, state: State) {
     const body = collapse(inner).trim();
 
-    // In search, an HTML tag, like `toHtmlTag()` of Fumadocs. An attribute without a value, which Vue gives as an empty
-    // text, is written as it is, as in the Markdown.
     if (state.target === "search") {
       let open = `<${name}`;
 
@@ -619,7 +595,6 @@ class Writer {
     }
 
     if (state.inline) return writeTag(name, props, body ? inner : undefined);
-    // Inline content stays on the line of its tags, as the page writes it, and blocks go on lines of their own.
     if (!inner.includes("\n")) return `\n${writeTag(name, props, body || undefined)}\n\n`;
     return `\n${writeTag(name, props, `\n${body}\n`)}\n\n`;
   }
@@ -633,8 +608,6 @@ class Writer {
       this.writeNodes(listChildren(vnode), { ...state, ...override });
     if (state.pre) return tag === "br" ? "\n" : writeChildren({});
 
-    // An element the page writes as a tag stays one, as Fumadocs keeps the JSX of processed Markdown, and search has
-    // its content.
     if ("data-md-tag" in props) {
       const inline = state.inline || INLINE_TAGS.has(tag);
       if (state.target === "search") return writeChildren({ inline });
@@ -670,8 +643,9 @@ class Writer {
       case "a": {
         const href = typeof props.href === "string" ? props.href : undefined;
         const text = writeChildren({ inline: true });
-        if (!href || state.target === "search" || (state.heading && href.startsWith("#")))
+        if (!href || state.target === "search" || (state.heading && href.startsWith("#"))) {
           return text;
+        }
 
         return text.trim() ? `[${text.trim()}](${href})` : `<${href}>`;
       }
@@ -701,7 +675,6 @@ class Writer {
         let loose = false;
 
         for (const child of listChildren(vnode)) {
-          // The whitespace of the template between the items isn't an item.
           if (typeof child !== "object" || child === null || child.type === Text) continue;
           loose ||= listChildren(child).some(
             (each) => typeof each === "object" && each?.type === "p",
@@ -715,7 +688,6 @@ class Writer {
       }
       case "li": {
         const marker = state.list?.ordered ? `${state.list.index}. ` : "- ";
-        // Nested lists stay tight.
         const body = writeChildren({ inline: false, list: undefined })
           .trim()
           .replace(/\n{2,}(?=(?:[-*+] |\d+\. ))/g, "\n");
@@ -738,8 +710,9 @@ class Writer {
       case "table": {
         const rows: string[][] = [];
 
-        for (const row of writeChildren({ inline: false }).split(ROW).slice(1))
+        for (const row of writeChildren({ inline: false }).split(ROW).slice(1)) {
           rows.push(row.split(CELL).slice(1));
+        }
 
         return rows.length === 0 ? "" : md.table(rows);
       }
@@ -755,18 +728,12 @@ class Writer {
     return text ? `\n${text}\n\n` : "";
   }
 
-  /**
-   * The search data of vnodes, after `remark-structure` of Fumadocs: each heading, and under the heading before it, the
-   * text of each paragraph, quote, row of a table and component with a form or kept as a tag, or the records a rule
-   * gives an element.
-   */
   collectRecords(
     nodes: readonly Child[],
     out: StructuredData,
     under: { heading?: string; tables: number },
   ) {
     const push = (content: string, table?: string) => {
-      // The spaces of the template between inline nodes are one.
       const text = table
         ? content.trim()
         : content
@@ -809,14 +776,11 @@ class Writer {
 
         const { _md: type, _name: name = "", _markdown, _rule, _records } = node.props;
         if (Array.isArray(_records)) this.addGivenRecords(_records as TokenRecord[], out, under);
-        // An element a rule writes as Markdown leaves its content out of search.
         else if (typeof _markdown !== "string") {
           const inner = collectInner(getParts(node));
-          // As `remark-structure` reads a JSX element: a component with a form or without blocks inside is a record,
-          // kept as a tag or as its text, and the blocks of another are their own records.
-          if (typeof (type as { markdown?: Form }).markdown === "function")
+          if (typeof (type as { markdown?: Form }).markdown === "function") {
             push(this.writeComponent(node, state));
-          else if (
+          } else if (
             inner.some(
               (each) =>
                 typeof each === "object" &&
@@ -826,10 +790,13 @@ class Writer {
                     !INLINE_TAGS.has(each.type) &&
                     each.type !== "br")),
             )
-          )
+          ) {
             this.collectRecords(inner, out, under);
-          else if (KEPT.test(name) && !_rule) push(this.writeComponent(node, state));
-          else push(this.writeNodes(inner, state));
+          } else if (KEPT_AS_TAG_IN_SEARCH.test(name) && !_rule) {
+            push(this.writeComponent(node, state));
+          } else {
+            push(this.writeNodes(inner, state));
+          }
         }
 
         continue;
@@ -849,7 +816,6 @@ class Writer {
 
       flush();
 
-      // The records a rule gives a block replace those of the block.
       if (tag === "vuesho-records") {
         this.addGivenRecords(
           (node.props as Record<string, unknown>)["data-records"] as TokenRecord[],
@@ -862,7 +828,6 @@ class Writer {
       const heading = HEADING.exec(tag);
       const id = heading ? this.rendered.ids.get(node) : undefined;
       const props = (node.props ?? {}) as Record<string, unknown>;
-      // A heading only in the table of contents renders nothing, so search leaves it out.
       if (props["data-toc"] === "only") continue;
 
       if (heading && id !== undefined) {
@@ -875,7 +840,6 @@ class Writer {
       } else if (heading || tag === "p") push(this.writeNodes(listChildren(node), state));
       else if (tag === "blockquote") push(this.writeElement(node, { ...state, inline: false }));
       else if (tag === "table") {
-        // Each row of the table, with its header, as Fumadocs writes it.
         const name = `table-${under.tables++}`;
         const rows: string[][] = [];
         const visit = (parent: VNode) => {
@@ -883,19 +847,21 @@ class Writer {
             if (typeof child !== "object" || child === null) continue;
             if (child.type === "tr") rows.push([]);
 
-            if (child.type === "td" || child.type === "th")
+            if (child.type === "td" || child.type === "th") {
               rows.at(-1)?.push(this.writeNodes(listChildren(child), state).trim());
-            else visit(child);
+            } else visit(child);
           }
         };
 
         visit(node);
 
         const [header, ...body] = rows;
-        for (const row of body)
+        for (const row of body) {
           push(tableRowToStructuredData({ table: "", row, header }).content, name);
-      } else if (tag !== "pre" && !DROP_TAGS.has(tag))
+        }
+      } else if (tag !== "pre" && !DROP_TAGS.has(tag)) {
         this.collectRecords(listChildren(node), out, under);
+      }
     }
 
     flush();

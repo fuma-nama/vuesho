@@ -1,4 +1,4 @@
-// Copied from `packages/graphql/src/utils/to-markdown.ts` of Fumadocs at `@fumadocs/graphql@0.5.3`.
+// Copied from `packages/graphql/src/utils/to-markdown.ts` of Fumadocs.
 
 import {
   getNamedType,
@@ -16,26 +16,18 @@ import { getTypeUsages, getUnions, type FieldRef, type OperationRef } from "../s
 import { printDefaultValue, printDefinition } from "../schema/sdl";
 import type { GraphQLPageProps } from "./builder";
 
-/**
- * The items of a page in Markdown, for LLMs.
- *
- * @param examples the examples of the operations of the page by `${kind}:${name}`, or else generated ones
- */
 export function toMarkdown(
   page: Omit<GraphQLPageProps, "schema">,
   schema: GraphQLSchema,
   examples: Record<string, OperationExample[]> = {},
 ): string {
-  // The items have headings of their own when the page shows their titles.
   const heading = page.showTitle ? "###" : "##";
   const out: string[] = [];
-  // A page prints each type once, and a type with its own section on the page prints there.
   const printed = new Set<GraphQLNamedType>();
   for (const item of page.items ?? []) {
     const type = item.type === "type" && schema.getType(item.name);
     if (type) printed.add(type);
   }
-  // Schema coordinates, like `Query.customer`.
   const operationCoordinate = (ref: OperationRef) =>
     `${schema.getRootType(ref.kind)!.name}.${ref.name}`;
   const fieldCoordinate = (ref: FieldRef) => `${ref.parent}.${ref.field}`;
@@ -45,7 +37,6 @@ export function toMarkdown(
       const type = schema.getType(item.name);
       if (!type) continue;
 
-      // The SDL has the description.
       if (page.showTitle) out.push(`## ${type.name}`);
       out.push(md.fence(printDefinition(type, { descriptions: true }), "graphql").trim());
 
@@ -82,7 +73,6 @@ export function toMarkdown(
     if (page.showDescription && field.description) out.push(field.description);
     if (field.deprecationReason != null) out.push(`Deprecated: ${field.deprecationReason}`);
 
-    // The arguments of the signature, like `status: OrderStatus, first: Int = 10`.
     let params = "";
     let lines = "";
     for (const arg of field.args) {
@@ -97,7 +87,6 @@ export function toMarkdown(
 
       let text = arg.description ?? "";
       if (arg.deprecationReason != null) {
-        // A sentence after a description without its own period would run into it.
         if (text && !/[.!?]$/.test(text)) text += ".";
         text += `${text && " "}Deprecated: ${arg.deprecationReason}`;
       }
@@ -108,14 +97,12 @@ export function toMarkdown(
     if (lines) out.push(`${heading} Arguments`, lines);
 
     const returnType = getNamedType(field.type);
-    // A built-in scalar describes GraphQL itself.
     const description = isSpecifiedScalarType(returnType) ? undefined : returnType.description;
     out.push(
       `${heading} Returns`,
       `${md.code(String(field.type))}${description ? `: ${description}` : ""}`,
     );
 
-    // The types it uses directly: the return type and the types of the arguments.
     let sdl = "";
     const addType = (type: GraphQLNamedType) => {
       if (printed.has(type) || isSpecifiedScalarType(type)) return;

@@ -46,6 +46,7 @@ const svgClassName = computed(() =>
     :style="{ paddingInlineStart: `${getItemOffset(item.depth)}px` }"
   >
     <svg
+      aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
       :class="svgClassName"
       :style="{ width: `${Math.max(info.l0, info.l1) + 9}px` }"

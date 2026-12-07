@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 ставка",
+  "Add Item(story arguments form)": "Додајте ставку",
+  "Back(story controls)": "Назад",
+  "Breadcrumb(story controls)": "Навигациона путања",
+  "Encountered error when rendering the component.(story error boundary)": "Дошло је до грешке при приказивању компоненте.",
+  "Enter value(story arguments form)": "Унесите вредност",
+  "Fullscreen(story controls)": "Цео екран",
+  "Not set(story arguments form)": "Није подешено",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Уклоните ставку",
+  "Remove(story arguments form)": "Уклоните",
+  "Reset(story controls)": "Вратите на почетно стање",
+  "Reset(story error boundary)": "Вратите на почетно стање",
+  "Select(story arguments form)": "Изаберите",
+  "Show Property(story arguments form)": "Прикажите својство",
+  "Switch Field(story controls)": "Промените поље",
+  "Type(story arguments form)": "Тип",
+  "Unset(story arguments form)": "Поништите подешавање",
+  "Variant(story controls)": "Варијанта",
+  "{count} items(story arguments form)": "Број ставки: {count}"
+}

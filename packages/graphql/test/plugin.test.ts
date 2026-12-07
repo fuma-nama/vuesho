@@ -11,7 +11,6 @@ import type { GraphQLSchemaData } from "../src/route";
 import { KindLabel } from "../src/ui/components/badge";
 import { examplesFile, graphqlEntry, storeFile } from "./render";
 
-/** A schema whose descriptions are Markdown, HTML and expressions of the template syntax. */
 const notes = `
 """
 The **notes** API.
@@ -117,7 +116,6 @@ describe("a static source", async () => {
       Order: "/api/objects/Order",
       OrderStatus: "/api/enums/OrderStatus",
     });
-    // The pages of another schema have links of their own.
     expect(store.types.Note).toBeUndefined();
     const notes = await linksOf("notes");
     expect(notes.operations["query:notes"]).toBe("/api/queries/notes");
@@ -134,7 +132,6 @@ describe("a static source", async () => {
       }
     };
     visit((site.tree.data as { children: never[] }).children);
-    // The badge is `KindLabel`, as on a page.
     const label = (kind: string) =>
       renderToString(h(KindLabel, { kind, class: "ms-auto text-xs text-nowrap" }));
 
@@ -145,7 +142,6 @@ describe("a static source", async () => {
     expect(names["/api/subscriptions/orderUpdated"]).toBe(
       `<!--[-->Order Updated ${await label("subscription")}<!--]-->`,
     );
-    // The pages of types have no badge.
     expect(names["/api/objects/Order"]).toBe("Order");
   });
 
@@ -198,7 +194,6 @@ test("the pages are in every language, and the links are their paths without a l
   const content = await fetchContent(get, "/de/api/queries/orders");
   expect(content.body).toMatchObject({ props: { schema: "store" } });
   expect(content.pageData.dataRoutes).toEqual(["/_graphql/store.json"]);
-  // The page localizes them, as the render tests check.
   const { links } = (await (await get("/_graphql/store.json")).json()) as GraphQLSchemaData;
   expect(links.types.Order).toBe("/api/objects/Order");
 });

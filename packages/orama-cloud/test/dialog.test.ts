@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// The dialog of the plugin in the app of a site, with the options the server gives it for the language of the page.
 import { afterEach, expect, test, vi } from "vitest";
 import { h } from "vue";
 import { createSite, type Plugin } from "vuesho/config";
@@ -32,7 +31,6 @@ afterEach(() => {
   requests.length = 0;
 });
 
-/** Opens the dialog of the theme in a site with `plugin`, with the options its server gives the dialog. */
 const open = (plugin: Plugin) =>
   openSearchDialog(createSite({ files: [] }).plugins(plugin), oramaCloudTheme);
 
@@ -55,7 +53,6 @@ test("the dialog searches the datasource with the public key of the plugin", asy
       },
     },
   ]);
-  // the label of Orama shows by default
   expect(document.body.textContent).toContain("Search powered by Orama");
 });
 

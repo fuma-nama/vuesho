@@ -20,9 +20,7 @@ import {
 } from "./shared";
 import TypePill from "./TypePill.vue";
 
-/**
- * An optional field out of the request. Clicking it adds the field and moves to its input. `type` is also a slot.
- */
+/** An optional field out of the request, which a click adds. `type` is also a slot. */
 const props = defineProps({
   name: { type: String, required: true },
   fieldName: { type: Array as PropType<FieldKey>, required: true },
@@ -41,7 +39,6 @@ const label = computed(() => t("Add {name}", { variables: { name: props.name } }
 const constraints = computed(() => fieldConstraints(props.field, tSchema));
 const hint = computed(() => {
   const example = props.field.const ?? props.field.default ?? props.field.examples?.[0];
-  // Objects show their preview once added.
   return example !== null && typeof example === "object" ? undefined : example;
 });
 const hintClassName = computed(() =>
@@ -51,7 +48,6 @@ const hintClassName = computed(() =>
   ),
 );
 
-// The type chosen before stays, and the value matches it.
 function member() {
   return getMember(props.field, info.value) ?? props.field;
 }

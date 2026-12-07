@@ -10,10 +10,6 @@ import { mount, stubBrowser } from "@vuesho/testing/dom";
 
 stubBrowser();
 
-// The table of contents follows the headings in view. `AnchorProvider` creates its observer in a `computed`, which
-// must not track the state of the observer: the first change of the active items would replace the observer, and the
-// new one would have none.
-
 test("a clicked item of the table of contents becomes active", async () => {
   const toc = [
     { title: "Intro", url: "#intro", depth: 2 },
@@ -38,8 +34,6 @@ test("a clicked item of the table of contents becomes active", async () => {
   expect(active()).toEqual(["false", "true"]);
 });
 
-// Above the first heading, like at the top of a page with a long introduction, no heading is active, and each style
-// clears the highlight of its track instead of keeping the last one.
 test.each([
   { name: "default", style: Default, track: "svg" },
   { name: "clerk", style: Clerk, track: "svg" },
@@ -67,7 +61,6 @@ test.each([
       disconnect() {}
     },
   );
-  // jsdom has no layout, and the tracks skip a measure of a hidden list.
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(100);
   onTestFinished(() => {
     vi.restoreAllMocks();
@@ -78,7 +71,6 @@ test.each([
     render: () => [
       h("h2", { id: "intro" }, "Intro"),
       h(TOCProvider, { toc }, () =>
-        // The thumb of the default style measures an SVG path, which jsdom can't.
         h(style.TOCItems, { thumbBox: false }, () => toc.map((item) => h(style.TOCItem, { item }))),
       ),
     ],

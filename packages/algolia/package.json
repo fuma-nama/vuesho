@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/algolia",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Search a Vuesho site with Algolia",
   "keywords": [
     "Algolia",
@@ -43,7 +43,7 @@
     "@types/node": "^26.6.6",
     "@vuesho/testing": "workspace:*",
     "algoliasearch": "^5.65.0",
-    "fumadocs-core": "^16.19.7",
+    "fumadocs-core": "^16.20.0",
     "tsdown": "0.23.7",
     "typescript": "^6.0.3",
     "vite": "^8.3.8",
@@ -60,6 +60,6 @@
     "node": ">=24"
   },
   "inlinedDependencies": {
-    "fumadocs-core": "16.19.7"
+    "fumadocs-core": "16.20.0"
   }
 }

@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 տարր",
+  "Add Item(story arguments form)": "Ավելացնել տարր",
+  "Back(story controls)": "Հետ",
+  "Breadcrumb(story controls)": "Նավարկման շղթա",
+  "Encountered error when rendering the component.(story error boundary)": "Բաղադրիչն արտապատկերելիս սխալ է առաջացել։",
+  "Enter value(story arguments form)": "Մուտքագրեք արժեք",
+  "Fullscreen(story controls)": "Ամբողջ էկրանով",
+  "Not set(story arguments form)": "Սահմանված չէ",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Հեռացրեք տարրը",
+  "Remove(story arguments form)": "Հեռացրեք",
+  "Reset(story controls)": "Վերակայեք",
+  "Reset(story error boundary)": "Վերակայեք",
+  "Select(story arguments form)": "Ընտրեք",
+  "Show Property(story arguments form)": "Ցուցադրեք հատկությունը",
+  "Switch Field(story controls)": "Փոխեք դաշտը",
+  "Type(story arguments form)": "Տեսակ",
+  "Unset(story arguments form)": "Հեռացրեք սահմանված արժեքը",
+  "Variant(story controls)": "Տարբերակ",
+  "{count} items(story arguments form)": "{count} տարր"
+}

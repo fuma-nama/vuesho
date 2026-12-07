@@ -58,6 +58,8 @@ const docs = defineDocs({
 
 A schema can be any [Standard Schema](https://standardschema.dev), like Valibot or ArkType. Don't declare fields that a plugin adds, like the [blog plugin's](/plugins/blog) `tags`.
 
+The schema runs at build time, so its output holds only data: JSON values and `Date`s. A value that isn't data, like a component, comes from the file's code, through [computed frontmatter](/markdown#computed-frontmatter) or `meta.ts` files.
+
 ### Computed Defaults
 
 To compute a default from the file, like a post's date from its file name, make `schema` a function. It receives each file's absolute `path` and `source`:

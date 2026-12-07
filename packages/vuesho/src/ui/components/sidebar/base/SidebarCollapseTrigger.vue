@@ -13,8 +13,9 @@ async function onClick(e: MouseEvent) {
   const button = e.currentTarget as HTMLElement;
   setCollapsed(!collapsed.value);
   await nextTick();
-  if (button.matches("[inert] *"))
+  if (button.matches("[inert] *")) {
     document.querySelector<HTMLElement>('[aria-controls="nd-sidebar"]:not([inert] *)')?.focus();
+  }
 }
 </script>
 

@@ -1,4 +1,4 @@
-// Ported from `packages/asyncapi/src/utils/create-page.tsx` of Fumadocs at `@fumadocs/asyncapi@0.6.3`.
+// Ported from `packages/asyncapi/src/utils/create-page.tsx` of Fumadocs.
 
 import Slugger from "github-slugger";
 import {
@@ -182,7 +182,6 @@ export function useRenderContext(): RenderContext {
   return ctx;
 }
 
-/** The generator of TypeScript definitions loads when a definition is first generated. */
 const defaultTypeScriptDefinitions: NonNullable<
   AsyncAPIRenderOptions["generateTypeScriptDefinitions"]
 > = (schema, ctx) =>
@@ -217,7 +216,6 @@ export function createAsyncAPIRenderer({
     generateTypeScriptDefinitions,
     components: {
       SchemaUI,
-      // This fills in the Markdown, code block and heading that the page didn't replace.
       ...createPageComponents({ highlighter, components: { Markdown, CodeBlock, Heading } }),
       Layout,
       ...layouts,
@@ -246,7 +244,6 @@ export function createAsyncAPIRenderer({
       return () => {
         const { dereferenced } = runtime.value.doc;
         const { showTitle, showDescription } = props;
-        // Operations can share titles, so their anchors are made unique, like the headings of the static data.
         const slugger = new Slugger();
         const anchors = new Map<OperationItem, string>();
         for (const item of showTitle ? (props.operations ?? []) : []) {

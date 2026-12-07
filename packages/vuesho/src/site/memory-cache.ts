@@ -1,7 +1,3 @@
-// The cache of values in memory, apart from the cache that persists them, so the app and the server of any runtime
-// import it without Node's file system.
-
-/** The values kept under a list of keys, one level per key. */
 interface Level<V> {
   objects: WeakMap<object, Level<V>>;
   values: Map<unknown, Level<V>>;
@@ -10,7 +6,6 @@ interface Level<V> {
 
 const createLevel = <V>(): Level<V> => ({ objects: new WeakMap(), values: new Map() });
 
-/** The map of a level that holds a key, a weak one for an object, so its values go with it. */
 const mapOf = <V>(level: Level<V>, key: unknown) =>
   (typeof key === "object" && key !== null) || typeof key === "function"
     ? level.objects
@@ -26,14 +21,9 @@ export interface Cache<V> {
   write(keys: readonly unknown[], value: V): void;
 }
 
-/**
- * A cache in memory: a key that is an object is held weakly, so its values go with it, and a promise that rejects is
- * forgotten, so the next read tries again.
- */
 export function createMemoryCache<V>(): Cache<V> {
   const root = createLevel<V>();
 
-  /** The level of the keys, made at the first use of each key. */
   const levelOf = (keys: readonly unknown[]): Level<V> => {
     let own = root;
 
@@ -68,7 +58,6 @@ export function createMemoryCache<V>(): Cache<V> {
   };
 
   return Object.assign(cached, {
-    // A read walks the keys without making their levels, so keys that have no value leave nothing behind.
     read(keys: readonly unknown[]) {
       let own: Level<V> | undefined = root;
       for (const key of keys) {

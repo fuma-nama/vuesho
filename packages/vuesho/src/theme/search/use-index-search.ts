@@ -26,9 +26,7 @@ export function createIndexSearch({ path = "/_vuesho/search", client }: IndexRou
   values: IndexValues,
   lang: string,
 ) => Promise<SearchFunction> {
-  // By language, since a search that stays, like the dialog, searches the index of the language the reader goes to.
   const engines = new Map<string, Promise<SearchFunction>>();
-  // The results of the search API by URL, so a query searched again needs no request.
   const results = new Map<string, SortedResult[]>();
 
   return async ({ type }, lang) => {
@@ -71,7 +69,6 @@ export function createIndexSearch({ path = "/_vuesho/search", client }: IndexRou
       return engine.default(await response.json());
     })();
 
-    // A failed load is tried again on the next search.
     loading.catch(() => {
       if (engines.get(index) === loading) engines.delete(index);
     });

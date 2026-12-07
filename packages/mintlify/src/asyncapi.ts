@@ -21,8 +21,6 @@ export function createMintlifyAsyncAPI(options: MintlifyAsyncAPIOptions = {}): A
   );
   return createAsyncAPI({
     ...overrides,
-    // A built server reads `docs.json` when it starts, so its files go to `onRead` of the documents, whose plugin names
-    // them in `serverFiles`.
     input(onRead) {
       files.forEach(onRead);
       return typeof given === "function" ? given(onRead) : (given ?? input);

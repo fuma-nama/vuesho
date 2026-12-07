@@ -1,4 +1,4 @@
-// Copied from `packages/asyncapi/src/utils/schema.ts` of Fumadocs at `@fumadocs/asyncapi@0.6.3`.
+// Copied from `packages/asyncapi/src/utils/schema.ts` of Fumadocs.
 
 import { idToTitle } from "@vuesho/api-docs";
 import { dereference, getRaw, type JsonSchema } from "@vuesho/api-docs/json-schema";
@@ -90,21 +90,15 @@ export function getOperationDisplayName(id: string, operation: OperationObject):
   return operation.title || operation.summary || idToTitle(id);
 }
 
-/** The operation with its traits applied. */
 export function getOperation(doc: AsyncAPIObject, id: string): OperationObject | undefined {
   const operation = dereference(doc.operations?.[id]);
   if (operation) return applyTraits(operation);
 }
 
-/** The key that a `$ref` points to in its parent, like `planetId` of `#/components/parameters/planetId`. */
 export function getRefKey(ref: string): string {
   return ref.slice(ref.lastIndexOf("/") + 1);
 }
 
-/**
- * Resolves an operation of a document for pages: its traits are applied, and its channel, parameters, messages and
- * reply are resolved.
- */
 export function resolveOperation(doc: AsyncAPIObject, id: string): OperationInfo | undefined {
   const operation = getOperation(doc, id);
   if (!operation) return;
@@ -144,7 +138,6 @@ export function resolveOperation(doc: AsyncAPIObject, id: string): OperationInfo
   };
 }
 
-/** Defines `key` as a property computed on its first read. */
 export function lazy<T extends object, K extends keyof T>(obj: T, key: K, get: () => T[K]): void {
   Object.defineProperty(obj, key, {
     configurable: true,
@@ -158,7 +151,6 @@ export function lazy<T extends object, K extends keyof T>(obj: T, key: K, get: (
   });
 }
 
-/** The messages of an operation, or every message of its channel when it lists none. */
 function getMessages(
   messages: (MessageObject | ReferenceObject)[] | undefined,
   channel: ChannelObject | undefined,
@@ -177,7 +169,6 @@ function getMessages(
       received,
     } as OperationMessage;
 
-    // The UI renders the details of a message when it shows them.
     lazy(item, "headers", () => resolveMultiFormatSchema(message.headers));
     lazy(item, "payload", () => resolveMultiFormatSchema(message.payload));
     lazy(item, "examples", () => getExampleMessages(message, item));
@@ -187,7 +178,6 @@ function getMessages(
   if (messages) {
     for (let i = 0; i < messages.length; i++) {
       const value = messages[i];
-      // An operation references the messages of its channel, like `#/channels/root/messages/hello`.
       add("$ref" in value ? decodePointer(getRefKey(value.$ref)) : String(i), value);
     }
   } else if (channel?.messages) {
@@ -212,7 +202,6 @@ function getReply(
   return {
     address: dereference(address),
     channel: replyChannel,
-    // A reply goes the other way.
     messages: getMessages(
       messages,
       replyChannel,
@@ -222,7 +211,6 @@ function getReply(
   };
 }
 
-/** The operations of each document by their channels, read once for the operations of its pages. */
 const operationsByChannel = new WeakMap<
   AsyncAPIObject,
   Map<unknown, [string, OperationObject][]>
@@ -235,7 +223,6 @@ function listChannelOperations(document: AsyncAPIObject, channel: unknown) {
 
     for (const [id, item] of Object.entries(document.operations ?? {})) {
       const operation = dereference(item);
-      // A resolved value of the magic proxy is the same object on every read.
       const own = dereference(operation.channel);
       const list = byChannel.get(own);
       if (list) list.push([id, operation]);
@@ -248,7 +235,6 @@ function listChannelOperations(document: AsyncAPIObject, channel: unknown) {
   return byChannel.get(channel) ?? [];
 }
 
-/** The messages that go one way on the channel of an operation, those of the operation first. */
 export function getChannelMessages(
   document: AsyncAPIObject,
   info: OperationInfo,
@@ -267,32 +253,28 @@ export function getChannelMessages(
   }
 
   function addReply(reply: OperationReply | undefined) {
-    // A reply without a channel of its own is on the same connection.
     if (reply && (!reply.channel || reply.channel === info.channel)) add(reply.messages);
   }
 
-  // Readers receive what the application sends, and a reply goes the other way.
   if ((info.action === "send") === incoming) add(info.messages);
   else addReply(info.reply);
 
   for (const [id, operation] of listChannelOperations(document, info.channel)) {
     if (id === info.id) continue;
 
-    if ((operation.action === "send") === incoming)
+    if ((operation.action === "send") === incoming) {
       add(getMessages(operation.messages, info.channel, defaultContentType, incoming));
-    else addReply(getReply(operation, defaultContentType));
+    } else addReply(getReply(operation, defaultContentType));
   }
 
   return out;
 }
 
-/** The servers of a channel by ID, or every server of the document when the channel lists none. */
 export function getServers(
   doc: AsyncAPIObject,
   channel?: ChannelObject,
 ): Record<string, ServerObject> {
-  // The `servers` of a channel are Reference Objects, and a resolved value of the magic proxy is the same object on
-  // every read.
+  // A resolved value of the magic proxy of `@scalar/json-magic` is the same object on every read.
   let selected: Set<ServerObject> | undefined;
   if (channel?.servers && channel.servers.length > 0) {
     selected = new Set();
@@ -320,7 +302,6 @@ export function toRequirements(
   return out;
 }
 
-/** The formats that the Schema UI renders: AsyncAPI, JSON Schema and OpenAPI schemas. */
 const jsonSchemaFormat =
   /^application\/(?:vnd\.aai\.asyncapi|schema|vnd\.oai\.openapi)(?:\+json|\+yaml)?(?:;|$)/;
 
@@ -338,6 +319,5 @@ export function resolveMultiFormatSchema(
     return { schema: dereference(schema) as AsyncAPISchemaObject };
   }
 
-  // Shown as it is, without the magic proxy.
   return { schema: getRaw(dereference(schema)), schemaFormat };
 }

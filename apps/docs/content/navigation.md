@@ -192,7 +192,17 @@ export const frontmatter = { icon: Rocket };
 </script>
 ```
 
-Any Vue component works, from any library.
+Any Vue component works. A `meta.ts` can define its own, like an icon with a custom color:
+
+```ts title="content/guide/meta.ts"
+import { h } from "vue";
+import { BookOpen } from "@lucide/vue";
+
+export default {
+  title: "Guide",
+  icon: () => h(BookOpen, { class: "text-blue-500" }),
+};
+```
 
 ### Icon Names
 

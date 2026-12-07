@@ -17,7 +17,8 @@ acme-protobuf
     ├── server.ts
     ├── page.ts
     ├── theme.ts
-    ├── translations.json
+    ├── packs
+    │   └── ja.json
     └── index.ts
 ```
 
@@ -74,7 +75,6 @@ The result has `staticSource()` and `dynamicSource()`, whose options extend `Sou
 import type { AppShape, Plugin } from "vuesho/config";
 import { apiDocumentsPlugin } from "@vuesho/api-docs/server";
 import { markdownOf, staticDataOf, type ProtobufPageProps } from "./format";
-import packs from "./translations.json";
 
 export type ProtobufPluginTypes = { bodies: { protobuf: ProtobufPageProps } };
 
@@ -82,7 +82,8 @@ export function protobufPlugin<C extends AppShape>(): Plugin<C, ProtobufPluginTy
   return apiDocumentsPlugin({
     name: "protobuf",
     theme: "acme-protobuf/theme",
-    translations: packs,
+    // Each language's texts load lazily, so a site loads only its languages
+    translations: { ja: () => import("./packs/ja.json").then((pack) => pack.default) },
     // The data route's value
     async data(id, document) {
       return { document };

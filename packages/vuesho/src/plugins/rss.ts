@@ -85,16 +85,20 @@ const toTime = (item: RSSItem) =>
     ? -Infinity
     : toDate(item.pubDate, `The RSS item of ${item.link}`).getTime();
 
-/** The XML of an item, whose time `toTime()` gave. */
+const CDATA_START = "<![CDATA[";
+const CDATA_END = "]]>";
+
+function toCdata(text: string): string {
+  const splitAtEachEnd = text.replaceAll(CDATA_END, `]]${CDATA_END}${CDATA_START}>`);
+  return `${CDATA_START}${splitAtEachEnd}${CDATA_END}`;
+}
+
 function formatItemXml(item: RSSItem, time: number): string {
   const guid = item.guid ?? item.link;
   const permaLink = guid === item.link ? "" : ' isPermaLink="false"';
 
-  // A `]]>` inside the content would end the CDATA section, so it is split across two sections.
   const content =
-    item.content === undefined
-      ? ""
-      : `<content:encoded><![CDATA[${item.content.replaceAll("]]>", "]]]]><![CDATA[>")}]]></content:encoded>`;
+    item.content === undefined ? "" : `<content:encoded>${toCdata(item.content)}</content:encoded>`;
 
   const pubDate =
     item.pubDate === undefined ? "" : formatXmlElement("pubDate", new Date(time).toUTCString());
@@ -115,7 +119,6 @@ function formatItemXml(item: RSSItem, time: number): string {
 
 /** Writes the XML of an RSS 2.0 feed. Its URLs are written as they are, so they must be full URLs. */
 export function buildRSS(channel: RSSChannel): string {
-  // The time of each item, read once for its date and for the date of the feed.
   const times = channel.items.map(toTime);
   let latest = -Infinity;
   for (const time of times) latest = Math.max(latest, time);
@@ -167,8 +170,6 @@ export function rssPlugin<C extends AppShape = AppShape>({
   getItem,
   additionalItems = [],
 }: RSSOptions<NoInfer<C>> = {}): Plugin<C> {
-  // The channel of each language, made once per content, since the head of every page reads its title, and again after
-  // a failed call of `channel`, like one that fetches.
   const channels = createCache<Promise<Omit<RSSChannel, "items">>>();
   const getChannel = (ctx: Context<C>, lang: C["lang"]) =>
     channels([ctx.getLoader(), lang], async (): Promise<Omit<RSSChannel, "items">> => {
@@ -206,7 +207,6 @@ export function rssPlugin<C extends AppShape = AppShape>({
                 (await this.getPageCreatedAt(page!)) ?? this.getPageLastModified(page!),
             });
 
-            // A page without a date is no news.
             const pending: Promise<RSSItem>[] = [];
 
             for (const { env, pageData, read: date } of listed) {
@@ -230,7 +230,6 @@ export function rssPlugin<C extends AppShape = AppShape>({
                 : additionalItems;
             items.push(...additional);
 
-            // Newest first. The sort is stable, so on the same date the pages come before the additional items.
             const byDate = items.map((item) => ({ item, time: toTime(item) }));
             byDate.sort((a, b) => {
               if (a.time === b.time) return 0;

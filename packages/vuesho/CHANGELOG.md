@@ -1,3 +1,96 @@
+## vuesho@0.3.0
+
+### Typed `slugs` for One Source
+
+- With one source, like `createSite(notion.source(...), { slugs })`, `slugs` receives the page data with its type, not `never`.
+
+### Numbered Steps
+
+- With `stepsPlugin()`, a heading that starts with a number, like `## 1. Install`, is a step, shown without its number.
+
+### Heading IDs without Their Syntax
+
+- Heading IDs and search leave out `[step]`, the step number, `[!toc]` and `[toc]`. For example, `## Changelog [!toc]` gets `#changelog` and `### Install [step]` gets `#install`.
+- Links to old anchors like `#install-step` need updating.
+- `<include>` finds a section under such a heading by its new ID.
+
+### Language Packs in 77 Languages
+
+- The UI, AI chat, API docs and story panel have texts in 77 languages.
+- The server loads only the packs of the site's languages.
+- A plugin's `translations` accepts lazy loaders, like `ja: () => import("./ja.json").then((pack) => pack.default)`.
+- `apiDocumentsPlugin()` accepts the same lazy format.
+
+### Links to Files
+
+- Links to pages with `#` or `?` in the file name, written encoded like `./c%23.md`, resolve correctly.
+- The WebMCP `read_page` tool reads these pages.
+
+### Relative Links with a Query
+
+- A link to a file with a query, like `./install.md?tab=npm#usage`, leads to its page and keeps the query and the hash.
+
+### Smaller ZBSearch Index
+
+- The `zbsearchPlugin()` index uses less memory and downloads smaller. It needs `zbsearch` 4.0.4 or later.
+
+### Code Blocks of Markdown-it Sources
+
+- `highlightCodeBlocks()` from `vuesho/markdown` highlights code blocks of a markdown-it document with the site's code themes.
+- Code blocks in Obsidian notes and Python docstrings keep their info string meta, like `title="app.ts"`, and support notations like `// [!code highlight]`.
+
+### Pages Named with `%`, `?` or `#`
+
+- Pages with `%`, `?` or `#` in their path have them escaped in their URL, like `/c%23`. Sidebar links, content links, `llms.txt` and the build use the escaped form.
+- Route params keep these characters decoded, like `{ slug: "c#" }` at `/blog/c%23`.
+- A collection file or custom page with `%`, `?` or `#` in its path fails at startup, since Vite can't load it.
+
+### Included Sections
+
+- `<include>` of a heading keeps its sub-headings, up to the next heading of the same or a higher level.
+
+### Meta Files in Code
+
+- A `meta.ts` of a folder in brackets validates with an asynchronous schema.
+
+### Blocked Storage
+
+- Banners, tabs with a `groupId` and the AI chat's draft work in browsers that block storage.
+
+### Page Actions
+
+- The page actions send the page URL without its query and hash.
+
+### Search Dialog and Table of Contents
+
+- The search dialog fits inside short windows.
+- Safari highlights matches in table search results.
+- Screen readers skip the table of contents lines.
+
+### Nearest `staticParams` of Path Params
+
+- Each `[name]` takes its values from the nearest `staticParams`: a page's list replaces its folder's, so a page can add a value.
+- A `meta.ts` of a folder in brackets runs for each value its pages have, including values only a page lists.
+- `staticParams` returned by a `meta.ts` outside a folder in brackets apply to the folders under it.
+- `staticParams` of a shared `meta.$.json` apply to folders in brackets.
+- A language file takes priority over a shared `$` file, and a shared file over the fallback language's file.
+
+### Page Tree
+
+- A folder without a meta file whose only page is `index.md` is a page in the sidebar.
+- Folders without a title sort by their names.
+- `llms-full.txt` lists the pages in the order of the page tree.
+
+### Spacious Layout Scrolls the Window
+
+- The Spacious layout scrolls the window instead of the page panel, so back and forward restore the scroll position.
+- The table of contents and sticky panels of API pages stay below the panel header.
+
+### Values of Code in Frontmatter and Meta Files
+
+- A `meta.ts` or a page's `frontmatter` export can hold any value, like an icon component.
+- A schema output that isn't JSON or a `Date` fails the build, naming the file and the fix.
+
 ## vuesho@0.2.0
 
 ### Site Logo

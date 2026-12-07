@@ -37,10 +37,11 @@ export const FolderKey: InjectionKey<FolderContext> = Symbol.for("fd-sidebar-fol
 
 export function useSidebar(): SidebarContext {
   const ctx = inject(SidebarKey, null);
-  if (!ctx)
+  if (!ctx) {
     throw new Error(
       "Missing SidebarContext, make sure you have wrapped the component in <DocsLayout /> and the context is available.",
     );
+  }
 
   return ctx;
 }

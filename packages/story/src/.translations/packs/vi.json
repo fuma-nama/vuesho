@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 mục",
+  "Add Item(story arguments form)": "Thêm mục",
+  "Back(story controls)": "Quay lại",
+  "Breadcrumb(story controls)": "Đường dẫn điều hướng",
+  "Encountered error when rendering the component.(story error boundary)": "Đã xảy ra lỗi khi kết xuất thành phần.",
+  "Enter value(story arguments form)": "Nhập giá trị",
+  "Fullscreen(story controls)": "Toàn màn hình",
+  "Not set(story arguments form)": "Chưa đặt",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Xóa mục",
+  "Remove(story arguments form)": "Xóa",
+  "Reset(story controls)": "Đặt lại",
+  "Reset(story error boundary)": "Đặt lại",
+  "Select(story arguments form)": "Chọn",
+  "Show Property(story arguments form)": "Hiển thị property",
+  "Switch Field(story controls)": "Chuyển trường",
+  "Type(story arguments form)": "Kiểu",
+  "Unset(story arguments form)": "Bỏ đặt",
+  "Variant(story controls)": "Biến thể",
+  "{count} items(story arguments form)": "{count} mục"
+}

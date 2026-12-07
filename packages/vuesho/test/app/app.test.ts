@@ -20,10 +20,6 @@ const pageOptions: Record<string, CustomPageOptions> = {
   },
 };
 
-/**
- * Serves a site as its server does, rendering each page with the app of `test/app`, its custom pages `pages` and its
- * theme `theme`. It answers with the status and the content of `<main>`.
- */
 function serveApp(app: Site, pages: readonly RouteRecord[] = routes, theme: Theme = testTheme) {
   const get = serve(app, {
     pages: pages.map((route) => ({
@@ -40,7 +36,6 @@ function serveApp(app: Site, pages: readonly RouteRecord[] = routes, theme: Them
   };
 }
 
-// The catch-all custom page `[...rest]` also matches the path of this view, less specifically.
 const blog: Plugin = {
   name: "blog",
   routes({ createView }) {
@@ -67,7 +62,6 @@ test("the app renders the page the server answers for a URL, and `usePage()` is 
 });
 
 test("a URL without a page shows the not found page of the language, with its data", async () => {
-  // Without the catch-all custom page, a path can have no page.
   const without = routes.filter((route) => route.path !== "/[...rest]");
   const get = serveApp(createSite(collection.toSource()), without);
   expect(await get("/nope/at/all")).toEqual({ status: 404, main: "not-found:Page Not Found" });
@@ -77,7 +71,6 @@ test("the app awaits `enhanceApp` before the first page, so a hook it adds redir
   const theme: Theme = {
     extends: testTheme,
     async enhanceApp({ router }) {
-      // A module the hook imports first.
       await new Promise((resolve) => setTimeout(resolve));
       router.beforeEach((to) => (to.path === "/guide/old" ? "/guide/install?from=old" : undefined));
     },
@@ -89,7 +82,6 @@ test("the app awaits `enhanceApp` before the first page, so a hook it adds redir
   const response = await get("/docs/guide/old");
   expect(response.status).toBe(302);
   expect(response.headers.get("Location")).toBe("/docs/guide/install?from=old");
-  // A page the hook doesn't send elsewhere renders.
   const page = await get("/docs/guide/install");
   expect(page.status).toBe(200);
   expect(/<main>(.*?)<\/main>/.exec(await page.text())?.[1]).toBe("content:Install");
@@ -101,17 +93,14 @@ test("a custom page receives the `props` of its `definePage()` as Vue props, fro
     status: 200,
     main: 'greet:vue:2:{"name":"vue","count":2}',
   });
-  // Its `props` returns `undefined` for "nobody", which makes the path a 404.
   expect(await get("/greet/nobody")).toEqual({ status: 404, main: "not-found:Page Not Found" });
 });
 
 test("a content page without a body renders with the layout of its source, from its data", async () => {
   const files = [{ type: "page" as const, path: "card.md", data: { title: "A card" } }];
-  // The theme of `test/app` has `layouts.cards`, named after this source.
   const get = serveApp(createSite({ cards: { files } }));
   expect(await get("/card")).toEqual({ status: 200, main: "content:A card" });
 
-  // `layouts.default` renders it too, with an empty `Content`.
   expect(await serveApp(createSite({ notes: { files } }))("/card")).toEqual({
     status: 200,
     main: "content:A card",
@@ -171,11 +160,9 @@ test("a body of the theme renders with the component of `bodies` its plugin name
     getPageBody: (page) =>
       page.url === "/a"
         ? { type: "echo", props: { text: "from the server", date: new Date(0) } }
-        : // A body the theme doesn't have.
-          ({ type: "missing", props: {} } as never),
+        : ({ type: "missing", props: {} } as never),
   };
   const get = serveApp(createSite({ bodied }).plugins(bodies));
-  // The props reach the component as JSON, so the `Date` is a string.
   expect(await get("/a")).toEqual({
     status: 200,
     main: "<p>echo:from the server:1970-01-01T00:00:00.000Z</p>",
@@ -186,7 +173,6 @@ test("a body of the theme renders with the component of `bodies` its plugin name
 });
 
 test("a composable called outside of the app names itself", () => {
-  // Vue warns about the missing injection before the composable throws.
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   expect(() => usePage()).toThrow("[Vuesho] `usePage()` is called outside of a Vuesho app");
   expect(() => useRouter()).toThrow("[Vuesho] `useRouter()` is called outside of a Vuesho app");

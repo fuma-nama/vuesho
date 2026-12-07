@@ -4,13 +4,11 @@ import { createFetchHandler } from "vuesho/server";
 import { createOpenAPI, openapiPlugin } from "../src";
 import type { Document } from "../src/types";
 
-/** The server of a site, which a test requests as a browser does. */
 function serve(site: Site) {
   const fetch = createFetchHandler({ site });
   return (path: string, init?: RequestInit) => fetch(new Request(`http://localhost${path}`, init));
 }
 
-/** A document with the parts of an operation that the other tests of the Markdown leave out. */
 const shop: Document = {
   openapi: "3.2.0",
   info: { title: "Shop", version: "1.0.0" },
@@ -91,7 +89,6 @@ test("the Markdown of the page of a tag: the servers, auth, parameters and bodie
   const source = await openapi.staticSource({ per: "tag" });
   const get = serve(createSite(source).plugins(openapiPlugin(), recommendedPreset()));
   const markdown = await (await get("/orders.md")).text();
-  // The description of the tag stays the description of its page, since it isn't an item of the body.
   expect(markdown).toBe(`# Orders
 
 The orders of a customer.

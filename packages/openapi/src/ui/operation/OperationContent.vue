@@ -23,7 +23,6 @@ import OperationEndpoint from "./OperationEndpoint.vue";
 import ResponseSection from "./ResponseSection.vue";
 import SectionHeader from "./SectionHeader.vue";
 
-// The playground loads lazily, and the endpoint bar shows meanwhile.
 const PlaygroundClient = defineAsyncComponent({
   loader: () => import("../playground/client").then((mod) => mod.default),
   loadingComponent: OperationEndpoint,
@@ -39,7 +38,6 @@ const t = useTranslations({ note: "operation page" });
 const openapi = useOpenAPI();
 const ctx = useRenderContext();
 const info = useOperation();
-// The sections are one level under the title when it shows.
 const level = computed(() => (props.showTitle ? props.headingLevel + 1 : props.headingLevel));
 
 const bodyItems = computed(() =>
@@ -59,8 +57,23 @@ function parameterLabel(location: string): string {
         : t("Cookie Parameters");
 }
 
-function parameterRoot(param: OperationParameter): JsonSchema {
-  const schema = openapi.value.doc.resolve(param.schema!);
+const parameters = computed(() =>
+  info.value.parameters.map(({ in: location, items }) => ({
+    location,
+    items: items.flatMap((param) => {
+      const root = getParameterRoot(param);
+      return root === undefined ? [] : [{ param, root }];
+    }),
+  })),
+);
+
+function getParameterRoot(param: OperationParameter): JsonSchema | undefined {
+  const { resolve } = openapi.value.doc;
+  const raw =
+    param.schema ?? (resolve(Object.values(param.content ?? {})[0])?.schema as typeof param.schema);
+  if (raw == null) return;
+
+  const schema = resolve(raw);
   return typeof schema === "object"
     ? {
         ...schema,
@@ -100,7 +113,6 @@ const layout = computed<Component>(() =>
     : (ctx.components.WebhookLayout ?? DefaultWebhookLayout),
 );
 
-/** Browsers can't send the methods `fetch()` forbids, like TRACE. */
 function canFetch(method: string): boolean {
   try {
     // Upper case like the fetcher sends it, since undici warns about a lowercase `patch`.
@@ -158,7 +170,7 @@ function canFetch(method: string): boolean {
       </SelectTabs>
     </template>
     <template #parameters>
-      <template v-for="{ in: location, items } in info.parameters" :key="location">
+      <template v-for="{ location, items } in parameters" :key="location">
         <SectionHeader
           :id="`parameters-${location}`"
           :depth="level"
@@ -166,15 +178,14 @@ function canFetch(method: string): boolean {
         />
         <AnchorSection :segments="['parameters', location]">
           <div class="rounded-xl border bg-fd-card px-3">
-            <template v-for="param in items" :key="param.name">
-              <SchemaUI
-                v-if="param.schema != null"
-                :client="{ name: param.name, required: param.required }"
-                :root="parameterRoot(param)"
-                :read-only="info.method === 'get'"
-                :write-only="info.method !== 'get'"
-              />
-            </template>
+            <SchemaUI
+              v-for="{ param, root } in items"
+              :key="param.name"
+              :client="{ name: param.name, required: param.required }"
+              :root="root"
+              :read-only="info.method === 'get'"
+              :write-only="info.method !== 'get'"
+            />
           </div>
         </AnchorSection>
       </template>

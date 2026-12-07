@@ -7,8 +7,6 @@ import type { SearchProviderProps } from "./index";
 const props = withDefaults(defineProps<SearchProviderProps>(), {
   hotKey: () => DEFAULT_HOT_KEYS,
 });
-// The server doesn't send the dialog with the page. It is preloaded once the browser is idle, after the page is
-// interactive.
 const isOpen = shallowRef<boolean>();
 onMounted(() => {
   const whenIdle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 200));

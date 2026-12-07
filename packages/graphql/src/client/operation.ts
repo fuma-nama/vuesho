@@ -1,4 +1,4 @@
-// Ported from `packages/graphql/src/operation.tsx` of Fumadocs at `@fumadocs/graphql@0.5.3`.
+// Ported from `packages/graphql/src/operation.tsx` of Fumadocs.
 
 import {
   computed,
@@ -99,10 +99,11 @@ export const OperationProvider = defineComponent({
 /** Gives the operation of the `<OperationProvider>` it is called under. */
 export function useOperation(): Readonly<Ref<OperationInfo>> {
   const ctx = inject(OperationKey, null);
-  if (!ctx)
+  if (!ctx) {
     throw new Error(
       "[Vuesho] `useOperation()` is called outside `<OperationProvider>`: call it in a component under it.",
     );
+  }
 
   return ctx;
 }

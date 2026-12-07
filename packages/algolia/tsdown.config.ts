@@ -7,9 +7,6 @@ export const sources = {
   "./css/*": "./src/css/*",
 };
 
-// The plugin runs in the build of a site. It bundles `sync()` of Fumadocs, which fills the index, so a site doesn't
-// install Fumadocs. `algoliasearch` is a peer: the dialog of `./ui` takes its client, and the
-// site's copy is the one both use.
 export default packageBuild({
   entries,
   sources,

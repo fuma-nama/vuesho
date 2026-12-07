@@ -1,4 +1,4 @@
-// Copied from `packages/graphql/src/utils/to-static-data.ts` of Fumadocs at `@fumadocs/graphql@0.5.3`.
+// Copied from `packages/graphql/src/utils/to-static-data.ts` of Fumadocs.
 
 import Slugger from "github-slugger";
 import {

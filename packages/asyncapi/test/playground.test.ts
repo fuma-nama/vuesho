@@ -1,5 +1,4 @@
-// A port of `test/playground.test.tsx` of Fumadocs. The composables are probed in an operation that a page renders on
-// the server, with the page as `createAsyncAPIRenderer()` creates it.
+// A port of `test/playground.test.tsx` of Fumadocs.
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { defineComponent, h, watch } from "vue";
 import { Schema } from "@vuesho/api-docs/ui/components/schema";
@@ -37,7 +36,6 @@ describe("binary messages", () => {
   });
 });
 
-/** Renders a page of `document` on the server, with a probe of `usePlayground()` as its operation. */
 async function probe(
   document: AsyncAPIObject,
   operation: string,
@@ -53,7 +51,6 @@ async function probe(
       return () => null;
     },
   });
-  // It takes the props that a page passes to the operation component it replaces.
   const Operation = defineComponent({
     props: {
       id: { type: String, required: true },
@@ -199,14 +196,12 @@ test("a session logs the messages it sends and receives, with the documented mes
     url: "wss://example.com/rooms/general",
     address: "/rooms/general",
   });
-  // A connection sends nothing until it is open.
   expect(playground.send.value).toBeUndefined();
 
   events!.open();
   expect(playground.status.value).toBe("open");
   playground.send.value!('{"text":"hi"}');
   expect(sent).toEqual(['{"text":"hi"}']);
-  // A received payload is the message of another operation on the channel, which readers receive.
   events!.message('{"user":"ada"}');
   events!.message("ping");
   expect(playground.log.value.map(({ type, data, message }) => [type, data, message?.id])).toEqual([
@@ -220,7 +215,6 @@ test("a session logs the messages it sends and receives, with the documented mes
   expect(closed).toBe(true);
   expect(playground.status.value).toBe("closed");
   expect(playground.log.value.at(-1)?.type).toBe("closed");
-  // The events of a connection that ended are ignored.
   events!.message("late");
   expect(playground.log.value.at(-1)?.type).toBe("closed");
 });
@@ -246,7 +240,6 @@ test("the URL follows the edits of the form, nested ones too, with the secrets o
     operations: { onEvent: { action: "send", channel: { $ref: "#/channels/room" } } },
   } as unknown as AsyncAPIObject;
   const playground = await probe(document, "onEvent", {});
-  // A watcher sees an edit only when the URL reads the field through the reactive values of the form.
   const urls: (string | undefined)[] = [];
   watch(playground.url, (url) => urls.push(url), { flush: "sync" });
   const engine = playground.stf.dataEngine;
@@ -293,7 +286,6 @@ test("the WebSocket transport reports the events of its socket, and closes it no
       error: (message) => events.push(["error", message]),
     });
     const [socket] = sockets;
-    // Binary messages arrive as an `ArrayBuffer`, which the log shows in hex.
     expect(socket).toMatchObject({ url: "wss://example.com/events", binaryType: "arraybuffer" });
     socket!.onopen!();
     socket!.onmessage!({ data: "hi" });
@@ -314,7 +306,6 @@ describe("sseTransport", () => {
     vi.unstubAllGlobals();
   });
 
-  /** A response that streams `chunks`, and stays open without `end`. */
   function mockFetch(chunks: string[], end = true) {
     const fetch = vi.fn((_url: string, init: RequestInit) => {
       const body = new ReadableStream<Uint8Array>({

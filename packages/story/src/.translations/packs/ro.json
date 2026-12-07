@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 element",
+  "Add Item(story arguments form)": "Adăugați un element",
+  "Back(story controls)": "Înapoi",
+  "Breadcrumb(story controls)": "Traseu de navigare",
+  "Encountered error when rendering the component.(story error boundary)": "A apărut o eroare la randarea componentei.",
+  "Enter value(story arguments form)": "Introduceți o valoare",
+  "Fullscreen(story controls)": "Ecran complet",
+  "Not set(story arguments form)": "Nesetat",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Eliminați elementul",
+  "Remove(story arguments form)": "Eliminați",
+  "Reset(story controls)": "Resetați",
+  "Reset(story error boundary)": "Resetați",
+  "Select(story arguments form)": "Selectați",
+  "Show Property(story arguments form)": "Afișați proprietatea",
+  "Switch Field(story controls)": "Schimbați câmpul",
+  "Type(story arguments form)": "Tip",
+  "Unset(story arguments form)": "Anulați setarea",
+  "Variant(story controls)": "Variantă",
+  "{count} items(story arguments form)": "{count} elemente"
+}

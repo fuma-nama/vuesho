@@ -1,6 +1,5 @@
 import { isVNode } from "vue";
 
-// A VNode, or a component written as an object, is a value, so two of them never merge.
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== "object" || value === null || isVNode(value)) return false;
   const { setup, render } = value as { setup?: unknown; render?: unknown };
@@ -13,10 +12,6 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 const getOwn = (object: Record<string, unknown>, key: string) =>
   Object.hasOwn(object, key) ? object[key] : undefined;
 
-/**
- * Merges the values of layers, like the results of plugins, where a later layer wins, as Vite merges the `config` of its
- * plugins: plain objects merge key by key, and lists concatenate with `joinLists`, or the later one wins.
- */
 export function mergeLayers<T extends object>(
   layers: readonly (Partial<T> | undefined)[],
   options?: { joinLists?: boolean },

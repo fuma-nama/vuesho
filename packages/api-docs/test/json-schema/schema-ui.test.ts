@@ -2,9 +2,6 @@ import { generateSchemaUI } from "@vuesho/api-docs/json-schema";
 import { expect, test } from "vitest";
 import { isReactive, ref } from "vue";
 
-// The tests of `@fumadocs/json-schema` cover the schemas that `generateSchemaUI()` gives, and these cover what Vuesho
-// adds to it.
-
 test("the refs are read through a ref of Vue, which never makes them reactive", () => {
   const generated = ref(
     generateSchemaUI({

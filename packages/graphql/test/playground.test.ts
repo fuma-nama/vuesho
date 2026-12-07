@@ -55,7 +55,6 @@ describe("playground storage", () => {
       headers: { "https://api.example.com": { Authorization: "Bearer x" } },
     });
 
-    // an own property, the prototype stays untouched
     const { headers } = parseStoredState('{"headers":{"__proto__":{"polluted":"yes"}}}');
     expect(Object.keys(headers!)).toEqual(["__proto__"]);
     expect(Object.getPrototypeOf(headers)).toBe(Object.prototype);
@@ -82,12 +81,9 @@ describe("playground storage", () => {
     vi.stubGlobal("window", { location: { origin: "http://localhost:3000" } });
     expect(getEndpointOrigin("https://api.example.com/graphql")).toBe("https://api.example.com");
     expect(getEndpointOrigin("http://localhost:4000/api/graphql")).toBe("http://localhost:4000");
-    // the default subscription URL of an endpoint
     expect(getEndpointOrigin("wss://api.example.com/graphql")).toBe("https://api.example.com");
     expect(getEndpointOrigin("ws://localhost:4000/graphql")).toBe("http://localhost:4000");
-    // relative URLs resolve against the page
     expect(getEndpointOrigin("/graphql")).toBe("http://localhost:3000");
-    // invalid URLs
     expect(getEndpointOrigin("http://[")).toBeUndefined();
     expect(getEndpointOrigin("")).toBeUndefined();
   });
@@ -99,7 +95,6 @@ test("request values leave out unset values and empty variables", () => {
   expect(
     toRequestValues(JSON.stringify({ variables: { filter: undefined }, headers: { a: "b" } })),
   ).toEqual({ variables: undefined, headers: { a: "b" } });
-  // variables edited as JSON can be anything
   expect(toRequestValues(JSON.stringify({ variables: [], headers: {} }))).toEqual({
     variables: [],
     headers: {},
@@ -141,25 +136,21 @@ describe("getResponseErrors", () => {
 describe("syncOperationVariables", () => {
   const fields = schema.getQueryType()!.getFields();
   const example = generateOperationExample(schema, { kind: "query", name: "orders" })!;
-  /** sync `orders(filter: OrderFilter)`, every argument is optional */
   const sync = (query: string, set: string[], prune = false) =>
     syncOperationVariables(query, fields.orders, (name) => set.includes(name), { prune });
 
   test("declares a set argument, undeclares it only when pruning", () => {
-    // the generated example only declares required arguments
     expect(example.query).not.toContain("$filter");
     const declared = sync(example.query, ["filter"]);
     expect(declared).toContain("query Orders($filter: OrderFilter) {");
     expect(declared).toContain("orders(filter: $filter) {");
 
-    // sending leaves a declaration alone, it may have been written by hand
     expect(sync(declared, [])).toBe(declared);
     expect(sync(declared, [], true)).toBe(example.query);
   });
 
   test("keeps hand-written values and required arguments", () => {
     const query = "query Orders {\n  orders(filter: {status: PENDING}) {\n    id\n  }\n}";
-    // no variable is declared for it, that would leave the variable unused
     expect(sync(query, ["filter"])).toBe(query);
     expect(sync(query, [], true)).toBe(query);
 
@@ -174,7 +165,6 @@ describe("syncOperationVariables", () => {
     expect(sync(query, [])).toBe(query);
     expect(sync(query, [], true)).toBe(query);
     expect(sync("query Orders {", ["filter"])).toBe("query Orders {");
-    // operations that don't select the field
     const other = "query Other {\n  search(term: $term) {\n    __typename\n  }\n}";
     expect(sync(other, ["filter"], true)).toBe(other);
   });
@@ -194,7 +184,6 @@ describe("inputTypeToJsonSchema", () => {
     expect(
       inputTypeToJsonSchema(new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(status)))),
     ).toEqual({ type: "array", items: statusSchema });
-    // custom scalars accept any value
     expect(inputTypeToJsonSchema(assertScalarType(schema.getType("DateTime")))).toEqual({
       type: ["string", "number", "boolean"],
       description: "An ISO-8601 encoded date time string.",
@@ -217,7 +206,6 @@ describe("inputTypeToJsonSchema", () => {
       inputTypeToJsonSchema(assertInputObjectType(schema.getType("OrderFilter"))),
     ).toMatchObject({
       description: "Filters for the `orders` query.",
-      // `status` has a default value, `after` is nullable: nothing is required
       required: [],
       properties: {
         after: {
@@ -228,7 +216,6 @@ describe("inputTypeToJsonSchema", () => {
       },
     });
 
-    // defaults are values, not GraphQL literals
     const defaults = buildSchemaFromSDL(`
       input Page { first: Int = 10, cursor: String = "start", tags: [String!] = ["a", "b"] }
       type Query { list(page: Page): String }
@@ -276,7 +263,6 @@ describe("inputTypeToJsonSchema", () => {
   });
 
   test("recursive input objects are one cyclic schema", async () => {
-    // Hasura-style filters: every input references itself and its relations
     const recursive = buildSchemaFromSDL(`
       input String_comparison_exp { _eq: String, _like: String }
       input order_bool_exp {
@@ -310,7 +296,6 @@ describe("inputTypeToJsonSchema", () => {
     expect(stringify(order.properties!._and, { alias: true })).toBe("array<order_bool_exp>");
     expect(sample(order, { skipNonRequired: true })).toEqual({});
 
-    // the shared form opens one level at a time
     const stf = useStf({ defaultValues: { where: {} } });
     const html = await renderToString(
       h(StfProvider, { value: stf }, () =>

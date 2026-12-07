@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 element",
+  "Add Item(story arguments form)": "Tilføj element",
+  "Back(story controls)": "Tilbage",
+  "Breadcrumb(story controls)": "Brødkrummesti",
+  "Encountered error when rendering the component.(story error boundary)": "Der opstod en fejl under gengivelse af komponenten.",
+  "Enter value(story arguments form)": "Indtast værdi",
+  "Fullscreen(story controls)": "Fuld skærm",
+  "Not set(story arguments form)": "Ikke angivet",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Fjern element",
+  "Remove(story arguments form)": "Fjern",
+  "Reset(story controls)": "Nulstil",
+  "Reset(story error boundary)": "Nulstil",
+  "Select(story arguments form)": "Vælg",
+  "Show Property(story arguments form)": "Vis property",
+  "Switch Field(story controls)": "Skift felt",
+  "Type(story arguments form)": "Type",
+  "Unset(story arguments form)": "Fjern værdi",
+  "Variant(story controls)": "Variant",
+  "{count} items(story arguments form)": "{count} elementer"
+}

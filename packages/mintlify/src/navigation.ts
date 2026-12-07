@@ -13,7 +13,6 @@ import type {
 } from "./docs-json";
 import { renderMintlifyIcon } from "./icons";
 
-/** The parts of the navigation that hold pages: the navigation, a language, a version, a tab and the like. */
 type Container = Partial<
   Pick<
     MintlifyNavigation,
@@ -29,10 +28,8 @@ type Container = Partial<
   >
 >;
 
-/** A part of the navigation with a name, which is a folder of the sidebar, or a link with `href`. */
 type Section = MintlifyMenuItem | MintlifyTab | MintlifyAnchor | MintlifyDropdown | MintlifyProduct;
 
-/** A path of the navigation as a path of the content, without the leading `/`, its extension and the docs folder. */
 function normalizeMintPath(path: string): string {
   return path
     .replace(/^\//, "")
@@ -41,7 +38,6 @@ function normalizeMintPath(path: string): string {
     .replace(/\.mdx?$/, "");
 }
 
-/** The pages of a page tree by the path of their file, without its extension. */
 export function createPageIndex(root: Root): Map<string, Item> {
   const index = new Map<string, Item>();
   for (const item of flattenTree(root.children)) {
@@ -54,13 +50,10 @@ export function createPageIndex(root: Root): Map<string, Item> {
 }
 
 interface BuildOptions {
-  /** The folder of the page tree that holds the pages of the project, like `docs`. */
   docsDir: string;
-  /** The language of `docs.json` whose navigation the tree shows, if it has languages. */
   language: MintlifyLanguage | undefined;
 }
 
-/** A name with the `tag` of its group or version after it, as a badge. */
 function addTagBadge(name: string, tag: string | undefined): string | VNode {
   if (!tag) return name;
   return h(Fragment, [
@@ -83,10 +76,6 @@ function addTagBadge(name: string, tag: string | undefined): string | VNode {
   ]);
 }
 
-/**
- * Builds the children of the root of a page tree from `navigation` of `docs.json`. A path of the navigation is the
- * path of a file of the content, from `docsDir`. A path that matches no page is left out with a warning.
- */
 export function buildPageTree(
   navigation: MintlifyNavigation,
   pages: Map<string, Item>,
@@ -96,19 +85,17 @@ export function buildPageTree(
   const createId = (kind: string) => `mintlify:${kind}:${++id}`;
   const warned = new Set<string>();
   const code = language?.language;
-  // The navigation of a language names its pages with the folder of the language, like `cn/index`, which the files of
-  // a language in a folder of their own don't have in the page tree.
   const findPage = (path: string) => {
     const normalized = normalizeMintPath(path);
-    const own = code && normalized.startsWith(`${code}/`) && normalized.slice(code.length + 1);
-    for (const key of own ? [normalized, own] : [normalized]) {
+    const withoutLanguageFolder =
+      code && normalized.startsWith(`${code}/`) && normalized.slice(code.length + 1);
+    for (const key of withoutLanguageFolder ? [normalized, withoutLanguageFolder] : [normalized]) {
       const page = pages.get(docsDir ? `${docsDir}/${key}` : key) ?? pages.get(key);
       if (page) return page;
     }
   };
 
-  // A part of the navigation can be built twice, like the sections of `global` in each version, so a path warns once.
-  const missing = new Set<string>();
+  const warnedMissing = new Set<string>();
   function createEntryNode(item: MintlifyNavEntry): Node | undefined {
     if (typeof item !== "string") return createGroupFolder(item);
 
@@ -116,8 +103,8 @@ export function buildPageTree(
     if (page) return page;
     if (/^https?:\/\//.test(item)) return createExternalLink(item, item);
 
-    if (missing.has(item)) return;
-    missing.add(item);
+    if (warnedMissing.has(item)) return;
+    warnedMissing.add(item);
     console.warn(`[Vuesho] The page "${item}" of the navigation of docs.json matches no page.`);
   }
 
@@ -180,8 +167,9 @@ export function buildPageTree(
     for (const item of container.menu ?? []) add(createSectionNode(item.item, item));
     for (const tab of container.tabs ?? []) add(createSectionNode(tab.tab, tab));
     for (const anchor of container.anchors ?? []) add(createSectionNode(anchor.anchor, anchor));
-    for (const dropdown of container.dropdowns ?? [])
+    for (const dropdown of container.dropdowns ?? []) {
       add(createSectionNode(dropdown.dropdown, dropdown));
+    }
     for (const product of container.products ?? []) {
       add(createSectionNode(product.name ?? product.product, product));
     }
@@ -189,14 +177,11 @@ export function buildPageTree(
     return nodes;
   }
 
-  // The tabs, anchors, dropdowns and products of `global` lead the navigation of every language and version, each a
-  // tree of nodes of its own.
   const createGlobalNodes = () => {
     const { tabs, anchors, dropdowns, products } = navigation.global ?? {};
     return createChildren({ tabs, anchors, dropdowns, products });
   };
 
-  // A language with `href` links to another site.
   const container: Container = language && !language.href ? language : navigation;
   if (!container.versions?.length) return [...createGlobalNodes(), ...createChildren(container)];
 
@@ -226,10 +211,6 @@ export function buildPageTree(
   return folders;
 }
 
-/**
- * The path of every page of the navigation, in every language and version, for `seo.indexing: "navigable"`, which
- * keeps the other pages out of search engines.
- */
 export function collectNavigablePages(navigation: MintlifyNavigation): Set<string> {
   const pages = new Set<string>();
   const addPages = (items: MintlifyNavEntry[] | undefined) => {
@@ -265,7 +246,6 @@ export function collectNavigablePages(navigation: MintlifyNavigation): Set<strin
   return pages;
 }
 
-/** Whether a page is one of the `navigable` pages, also under the prefix of a language or a version. */
 export function isNavigable(
   navigable: Set<string>,
   page: { slugs: string[]; url: string; path: string },
@@ -276,9 +256,9 @@ export function isNavigable(
     const path = normalizeMintPath(candidate);
     if (navigable.has(path)) return true;
 
-    // A navigable page under a prefix is the rest of the path after one of its `/`.
-    for (let at = path.indexOf("/"); at !== -1; at = path.indexOf("/", at + 1)) {
-      if (navigable.has(path.slice(at + 1))) return true;
+    for (let slash = path.indexOf("/"); slash !== -1; slash = path.indexOf("/", slash + 1)) {
+      const withoutPrefix = path.slice(slash + 1);
+      if (navigable.has(withoutPrefix)) return true;
     }
   }
 

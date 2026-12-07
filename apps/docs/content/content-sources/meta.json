@@ -1,4 +1,4 @@
 {
   "title": "Content Sources",
-  "pages": ["notion", "sanity", "basehub", "obsidian", "local-files"]
+  "pages": ["notion", "sanity", "linear", "basehub", "obsidian", "local-files"]
 }

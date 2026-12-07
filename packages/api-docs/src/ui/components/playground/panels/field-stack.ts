@@ -21,11 +21,12 @@ export function useFieldStack(): FieldStack {
 
   function navigate(next: FieldEntry[], nextMotion?: Motion) {
     const target = next.at(-1);
-    if (target)
+    if (target) {
       engine.value.init(target.fieldName, () => {
         const field = resolveField(target.schema, undefined);
         return field ? generateDefault(field) : undefined;
       });
+    }
     motion.value = nextMotion ?? (next.length >= stack.value.length ? "forward" : "back");
     stack.value = next;
   }

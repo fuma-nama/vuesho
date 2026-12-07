@@ -13,7 +13,6 @@ test("renders the Markdown of its default slot, with HTML as text", async () => 
   expect(html).toContain(
     "<p>A <strong>b</strong> &lt;script&gt;alert(1)&lt;/script&gt; {{ c }}</p>",
   );
-  // A tight list has no paragraphs, and a task item has a disabled checkbox.
   expect(html).toContain("<li>one</li>");
   expect(html).toContain('<input type="checkbox" checked disabled> two');
 });

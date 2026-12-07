@@ -5,9 +5,8 @@ import { ValueRow } from "@vuesho/api-docs/ui/components/playground/fields";
 import { useAuthField } from "./context";
 
 /**
- * A row that edits the value of the auth field, or its property at `path`. `start`, a fixed text before the input like
- * the scheme of a token, is also a slot of the same name, and the slot `end` goes after the input, like a button that
- * fills the value.
+ * A row that edits the value of the auth field, or its property at `path`. `start`, fixed text before the input, is
+ * also a slot, and the slot `end` goes after the input.
  */
 const props = defineProps({
   name: { type: String, required: true },

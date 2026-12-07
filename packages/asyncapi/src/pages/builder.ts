@@ -1,4 +1,4 @@
-// Copied from `packages/asyncapi/src/utils/pages/builder.ts` of Fumadocs at `@fumadocs/asyncapi@0.6.3`.
+// Copied from `packages/asyncapi/src/utils/pages/builder.ts` of Fumadocs.
 
 import {
   dereference,
@@ -69,7 +69,6 @@ export function fromSchema(
 
   toPages({
     id: schemaId,
-    // The magic proxy of the document is shared with its pages, and `dereferenceShallow` resolves its references lazily.
     document: dereferenceBundledDocument(bundled).dereferenced,
     dereferenceShallow: dereference,
     create(entry) {
@@ -106,10 +105,6 @@ export interface AsyncAPIPageProps {
   operations?: OperationItem[];
 }
 
-/**
- * The props of the body of the page of an entry. An operation keeps only what names it, since the builder's items carry
- * more, like their tags.
- */
 export function getPageProps(entry: PageOutput | OperationOutput): AsyncAPIPageProps {
   const pickOperationItem = ({ id, action }: OperationItem): OperationItem => ({ id, action });
   const document = entry.schemaId;

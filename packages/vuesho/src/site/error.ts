@@ -41,17 +41,16 @@ export function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-// For an error that wraps another, so the prefix isn't repeated.
 export function getErrorDetail(error: unknown): string {
   return error instanceof VueshoError ? error.message.slice(PREFIX.length) : getErrorMessage(error);
 }
 
-/** A value that JSON can't hold, as an error names it. */
 export function describeValue(value: unknown): string {
   if (typeof value === "function") return "a function";
   if (typeof value === "bigint") return `the BigInt ${value}`;
-  if (typeof value === "object" && value !== null)
+  if (typeof value === "object" && value !== null) {
     return `an instance of ${value.constructor?.name ?? "a class"}`;
+  }
 
   return String(value);
 }

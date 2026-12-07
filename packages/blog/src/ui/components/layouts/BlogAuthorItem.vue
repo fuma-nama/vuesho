@@ -8,7 +8,6 @@ const props = defineProps<{ author: BlogAuthor }>();
 const className = "inline-flex items-center gap-2 text-sm";
 const linkClass = cn(className, "transition-colors hover:text-fd-primary");
 const tag = computed(() => (props.author.url ? "a" : "span"));
-// The component that renders every image, which the `image` slot of the theme replaces.
 const Image = useReplacingSlot("image") ?? DefaultImage;
 </script>
 

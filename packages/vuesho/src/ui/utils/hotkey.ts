@@ -1,6 +1,5 @@
 import { onMounted, toValue, watch, type MaybeRefOrGetter } from "vue";
 
-/** Listens to `keydown` on the window, skipping keys that are already handled or that compose text. */
 export function useHotKey(
   onKeyDown: (e: KeyboardEvent) => void,
   {

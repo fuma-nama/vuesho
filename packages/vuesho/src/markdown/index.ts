@@ -1,7 +1,7 @@
 /**
  * The parts of the Markdown of pages for plugins and packages: the plugins of syntax, like `mermaidPlugin()`, what a
  * plugin of markdown-it in `markdownItPlugins` uses, and, for a package that renders Markdown with its own markdown-it,
- * `pageMarkdownSyntax`, `buildToc()` and `extractStructuredData()`.
+ * `pageMarkdownSyntax`, `highlightCodeBlocks()`, `buildToc()` and `extractStructuredData()`.
  *
  * @module
  */
@@ -13,7 +13,7 @@ import footnote from "markdown-it-footnote";
 import type { StructuredData } from "../site/types";
 import { inlineCodeLanguage } from "./code";
 import { gfm } from "./gfm";
-import { readHeading, headings, toText, toTextParts } from "./headings";
+import { readHeading, headings, tocMarkers, toText, toTextParts } from "./headings";
 
 export type { MarkdownOptions } from "./compile";
 export { diagnose, importBinding, getStructuredData, type MarkdownEnv } from "./env";
@@ -21,6 +21,7 @@ export { replaceElements, readTagAttributes, createVueElement } from "./vue-elem
 export { parseFrontmatter } from "./syntax";
 export { numberInToc, buildToc } from "./headings";
 export { blockId } from "./block-id";
+export { highlightCodeBlocks } from "./highlight-code-blocks";
 export { generateCodeBlockTabs, type CodeBlockTabsOptions, type NpmOptions } from "./code-tabs";
 export {
   admonitionsPlugin,
@@ -38,7 +39,7 @@ export {
  * lists and the links after `www.` of GFM, which need `linkify`.
  */
 export function pageMarkdownSyntax(md: MarkdownIt): void {
-  md.use(footnote).use(gfm).use(headings).use(inlineCodeLanguage);
+  md.use(footnote).use(gfm).use(headings).use(tocMarkers).use(inlineCodeLanguage);
 }
 
 /**

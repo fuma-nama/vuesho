@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "အကြောင်းအရာ 1 ခု",
+  "Add Item(story arguments form)": "အကြောင်းအရာ ထည့်ပါ",
+  "Back(story controls)": "နောက်သို့",
+  "Breadcrumb(story controls)": "လမ်းကြောင်းပြ",
+  "Encountered error when rendering the component.(story error boundary)": "အစိတ်အပိုင်းကို ဖော်ပြရာတွင် အမှားတစ်ခု ဖြစ်ပွားခဲ့သည်။",
+  "Enter value(story arguments form)": "တန်ဖိုး ထည့်ပါ",
+  "Fullscreen(story controls)": "မျက်နှာပြင်အပြည့်",
+  "Not set(story arguments form)": "မသတ်မှတ်ရသေးပါ",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "အရာကို ဖယ်ရှားပါ",
+  "Remove(story arguments form)": "ဖယ်ရှားပါ",
+  "Reset(story controls)": "မူလအတိုင်း ပြန်ထားပါ",
+  "Reset(story error boundary)": "မူလအတိုင်း ပြန်ထားပါ",
+  "Select(story arguments form)": "ရွေးချယ်ပါ",
+  "Show Property(story arguments form)": "Property ကို ပြပါ",
+  "Switch Field(story controls)": "အကွက် ပြောင်းပါ",
+  "Type(story arguments form)": "အမျိုးအစား",
+  "Unset(story arguments form)": "သတ်မှတ်ချက် ဖယ်ရှားပါ",
+  "Variant(story controls)": "ပုံစံကွဲ",
+  "{count} items(story arguments form)": "အရာ {count} ခု"
+}

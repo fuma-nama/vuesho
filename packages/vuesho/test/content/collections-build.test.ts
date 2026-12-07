@@ -1,4 +1,3 @@
-// These tests build a site with the `vuesho` binary from the build of the package, so run `pnpm build` first.
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -6,15 +5,12 @@ import { expect, onTestFinished, test, vi } from "vitest";
 import { build, listen } from "@vuesho/testing/cli";
 import { writeProject } from "@vuesho/testing/project";
 
-/** A markdown-it plugin that ends a page with a paragraph that tells the options it was compiled with. */
 const marker = (name: string) =>
   `(md) => md.core.ruler.push("marker", (state) => { const token = new state.Token("html_block", "", 0); token.content = "<p>Compiled for ${name}.</p>\\n"; state.tokens.push(token); })`;
 
-/** The options that some HTML or code was compiled with, by their markers. */
 const markers = (text: string) =>
   [...text.matchAll(/Compiled for (\w+)\./g)].map((match) => match[1]);
 
-/** The URL of the module of the body of a page, which its document gives the app. */
 const moduleOf = (html: string) => /"module":"([^"]+)"/.exec(html)?.[1];
 
 test(
@@ -37,7 +33,6 @@ import vuesho from "vuesho/vite";
 export default defineConfig({
   base: "/base/",
   plugins: [vuesho()],
-  // The pages of the notes render on demand.
   nitro: { routeRules: { "/archive/**": { prerender: false } } },
 });
 `,
@@ -58,7 +53,6 @@ export default defineConfig({
     expect(markers(generated)).toEqual(["docs"]);
     expect(markers(rendered)).toEqual(["notes"]);
 
-    // A link to a file leads to its page in the source of the linking page.
     const link = (html: string) => /<a [^>]*href="([^"]+)"[^>]*>Hello<\/a>/.exec(html)?.[1];
     expect(
       link(readFileSync(path.join(root, ".output/public/notes/other/index.html"), "utf8")),
@@ -67,7 +61,6 @@ export default defineConfig({
       "/base/archive/hello",
     );
 
-    // Each page loads the module of its collection, which has the markers of its options.
     const modules = [moduleOf(generated)!, moduleOf(rendered)!];
     expect(modules.every((module) => module.startsWith("/base/"))).toBe(true);
     expect(modules[0]).not.toBe(modules[1]);
@@ -79,6 +72,43 @@ export default defineConfig({
       }),
     );
     expect(codes.map(markers)).toEqual([["docs"], ["notes"]]);
+  },
+);
+
+test(
+  "an icon that a meta file or a page makes in code renders in the sidebar",
+  { timeout: 120_000 },
+  async () => {
+    const root = await writeProject({
+      "package.json": JSON.stringify({ type: "module" }),
+      "vuesho.config.ts": `import { createSite } from "vuesho/config";
+import { defineDocs } from "vuesho/content";
+
+export default createSite(defineDocs().toSource());
+`,
+      "content/index.md": "---\ntitle: Home\n---\n\nHome.\n",
+      "content/guide/meta.ts": `import { h } from "vue";
+
+export default { title: "Guide", icon: () => h("svg", { "data-icon": "folder" }) };
+`,
+      "content/guide/install.md": `---
+title: Install
+---
+
+<script lang="ts">
+import { h } from "vue";
+
+export const frontmatter = { icon: () => h("svg", { "data-icon": "page" }) };
+</script>
+
+Install.
+`,
+    });
+    build(root);
+
+    const html = readFileSync(path.join(root, ".output/public/guide/install/index.html"), "utf8");
+    expect(html).toContain('data-icon="folder"');
+    expect(html).toContain('data-icon="page"');
   },
 );
 
@@ -99,7 +129,6 @@ export default createSite(docs.toSource());
     });
     build(root);
 
-    // The server prints the error of a request, which a page that the build didn't generate makes it start for.
     const { TEST: _, ...env } = process.env;
     const server = spawn(process.execPath, [path.join(root, ".output/server/index.mjs")], {
       env: { ...env, PORT: "0", DOCS_DIR: "other" },

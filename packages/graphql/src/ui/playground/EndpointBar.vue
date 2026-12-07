@@ -70,7 +70,6 @@ function onInput(event: Event) {
       :disabled="!active && !url"
       :class="subscribeClassName"
     >
-      <!-- Both states take space, so the button keeps its width. -->
       <span class="grid *:flex *:items-center *:justify-center *:gap-2 *:[grid-area:1/1]">
         <span :class="subscribeLabelClassName"
           ><Radio class="size-3.5" />{{ t("Subscribe") }}<SendShortcut

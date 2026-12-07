@@ -1,19 +1,3 @@
-// Ports the Vitest docs, written for VitePress, to a site of Vuesho, and writes the site of VitePress 2 that builds the
-// same pages with its default theme. See README.md for how to run it.
-//
-//   node scripts/bench/port-vitest.ts --vitest <checkout> --out <sites>
-//
-// It writes `<sites>/vitest-vuesho` and `<sites>/vitest-vitepress`. The site of VitePress keeps the pages as they are,
-// with the sidebar, the nav, the local search, the tabs plugin and the extra languages of the original config. It
-// leaves out the theme of Vite+ and the rest of the config: Twoslash, the PWA, llms.txt, the group icons and the dates
-// from git.
-//
-// The port to Vuesho is mechanical: `::: tip|info|warning|danger` is a `<Callout>`, `::: details` an `<Accordion>`,
-// `::: code-group` code blocks with a `tab`, `:::tabs` with `== x` a `<Tabs>`, `{#id}` is `[#id]`, `<!--@include: x-->`
-// and `<<< file` are `<include>`, the `[title]` of a code block is `title="…"`, the H1 is the `title` of the
-// frontmatter, the layouts `home` and `page` are the home layout, a link to a Markdown file is the URL of its page, and
-// the components of `.vitepress` are in `src/components/content/`. The links of the pages name the ids that VitePress
-// gives headings, so the site gives them the same ids with a `slug` module.
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -54,20 +38,12 @@ strong style sub summary sup table tbody td template textarea tfoot th thead tim
 path circle rect g line polyline polygon center font`.split(/\s+/),
 );
 
-/** The opening line of a code fence: its indent, its marker and its info. */
 const FENCE = /^(\s*)(`{3,}|~{3,})(.*)$/;
 
-/** A YAML string, in double quotes. */
 const yamlString = (value: unknown) => JSON.stringify(String(value));
 
-/** What `mapLines()` tells of a line: the part of a code fence it is, or `false` outside fenced code. */
 type FenceLine = "open" | "body" | "close" | false;
 
-/**
- * Maps the lines of a Markdown source, telling the lines of fenced code apart. `onLine(line, fence, index, match)`
- * receives `"open"`, `"body"` or `"close"` as `fence` for a line of a code fence, and returns the line, or an array of
- * lines in its place.
- */
 function mapLines(
   source: string,
   onLine: (
@@ -84,7 +60,6 @@ function mapLines(
     else out.push(...mapped);
   };
 
-  // The line that closes the open fence, made once per fence.
   let close: RegExp | null = null;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
@@ -96,8 +71,8 @@ function mapLines(
       continue;
     }
     const match = FENCE.exec(line);
-    // A run of backticks followed by a backtick in its info is inline code, not a fence.
-    if (match && !(match[2]![0] === "`" && match[3]!.includes("`"))) {
+    const isInlineCode = match !== null && match[2]![0] === "`" && match[3]!.includes("`");
+    if (match && !isInlineCode) {
       const fence = match[2]!;
       close = new RegExp(`^\\s*${fence[0] === "`" ? "`" : "~"}{${fence.length},}\\s*$`);
       push(onLine(line, "open", i, match));
@@ -108,7 +83,6 @@ function mapLines(
   return out.join("\n");
 }
 
-/** Rewrites the text of a line outside its inline code: `rewrite(text)` runs on each run of text between code spans. */
 function outsideCode(line: string, rewrite: (text: string) => string): string {
   let out = "";
   let i = 0;
@@ -123,8 +97,8 @@ function outsideCode(line: string, rewrite: (text: string) => string): string {
     while (line[tick + n] === "`") n++;
     const run = "`".repeat(n);
     const end = line.indexOf(run, tick + n);
-    // A run of backticks without its closing run is text.
-    if (end === -1 || line[end + n] === "`") {
+    const isClosed = end !== -1 && line[end + n] !== "`";
+    if (!isClosed) {
       out += run;
       i = tick + n;
       continue;
@@ -135,16 +109,11 @@ function outsideCode(line: string, rewrite: (text: string) => string): string {
   return out;
 }
 
-/** The URL of a page from its file in the content folder: `guide/index.md` is `/guide`. */
 function urlOf(file: string): string {
   const url = file.replace(/\.mdx?$/, "").replace(/(^|\/)index$/, "");
   return `/${url}`.replace(/\/$/, "") || "/";
 }
 
-// The components of the Vitest docs, the same for both tools: those of its theme, copied, and stubs of the ones that read
-// data VitePress loads or that come from the theme of Vite+ (`@voidzero-dev/vitepress-theme`).
-
-/** The components of the theme of the Vitest docs, by name, and the folder of `.vitepress` they are in. */
 const VITEST_COPIED: Record<string, string> = {
   Advanced: "components",
   ArrowDown: "components",
@@ -163,7 +132,6 @@ const VITEST_COPIED: Record<string, string> = {
 };
 
 const VITEST_STUBS: Record<string, string> = {
-  // the home page of the theme of Vite+, with its animations
   Home: `<template>
   <div class="home-stub">
     <h1>Vitest</h1>
@@ -172,7 +140,6 @@ const VITEST_STUBS: Record<string, string> = {
   </div>
 </template>
 `,
-  // a list of the posts that a data loader of VitePress reads
   BlogIndex: `<template>
   <div class="blog-index-stub"><p>The latest posts of the Vitest blog.</p></div>
 </template>
@@ -208,7 +175,6 @@ defineProps<{ members: { name: string; title?: string }[]; size?: string }>();
 `,
 };
 
-/** A port of the `Badge` of VitePress's default theme, its markup and its colors, for Vuesho. */
 const BADGE = `<script setup lang="ts">
 withDefaults(defineProps<{ text?: string; type?: "info" | "tip" | "warning" | "danger" }>(), { type: "tip" });
 </script>
@@ -226,25 +192,20 @@ withDefaults(defineProps<{ text?: string; type?: "info" | "tip" | "warning" | "d
 </style>
 `;
 
-/** The tool of a site. */
 type Tool = "vitepress" | "vuesho";
 
-/** The names of the components of the Vitest docs that pages use, for `tool` (`vitepress` or `vuesho`). */
+const PARTS_OF_COMPONENTS = new Set(["ListItem"]);
+
 function vitestComponentNames(tool: Tool): string[] {
-  // `ListItem` is a part of `FeaturesList`, which imports it, and no page uses it.
   return [
     ...Object.keys(VITEST_COPIED),
     ...Object.keys(VITEST_STUBS),
     ...(tool === "vuesho" ? ["Badge"] : []),
   ]
-    .filter((name) => name !== "ListItem")
+    .filter((name) => !PARTS_OF_COMPONENTS.has(name))
     .sort();
 }
 
-/**
- * Writes the components of the Vitest docs into `dir`, for `tool` (`vitepress` or `vuesho`), and returns the names the
- * pages use. The `VPBadge` of the theme of Vite+ is the `Badge` of the site: VitePress's own, or its port for Vuesho.
- */
 function vitestComponents(docs: string, dir: string, tool: Tool): string[] {
   const vuesho = tool === "vuesho";
   for (const [name, folder] of Object.entries(VITEST_COPIED)) {
@@ -273,7 +234,6 @@ function vitestComponents(docs: string, dir: string, tool: Tool): string[] {
   return vitestComponentNames(tool);
 }
 
-/** The files that the config of VitePress leaves out of the pages (`srcExclude`), which pages include. */
 const EXCLUDED = [/^guide\/examples\//, /^guide\/cli-generated\.md$/, /^AGENTS\.md$/];
 const CALLOUTS: Record<string, string> = {
   tip: "info",
@@ -284,19 +244,16 @@ const CALLOUTS: Record<string, string> = {
   caution: "error",
   important: "warn",
 };
-/** The components that a page can use: those of the theme of the Vitest docs, and the ones Vuesho has. */
 const COMPONENTS = new Set([
   ...vitestComponentNames("vuesho"),
   ..."Callout Cards Card Steps Step Tabs Tab Files File Folder Accordions Accordion".split(" "),
 ]);
 
-/** What the port did, printed when it ends. */
 interface Report {
   pages: number;
   includes: number;
   droppedLineHighlights: number;
   droppedTwoslash: number;
-  /** The names of the tags written as text, and how many times. */
   escapedTags: Record<string, number>;
   notes: string[];
 }
@@ -310,20 +267,17 @@ const report: Report = {
   notes: [],
 };
 
-/** Where a file of the docs is written in the site: a file that VitePress leaves out is a partial. */
 function outPath(file: string): string {
-  if (file.startsWith("guide/examples/"))
+  if (file.startsWith("guide/examples/")) {
     return file.replace(/^guide\/examples\//, "guide/_examples/");
+  }
   if (file === "guide/cli-generated.md") return "guide/_cli-generated.md";
   return file;
 }
 
-/** A link of a page: a path of a Markdown file, relative or from the root, is the URL of its page. */
 function link(url: string, from: string): string {
   if (/^([a-z]+:|#|\/\/)/i.test(url)) return url;
   const [target, hash = ""] = url.split("#");
-  // A relative link, a link to an `.md` or `.html` file, and a link to an `/index` are the URL of the page, as
-  // VitePress resolves them.
   if (!target || (target.startsWith("/") && !/(\.md|\.html|\/index)$/.test(target))) return url;
   if (
     !target.startsWith("/") &&
@@ -339,7 +293,6 @@ function link(url: string, from: string): string {
   return urlOf(file.replace(/\.html$/, "")) + (hash ? `#${hash}` : "");
 }
 
-/** The info of a code block, from VitePress's form to Vuesho's. */
 function fenceInfo(info: string, tab: string | undefined): string {
   let [lang = "", ...rest] = info.trim().split(/\s+/);
   const meta = rest.join(" ");
@@ -355,7 +308,6 @@ function fenceInfo(info: string, tab: string | undefined): string {
   return out;
 }
 
-/** The text of a line outside code: its links, and a `<` that starts no element or component is text. */
 function text(segment: string, from: string): string {
   segment = segment.replace(/\]\(([^)\s]+)\)/g, (_, url: string) => `](${link(url, from)})`);
   return segment.replace(
@@ -386,8 +338,7 @@ function joinHtmlText(body: string): string {
   let fence: string | null = null;
   let html = false;
   let raw: string | null = null;
-  // Whether the last line of `out` ends with text that the next line of text continues.
-  let text = false;
+  let lastLineEndsInText = false;
   for (const line of body.split("\n")) {
     const marker = FENCE.exec(line)?.[2];
     const isTag = /^\s*</.test(line);
@@ -396,16 +347,16 @@ function joinHtmlText(body: string): string {
     } else if (raw) {
       if (line.includes(`</${raw}>`)) raw = null;
     } else if (!line.trim()) {
-      html = text = false;
+      html = lastLineEndsInText = false;
     } else if (!html && marker) {
       fence = marker;
     } else if (!html && (out.length === 0 || !out.at(-1)!.trim())) {
       raw = /^ {0,3}<(script|style|pre)\b/i.exec(line)?.[1]!.toLowerCase() ?? null;
       if (raw && line.includes(`</${raw}>`)) raw = null;
       html = !raw && /^ {0,3}<[A-Za-z]/.test(line);
-    } else if (html && (text || !isTag)) {
-      out[out.length - 1] += (text && !isTag ? " " : "") + line.trim();
-      text = !isTag;
+    } else if (html && (lastLineEndsInText || !isTag)) {
+      out[out.length - 1] += (lastLineEndsInText && !isTag ? " " : "") + line.trim();
+      lastLineEndsInText = !isTag;
       continue;
     }
     out.push(line);
@@ -413,19 +364,15 @@ function joinHtmlText(body: string): string {
   return out.join("\n");
 }
 
-/** A container that a page opens with colons, like `::: tip`. */
 type Container = { kind: "code-group" | "details" | "callout"; colons: string } | Tabs;
 
-/** A `:::tabs` container: its labels are lines that start with `marker`. */
 interface Tabs {
   kind: "tabs";
   colons: string;
-  /** Whether no tab has opened yet. */
   first: boolean;
   marker: string;
 }
 
-/** Converts a file. A page takes its H1 as its title. */
 function convert(
   source: string,
   from: string,
@@ -439,9 +386,7 @@ function convert(
     if (match) frontmatter[match[1]!] = match[2]!.replace(/^(['"])(.*)\1$/, "$2");
   }
   let title: string | undefined;
-  /** The open containers, each with its kind and its colons. */
   const stack: Container[] = [];
-  /** The `<script setup>` of the page while it is read: its statements, and the lines of an import not yet whole. */
   let script: { lines: string[]; pending?: string[] | null } | null = null;
   const lines = body.split("\n");
   const out = mapLines(body, (line, fence, i, match) => {
@@ -450,7 +395,6 @@ function convert(
       return `${match![1]}${match![2]}${fenceInfo(match![3]!, group ? "" : undefined)}`;
     }
     if (fence) return line;
-    // The `<script setup>` of a page, without its imports of the theme's components, which are page components.
     if (script) {
       if (line.startsWith("</script>")) {
         const kept = script.lines.filter((item) => item.trim());
@@ -458,7 +402,6 @@ function convert(
         return kept.length ? ["<script setup>", ...kept, "</script>"] : [];
       }
       let statement = line;
-      // An import over several lines is read whole.
       if (/^import \{\s*$/.test(statement)) {
         script.pending = [statement];
         return [];
@@ -469,8 +412,9 @@ function convert(
         statement = script.pending.join("\n");
         script.pending = null;
       }
-      if (/from ['"][./]*\.vitepress\/(components|theme)\/[\w-]+\.vue['"]/.test(statement))
+      if (/from ['"][./]*\.vitepress\/(components|theme)\/[\w-]+\.vue['"]/.test(statement)) {
         return [];
+      }
       if (/from ['"]@voidzero-dev\/vitepress-theme['"]/.test(statement)) return [];
       statement = statement
         .replace(
@@ -497,7 +441,6 @@ function convert(
         return [];
       }
       if (kind === "tabs") {
-        // The labels, read ahead up to the closing line.
         const labels: string[] = [];
         const marker = `${"=".repeat(colons.length - 1)} `;
         let inFence = false;
@@ -578,7 +521,6 @@ function convert(
   return { frontmatter, title, body: `${out.replace(/\n*$/, "")}${closing}\n` };
 }
 
-/** An `<include>` of a Markdown file or of a snippet of code. */
 function includeOf(
   specifier: string,
   from: string,
@@ -600,7 +542,6 @@ function includeOf(
   ];
 }
 
-// ---- Vuesho: the pages in `content/`, the sidebar as `meta.json` files, the components in `src/components/content/`
 const site = path.join(SITES, "vitest-vuesho");
 rmSync(site, { recursive: true, force: true });
 const content = path.join(site, "content");
@@ -621,18 +562,17 @@ for (const file of filesOf(DOCS, skip)) {
   report.pages++;
   const head = [`title: ${yamlString(title ?? frontmatter.title ?? path.basename(file, ".md"))}`];
   if (frontmatter.description) head.push(`description: ${yamlString(frontmatter.description)}`);
-  // VitePress's `home` and `page` layouts have no sidebar, as the home layout of Vuesho's default theme.
   if (frontmatter.layout === "home" || frontmatter.layout === "page") head.push("layout: home");
   write(destination, `---\n${head.join("\n")}\n---\n\n${body.replace(/^\n+/, "")}`);
 }
 cpSync(path.join(DOCS, "public"), path.join(site, "public"), { recursive: true });
-// The snippets and images that pages include. The files at the root are those of the project, like `package.json`.
 for (const file of filesOf(DOCS, skip)) {
-  if (!file.endsWith(".md") && file.includes("/"))
+  const isProjectFile = !file.includes("/");
+  if (!file.endsWith(".md") && !isProjectFile) {
     copy(path.join(DOCS, file), path.join(content, file));
+  }
 }
 
-/** The sidebar of the original config, an object or a list that a property of that name gives, as its source. */
 function literal(source: string, key: string): string | undefined {
   const file = ts.createSourceFile("config.ts", source, ts.ScriptTarget.Latest);
   const visit = (node: ts.Node): string | undefined => {
@@ -651,7 +591,6 @@ function literal(source: string, key: string): string | undefined {
   return visit(file);
 }
 const configSource = readFileSync(path.join(DOCS, ".vitepress/config.ts"), "utf8");
-/** An item of the sidebar of VitePress. */
 interface SidebarItem {
   text: string;
   link?: string;
@@ -696,7 +635,6 @@ write(
 );
 vitestComponents(DOCS, path.join(site, "src/components/content"), "vuesho");
 copy(path.join(DOCS, ".vitepress/contributors.ts"), path.join(site, "src/vitest/contributors.ts"));
-// The links of the pages name the ids that VitePress gives headings, with `slugify()` of `@mdit-vue/shared`.
 write(
   path.join(site, "src/slug.ts"),
   `// The ids of headings as VitePress gives them (\`slugify()\` of \`@mdit-vue/shared\`), which the links of the pages name.
@@ -719,13 +657,11 @@ export default (text: string) =>
 writeVueshoSite(site, {
   name: "Vitest",
   description: "Next generation testing framework powered by Vite",
-  // The links of the pages name the ids that VitePress gives headings.
   slug: "src/slug.ts",
   deadLinks: [
     "The pages have dead links that VitePress doesn't check, like the anchors of the headings in a closed tab, so",
     "the check lists them and the build goes on.",
   ],
-  // The dependencies of the components of the Vitest theme, from the install of the Vitest docs.
   modules: Object.fromEntries(
     ["@iconify/vue", "@vueuse/core"].map((name) => [name, path.join(MODULES, name)]),
   ),
@@ -746,7 +682,6 @@ export default defineConfig({
 `,
 );
 
-// ---- VitePress: the pages as they are, on the default theme
 const vitepress = path.join(SITES, "vitest-vitepress");
 rmSync(vitepress, { recursive: true, force: true });
 const NOT_PAGES = new Set([
@@ -763,8 +698,8 @@ for (const name of readdirSync(DOCS)) {
 }
 const config = path.join(vitepress, "docs/.vitepress");
 const vitepressNames = vitestComponents(DOCS, path.join(config, "components"), "vitepress");
-// The pages import `Home` and `SupportedVersions` from the folder of the theme, as in the original.
-for (const name of ["Home", "SupportedVersions"]) {
+const IMPORTED_FROM_THEME = ["Home", "SupportedVersions"];
+for (const name of IMPORTED_FROM_THEME) {
   copy(path.join(config, "components", `${name}.vue`), path.join(config, "theme", `${name}.vue`));
 }
 copy(path.join(DOCS, ".vitepress/contributors.ts"), path.join(config, "contributors.ts"));

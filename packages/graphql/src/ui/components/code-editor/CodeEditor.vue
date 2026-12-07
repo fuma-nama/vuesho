@@ -14,10 +14,7 @@ import { cn } from "cn";
 import { useRenderContext } from "@vuesho/graphql/client";
 import { loadHighlighter } from "./highlighter";
 
-/**
- * A plain text editor with syntax highlighting, which lays a transparent `<textarea>` over the highlighted code. Its
- * attributes go to the textarea, like `aria-label`.
- */
+/** A text editor with syntax highlighting. Its attributes go to the textarea, like `aria-label`. */
 defineOptions({ inheritAttrs: false });
 const props = defineProps<
   { value: string; lang: string; class?: HTMLAttributes["class"] } & /* @vue-ignore */ Omit<
@@ -42,8 +39,6 @@ const textareaClassName = cn(
   "absolute inset-0 size-full resize-none overflow-hidden bg-transparent text-transparent caret-fd-foreground outline-hidden selection:bg-fd-primary/20",
 );
 
-// A highlighter that loads nothing highlights at once. Any other shows the code as text until it and the language have
-// loaded, like the fallback of the source's Suspense, so the server and the hydration render the text.
 const syncHighlighter =
   highlighter && typeof highlighter !== "function" && !highlighter.loadLanguage
     ? highlighter
@@ -73,7 +68,6 @@ onMounted(() => {
 });
 
 function Highlighted(): VNodeChild {
-  // A failed load throws, as `use()` does in the source.
   if (failed.value) throw failed.value.error;
   const instance =
     syncHighlighter ?? (loaded.value?.lang === props.lang ? loaded.value.highlighter : undefined);

@@ -7,9 +7,6 @@ import { writeProject } from "@vuesho/testing/project";
 
 const pkg = fileURLToPath(new URL("../..", import.meta.url));
 
-// In development, `invalidateLoader()` reloads the page in the browser, as when a plugin sees a change of the files of
-// a dynamic source. The server sends an event through `import.meta.hot` of the module runner it runs in, and the Vite
-// plugin answers with a reload. The page renders the HTML of its file.
 test(
   "invalidating the loader reloads the browser, which then shows the new content",
   { timeout: 120_000 },
@@ -43,7 +40,6 @@ export default createSite({ docs: source }).plugins(
 );
 `,
     });
-    // The package is a link outside the project, so the dev server must be allowed to read it and its dependencies.
     const allow = JSON.stringify([root, path.resolve(pkg, "../..")]);
     writeFileSync(
       path.join(root, "vite.config.mjs"),

@@ -21,7 +21,6 @@ const text = computed(() => (value.value == null ? "" : String(value.value)));
 const options = computed(() =>
   resolved.value.enum && resolved.value.enum.length > 0 ? resolved.value.enum : undefined,
 );
-// The selected option is marked on the option, so the server renders it too.
 const selected = computed(() => options.value?.indexOf(value.value) ?? -1);
 const isNumber = computed(
   () => resolved.value.type === "integer" || resolved.value.type === "number",
@@ -31,18 +30,17 @@ function onSelect(event: Event) {
   setValue(options.value![Number((event.target as HTMLSelectElement).value)]);
 }
 
+function parseNumberAsTyped(text: string): number | undefined {
+  const number = Number(text);
+  const ofSchemaType =
+    resolved.value.type === "integer" ? Number.isInteger(number) : Number.isFinite(number);
+  if (ofSchemaType && String(number) === text) return number;
+}
+
 function onInput(event: Event) {
-  const v = (event.target as HTMLInputElement).value;
-  const number = Number(v);
-  if (v.length === 0) setValue(undefined);
-  // A number of the schema's type that reads back as typed, like `1` but not `1.` or ` `.
-  else if (
-    isNumber.value &&
-    String(number) === v &&
-    (resolved.value.type === "integer" ? Number.isInteger(number) : Number.isFinite(number))
-  )
-    setValue(number);
-  else setValue(v);
+  const text = (event.target as HTMLInputElement).value;
+  if (text.length === 0) setValue(undefined);
+  else setValue((isNumber.value ? parseNumberAsTyped(text) : undefined) ?? text);
 }
 </script>
 

@@ -8,10 +8,8 @@ import { createTempDir } from "@vuesho/testing/files";
 
 const bin = fileURLToPath(new URL("../dist/bin.js", import.meta.url));
 
-// These tests run the command from the build of the package, as `npm create` runs it, so `pnpm build` must run first.
 function run(args: string[], cwd: string) {
   expect(existsSync(bin), "build the package first: pnpm build").toBe(true);
-  // Without a terminal, the command asks nothing, as with `--yes`.
   const result = spawnSync(process.execPath, [bin, ...args], { cwd, encoding: "utf8" });
   return { status: result.status, log: result.stdout + result.stderr };
 }
@@ -30,7 +28,6 @@ test("the command creates a site with the options it is given", async () => {
   expect(existsSync(path.join(root, "content/index.cn.md"))).toBe(true);
   expect(existsSync(path.join(root, ".git"))).toBe(false);
   expect(existsSync(path.join(root, "node_modules"))).toBe(false);
-  // The next steps name the folder and the commands.
   expect(log).toContain("cd my-docs");
   expect(log).toContain("npm install");
 });

@@ -18,10 +18,6 @@ export interface ChangelogPluginOptions<S = string> {
   };
 }
 
-/**
- * Declares the view of the changelog, and `packages`, the field of the frontmatter of its pages with the released
- * packages.
- */
 type ChangelogPluginTypes = {
   views: ChangelogViews;
   frontmatter: {
@@ -30,7 +26,6 @@ type ChangelogPluginTypes = {
   };
 };
 
-/** The packages of a release note's frontmatter, each with its version. */
 function isPackages(value: unknown): value is Packages {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
 
@@ -53,10 +48,6 @@ const packagesJsonSchema = {
   },
 };
 
-/**
- * `packages` of the frontmatter: its schema, which the site validates in the pages of every source, and `read()`, which
- * gives it from the data of a page.
- */
 const packagesField = {
   schema: {
     "~standard": {
@@ -105,10 +96,11 @@ export function changelogPlugin<
             pending.push(this.getPageCreatedAt(page).then((date) => ({ page, date })));
           }
 
-          // An entry without a date shows the time of the render, which the server gives, so the browser shows the same.
-          const now = new Date();
+          const renderTime = new Date();
           const sorted = await Promise.all(pending);
-          sorted.sort((a, b) => (b.date ?? now).getTime() - (a.date ?? now).getTime());
+          sorted.sort(
+            (a, b) => (b.date ?? renderTime).getTime() - (a.date ?? renderTime).getTime(),
+          );
 
           const entries = sorted.map(({ page, date }): ChangelogEntry => {
             const packages = Object.entries(packagesField.read(page) ?? {});
@@ -119,7 +111,7 @@ export function changelogPlugin<
               id: page.url,
               title: page.data.title ?? page.url,
               description: page.data.description,
-              date: (date ?? now).toISOString(),
+              date: (date ?? renderTime).toISOString(),
               versions,
               url: page.url,
             };
@@ -127,7 +119,6 @@ export function changelogPlugin<
 
           return { type: "changelog.index", props: { entries } };
         },
-        // The content of each note, by the `id` of its entry.
         contentOf: ({ lang }) => {
           const pages: Record<string, C["page"]> = {};
           for (const page of this.getPages(lang)) {

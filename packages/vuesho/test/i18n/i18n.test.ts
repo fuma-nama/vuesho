@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { expect, test, vi } from "vitest";
 import { createSSRApp, defineComponent, h, ref } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -10,6 +12,7 @@ import {
   resolveLanguage,
   resolveLanguageLink,
 } from "../../src/i18n/locale";
+import { ownUiKeys } from "../../src/i18n/own-ui-texts";
 import { toPageDataPath, toSiteDataPath, type SiteData } from "../../src/pages/app-data";
 import { injectConfigProviderContext } from "reka-ui";
 import { getSiteContext } from "../../src/site/context";
@@ -43,7 +46,6 @@ const location = async (get: Get, path: string, headers: Record<string, string> 
   expect(response.status).toBe(302);
   return response.headers.get("Location");
 };
-// The alternate links of the translations, not the one of the Markdown of the page.
 const alternates = (page: string) => page.match(/<link rel="alternate" hreflang[^>]*>/g) ?? [];
 
 test("each language is at its prefix, with its own document, site data, views and translations", async () => {
@@ -75,7 +77,10 @@ test("each language is at its prefix, with its own document, site data, views an
         { locale: "en", name: "en" },
         { locale: "cn", name: "中文" },
       ],
-      translations: { ...getUiTranslations()["zh-CN"], "Search(search trigger)": "搜索" },
+      translations: {
+        ...(await getUiTranslations()["zh-CN"]!()),
+        "Search(search trigger)": "搜索",
+      },
     },
     site: { name: "文档" },
     notFound: "/cn/404",
@@ -83,7 +88,6 @@ test("each language is at its prefix, with its own document, site data, views an
   });
   expect((data.tree.data as PageTree.Root).children.map((node) => node.name)).toContain("主页");
   expect((await dataOf(site, "en")).notFound).toBe("/404");
-  // Without a fallback language, a page without a translation has no page in that language.
   expect((await site("/cn/guide/english-only")).status).toBe(404);
   const view: PageContent = await (await site(toPageDataPath("/cn/blog"))).json();
   expect(view).toMatchObject({ type: "blog", props: { lang: "cn" } });
@@ -100,7 +104,6 @@ test("a page without a translation shows the fallback language at its own URL, c
   expect(shown).toContain('<meta name="robots" content="noindex">');
   expect(alternates(shown)).toEqual([]);
   expect(alternates(await html(site, "/guide/english-only"))).toEqual([]);
-  // The loader builds a language over the files of the fallback language, so the page has the file it shows.
   const ctx = getSiteContext();
   const page = ctx.getPage("/cn/guide/english-only")!;
   expect(page.path).toBe(ctx.getPage("/guide/english-only")!.path);
@@ -174,7 +177,6 @@ test("files of a custom source with their own `locale` are the languages of one 
   );
   const guide = ctx.getPage("/cn/guide")!;
   expect(guide.data.title).toBe("指南");
-  // A translation at the path of the fallback page is a page of its own, while a page without one shows the fallback.
   expect(ctx.getFallbackOrigin(guide)).toBeUndefined();
   expect(ctx.getFallbackOrigin(ctx.getPage("/cn/only")!)?.url).toBe("/only");
   await expect(
@@ -197,7 +199,6 @@ test("`site.languages` gives a language its label, tag, name and link, and an in
     { locale: "en", name: "en" },
     { locale: "cn", name: "中文", link: "https://cn.example.com" },
   ]);
-  // Without a label, a language is named by the `displayName` text of its pack, or of the site.
   expect((await localesOf(site({ cn: { lang: "zh-CN" } })))?.[1]).toEqual({
     locale: "cn",
     name: "简体中文",
@@ -237,7 +238,6 @@ test("a key of `site.languages` outside the site's languages is an external lang
     name: "Русский (community)",
     link: "https://ru.example.com",
   });
-  // It has no pages, no alternate link and no path of the build.
   expect((await linked("/ru/guide/install")).status).toBe(404);
   expect(alternates(await html(linked, "/en/guide/install")).join()).not.toContain("ru");
   expect((await linked.build()).paths.filter((path) => path.startsWith("/ru"))).toEqual([]);
@@ -270,14 +270,12 @@ test("a site without `i18n` lists its external languages after its own, with its
       { locale: "ru", name: "Русский (community)", link: "https://ru.example.com" },
     ],
   });
-  // The switch leads to the other site, or for the site's language, to the page it is on.
   const app = { site: { i18n } };
   expect(resolveLanguageLink(app, "ru", "/guide/install")).toBe("https://ru.example.com");
   expect(resolveLanguageLink(app, "en", "/guide/install")).toBe("/guide/install");
   expect(resolveLanguage({ ...app, lang: "en" }, "/guide/install")).toBe("en");
   expect((await linked("/guide/install")).status).toBe(200);
   expect((await linked.build()).paths).not.toContain("/en/guide/install");
-  // Without one, the site has no language switch, as before.
   expect((await dataOf(site({ en: { label: "English" } }), "en")).i18n?.locales).toBeUndefined();
 
   await expect(site({ ru: { label: "Русский" } })("/")).rejects.toThrow(
@@ -297,7 +295,6 @@ test("a URL without a prefix redirects to the reader's language when none is hid
     ["/", "zh;q=0, en;q=0.1", "/en"],
     ["/", "zh", "/cn"],
     ["/", "ZH-cn", "/cn"],
-    // `zh-TW` matches neither `zh-CN` nor a base of it.
     ["/", "zh-TW", "/en"],
     ["/", "en-GB, zh-CN;q=0.5", "/en"],
     ["/", "*, zh-CN;q=0.5", "/en"],
@@ -307,7 +304,6 @@ test("a URL without a prefix redirects to the reader's language when none is hid
     expect(response.headers.get("Location"), `${path} ${value}`).toBe(to);
     expect(response.headers.get("Vary")).toBe("Accept-Language");
   }
-  // Of two languages that match a tag, the more specific one wins.
   const english = serveWithTheme(
     createSite(languages.toSource(), {
       i18n: defineI18n({ languages: ["en", "gb"], defaultLanguage: "en", hideLocale: "never" }),
@@ -364,7 +360,6 @@ test("the build writes the redirect of the root as a document, whose script pick
 test('with `hideLocale: "always"`, a URL shows the language of the cookie, then of `Accept-Language`', async () => {
   const site = i18nSite("always");
   const plain = await site("/guide/install");
-  // The URL serves the Markdown of the page too, to a request that prefers it.
   expect(plain.headers.get("Vary")).toBe("Accept, Cookie, Accept-Language");
   expect(await plain.text()).toContain('<html lang="en" dir="ltr">');
   expect(await html(site, "/guide/install", { "Accept-Language": "zh-CN,en;q=0.5" })).toContain(
@@ -375,9 +370,7 @@ test('with `hideLocale: "always"`, a URL shows the language of the cookie, then 
     Cookie: "theme=dark; FD_LOCALE=cn",
   });
   expect(picked).toContain("<title>安装 | 文档</title>");
-  // The app shows the path of its language, so the page data is given at that path.
   expect(payloadOf(picked).loaded).toHaveProperty([toPageDataPath("/cn/guide/install")]);
-  // The languages share the URL, which is canonical, so there are no alternate links.
   expect(picked).toContain('<link rel="canonical" href="https://example.com/guide/install">');
   expect(picked).not.toContain("hreflang");
   expect(await html(site, "/guide/install", { Cookie: "FD_LOCALE=fr" })).toContain(
@@ -394,7 +387,6 @@ test('with `hideLocale: "always"`, a URL shows the language of the cookie, then 
   expect(prefixed.headers.get("Location")).toBe("/guide/install?tab=1");
   expect(prefixed.headers.get("Set-Cookie")).toBe("FD_LOCALE=cn; Path=/; SameSite=Lax");
   expect(await location(site, "/en")).toBe("/");
-  // The data of the app and the files of a language keep their prefix, one file per language.
   const data = await site(toPageDataPath("/cn/guide/install"));
   expect(data.headers.get("Vary")).toBeNull();
   expect(((await data.json()) as PageContent).pageData.title).toBe("安装");
@@ -431,7 +423,7 @@ test('with `hideLocale: "always"`, the build generates no page, a static output 
 });
 
 test("a language gets the packs of its tag, then of its prefix, then `*`, under the site's texts", async () => {
-  const zh = getUiTranslations()["zh-CN"]!;
+  const zh = await getUiTranslations()["zh-CN"]!();
   const site = (lang: string, translations?: Record<string, Record<string, string>>) =>
     serveWithTheme(
       createSite(languages.toSource(), { i18n: enCn() })
@@ -451,7 +443,6 @@ test("a language gets the packs of its tag, then of its prefix, then `*`, under 
     "Hello(greeting)": "你好",
     "Search(search dialog)": "搜索文档",
   });
-  // `en` has no pack of its tag, so the `*` pack of the plugin applies.
   expect(await textsOf(plain, "en")).toEqual({ "Search(search dialog)": "Find in the docs" });
   const notFound = getSiteContext()
     .getPageRoutes()
@@ -462,16 +453,14 @@ test("a language gets the packs of its tag, then of its prefix, then `*`, under 
     "Search(search trigger)": "搜索",
     "Hello(greeting)": "嗨",
   });
-  // A longer tag gets the pack of its prefix, skipping a prefix that ends with a single letter.
-  // The `*` pack of the plugin applies over the UI's, since the plugin has no pack of the tag.
   expect(await textsOf(site("zh-TW-x-hk"), "cn")).toEqual({
-    ...getUiTranslations()["zh-TW"],
+    ...(await getUiTranslations()["zh-TW"]!()),
     "Search(search dialog)": "Find in the docs",
   });
   const japanese = serveWithTheme(
     createSite(collection.toSource()).config({ site: { lang: "ja-JP" } }),
   );
-  expect(await textsOf(japanese, "ja-JP")).toEqual(getUiTranslations().ja);
+  expect(await textsOf(japanese, "ja-JP")).toEqual(await getUiTranslations().ja!());
 });
 
 test("a transformer of the page tree reads the texts of the tree's language, or of the site without `i18n`", async () => {
@@ -511,7 +500,7 @@ test("a transformer of the page tree reads the texts of the tree's language, or 
     }).config({ site: { lang: "ja" } }),
   );
   expect(await namesOf(japanese, "ja")).toEqual([
-    getUiTranslations().ja!["Search(search trigger)"],
+    (await getUiTranslations().ja!())["Search(search trigger)"],
   ]);
 });
 
@@ -578,14 +567,11 @@ test("`localizePath()` of `useSite()` writes a path as the server does, and fail
   ]);
 });
 
-test("the packs have a text for every key of the UI and of the footnotes, which the UI finds under their keys", async () => {
-  const packs = getUiTranslations();
-  const keys = [...translationKeys, ...Object.values(FOOTNOTE_KEYS)] as UIKey[];
-  expect(Object.keys(packs)).toEqual(["ja", "zh-CN", "zh-TW"]);
-  // A key the UI gains has no text until `scripts/gen-language.ts` runs again.
-  for (const [tag, value] of Object.entries(packs))
-    expect(Object.keys(value).sort(), tag).toEqual([...keys].sort());
-  // The keys of the footnotes rebuild the format of `lookup()`, since the mirrored UI exports no function for it.
+test("the packs have a text for every key of the UI and of Vuesho's own texts, which the UI finds under their keys", async () => {
+  const keys = [...translationKeys, ...ownUiKeys] as UIKey[];
+  for (const [tag, load] of Object.entries(getUiTranslations())) {
+    expect(Object.keys(await load()).sort(), tag).toEqual([...keys].sort());
+  }
   for (const name of ["heading", "backReference"] as const) {
     const { text, notes } = FOOTNOTE_TEXTS[name];
     expect(lookup({ [FOOTNOTE_KEYS[name]]: "translated" }, text, [...notes])).toBe("translated");
@@ -626,17 +612,45 @@ test("a weight of `Accept-Language` that isn't a number counts as 1, as Fumadocs
   expect(parseAcceptLanguage("fr;q=abc, en;q=0.5, de;q=0")).toEqual(["fr", "en"]);
 });
 
-test("every pack of the UI gives the texts of its language", async () => {
-  vi.resetModules();
-  vi.doMock("../../src/i18n/ui-packs.json", async (importOriginal) => {
-    const packs = (await importOriginal<{ default: Record<string, object> }>()).default;
-    return { default: { ...packs, ko: { ...packs.ja, displayName: "한국어" } } };
-  });
-  try {
-    const { getUiTranslations: packs } = await import("../../src/i18n/i18n");
-    expect(packs().ko).toMatchObject({ displayName: "한국어" });
-  } finally {
-    vi.doUnmock("../../src/i18n/ui-packs.json");
-    vi.resetModules();
+function readUiKeys(dir: string): { file: string; key: string }[] {
+  const out: { file: string; key: string }[] = [];
+
+  for (const entry of readdirSync(dir, { withFileTypes: true, recursive: true })) {
+    if (!entry.isFile() || !/\.(vue|ts)$/.test(entry.name)) continue;
+
+    const file = path.join(entry.parentPath, entry.name);
+    const code = readFileSync(file, "utf8");
+    const translations = /const t = useTranslations\((?:\{\s*note:\s*"([^"]+)"\s*\})?\)/.exec(code);
+    if (!translations) continue;
+
+    const defaultNote = translations[1];
+
+    for (const call of code.matchAll(/(?<![\w.$])t\(/g)) {
+      let end = call.index + 2;
+      for (let depth = 1; depth > 0; end++) {
+        if (code[end] === "(") depth++;
+        else if (code[end] === ")") depth--;
+      }
+      const args = code.slice(call.index + 2, end - 1);
+      const text = /^\s*(["'])(.*?)\1/.exec(args)?.[2];
+      expect(text, `a call of \`t()\` in ${file} without a literal text: ${args}`).toBeDefined();
+
+      const note = /note:\s*(["'])(.*?)\1/.exec(args)?.[2];
+      out.push({
+        file,
+        key: `${text}${defaultNote ? `(${defaultNote})` : ""}${note ? `(${note})` : ""}`,
+      });
+    }
   }
+
+  return out;
+}
+
+test("every text of the UI has a key of the packs, or of the texts that Vuesho translates itself", () => {
+  const known = new Set<string>([...translationKeys, ...ownUiKeys]);
+  const dir = path.join(import.meta.dirname, "../../src/ui");
+  const keys = readUiKeys(dir);
+
+  expect(keys.length).toBeGreaterThan(50);
+  expect(keys.filter(({ key }) => !known.has(key))).toEqual([]);
 });

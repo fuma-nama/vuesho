@@ -14,7 +14,7 @@ import {
   useSSRContext,
 } from "vue";
 import type { ColorMode } from "./color-mode";
-import { joinBase } from "../routes/paths";
+import { applyTrailingSlash, joinBase, splitPath } from "../routes/paths";
 import type { CustomPageOptions } from "../site/plugin";
 import type {
   ContentPage,
@@ -67,7 +67,6 @@ export function usePage<A extends Site<any, any> = never, P extends string = str
   >
 > {
   const { shown } = useAppState("usePage");
-  // `A` is the site of `vuesho.config`, so the loaded page is one of its pages.
   return computed(() => shown.value?.page as never);
 }
 
@@ -103,18 +102,19 @@ export function useLinks() {
   const links = inject(linksKey, undefined);
   return (key: string, href: string, base?: boolean) => {
     const url = links?.[key];
-    if (url === undefined) return href;
-    return base ? addBasePath(url) : url;
+    if (url === undefined || !base) return url ?? href;
+
+    // The URL is encoded, which `addBasePath()` would encode again.
+    const [pathname, rest] = splitPath(url);
+    const trailingSlash = import.meta.env.VUESHO_TRAILING_SLASH;
+
+    return import.meta.env.BASE_URL + applyTrailingSlash(pathname, trailingSlash).slice(1) + rest;
   };
 }
 
 export const imageSizesKey: InjectionKey<Record<string, SentSize>> =
   Symbol.for("vuesho:image-sizes");
 
-/**
- * The heading ids that the server gave a page, listed by the headings' keys, and the indexes in each list that rendered
- * headings have taken.
- */
 export const headingIdsKey: InjectionKey<{
   ids: Readonly<Record<string, readonly string[]>>;
   claimed: Map<string, Set<number>>;
@@ -163,7 +163,6 @@ export function useSite(): {
     dir: toRef(() => state.site.dir),
     localizePath(lang, path) {
       const rules = toLocaleRules(state.site);
-      // A site without `i18n` has one language, the one of the document.
       const languages = rules?.languages ?? [state.lang];
 
       if (!languages.includes(lang)) {
@@ -202,10 +201,8 @@ export function useDataRoute<T = unknown>(
   const { load } = useAppState("useDataRoute");
   const known = load.peek(toValue(path));
   const value = shallowRef(known?.value as T | undefined);
-  // A response for an earlier path is ignored, so a slow request can't overwrite a newer value.
   let current = toValue(path);
 
-  // An error here fails the page, as an error of its render would.
   onServerPrefetch(async () => {
     if (!known) value.value = await load<T>(current);
   });
@@ -247,7 +244,6 @@ export function useDataRoute<T = unknown>(
  * change after the build, so it renders. In the browser, the function does nothing.
  */
 export function useBuildError(): (message: string) => void {
-  // Vite replaces `import.meta.env.SSR`, so the browser's build leaves this out.
   const context: Record<string, unknown> | undefined = import.meta.env.SSR
     ? useSSRContext()
     : undefined;

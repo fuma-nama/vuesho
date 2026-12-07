@@ -25,7 +25,6 @@ const removeClassName = cn(
   buttonVariants({ variant: "ghost", size: "sm" }),
   "ms-auto shrink-0 text-fd-muted-foreground",
 );
-// It slides in from the start, and the title moves aside from the gutter of the fields.
 const backClassName = computed(() =>
   cn(
     buttonVariants({ variant: "ghost" }),

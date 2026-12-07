@@ -4,11 +4,6 @@ import { PREFIX, toValueModule, type State } from "../vite/state";
 
 const ID = `${PREFIX}code-themes`;
 
-/**
- * `virtual:vuesho/code-themes`, the code themes of `markdown.highlight` of the config, or `undefined` for the built-in
- * ones. `markdown` holds values that the build evaluates in Node, which a page can't import, but code themes are JSON,
- * so the module holds the values themselves, for the highlighter of the app.
- */
 export function codeThemesPlugin({ getProject: use }: State): Plugin {
   return {
     name: "vuesho:code-themes",

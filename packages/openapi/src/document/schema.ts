@@ -1,10 +1,16 @@
-// Copied from `packages/openapi/src/utils/schema.ts` of Fumadocs at `fumadocs-openapi@12.6.7`.
+// Copied from `packages/openapi/src/utils/schema.ts` of Fumadocs.
 
-import type { ExampleObject, HttpMethods, MediaTypeObject, TagObject } from "../types";
+import type {
+  ExampleObject,
+  HttpMethods,
+  MediaTypeObject,
+  OperationObject,
+  PathItemObject,
+  TagObject,
+} from "../types";
 import { idToTitle } from "@vuesho/api-docs";
 import { dereference, getRaw } from "@vuesho/api-docs/json-schema";
 
-/** The operation fields of a Path Item, in the order of the pages. */
 export const methodKeys = [
   "get",
   "query",
@@ -24,11 +30,24 @@ export function getPreferredType(body: Record<string, unknown>): string | undefi
 }
 
 export function getTagDisplayName(tag: TagObject): string {
-  if ("x-displayName" in tag && typeof tag["x-displayName"] === "string")
+  if ("x-displayName" in tag && typeof tag["x-displayName"] === "string") {
     return tag["x-displayName"];
+  }
 
   if (tag.summary) return tag.summary;
   return idToTitle(tag.name!);
+}
+
+export function getOperationTitle(
+  operation: OperationObject,
+  pathItem: PathItemObject,
+  path: string,
+): string {
+  return (
+    operation.summary ||
+    pathItem.summary ||
+    (operation.operationId ? idToTitle(operation.operationId) : path)
+  );
 }
 
 interface ExampleLike {
@@ -42,7 +61,6 @@ interface ExampleLike {
 }
 
 export function pickExample(value: ExampleLike): unknown | undefined {
-  // Example values must be plain objects, so `getRaw` unwraps the magic proxies.
   if (value.example !== undefined) {
     return getRaw(value.example);
   }
@@ -66,7 +84,6 @@ export function pickExample(value: ExampleLike): unknown | undefined {
   }
 }
 
-/** OpenAPI 3.2 adds `dataValue`, which wins over `value`. */
 export function getExampleValue(example: ExampleObject): unknown {
-  return getRaw(example.dataValue ?? example.value);
+  return getRaw(example.dataValue !== undefined ? example.dataValue : example.value);
 }

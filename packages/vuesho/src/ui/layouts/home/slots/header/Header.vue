@@ -91,7 +91,6 @@ const chevronClass = computed(() => cn("transition-transform", open.value && "ro
 const navIconClass = (item: LinkItemType) =>
   cn(item.type === "icon" && "-mx-1 first:ms-0 last:me-0");
 const menuIconClass = (item: LinkItemType) => cn(item.type === "icon" && "-mx-1 first:ms-0");
-// Placed under the list, where Base UI anchors its positioner.
 const positionerClass =
   "absolute inset-x-0 top-full mx-auto z-40 box-border max-w-(--fd-layout-width) duration-(--duration) ease-(--easing) empty:hidden before:absolute before:content-[''] data-[side=bottom]:before:top-[-10px] data-[side=bottom]:before:right-0 data-[side=bottom]:before:left-0 data-[side=bottom]:before:h-2.5 data-[side=left]:before:top-0 data-[side=left]:before:right-[-10px] data-[side=left]:before:bottom-0 data-[side=left]:before:w-2.5 data-[side=right]:before:top-0 data-[side=right]:before:bottom-0 data-[side=right]:before:left-[-10px] data-[side=right]:before:w-2.5 data-[side=top]:before:right-0 data-[side=top]:before:bottom-[-10px] data-[side=top]:before:left-0 data-[side=top]:before:h-2.5";
 const positionerStyle = {

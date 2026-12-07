@@ -17,7 +17,7 @@ const className = computed(() =>
 </script>
 
 <template>
-  <main class="grid [grid-area:main] justify-items-center" data-layout-main="">
+  <main class="grid w-full [grid-area:main] justify-items-center" data-layout-main="">
     <article
       data-layout-content=""
       :data-full="full"

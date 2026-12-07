@@ -44,10 +44,6 @@ interface CompiledPage {
   component?: GeneratedComponent;
 }
 
-/**
- * The code of the `image-sizes` build module: the sizes of each page's remote images, by the page's id. It fails if a
- * read failed.
- */
 async function createImageSizesModule(
   reads: ReadonlyMap<string, Promise<Record<string, SentSize>>>,
 ): Promise<string> {
@@ -75,34 +71,18 @@ export function markdownPagesPlugins({
   slug,
   buildModules,
 }: State): Plugin[] {
-  /**
-   * One compiler per evaluation's extensions, object of options and slug function, since each holds its own parser and
-   * highlighter.
-   */
   const compilers = createCache<MarkdownCompiler>();
-  /** The reads of the sizes of images of other sites, which every compiler of the project starts. */
   let imageSizes: ImageSizeReads | undefined;
-  /** In the server's build, the reads of each page's remote image sizes, by page id, for the `image-sizes` module. */
   const imageSizeReads = new Map<string, Promise<Record<string, SentSize>>>();
-  /**
-   * Compiles pages four at a time. Compiles run on one thread, so more at once are no faster, while four can still
-   * overlap their file reads. Compiling every page at once raised the peak memory of the Vitest docs' build
-   * (`scripts/bench`) from 1.37 GB to 1.56 GB, in the same time: V8 sets its next heap limit from what survives a full
-   * garbage collection, and one that ran during the compiles found all of them alive.
-   */
+  // Compiles run on one thread. Every page at once raised the peak memory of the Vitest docs' build (`scripts/bench`)
+  // from 1.37 GB to 1.56 GB in the same time, since a full garbage collection during the compiles found all of them
+  // alive.
   const queueCompile = createQueue(4);
-  /** A build compiles each page in the browser's environment and the server's, but only once. */
   const compiled = new Map<string, CompiledPage>();
-  /**
-   * The folders that pages depend on, like one that a plugin lists, each with the files of its pages. Vite reads a file
-   * given to `addWatchFile()` as an import, which a folder isn't, so the plugin keeps the folders itself.
-   */
+  // Vite reads a file given to `addWatchFile()` as an import, which a folder isn't.
   const folders = new Map<string, Set<string>>();
   let watcher: FSWatcher | undefined;
 
-  /**
-   * Its scoped styles have the scope of `file`, where they are written: the page, or the file of an include.
-   */
   async function compileComponentCode(
     { config }: { config: { root: string; consumer: string } },
     component: GeneratedComponent,
@@ -143,9 +123,8 @@ export function markdownPagesPlugins({
     buildEnd() {
       if (!isServerBuild(this.environment, use())) return;
 
-      // The module is a promise until every read ends. Page generation awaits it before importing the server, so a size
-      // that can't be read fails the build there, and Nitro bundles the finished module into the server. The empty
-      // `catch()` only stops the failure from being reported as unhandled before then.
+      // The empty `catch()` keeps the failure from being reported as unhandled before page generation awaits the
+      // module.
       const code = createImageSizesModule(imageSizeReads);
       code.catch(() => {});
       buildModules.set("image-sizes", code);
@@ -197,8 +176,6 @@ export function markdownPagesPlugins({
             }
           } else {
             ({ js, data, remoteImages } = await queueCompile(async () => {
-              // A page compiles with the options of its collection, or else of the site, and their slug module. The
-              // files those ran are watched, so editing one compiles the page again.
               const watched = [...(await evaluated.listInputs())];
               const [plugins, own] = await Promise.all([
                 evaluated.getBuildPlugins(),
@@ -214,7 +191,6 @@ export function markdownPagesPlugins({
               const compiler = compilers(
                 [extension, markdown, ownSlug?.slug, plugins.pageData],
                 () =>
-                  // The plugins' extensions go before the options of the collection or of the site.
                   createCompiler(mergeExtensions(extension, markdown), {
                     slug: ownSlug?.slug,
                     pageData: plugins.pageData,
@@ -231,16 +207,10 @@ export function markdownPagesPlugins({
                 data: ssr || !isDev,
                 templateOptions: options.vue?.template?.compilerOptions,
                 publicDir: config.publicDir || undefined,
-                // Links are keyed by the file they lead to, as a path from the project's root, the way pages name
-                // their files.
                 root: config.root,
                 display: normalizePath(path.relative(root, file)),
               });
 
-              // A file is watched the way Vite watches a module's file. A folder is recorded with the pages that read
-              // it, which `hotUpdate` updates when a file is added to it or removed from it. The folder is added to
-              // the watcher only outside the root, which the dev server already watches, as Vite's `addWatchFile()`
-              // does for a file.
               for (const pages of folders.values()) pages.delete(id);
 
               const configRoot = normalizePath(config.root);
@@ -257,8 +227,9 @@ export function markdownPagesPlugins({
                 if (!pages) {
                   pages = new Set();
                   folders.set(folder, pages);
-                  if (watcher && folder !== configRoot && !folder.startsWith(`${configRoot}/`))
+                  if (watcher && folder !== configRoot && !folder.startsWith(`${configRoot}/`)) {
                     watcher.add(folder);
+                  }
                 }
 
                 pages.add(id);
@@ -283,7 +254,6 @@ export function markdownPagesPlugins({
                   remoteImages,
                 };
 
-                // For a shared component, the server's module is the browser's module with its registration added.
                 if (compiledComponent.shared && !ssr) page.js = compiledComponent.js;
                 // A compile transforms the template's AST, so the other environment parses the template again.
                 else page.component = { ...out.component, ast: undefined };
@@ -295,16 +265,10 @@ export function markdownPagesPlugins({
             }));
           }
 
-          // In development, the page takes its update through Vite's HMR and the router, and an update it can't take
-          // reloads. The update names the module of the page by its id from the root, as the body of the page does.
           let code = js;
           if (ssr) {
             code = `${js}\n${data}`;
 
-            // The sizes of the page's remote images, whose reads the compile started, so the server never fetches
-            // them. In the server's build, the module imports them from the `image-sizes` build module (`buildEnd`), so
-            // bundling goes on while the reads run, and that module reports a read that fails. In development, the page
-            // renders right after it compiles, so its module holds the sizes.
             if (remoteImages.length > 0) {
               const read = imageSizes!.readAll(remoteImages);
               const pageId = toRootId(config.root, id);
@@ -326,9 +290,8 @@ if (import.meta.hot) import.meta.hot.accept((mod) => (mod ? _md_applyPageHotUpda
 `;
           }
 
-          // The module maps to no line of the page, since a map costs a fifth of the time of a build with
-          // `build.sourcemap` and much of its memory. Rollup reads `map: null` as code that didn't move, which would
-          // map the module line by line to the Markdown (https://rollupjs.org/plugin-development/#source-code-transformations).
+          // A map costs a fifth of the time of a build with `build.sourcemap`. Rollup reads `map: null` as code that
+          // didn't move (https://rollupjs.org/plugin-development/#source-code-transformations).
           return { code, map: { mappings: "" } };
         } catch (error) {
           if (!(error instanceof MarkdownError)) throw error;

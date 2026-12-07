@@ -23,7 +23,6 @@ function Body() {
     const { hotKey = "d" } = theme;
     const children = body;
 
-    // The app applies the color mode, so nothing provides it.
     body = () => [hotKey !== false && h(ThemeHotKey, { hotKey }), children()];
   }
 

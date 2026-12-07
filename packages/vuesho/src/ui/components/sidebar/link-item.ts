@@ -37,7 +37,7 @@ export function createLinkItemRenderer({
         const active = isLinkItemActive(item, pathname.value);
         if (item.type === "custom") return h("div", null, [renderNode(item.children)]);
 
-        if (item.type === "menu")
+        if (item.type === "menu") {
           return h(SidebarFolder, null, () => [
             item.url
               ? h(SidebarFolderLink, { href: item.url, active, external: item.external }, () => [
@@ -49,6 +49,7 @@ export function createLinkItemRenderer({
               item.items.map((child, i) => h(SidebarLinkItem, { key: i, item: child })),
             ),
           ]);
+        }
 
         return h(
           SidebarItem,

@@ -1,4 +1,4 @@
-// Copied from `packages/graphql/src/utils/load-schema.ts` of Fumadocs at `@fumadocs/graphql@0.5.3`.
+// Copied from `packages/graphql/src/utils/load-schema.ts` of Fumadocs.
 
 import { buildClientSchema, GraphQLSchema, printSchema, type IntrospectionQuery } from "graphql";
 import { readFileSync } from "node:fs";
@@ -36,10 +36,6 @@ function isFilePath(input: string): boolean {
   return !input.includes("\n") && /\.(graphqls?|gql)$/i.test(input) && !isURL(input);
 }
 
-/**
- * Reads the GraphQL text of a file path or an `http(s)` URL, and calls `onRead` with the file. Any other input is
- * GraphQL text already.
- */
 export async function readGraphQL(input: string, onRead?: (file: string) => void): Promise<string> {
   if (isURL(input)) {
     const res = await fetch(input);
@@ -52,7 +48,6 @@ export async function readGraphQL(input: string, onRead?: (file: string) => void
   return readFileSync(input, "utf8");
 }
 
-/** Loads a schema of `input`, and gives it with its SDL. */
 export async function loadSchema(
   input: GraphQLSchemaInput,
   onRead?: (file: string) => void,

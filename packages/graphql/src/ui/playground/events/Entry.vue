@@ -5,7 +5,6 @@ import { StatusEntry } from "@vuesho/api-docs/ui/components/playground/log";
 import type { LogEntry, SubscriptionError } from "@vuesho/graphql/playground";
 import ResultEntry from "./ResultEntry.vue";
 
-// An entry doesn't change once added, so a busy subscription renders only the new one.
 const props = defineProps({
   entry: { type: Object as PropType<LogEntry>, required: true },
 });
@@ -32,7 +31,6 @@ const status = computed(() => {
       });
       if (error.reason) detail += ` ${error.reason}`;
     } else if (error.type === "network") {
-      // A browser hides why a request fails.
       detail = `${error.message}\n${t("Check the URL, and whether the server accepts connections from this site.")}`;
     } else {
       detail = error.message;

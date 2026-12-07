@@ -5,8 +5,6 @@ import { buildIndexDefault } from "vuesho/search";
 import { getSearchDialogProps, serve } from "@vuesho/testing/serve";
 import { oramaCloudPlugin } from "../src";
 
-// Tests the options the plugin gives its dialog, and the documents a build writes to the datasource.
-
 const calls: { method: string; args: unknown }[] = [];
 vi.mock("@orama/core", () => ({
   OramaCloud: class {
@@ -38,7 +36,6 @@ const files: SourceFile<{ pageData: { title?: string }; metaData: {} }>[] = [
   { type: "meta", path: "guide/meta.json", data: { title: "Guide" } },
 ];
 
-/** the headings and text of each page, as a content source gives them */
 const content: Plugin = {
   name: "content",
   getPageStructuredData: (page) =>
@@ -52,12 +49,9 @@ const content: Plugin = {
 
 const options = { projectId: "P", apiKey: "public-key", datasource: "ds" };
 
-/** Two languages, which type the values of each language of a plugin of the site. */
 const twoLanguages = defineI18n({ languages: ["en", "cn"], defaultLanguage: "en" });
-/** A site of the two languages, for a plugin made before the site that types it. */
 type TwoLanguages = AppShape & { lang: "en" | "cn" };
 
-/** A site with `plugin`, which serves and builds it, with the options it gives the search dialog of a language. */
 function siteOf(plugin: Plugin<any>, languages?: string[]) {
   const i18n = languages && defineI18n({ languages, defaultLanguage: languages[0]! });
   const served = serve(createSite({ files }, { i18n }).plugins(content, plugin));
@@ -68,7 +62,6 @@ test("the dialog receives the public key", async () => {
   const plugin = oramaCloudPlugin({ ...options, writeApiKey: "private-key" });
   const dialog = await (await siteOf(plugin)).dialog("en");
   expect(dialog).toEqual(options);
-  // the private key stays on the server
   expect(JSON.stringify(dialog)).not.toContain("private-key");
 });
 
@@ -135,7 +128,6 @@ test("on a site with languages, `datasource` names the datasource of each one", 
   );
 });
 
-// The plugin fills it through `syncIndexes()` of the core, whose tests cover an empty key.
 test("a build without `writeApiKey` leaves the datasource to the site", async () => {
   await (await siteOf(oramaCloudPlugin(options))).build();
   expect(calls).toEqual([]);

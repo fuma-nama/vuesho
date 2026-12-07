@@ -1,7 +1,6 @@
 // Copied from `packages/openapi/src/requests/media/adapter.ts`, `packages/openapi/src/requests/string-utils.ts` and
-// `packages/shared-api/src/codegen.ts` of Fumadocs at `fumadocs-openapi@12.6.7`. They are the media adapters, with the
-// helpers they use. No entry of the package exports `defaultAdapters`, so they are copied, while the rest of its
-// requests is bundled.
+// `packages/shared-api/src/codegen.ts` of Fumadocs at `fumadocs-openapi@12.6.12`, since no entry of the package exports
+// `defaultAdapters`.
 // @ts-expect-error -- `xml-js` has no types for this module
 import js2xml from "xml-js/lib/js2xml";
 
@@ -30,6 +29,8 @@ interface JavaContext extends BaseContext {
 interface CSharpContext extends BaseContext {
   lang: "csharp";
   addImport: (specifier: string) => void;
+  /** The declared media type, like `application/merge-patch+json`. */
+  bodyMediaType: string;
 }
 
 export type MediaContext =
@@ -79,11 +80,7 @@ export const defaultAdapters = {
   },
   "application/x-ndjson": {
     encode(data) {
-      if (Array.isArray(data.body)) {
-        return data.body.map((v) => JSON.stringify(v)).join("\n");
-      }
-
-      return JSON.stringify(data.body);
+      return inputToString(data.body, "application/x-ndjson");
     },
     generateExample(data, ctx) {
       return str(data.body, "application/x-ndjson", ctx);
@@ -149,17 +146,18 @@ export const defaultAdapters = {
       const s: string[] = [];
       const fields = formFields(data.body).map(([key, value]) => [JSON.stringify(key), value]);
 
-      // A key repeats for each item of an array.
       switch (ctx.lang) {
         case "js":
           s.push("const body = new FormData();");
-          for (const [key, value] of fields)
+          for (const [key, value] of fields) {
             s.push(`body.append(${key}, ${JSON.stringify(value)})`);
+          }
           break;
         case "python":
           s.push("body = [");
-          for (const [key, value] of fields)
+          for (const [key, value] of fields) {
             s.push(`  (${key}, (None, ${JSON.stringify(value)})),`);
+          }
           s.push("]");
           break;
         case "go": {
@@ -225,8 +223,11 @@ function str(
     case "java":
       (ctx as JavaContext).addImport("java.net.http.HttpRequest.BodyPublishers");
       return `var body = BodyPublishers.ofString(${javaTextBlock(text)});`;
-    case "csharp":
-      return `var body = new StringContent(${csharpRawString(text)}, Encoding.UTF8, "${mediaType}");`;
+    case "csharp": {
+      // `StringContent` refuses the parameters of a media type, and `Encoding.UTF8` writes the charset.
+      const [type] = (ctx as CSharpContext).bodyMediaType.split(";", 1);
+      return `var body = new StringContent(${csharpRawString(text)}, Encoding.UTF8, "${type!.trim()}");`;
+    }
     case "rust":
       return `let body = ${rustString(text)};`;
     case "ruby":
@@ -234,16 +235,13 @@ function str(
   }
 }
 
-/**
- * Writes a body value as text in the format of a media type. A string is already serialized.
- */
 function inputToString(value: unknown, format = "application/json"): string {
-  if (typeof value === "string") return value;
+  if (typeof value === "string" && format !== "application/json") return value;
 
   if (format === "application/x-ndjson") {
     return Array.isArray(value)
       ? value.map((v) => JSON.stringify(v)).join("\n")
-      : JSON.stringify(value, null, 2);
+      : JSON.stringify(value);
   }
 
   if (format === "application/x-www-form-urlencoded") return toSearchParams(value).toString();
@@ -253,13 +251,10 @@ function inputToString(value: unknown, format = "application/json"): string {
   return JSON.stringify(value, null, 2);
 }
 
-/**
- * Gives the fields of a form body by the rules `multipart/form-data` encodes them with: unset fields are left out,
- * array items repeat the key, and objects are JSON.
- */
 function formFields(value: unknown): [key: string, value: string][] {
-  if (typeof value !== "object" || !value)
+  if (typeof value !== "object" || !value) {
     throw new Error(`A form body must be an object, but received: ${typeof value}`);
+  }
 
   const fields: [key: string, value: string][] = [];
   for (const [key, field] of Object.entries(value)) {
@@ -275,14 +270,12 @@ function toSearchParams(value: unknown): URLSearchParams {
   return new URLSearchParams(formFields(value));
 }
 
-/** CR and NUL become escape sequences, and any other character gets a backslash. */
 function backslash(c: string): string {
   if (c === "\r") return "\\r";
   if (c === "\0") return "\\000";
   return `\\${c}`;
 }
 
-/** Escapes the content of a Python triple-quoted string or a Java text block, with quotes escaped where they would close it. */
 function escapeTripleQuotes(str: string): string {
   return str.replace(/[\\\r\0]|"(?=""|$)/g, backslash);
 }
@@ -291,10 +284,6 @@ function pythonString(str: string): string {
   return `"""${escapeTripleQuotes(str)}"""`;
 }
 
-/**
- * Writes a Java text block. Escapes keep the white space that Java strips from each line, and a final line break puts
- * the closing delimiter on its own line.
- */
 function javaTextBlock(str: string): string {
   // oxlint-disable-next-line no-control-regex -- Java also strips U+001C to U+001F
   const content = escapeTripleQuotes(str).replace(/(?:[^\S\n]|[\x1c-\x1f])(?=\n)/g, (c) =>
@@ -311,7 +300,6 @@ function jsTemplateLiteral(str: string): string {
   return `\`${str.replace(/[\\`\r]|\$\{/g, backslash)}\``;
 }
 
-// Go raw strings can't hold these characters.
 const goEscapes: Record<string, string> = {
   "`": '"`"',
   "\r": '"\\r"',
@@ -319,14 +307,12 @@ const goEscapes: Record<string, string> = {
   "\uFEFF": '"\\uFEFF"',
 };
 
-/** Writes a Go raw string, with the characters it can't hold concatenated as interpreted strings. */
 function goString(str: string): string {
   return `\`${str.replace(/[`\r\0\uFEFF]/g, (c) => `\` + ${goEscapes[c]} + \``)}\``;
 }
 
 const rustEscapes: Record<string, string> = { "\\": "\\\\", '"': '\\"', "\r": "\\r", "\t": "\\t" };
 
-/** Writes a Rust string with escapes, since rustc rejects text direction controls in literals. */
 function rustEscapedString(str: string): string {
   const escaped = str.replace(
     /[\\"\r\t\u202a-\u202e\u2066-\u2069]/g,
@@ -335,10 +321,6 @@ function rustEscapedString(str: string): string {
   return `"${escaped}"`;
 }
 
-/**
- * Writes a Rust raw string with enough `#` to hold `"#`, or an escaped string for the CRs and text direction controls a
- * raw string can't hold.
- */
 function rustString(str: string): string {
   if (/[\r\u202a-\u202e\u2066-\u2069]/.test(str)) return rustEscapedString(str);
 
@@ -347,7 +329,6 @@ function rustString(str: string): string {
   return `r${hashes}"${str}"${hashes}`;
 }
 
-/** Writes a C# raw string literal, whose delimiter is longer than every run of quotes inside. */
 function csharpRawString(str: string): string {
   let quotes = '"""';
   while (str.includes(quotes)) quotes += '"';
@@ -364,7 +345,6 @@ const rubyEscapes: Record<string, string> = {
   "\0": "\\u{0}",
 };
 
-/** Writes a Ruby single-quoted string, or a double-quoted one with escapes for the CRs and NULs it can't show. */
 function rubyString(str: string): string {
   if (/[\r\0]/.test(str)) return `"${str.replace(/[\\"#\n\r\t\0]/g, (c) => rubyEscapes[c]!)}"`;
   return `'${str.replace(/[\\']/g, "\\$&")}'`;

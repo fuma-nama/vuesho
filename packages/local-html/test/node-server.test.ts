@@ -13,9 +13,6 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { build, cli, listen, listFiles } from "@vuesho/testing/cli";
 import { createProject } from "@vuesho/testing/project";
 
-// A site of two folders of HTML on a built Node server: `reports`, relative to the root, and a folder outside the
-// project, given by its absolute path, which the server reads again on each request.
-
 const page = (title: string) =>
   `<html><head><title>${title}</title></head><body><main><p>${title}</p></main></body></html>`;
 
@@ -30,7 +27,6 @@ beforeAll(async () => {
       "reports/q3.html": page("Q3"),
       "reports/meta.json": '{ "title": "Reports" }',
       "reports/chart.png": "png",
-      // Neither listed nor served, since the route never serves a meta file.
       "reports/meta.yaml": "title: Draft\n",
       "reports/.hidden.html": page("Hidden"),
       "vuesho.config.ts": `import { createSite } from "vuesho/config";
@@ -65,7 +61,6 @@ test("a copy of the output serves the pages and the files of a relative folder, 
   const image = await fetch(new URL("/local-html-files/chart.png", url));
   expect(image.headers.get("Content-Type")).toBe("image/png");
   expect(await image.text()).toBe("png");
-  // The output has the pages and the meta files that the source lists and the files that the route serves, and no other.
   const reports = path.join(copies, "server/reports");
   for (const file of ["q3.html", "meta.json", "chart.png"]) {
     expect(existsSync(path.join(reports, file)), file).toBe(true);

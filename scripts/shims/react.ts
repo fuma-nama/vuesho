@@ -12,7 +12,6 @@ export function cache<T extends (...args: never[]) => unknown>(fn: T): T {
   return fn;
 }
 
-/** A module calls this when it loads, for the context of its hooks. It has no side effects, so the bundler drops the call. */
 /* @__NO_SIDE_EFFECTS__ */
 export function createContext(): undefined {
   return undefined;
@@ -28,7 +27,6 @@ export const jsx = absent;
 export const cloneElement = absent;
 export const isValidElement = absent;
 
-// The types that the bundled declarations of Fumadocs name. A site has no React, so a node can be any value.
 export type ReactNode = unknown;
 export type ComponentType<_P = {}> = unknown;
 export type ComponentProps<_T> = Record<string, unknown>;

@@ -7,7 +7,6 @@ const props = withDefaults(defineProps<DynamicCodeblockProps>(), {
   wrapInSuspense: true,
   options: () => ({}),
 });
-// The slots of the code block, as the core block has them.
 const slots = defineSlots<InstanceType<typeof Base.DynamicCodeBlock>["$slots"]>();
 </script>
 

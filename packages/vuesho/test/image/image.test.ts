@@ -21,7 +21,6 @@ import { writeProject } from "@vuesho/testing/project";
 
 const markdownSizes = "(max-width: 768px) 100vw, (max-width: 1200px) 70vw, 900px";
 
-/** A layout that renders the images of Markdown, of the UI and of `Image`, each in a `<p>` of its own. */
 const Page = defineComponent({
   props: { page: { type: Object, required: true } },
   setup: () => () =>
@@ -58,7 +57,6 @@ const pageOf = async (plugins: Plugin[], preset?: string, theme = {}) => {
 
 const cdn = [{ protocol: "https" as const, hostname: "cdn.example.com" }];
 
-/** The optimizers of the recommended preset, which list the host of the remote image of `Page`. */
 const optimizers = (vercel: VercelImageOptions = {}) => [
   ...recommendedPreset({ search: false, image: false }),
   vercelImage({ remotePatterns: cdn, ...vercel }),
@@ -70,7 +68,6 @@ const vercel = (src: string, width: number) =>
 
 test("on Vercel, a Markdown image loads lazily, with the widths of its `sizes` and no preload", async () => {
   const { part } = await pageOf(optimizers(), "vercel");
-  // `sizes` leaves out the widths below 70% of the smallest screen, 640.
   const widths = [640, 750, 828, 1080, 1200, 1920, 2048, 3840];
   const srcset = widths.map((width) => `${vercel("/docs/a.png", width)} ${width}w`).join(", ");
   const markdown = part("markdown")!;
@@ -78,7 +75,6 @@ test("on Vercel, a Markdown image loads lazily, with the widths of its `sizes` a
   expect(markdown).toContain('loading="lazy"');
   expect(markdown).toContain(`sizes="${markdownSizes}" srcset="${srcset}"`);
   expect(markdown).toContain(`src="${vercel("/docs/a.png", 3840)}"`);
-  // A width without `sizes` gives the densities 1 and 2, of the widths the optimizer serves.
   expect(part("width")).toBe(
     `<img loading="lazy" width="300" height="200" srcset="${vercel("/docs/b.png", 384)} 1x, ${vercel("/docs/b.png", 640)} 2x" src="${vercel("/docs/b.png", 640)}">`,
   );
@@ -93,7 +89,6 @@ test("an image with `priority`, or `preload`, loads at once with a preload link"
     `<link rel="preload" as="image" imagesrcset="${srcset}" imagesizes="100vw" fetchpriority="high">` +
       `<img fetchpriority="high" loading="eager" sizes="100vw" srcset="${srcset}" src="${vercel("/docs/d.png", 3840)}">`,
   );
-  // An image without optimization preloads its own URL.
   expect(part("plain")).toBe(
     '<link rel="preload" as="image" href="/docs/e.png"><img loading="eager" src="/docs/e.png">',
   );
@@ -103,7 +98,6 @@ test("an SVG image and an image in a `data:` URL stay as they are, while a remot
   const { part } = await pageOf(optimizers(), "vercel");
   expect(part("svg")).toBe('<img loading="lazy" alt="Logo" src="/docs/logo.svg">');
   expect(part("data")).toBe('<img loading="lazy" alt="Data" src="data:image/png;base64,AAAA">');
-  // Vercel fetches it only from a host that the config of the build lists, from `remotePatterns` of `vercelImage()`.
   expect(part("remote")).toContain(`src="${vercel("https://cdn.example.com/c.png", 828)}"`);
 });
 
@@ -149,9 +143,7 @@ test("the slot `image` replaces the images of the UI, with their props", async (
     slots: { image: Custom },
   });
   expect(part("markdown")).toBe('<figure data-src="/docs/a.png"></figure>');
-  // The UI's `priority` reaches the slot as `preload`, the name of `Image`.
   expect(part("priority")).toBe('<figure data-src="/docs/d.png" data-preload="true"></figure>');
-  // `Image` itself stays the image of the optimizer.
   expect(part("width")).toContain("/_vercel/image");
 });
 
@@ -163,7 +155,6 @@ test("a page that the build generates fails it with a remote image that the opti
       h("main", [
         h(Image, { src: "https://cdn.example.com/c.png", width: 400 }),
         h(Image, { src: "https://img.example.org/d.png", width: 400 }),
-        // An image that doesn't go to the optimizer needs no pattern.
         h(Image, { src: "https://other.example.net/e.png", unoptimized: true }),
       ]),
   });
@@ -181,7 +172,6 @@ test("a page that the build generates fails it with a remote image that the opti
   await expect(unlisted.build()).rejects.toThrow(
     '\n- The remote image "https://img.example.org/d.png"',
   );
-  // A server renders the page as the build does, as in development.
   await expect(unlisted("/")).rejects.toThrow('The page "/" fails the build');
 
   const listed = createSite({ files }).plugins(
@@ -190,7 +180,6 @@ test("a page that the build generates fails it with a remote image that the opti
   );
   expect((await serve(listed, options)("/")).status).toBe(200);
 
-  // With `localPatterns`, an image of the site is checked too.
   const local = createSite({ files }).plugins(
     recommendedPreset({ search: false, image: false }),
     vercelImage({ remotePatterns: [{ hostname: "**" }], localPatterns: [{ pathname: "/img/**" }] }),
@@ -208,7 +197,6 @@ test("a page that the build generates fails it with a remote image that the opti
     '- The image "/docs/a.png" is one that no pattern of `localPatterns` of the image optimizer names: add a pattern of its path, like `{ pathname: "/docs/**" }`',
   );
 
-  // Content that changes after the build can't be checked by it.
   const dynamic = createSite({ files: () => files, staleTime: 60_000 }).plugins(
     recommendedPreset({ search: false }),
   );
@@ -223,7 +211,6 @@ test("a later optimizer wins over the one of the preset, of the same name or ano
     ).json();
     return (data.rootProps as { image?: { url: string } }).image;
   };
-  // The one of the preset, and one of the same name listed after it, which both run.
   const twice = createSite({ files }).plugins(
     recommendedPreset({ search: false }),
     vercelImage({ remotePatterns: [{ hostname: "cdn.example.com" }] }),
@@ -237,7 +224,6 @@ test("a later optimizer wins over the one of the preset, of the same name or ano
   };
   const site = createSite({ files }).plugins(recommendedPreset({ search: false }), own);
   expect((await imageOf(site))?.url).toBe("https://acme.example/{src}?w={width}");
-  // The later optimizer is whole, with none of the options of the one before it.
   const replaced = createSite({ files }).plugins(
     recommendedPreset({ search: false, image: false }),
     vercelImage({ localPatterns: [{ pathname: "/a.png" }], dangerouslyAllowSVG: true }),
@@ -250,7 +236,6 @@ test("a later optimizer wins over the one of the preset, of the same name or ano
 });
 
 test("with `trailingSlash`, a relative `src` resolves from the URL of the page, which ends with a slash", async () => {
-  // The build gives the app `trailingSlash` of the Vite plugin as this constant.
   vi.stubEnv("VUESHO_TRAILING_SLASH", "true");
   onTestFinished(() => void vi.unstubAllEnvs());
   const Relative = defineComponent({
@@ -337,11 +322,9 @@ export default defineConfig({
     build(root);
     const output = path.join(root, ".vercel/output");
     const { images } = JSON.parse(readFileSync(path.join(output, "config.json"), "utf8"));
-    // The site's list replaces the plugin's.
     expect(images).toEqual({
       sizes: [16, 32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1920, 2048, 3840],
       domains: [],
-      // Vercel's config takes regular expressions, as Next.js writes them.
       remotePatterns: [
         { protocol: "https", hostname: "^cdn\\.example\\.com$", pathname: "^(?:/[^?#]*)?$" },
       ],
@@ -350,7 +333,6 @@ export default defineConfig({
       minimumCacheTTL: 60,
       formats: ["image/avif"],
     });
-    // The page was generated with the preset of the build, which is static, so as `photo.html`.
     const html = readFileSync(path.join(output, "static/photo.html"), "utf8");
     expect(html).toContain(`srcset="${vercel("/a.png", 384)} 1x, ${vercel("/a.png", 640)} 2x"`);
   },

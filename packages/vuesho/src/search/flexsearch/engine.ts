@@ -1,9 +1,3 @@
-/**
- * The FlexSearch engine, in the browser and on the server: a document index of FlexSearch with the records of a
- * language, as `fumadocs-core/search/flexsearch` builds it, exported and imported again in the browser.
- *
- * @module
- */
 import FlexSearch, { type Document, type Encoders } from "flexsearch";
 import {
   groupResults,
@@ -31,10 +25,6 @@ export interface FlexsearchIndex {
   options?: FlexsearchOptions;
 }
 
-/**
- * A document index with the options of an index; records are stored, and filtered by the tags of their page. On the
- * server, the options can also be FlexSearch's own, like an `Encoder`.
- */
 export function createDocument(options: object = {}): Document<SearchDocument> {
   return new FlexSearch.Document<SearchDocument>({
     tokenize: "full",
@@ -43,7 +33,6 @@ export function createDocument(options: object = {}): Document<SearchDocument> {
   });
 }
 
-/** The search over a document index, whose records are keyed by their position. */
 export function createDocumentSearch(document: Document<SearchDocument>): SearchFunction {
   const pages = new Map<string, SearchDocument>();
 

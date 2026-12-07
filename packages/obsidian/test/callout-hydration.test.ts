@@ -7,8 +7,6 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import ObsidianBody from "../src/theme/ObsidianBody.vue";
 
-// The callouts of a note render on the server and hydrate in the browser from the same tree, without a warning.
-
 const tree = fromParse5(
   parseFragment(
     '<obsidian-callout type="warn"><obsidian-callout-title><p>Title</p></obsidian-callout-title><obsidian-callout-body><p>Body</p></obsidian-callout-body></obsidian-callout><obsidian-callout type="note">No icon</obsidian-callout>',
@@ -27,7 +25,6 @@ test("the body renders the callouts, which hydrate without a warning, with the c
   expect([...warn.mock.calls, ...error.mock.calls]).toEqual([]);
   expect(root.innerHTML).toBe(before);
   const [warning, note] = root.querySelectorAll("main > div");
-  // `warn` is a warning, with its icon. A type that Fumadocs has no icon for gets none, and the color of muted text.
   expect(warning!.getAttribute("style")).toBe(
     "--callout-color:var(--color-fd-warning, var(--color-fd-muted));",
   );

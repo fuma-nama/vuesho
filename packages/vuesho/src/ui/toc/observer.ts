@@ -19,7 +19,6 @@ export function useObserver(): ComputedRef<Observer> {
   return observer;
 }
 
-/** Reads a value of the observer and follows its changes, since the observer keeps its state in refs. */
 export function useObserverValue<T>(get: (observer: Observer) => T): ComputedRef<T> {
   const observer = useObserver();
   return computed(() => get(observer.value));
@@ -33,10 +32,7 @@ export function getItemId(url: string) {
 const VISIBLE_RATIO = 0.9;
 
 export class Observer {
-  /**
-   * The state is in a ref so that `useObserverValue()` follows it. The constructor never reads it: an observer is
-   * created in a `computed`, which would track the state and create another observer at its first change.
-   */
+  // The constructor never reads the state: an observer is created in a `computed`, which would track it.
   private readonly state: ShallowRef<{
     items: TOCItemInfo[];
     activeAnchors: string[];
@@ -65,7 +61,6 @@ export class Observer {
     return this.state.value.activeAnchors;
   }
 
-  /** The id of the current item: the last active one while it is in view, or else the first one in view. */
   get activeAnchor(): string | undefined {
     return this.state.value.activeAnchor;
   }
@@ -113,14 +108,9 @@ export class Observer {
     this.update();
   }
 
-  /**
-   * Measure the last heading above the view, when no heading is in view.
-   *
-   * Headings can pass the view without intersecting it, so this cannot be tracked from entries.
-   */
+  // Headings can pass the view without intersecting it, so this can't be tracked from entries.
   private findAbove(root: DOMRectReadOnly | null): string | undefined {
     if (!root) return;
-    // A heading is either entirely above or entirely below the visible area, which contains the center of the viewport.
     const center = (root.top + root.bottom) / 2;
     let id: string | undefined;
 

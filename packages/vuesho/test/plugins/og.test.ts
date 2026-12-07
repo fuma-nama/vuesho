@@ -24,7 +24,6 @@ const Card = defineComponent({
   setup: (props) => () => h("div", { lang: props.lang }, [h("p", props.title)]),
 });
 
-/** Starts a site whose theme has the components `bodies`, and gives its context. */
 async function contextWith(bodies: Record<string, unknown>) {
   const get = serve(createSite({ files: [page("index.md", "Home")] }), {
     theme: { bodies: bodies as never },
@@ -74,7 +73,6 @@ const ja = defineI18n({
   defaultLanguage: "en",
   hideLocale: "default-locale",
 });
-/** `docs/x` is translated, `docs/only-en` falls back to English in `ja`, and `docs/hidden` is filtered out. */
 const files = [
   page("index.md", "Home"),
   page("index.ja.md", "ホーム"),
@@ -128,14 +126,12 @@ function serveImages(
     images?: OGImageOptions;
   } = {},
 ) {
-  // Fonts of their own, so the images in Japanese download no font.
   const app = createSite(content, { i18n })
     .plugins(ogImagePlugin({ filter, options: { fonts: [] }, ...images }), ...plugins)
     .config({ site: { name: "Docs", baseUrl } });
   return serve(app as Site, { theme: themeOf(), ...options });
 }
 
-/** A WebP image is a RIFF container of the type `WEBP`. */
 const isWebp = (bytes: Uint8Array) =>
   new TextDecoder().decode(bytes.subarray(0, 4)) === "RIFF" &&
   new TextDecoder().decode(bytes.subarray(8, 12)) === "WEBP";
@@ -228,7 +224,6 @@ test("the image of a page has the base path in its head, not in the files of the
 });
 
 test("a custom page has the default image, renders on demand with its route, and a page left out has the tags of the site", async () => {
-  // A page with an image of its own leaves the plugin's out, and its tags come from a `head` hook.
   const banner: Plugin = {
     name: "site:banner",
     head: ({ path }) =>
@@ -337,7 +332,6 @@ test('`format: "png"` draws PNG images, at `<page>.png`', async () => {
   expect(await ogImageOf(get, "/")).toBe("https://example.com/index.png");
   const response = await get("/index.png");
   expect(response.headers.get("Content-Type")).toBe("image/png");
-  // The signature of a PNG file.
   expect([...new Uint8Array(await response.arrayBuffer()).subarray(1, 4)]).toEqual([
     0x50, 0x4e, 0x47,
   ]);
@@ -350,7 +344,6 @@ test("`ogImage` gives the texts the plugin draws, from the frontmatter or a plug
     path: "install.md",
     data: { title: "Install", ogImage: texts },
   };
-  // The example of Fumapress: a plugin of the site changes the title on the images of the reference.
   const reference: Plugin<AppShape, { pageData: { ogImage?: { title?: string } } }> = {
     name: "site:og",
     transformPage(data, { page }) {
@@ -361,7 +354,6 @@ test("`ogImage` gives the texts the plugin draws, from the frontmatter or a plug
     { files: [page("index.md", "Home"), own as SourceFile, page("reference/client.md", "Client")] },
     { plugins: [reference], theme: themeOf(SiteTemplate) },
   );
-  // The page data has the field that the plugin declares.
   type Content = PageContent & { pageData: { ogImage?: object } };
   const ofPage = async (path: string) =>
     (await (await get(toPageDataPath(path))).json()) as Content;

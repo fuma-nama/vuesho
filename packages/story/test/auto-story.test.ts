@@ -7,12 +7,8 @@ import type { GeneratedControls } from "../src/client/types";
 import type { ObjectNode } from "../src/type-tree";
 import { notice } from "./fixtures/notice";
 
-// `<auto-story>` of a page renders `Story` of the components module, with the component it names and the controls of
-// the component's props and slots, made from their types when the page compiles.
-
 const fixtures = path.join(import.meta.dirname, "fixtures");
 const pages = path.join(fixtures, "pages");
-// `Story` of the package, and one that renders what it receives.
 const components = path.join(fixtures, "components.ts");
 const standIn = path.join(fixtures, "stand-in.ts");
 
@@ -62,7 +58,6 @@ async function render(source: string, options = syntax) {
   };
 }
 
-/** the problems of a page, as `code@file:line: message` */
 async function problems(source: string): Promise<string[]> {
   try {
     await compilePage(page(source));
@@ -201,7 +196,6 @@ describe("controls", () => {
         "type": "object",
       }
     `);
-    // The keys of the arguments: the props, with a control or not, the listeners of the events and the slots.
     expect(keys).toEqual([
       "label",
       "size",
@@ -216,8 +210,6 @@ describe("controls", () => {
       "#icon",
       "#default",
     ]);
-    // An edit of the component or of a type it imports compiles the page again in development, and an edit of another
-    // file of the project doesn't.
     const dependencies = [...(await compilePage(page(source))).dependencies.keys()];
     expect(dependencies).toEqual(
       expect.arrayContaining([
@@ -251,8 +243,6 @@ describe("controls", () => {
       '<auto-story path="vuesho/ui/components/callout" name="Callout" />\n',
     );
     expect(component).toBe("Callout");
-    // `icon` is a prop of `CalloutContainer`, which `Callout` passes on, while the attributes of its `<div>`, like `id`, have
-    // no control.
     expect(controls!.properties.map((property) => property.name)).toEqual([
       "title",
       "type",
@@ -263,7 +253,6 @@ describe("controls", () => {
     ]);
     expect(keys).not.toContain("id");
     expect(attributes).toContain("id");
-    // The page renders the story of the package with arguments of the element.
     const story = (args: string) =>
       buildPage(
         page(
@@ -295,7 +284,6 @@ describe("controls", () => {
     expect(story).toMatch(
       /^ frame="\{&quot;src&quot;:&quot;\/story\/button&quot;\}" data-component/,
     );
-    // The controls are those of the component the lazy one loads.
     expect(controls).toEqual(
       (await render('<auto-story path="../components/Button.vue" />\n')).controls,
     );
@@ -303,12 +291,9 @@ describe("controls", () => {
 
   test("`tsconfigPath` names the config whose aliases the component's types use", async () => {
     const source = '<auto-story path="../app/src/Badge.vue" />\n';
-    // The `tsconfig.json` of the project only references the config of the app, so the alias of a type isn't found, and
-    // the page fails rather than show the prop without a control.
     const referencing = await syntaxOf({
       tsconfigPath: path.join(fixtures, "app/tsconfig.json"),
     });
-    // The files are named from the working folder, the root of the site.
     const [badge, config] = ["app/src/Badge.vue", "app/tsconfig.json"].map((file) =>
       path.relative(process.cwd(), path.join(fixtures, file)),
     );

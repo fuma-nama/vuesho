@@ -4,10 +4,9 @@ import type { Context } from "../site/context";
 import { VueshoError } from "../site/error";
 import type { AnyPlugin } from "../site/plugin";
 import type { LanguageConfig, SiteConfig } from "../site/types";
-import type { Translations } from "../ui/.translations";
+import { packs as uiPacks, type Translations } from "../ui/.translations";
 import type { I18nConfig } from "./index";
-import { FOOTNOTE_KEYS } from "./locale";
-import uiPacks from "./ui-packs.json";
+import { getOwnUiTexts, type OwnUiKey } from "./own-ui-texts";
 
 // The name the middleware of Fumadocs gives the cookie (`i18n/middleware.ts`).
 export const LANGUAGE_COOKIE = "FD_LOCALE";
@@ -37,7 +36,6 @@ export function resolveLanguages(site: SiteConfig, i18n: I18nConfig | undefined)
       ...own
     } = configs[lang] ?? {};
 
-    // The tag of the language: its own, or with i18n its key, or the site's `lang`.
     const tag = own.lang ?? (i18n ? lang : (site.lang ?? lang));
 
     let locale: Intl.Locale;
@@ -66,8 +64,6 @@ export function resolveLanguages(site: SiteConfig, i18n: I18nConfig | undefined)
     });
   }
 
-  // A key that isn't a language of the site is an external language, on another site, which only the language switch
-  // lists.
   const externalLanguages: ExternalLanguage[] = [];
   for (const [key, config] of Object.entries(configs)) {
     if (languages.includes(key) || config === undefined) continue;
@@ -112,7 +108,6 @@ export interface ExternalLanguage {
 const listTags = (ctx: Context) =>
   ctx.languages.map((lang) => [ctx.getSite(lang).lang, lang] as const);
 
-// The language of a request with `hideLocale: "always"`: its cookie, then `Accept-Language`, then the default.
 export function detectReaderLanguage(ctx: Context, request: Request): string {
   const own = getCookie({ req: request }, ctx.i18n?.cookieName ?? LANGUAGE_COOKIE);
   if (own !== undefined && ctx.languages.includes(own)) return own;
@@ -121,7 +116,6 @@ export function detectReaderLanguage(ctx: Context, request: Request): string {
   return matchPreferredLanguage(accepted, listTags(ctx), ctx.defaultLanguage);
 }
 
-// Where a path without a page redirects when another language has the page, by the reader's languages.
 export function findLanguageRedirect(
   ctx: Context,
   path: string,
@@ -130,7 +124,6 @@ export function findLanguageRedirect(
   const { i18n } = ctx;
   if (!i18n) return;
 
-  // The page of a pathname in a language, when it is another page that renders.
   const redirectTo = (lang: string, pathname: string) => {
     const other = pathname === "/" ? ctx.getHomeUrl(lang) : ctx.localizePath(lang, pathname);
     return other !== path && ctx.getPageRender(other) !== undefined ? other : undefined;
@@ -140,8 +133,6 @@ export function findLanguageRedirect(
   const first = segments[1] ?? "";
   if (i18n.languages.includes(first)) return redirectTo(first, `/${segments.slice(2).join("/")}`);
 
-  // A path without a prefix is of the default language with "default-locale", and with "always" the server gave it the
-  // reader's prefix before.
   if ((i18n.hideLocale ?? "never") !== "never") return;
 
   const preferred = matchPreferredLanguage(accepted, listTags(ctx), ctx.defaultLanguage);
@@ -167,8 +158,7 @@ export function parseAcceptLanguage(header: string | null): string[] {
   return tags.sort((a, b) => b.quality - a.quality).map(({ tag }) => tag);
 }
 
-// A tag matches an equal tag first, then one that is its base or extends it, so `zh-TW` never matches `zh-CN`. The
-// redirect page of a static output embeds the source of this function, so it reads nothing outside its arguments.
+// The redirect page of a static output embeds the source of this function, so it reads nothing outside its arguments.
 export function matchPreferredLanguage<T>(
   preferred: readonly string[],
   choices: readonly (readonly [tag: string, value: T])[],
@@ -193,46 +183,25 @@ export function matchPreferredLanguage<T>(
 
 /** The texts of a language, by key. */
 export type Texts<K extends string> = Partial<Record<K, string>>;
-type FootnoteKey = (typeof FOOTNOTE_KEYS)[keyof typeof FOOTNOTE_KEYS];
-export type UIKey = keyof Translations | FootnoteKey;
+/** The texts of a language, or a function that loads them when a site has the language. */
+export type Pack<K extends string> = Texts<K> | (() => Promise<Texts<K>>);
+export type UIKey = keyof Translations | OwnUiKey;
 
-// Fumadocs has no texts for footnotes, so Vuesho translates them for the languages of the packs of the UI. Typed, so a
-// pack of the UI without them fails to compile.
-const FOOTNOTE_PACKS: Record<keyof typeof uiPacks, Record<FootnoteKey, string>> = {
-  ja: { [FOOTNOTE_KEYS.heading]: "脚注", [FOOTNOTE_KEYS.backReference]: "参照 {reference} に戻る" },
-  "zh-CN": {
-    [FOOTNOTE_KEYS.heading]: "脚注",
-    [FOOTNOTE_KEYS.backReference]: "返回引用 {reference}",
-  },
-  "zh-TW": {
-    [FOOTNOTE_KEYS.heading]: "註腳",
-    [FOOTNOTE_KEYS.backReference]: "返回引用 {reference}",
-  },
-};
+export function getUiTranslations(): Record<string, () => Promise<Texts<UIKey>>> {
+  const out: Record<string, () => Promise<Texts<UIKey>>> = {};
 
-// Typed, so a pack that misses a key of the UI fails to compile until `scripts/gen-language.ts` runs again.
-const UI_PACKS: Record<string, Record<keyof Translations, string>> = uiPacks;
+  for (const [tag, load] of Object.entries(uiPacks)) {
+    out[tag] = async () => ({ ...(await load()), ...getOwnUiTexts(tag) });
+  }
 
-let packs: Record<string, Texts<UIKey>> | undefined;
-
-export function getUiTranslations(): Record<string, Texts<UIKey>> {
-  packs ??= Object.fromEntries(
-    Object.entries(UI_PACKS).map(([tag, own]) => [
-      tag,
-      { ...own, ...FOOTNOTE_PACKS[tag as keyof typeof FOOTNOTE_PACKS] },
-    ]),
-  );
-
-  return packs;
+  return out;
 }
 
-// The texts of each language: the packs of its tag, of the UI then of each plugin, where a later one wins, under the
-// site's own texts.
-export function mergeTranslations(
+export async function mergeTranslations(
   languages: readonly { lang: string; tag: string }[],
   plugins: readonly AnyPlugin[],
   own: (lang: string) => Texts<string> | undefined,
-): Record<string, Readonly<Record<string, string>>> {
+): Promise<Record<string, Readonly<Record<string, string>>>> {
   const layers = [getUiTranslations(), ...plugins.map((plugin) => plugin.translations ?? {})];
   const out: Record<string, Readonly<Record<string, string>>> = {};
 
@@ -247,7 +216,10 @@ export function mergeTranslations(
 
     for (const layer of layers) {
       const key = lookup.find((each) => Object.hasOwn(layer, each));
-      if (key !== undefined) assign(layer[key]);
+      if (key === undefined) continue;
+
+      const pack = layer[key];
+      assign(typeof pack === "function" ? await pack() : pack);
     }
 
     assign(own(lang));
@@ -257,10 +229,7 @@ export function mergeTranslations(
   return out;
 }
 
-/**
- * The keys of a pack that the lookup of RFC 4647 tries for a tag: the whole tag, then each shorter prefix, skipping a
- * prefix that ends with a single-letter subtag, then `*` (https://www.rfc-editor.org/rfc/rfc4647#section-3.4).
- */
+// The lookup of RFC 4647 (https://www.rfc-editor.org/rfc/rfc4647#section-3.4).
 function listLookupKeys(tag: string): string[] {
   const subtags = tag.split("-");
   const keys = [tag];
@@ -286,8 +255,6 @@ export function createSiteI18n(
   return {
     locale: lang,
     defaultLanguage: ctx.defaultLanguage,
-    // A site without `i18n` has one language, whose paths have no prefix, and a language switch for those of other
-    // sites.
     hideLocale: i18n ? (i18n.hideLocale ?? "never") : "default-locale",
     languages: [...languages],
     locales: [

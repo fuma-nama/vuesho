@@ -1,4 +1,4 @@
-// Copied from `packages/graphql/src/utils/pages.ts` of Fumadocs at `@fumadocs/graphql@0.5.3`.
+// Copied from `packages/graphql/src/utils/pages.ts` of Fumadocs.
 
 import * as path from "node:path/posix";
 import type { GraphQLField, GraphQLNamedType, GraphQLSchema } from "graphql";
@@ -170,7 +170,6 @@ export function schemaToPages(
   if (typeof includeTypes === "function") types = types.filter((type) => includeTypes(type));
 
   if (options.per === "file") {
-    // Named after the schema, whose ID is the name of its file in a list of `input`.
     const nameFn: NameFn<PageOutput> = options.name ?? (() => id);
 
     const items: GraphQLPageItem[] = [];
@@ -283,7 +282,6 @@ export function schemaToPages(
   }
 
   for (const entry of rest) builder.create(entry);
-  // With `kind` grouping, the folders come in the order of the kinds.
   if (groupBy === "kind") {
     for (const { path: groupPath } of Object.values(KindGroups)) {
       const group = groups.get(groupPath);

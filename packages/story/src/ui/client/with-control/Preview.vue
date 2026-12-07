@@ -26,7 +26,6 @@ onErrorCaptured((error) => {
   failure.value = { error };
   return false;
 });
-// It recovers once the arguments change.
 watch(args, () => {
   failure.value = undefined;
 });

@@ -52,7 +52,6 @@ export function cloudflareImage<C extends AppShape = AppShape>(
     rootProps() {
       if (!ON_CLOUDFLARE.has(this.nitroPreset ?? "")) return;
 
-      // No `remotePatterns`: the settings of the zone list the origins of remote images, which the build can't read.
       return {
         image: {
           url: `${path.replace(/\/$/, "")}/${transform.filter(Boolean).join(",")}/{src}`,

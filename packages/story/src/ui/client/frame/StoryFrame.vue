@@ -1,6 +1,5 @@
 <script lang="ts">
-// Kept across navigations inside the frame.
-let args: Record<string, unknown> | null = null;
+let lastArgs: Record<string, unknown> | null = null;
 </script>
 
 <script setup lang="ts">
@@ -16,17 +15,18 @@ const parts = computed(() => (value.value ? splitArgs(value.value) : undefined))
 let unsubscribe: (() => void) | undefined;
 
 onMounted(() => {
-  value.value = args;
+  value.value = lastArgs;
   const onMessage = (e: MessageEvent) => {
     if (
       e.source !== window.parent ||
       e.origin !== location.origin ||
       e.data?.type !== "fumadocs-story:args"
-    )
+    ) {
       return;
+    }
 
-    args = e.data.args;
-    value.value = args;
+    lastArgs = e.data.args;
+    value.value = lastArgs;
   };
 
   window.addEventListener("message", onMessage);

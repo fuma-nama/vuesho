@@ -6,7 +6,6 @@ import { createSanity, sanityPlugin } from "../src";
 import { LIVE_DATA, LIVE_ROUTE } from "../src/live";
 import { fakeSanity } from "./fixtures/sanity";
 
-// Records whether the module of the preview loads, which a site without it never needs.
 const loaded = vi.hoisted(() => ({ preview: false }));
 vi.mock("../src/preview", async (importOriginal) => {
   loaded.preview = true;
@@ -18,7 +17,6 @@ test("the code of the preview loads only for a request of a preview, and the rou
   const plain = createSanity({ client: fake.client, docType: "docs" });
   const get = serve(createSite(plain.source()).plugins(sanityPlugin()));
   expect((await get("/install")).status).toBe(200);
-  // A site without either has no route of the changes, nor the data route of the streams the pages follow.
   for (const path of [
     "/api/sanity/preview",
     "/api/sanity/preview/disable",
@@ -32,10 +30,8 @@ test("the code of the preview loads only for a request of a preview, and the rou
   const sanity = createSanity({ client: fake.client, docType: "docs", preview: { token: "t" } });
   const preview = serve(createSite(sanity.source()).plugins(sanityPlugin()));
   expect((await preview("/install")).status).toBe(200);
-  // The pages follow no stream of Sanity without `live`.
   expect(await (await preview(LIVE_DATA)).json()).toEqual({});
   expect((await preview(LIVE_ROUTE, { method: "POST" })).status).toBe(405);
-  // Only a request with the cookie of a preview reads it, so another reader loads none of its code.
   expect(loaded.preview).toBe(false);
   const cookie = `vuesho-sanity-preview=drafts.${"0".repeat(64)}`;
   expect((await preview("/install", { headers: { cookie } })).status).toBe(200);

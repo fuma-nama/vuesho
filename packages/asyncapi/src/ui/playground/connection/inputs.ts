@@ -11,14 +11,11 @@ import { useBindings } from "../../bindings";
 import { useSecurityGroups } from "../../operation/auth";
 
 export interface ConnectionInputs {
-  /** The lists of alternative schemes, one of each list being required. */
   auth: SecurityRequirement[][];
   parameters: OperationParameter[];
-  /** The query from the WebSocket binding of the channel, whose optional values can be unset. */
   query: FieldEntry[];
 }
 
-/** Gives what readers enter before they connect. */
 export function useConnectionInputs(): ComputedRef<ConnectionInputs> {
   const operation = useOperation();
   const auth = useSecurityGroups();

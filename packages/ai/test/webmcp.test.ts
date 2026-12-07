@@ -5,9 +5,6 @@ import { webmcpPlugin } from "@vuesho/ai/webmcp";
 import createStaticSearch from "../src/search";
 import { serve } from "@vuesho/testing/serve";
 
-// The routes `search_docs` of WebMCP searches with: an index per language on a static site, an API on demand, and the
-// values of each language, which the browser searches them by.
-
 const files = [
   { type: "page", path: "index.md", data: { title: "Home" } },
   { type: "page", path: "install.md", data: { title: "Install", description: "Set it up." } },
@@ -20,7 +17,6 @@ const content: Plugin = {
 };
 const i18n = defineI18n({ languages: ["en", "cn"], defaultLanguage: "en" });
 
-/** a site of a static source, a list of files, or of a dynamic one, a function of them */
 const site = (dynamic: boolean) =>
   serve(
     createSite({ files: (dynamic ? () => files : files) as never }, { i18n }).plugins(
@@ -36,7 +32,6 @@ describe("a static site", () => {
     expect((await (await get("/_ai/webmcp.json")).json()).index).toEqual({ type: "static" });
     const cn = await (await get("/_ai/search/cn.json")).json();
     expect(cn.lang).toBe("cn");
-    // the words of Chinese text, which has no spaces, are split
     expect(await (await createStaticSearch(cn))("安装", {})).toEqual([
       { id: "/cn/install", url: "/cn/install", type: "page", content: "安装" },
     ]);
@@ -59,11 +54,18 @@ test("the pages `read_page` reads are those agents read, each with its Markdown"
   ]);
 });
 
+test("`list_pages` lists the pages of each language", async () => {
+  const get = site(false);
+  expect(await (await get("/_ai/pages/en.md")).text()).toContain("[Install](/en/install)");
+  expect(await (await get("/_ai/pages/cn.md")).text()).toContain("[安装](/cn/install)");
+  expect((await get("/_ai/pages/fr.md")).status).toBe(404);
+  expect(await (await get("/_ai/webmcp.json")).json()).not.toHaveProperty("lists");
+});
+
 describe("a site on demand", () => {
   test("the API searches a language", async () => {
     const get = site(true);
     expect((await (await get("/_ai/webmcp.json")).json()).index).toEqual({ type: "fetch" });
-    // as the search dialog lists them: a page, with its description as a text of the page
     const results = await (await get("/_ai/search/en?query=installer")).json();
     expect(results).toEqual([
       { id: "/en/install", url: "/en/install", type: "page", content: "Install" },

@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 ელემენტი",
+  "Add Item(story arguments form)": "დაამატეთ ელემენტი",
+  "Back(story controls)": "უკან",
+  "Breadcrumb(story controls)": "სანავიგაციო ბილიკი",
+  "Encountered error when rendering the component.(story error boundary)": "კომპონენტის რენდერისას მოხდა შეცდომა.",
+  "Enter value(story arguments form)": "შეიყვანეთ მნიშვნელობა",
+  "Fullscreen(story controls)": "სრულ ეკრანზე",
+  "Not set(story arguments form)": "არ არის მითითებული",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "ელემენტის წაშლა",
+  "Remove(story arguments form)": "წაშლა",
+  "Reset(story controls)": "საწყის მდგომარეობაზე დაბრუნება",
+  "Reset(story error boundary)": "საწყის მდგომარეობაზე დაბრუნება",
+  "Select(story arguments form)": "აირჩიეთ",
+  "Show Property(story arguments form)": "Property-ის ჩვენება",
+  "Switch Field(story controls)": "ველის შეცვლა",
+  "Type(story arguments form)": "ტიპი",
+  "Unset(story arguments form)": "მნიშვნელობის გაუქმება",
+  "Variant(story controls)": "ვარიანტი",
+  "{count} items(story arguments form)": "{count} ელემენტი"
+}

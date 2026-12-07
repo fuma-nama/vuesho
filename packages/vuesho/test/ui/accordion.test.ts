@@ -22,7 +22,6 @@ test("a change of the hash to the id of an item opens only that item", async () 
     );
   expect(states()).toEqual(["open", "closed"]);
 
-  // A link to `#two` changes the hash without loading the page.
   location.hash = "#two";
   await vi.waitFor(() => expect(states()).toEqual(["closed", "open"]));
 });

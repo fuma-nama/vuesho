@@ -28,7 +28,6 @@ useListener({
     );
   },
 });
-// The edits not applied yet belong to this server, so they go away with it.
 onBeforeUnmount(() => window.clearTimeout(timer));
 </script>
 

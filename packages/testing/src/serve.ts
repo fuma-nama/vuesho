@@ -20,29 +20,19 @@ import type { Theme } from "vuesho/client";
 import type { RouteRecord } from "../../vuesho/src/app/app";
 import type { PluginThemeEntry } from "../../vuesho/src/app/theme";
 
-/**
- * `createFetchHandler()` with the options that the server entry of a built site gives too, like `assets`, which its
- * public signature leaves out.
- */
+// The server entry of a built site passes options, like `assets`, that the public signature leaves out.
 export const createFetchHandler: (
   options: ServerOptions,
 ) => (request: Request) => Promise<Response> = createHandler;
 
-/**
- * What the build gives the app of the site. It is here rather than beside `createTestApp()`, since the programs of the
- * packages that serve a site type-check this module without Vue's compiler, and that module imports the theme's `.vue`
- * files.
- */
+// Not beside `createTestApp()`, since the packages that serve a site type-check this module without Vue's compiler,
+// and that module imports the theme's `.vue` files.
 export interface TestSite {
   theme: Theme;
   plugins?: readonly PluginThemeEntry[];
   routes?: readonly RouteRecord[];
 }
 
-/**
- * A public output in memory. `files` holds what the output has before the build, like the files of `public/` and of
- * the client build, by their path from its root.
- */
 export function createMemoryOutput(files = new Map<string, string | Uint8Array>()): PublicOutput {
   return {
     async write(file, content) {
@@ -63,10 +53,6 @@ export function createMemoryOutput(files = new Map<string, string | Uint8Array>(
   };
 }
 
-/**
- * A fake browser build. The app loads the script `entry` and the given stylesheets and modules, and every other module
- * is one file of `assets/` that loads nothing else.
- */
 export const createClientBuild = ({
   entry = "",
   css = [],
@@ -82,7 +68,6 @@ export const createClientBuild = ({
 
 export type Get = (path: string, init?: RequestInit) => Promise<Response>;
 
-/** The props of the search dialog in a language, as the site data gives them to the root component. */
 export async function getSearchDialogProps(
   get: Served,
   lang: string,
@@ -93,46 +78,25 @@ export async function getSearchDialogProps(
 type BuiltPlugins = NonNullable<ServerOptions["builtPlugins"]>;
 
 export interface ServeOptions extends Partial<Omit<ServerOptions, "site" | "render" | "start">> {
-  /** The theme of the app. Without `plugins`, the app was built with the plugins of the site. */
   theme?: Pick<ServerOptions, "head" | "bodies"> & { plugins?: BuiltPlugins };
-  /**
-   * The app of the site, which renders the pages as on a site, with what a router hook sends elsewhere redirected.
-   * Without it, `html` gives the HTML of a page from its content and what the server gives the render.
-   */
   app?: TestSite;
   html?: (content: PageContent | undefined, env: PageRenderEnv) => string;
-  /** The files the output has before the build, like those of `public/` and of the client build. */
   output?: Record<string, string>;
 }
 
 export interface Built extends BuildResult {
-  /** The files of the output, by their path from its root with a leading `/`. */
   files: Map<string, string | Uint8Array>;
 }
 
 export interface Served extends Get {
-  /** Serves the files that a build of the same site writes, as a static host would. */
   prerenderer: Get;
   build: (options?: BuildOptions) => Promise<Built>;
-  /** The context of the site, which the first request starts, as the hooks of plugins receive it. */
   context: () => Promise<Context>;
-  /**
-   * What the browser receives for a path without the base path, as a JSON value, or `undefined` for a 404. It requests
-   * the page with `init`, like the cookie of an audience, and gives the content its render read.
-   */
   content: (path: string, init?: RequestInit) => Promise<PageContent | undefined>;
-  /** What the browser receives with every page of a language: its page tree, layout props and other site data. */
   siteData: (lang?: string) => Promise<SiteData>;
-  /** The results of the built-in search of the site for a query, as the search dialog receives them. */
   search: (query: string, lang?: string) => Promise<unknown[]>;
 }
 
-/**
- * Starts the server of a site, for the tests of `vuesho` and of the packages built on it. Its `prerenderer` serves the
- * files that a build of the same site writes, and both read the same start of the site. The pages render with the app
- * of `options.app`, or else with a fake app that, like the real one, reads the site data, then the content of its page,
- * or of the not found page of its language.
- */
 export function serve(app: Site, options: ServeOptions = {}): Served {
   const {
     html = (content) => `<h1>${content?.pageData.title}</h1>`,
@@ -144,7 +108,6 @@ export function serve(app: Site, options: ServeOptions = {}): Served {
   const base = rest.base ?? "/";
 
   let started: Context | undefined;
-  // The content each path rendered with, by its path in the site.
   const rendered = new Map<string, PageContent | undefined>();
   const handlerOptions: ServerOptions = {
     assets: createClientBuild({ entry: "/assets/entry.js" }),
@@ -154,10 +117,8 @@ export function serve(app: Site, options: ServeOptions = {}): Served {
     async render(env) {
       started = env.ctx;
       const { ctx, path, lang, fallback } = env;
-      // The not found page and the page of an error show the data of the not found page.
       const notFound = fallback !== undefined;
       const page = toPageDataPath(notFound ? ctx.localizePath(lang, "/404") : path);
-      // Records the content the render read for its page.
       const record = async (route: string) => {
         const value = await env.load(route);
         if (route === page) rendered.set(path, notFound ? undefined : (value as PageContent));
@@ -167,7 +128,6 @@ export function serve(app: Site, options: ServeOptions = {}): Served {
       const load = Object.assign(record, { peek, forget, canAnswer }) as PageRenderEnv["load"];
 
       if (testApp) {
-        // The app imports the UI, which only the tests that render it load.
         const [{ createApp }, { resolveTheme }] = await Promise.all([
           import("../../vuesho/src/app/app"),
           import("../../vuesho/src/app/theme"),
@@ -179,13 +139,11 @@ export function serve(app: Site, options: ServeOptions = {}): Served {
       }
 
       await load(toSiteDataPath(lang));
-      // The outputs of a page of Markdown render alone, without the fake app.
       if (env.root) return { html: await renderToString(createSSRApp(env.root)) };
       return { html: html(await load<PageContent>(page), env) };
     },
   };
 
-  // The requests and the build read one start of the site, with the plugins the app was built with, once they are known.
   const env = toSiteEnv(handlerOptions);
   const ready = (async () => {
     if (theme) env.builtPlugins = theme.plugins ?? (await listBuiltPlugins(app));
@@ -206,7 +164,6 @@ export function serve(app: Site, options: ServeOptions = {}): Served {
     return { ...result, files: new Map([...out].map(([file, content]) => [`/${file}`, content])) };
   };
 
-  // The prerenderer and the tests read one build with the default options.
   let built: Promise<Built> | undefined;
   const build = (buildOptions?: BuildOptions) =>
     buildOptions ? run(buildOptions) : (built ??= run());
@@ -224,7 +181,6 @@ export function serve(app: Site, options: ServeOptions = {}): Served {
 
   async function context() {
     if (!started) {
-      // A site with languages redirects its root to a language.
       const location = (await get(base)).headers.get("location");
       if (location) await get(new URL(location, "http://localhost").pathname);
     }
@@ -259,7 +215,6 @@ export function serve(app: Site, options: ServeOptions = {}): Served {
   return Object.assign(get, { prerenderer, build, context, content, siteData, search });
 }
 
-/** The content of a content page, as the browser receives it, for a request with `init`. */
 export async function fetchContent(get: Served, path: string, init?: RequestInit) {
   const content = await get.content(path, init);
   if (content?.kind !== "content") throw new Error(`${path} has no content page.`);
@@ -267,10 +222,6 @@ export async function fetchContent(get: Served, path: string, init?: RequestInit
   return content;
 }
 
-/**
- * What the server sends for a page: its content, and the values of the data routes of plugins it reads, by their paths,
- * which `createContentApp()` takes.
- */
 export async function fetchSentPage(get: Served, path: string) {
   const content = await fetchContent(get, path);
   const data: Record<string, unknown> = {};
@@ -282,7 +233,6 @@ export async function fetchSentPage(get: Served, path: string) {
   return { content, data };
 }
 
-/** The plugins of the site, as the build reads them for the app, with those created from its sources. */
 export async function listBuiltPlugins(app: Site): Promise<BuiltPlugins> {
   const { content, plugins } = app["~site"];
   const sources = new Map(listSources(content));

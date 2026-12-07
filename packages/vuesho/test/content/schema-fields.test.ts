@@ -6,13 +6,8 @@ import { expect, test } from "vitest";
 import { defaultMetaSchema, defaultPageSchema } from "../../src/content/schema";
 import { metaSchema, pageSchema } from "../../src/content/zod-schemas";
 
-// Vuesho writes its schemas twice: with Zod, for a site that extends them, and without Zod, so that a site with no
-// schema of its own doesn't install Zod. These tests keep the two in step.
-
 const keys = (value: object) => Object.keys(value).sort();
 
-// The fields of Fumadocs whose names start with `_` hold the data of its integrations, which the plugins of the
-// integrations declare.
 const fumadocsFields = (schema: { shape: object }) =>
   keys(schema.shape).filter((key) => !key.startsWith("_"));
 
@@ -35,8 +30,6 @@ test("the JSON Schemas of the default schemas are those of the Zod schemas, with
   const page = zod(pageSchema);
   expect(defaultPageSchema["~standard"].jsonSchema?.input(options)).toEqual({
     ...page,
-    // A file can only name an icon, since a component icon comes only from frontmatter in code, and a date in a file
-    // is text.
     properties: { ...page.properties, icon: { type: "string" }, date: { type: "string" } },
   });
   const meta = zod(metaSchema);

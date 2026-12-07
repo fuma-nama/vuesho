@@ -95,10 +95,8 @@ export interface Generator {
   ): GeneratedDoc[];
 }
 
-// The files each result read. They stay off the public result, and the plugin adds them to the dependencies of its page.
 const filesRead = new WeakMap<GeneratedDoc[], string[]>();
 
-/** The files a result of a generator read, its own file included, and none for a result of another generator. */
 export const getFilesRead = (result: GeneratedDoc[]): readonly string[] =>
   filesRead.get(result) ?? [];
 
@@ -110,10 +108,7 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
   let vue: VueProject | undefined;
   let idle: ReturnType<typeof setTimeout> | undefined;
 
-  /**
-   * Runs a table with the programs. Bundlers keep their workers for the whole build, so the programs are freed once
-   * tables stop coming, not after each table, since the tables of a page come one after another.
-   */
+  // Bundlers keep their workers for the whole build, so the programs are freed once tables stop coming.
   function runWithPrograms<T>(run: () => T): T {
     clearTimeout(idle);
     try {
@@ -129,8 +124,6 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
   return {
     generateTypeTable({ path: file, name, type }, generateOptions = {}) {
       const fullPath = file === undefined ? undefined : path.resolve(file);
-      // The key of a result in the cache: what a table reads besides the files it lists, and the options that aren't
-      // functions.
       const getCacheKey = (content: string, docName: string) => [
         fullPath && toRelativePath(fullPath),
         docName,
@@ -147,15 +140,12 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
           throw new Error("A table of a `.vue` file is of its props: `type` isn't read there.");
         }
 
-        // A `.vue` file has its component as its default export.
         const docName = name ?? "default";
         const content = readFileText(fullPath);
-        // The table of the props of the component, without the props every component has, like `class`.
         result = generateCached(getCacheKey(content, docName), () =>
           runWithPrograms(() => {
             vue ??= createVueProject(tsconfigPath, "createGenerator()");
             const { ts, checker: meta } = vue;
-            // The component is the only root besides the declaration files, as a TypeScript file is in its own program.
             meta.updateFile(fullPath, content);
             try {
               const program = meta.getProgram()!;
@@ -178,8 +168,7 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
               for (const prop of component.props) {
                 if (prop.global) continue;
 
-                // The JSDoc of the prop is read from its symbol, as `vue-component-meta` reads its text, so its links
-                // are Markdown. A prop that the props type lacks keeps the text of `vue-component-meta`.
+                // `vue-component-meta` gives the JSDoc as text, while the symbol gives its links, which become Markdown.
                 const symbol = props?.getProperty(prop.name);
                 const { description, tags } = symbol
                   ? {
@@ -195,10 +184,10 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
                         text: tag.text ?? "",
                       })),
                     };
-                if (!generateOptions.allowInternal && tags.some((tag) => tag.name === "internal"))
+                if (!generateOptions.allowInternal && tags.some((tag) => tag.name === "internal")) {
                   continue;
+                }
 
-                // The default of `withDefaults()` or of a runtime declaration is a tag, unless the JSDoc has one.
                 if (
                   prop.default !== undefined &&
                   !tags.some((tag) => /^default(Value)?$/.test(tag.name))
@@ -242,10 +231,9 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
         let docName = name;
         let unnamedId: string | undefined;
 
-        // The type a page wrote follows the text of the file, as an export of its own on one line.
-        let written: Written | undefined;
+        let writtenType: WrittenType | undefined;
         if (type !== undefined) {
-          written = {
+          writtenType = {
             from: content.length,
             file: fullPath ? `\`${toRelativePath(fullPath)}\`` : "a file in the working directory",
           };
@@ -254,7 +242,6 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
           } else if (type) {
             if (docName === undefined) {
               docName = "$Fumadocs";
-              // Each table of a type without a name has an id of its own, which stays while the type does.
               unnamedId = createHash("sha256").update(type).digest("hex").slice(0, 8);
             }
             content += `\nexport type ${docName} = ${type}`;
@@ -262,32 +249,27 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
         }
         if (!docName) return [];
 
-        // A type written alone is the text of a file in the working directory, from where its imports resolve.
-        const root = fullPath ?? path.resolve("temp.ts");
-        const own = docName;
-        // The tables of the export, with the type the page wrote.
-        result = generateCached(getCacheKey(content, own), () =>
+        const rootFile = fullPath ?? path.resolve("temp.ts");
+        const exportName = docName;
+        result = generateCached(getCacheKey(content, exportName), () =>
           runWithPrograms(() => {
             const ts = loadTypeScript();
             project ??= createProject(ts, tsconfigPath);
-            const { program, sourceFile } = project.load(root, content);
+            const { program, sourceFile } = project.load(rootFile, content);
 
-            // An error of TypeScript in the type the page wrote fails, since a type that doesn't resolve is TypeScript's
-            // error type, whose table has no rows. Only that text is checked: the file it follows is the site's code,
-            // which the site's own type check reads. A name it doesn't use, which `noUnusedLocals` reports as an error,
-            // leaves the table as it is.
-            if (written !== undefined) {
+            // A type that doesn't resolve is TypeScript's error type, whose table has no rows. The file the written type
+            // follows is the site's code, which the site's own type check reads.
+            if (writtenType !== undefined) {
               const isError = (diagnostic: TS.Diagnostic) =>
                 diagnostic.category === ts.DiagnosticCategory.Error &&
                 !diagnostic.reportsUnnecessary &&
-                (diagnostic.start ?? 0) >= written.from;
-              // A syntax error comes first, and the semantic check, which costs more, runs only without one.
+                (diagnostic.start ?? 0) >= writtenType.from;
               const error =
                 program.getSyntacticDiagnostics(sourceFile).find(isError) ??
                 program.getSemanticDiagnostics(sourceFile).find(isError);
               if (error) {
                 throw new Error(
-                  `\`type\` doesn't type-check: ${ts.flattenDiagnosticMessageText(error.messageText, " ")} Write a type that TypeScript accepts at the end of ${written.file}, from where its imports resolve.`,
+                  `\`type\` doesn't type-check: ${ts.flattenDiagnosticMessageText(error.messageText, " ")} Write a type that TypeScript accepts at the end of ${writtenType.file}, from where its imports resolve.`,
                 );
               }
             }
@@ -296,7 +278,7 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
             const docs: GeneratedDoc[] = [];
             const module = checker.getSymbolAtLocation(sourceFile);
             for (const exported of module ? checker.getExportsOfModule(module) : []) {
-              if (exported.name !== own) continue;
+              if (exported.name !== exportName) continue;
 
               const symbol =
                 exported.flags & ts.SymbolFlags.Alias
@@ -305,7 +287,7 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
               const declarations = symbol.declarations ?? [];
               if (declarations.length > 1) {
                 console.warn(
-                  `The export \`${own}\` of \`${toRelativePath(root)}\` has more than one declaration: the table is of the first.`,
+                  `The export \`${exportName}\` of \`${toRelativePath(rootFile)}\` has more than one declaration: the table is of the first.`,
                 );
               }
               const declaration = declarations[0];
@@ -320,7 +302,6 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
                 declaration,
               };
 
-              // The entries of the properties of the type, without its computed symbols and private members.
               const isClass =
                 (type.flags & ts.TypeFlags.Object) !== 0 &&
                 ((type as TS.ObjectType).objectFlags & ts.ObjectFlags.Class) !== 0;
@@ -338,8 +319,9 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
                 const tags: RawTag[] = resolved
                   .getJsDocTags(checker)
                   .map((tag) => ({ name: tag.name, text: toMarkdown(tag.text) }));
-                if (!generateOptions.allowInternal && tags.some((tag) => tag.name === "internal"))
+                if (!generateOptions.allowInternal && tags.some((tag) => tag.name === "internal")) {
                   continue;
+                }
 
                 const subType = checker.getTypeOfSymbolAtLocation(prop, declaration);
                 const optional = (prop.flags & ts.SymbolFlags.Optional) !== 0;
@@ -366,8 +348,8 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
               }
 
               docs.push({
-                id: unnamedId ?? encodeURI(`${path.basename(root)}-${own}`),
-                name: own,
+                id: unnamedId ?? encodeURI(`${path.basename(rootFile)}-${exportName}`),
+                name: exportName,
                 description: toMarkdown(symbol.getDocumentationComment(checker)),
                 entries,
               });
@@ -392,16 +374,13 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
   };
 }
 
-// A file is named relative to the working directory in an error, like the paths a site writes.
 const toRelativePath = (file: string) => path.relative(process.cwd(), file);
 
-/** The type a page wrote, from the offset `from` of the text of the program's root, and the file it follows in an error. */
-interface Written {
+interface WrittenType {
   from: number;
   file: string;
 }
 
-/** The text of a file, or an error that names it relative to the working directory. */
 function readFileText(file: string): string {
   try {
     return readFileSync(file, "utf8");
@@ -414,9 +393,7 @@ function readFileText(file: string): string {
   }
 }
 
-// TypeScript's own files are left out, since the cache key holds its version, and so is a root that exists only as
-// text, like a type written in a page. A file in `node_modules` was read from disk, so only the other files are
-// checked.
+// The cache key holds the version of TypeScript, so its own files are left out.
 function listFilesRead(program: TS.Program): string[] {
   const files: string[] = [];
   for (const file of program.getSourceFiles()) {
@@ -429,7 +406,6 @@ function listFilesRead(program: TS.Program): string[] {
   return files;
 }
 
-/** Applies the tags that change an entry: `@fumadocsType`, `@remarks`, `@fumadocsHref` and `@deprecated`. */
 function applyTags(entry: DocEntry): void {
   for (const tag of entry.tags) {
     switch (tag.name) {

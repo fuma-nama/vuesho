@@ -10,12 +10,10 @@ import { configDefaults, defineConfig, type ViteUserConfig } from "vitest/config
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-/** For the parts of Fumadocs that a package bundles, since a site installs no React. */
 export const REACT_SHIM = fileURLToPath(new URL("shims/react.ts", import.meta.url));
 
 interface PackageExports {
   entries: Record<string, string>;
-  /** The paths of `exports` by their files in `src`: a script builds into `dist`, another file ships as it is. */
   sources?: Record<string, string>;
 }
 
@@ -28,7 +26,6 @@ type BuildOptions = PackageExports &
 const SCRIPT = /\.(ts|vue)$/;
 const isBuilt = (file: string) => file.startsWith("./src/") && SCRIPT.test(file);
 
-/** `exports` lists each module, since one pattern can't reach both a folder's `index.js` and a script's `.js`. */
 export function uiModules(dir: string, names: string[]): Record<string, string> {
   const modules: Record<string, string> = {};
   for (const name of names) {
@@ -80,8 +77,6 @@ export function sourcesBuild(sources: Record<string, string>): UserConfig {
       // Otherwise `unplugin-vue` writes the paths of the build machine into each component.
       compileVue({ isProduction: true }),
       {
-        // `vuesho add` copies the sources of an installed package from this list: `dist` folds a module that only
-        // re-exports, and drops the imports of types.
         name: "ui-sources",
         async generateBundle() {
           if (!existsSync("src/ui")) return;
@@ -108,10 +103,10 @@ export function sourcesBuild(sources: Record<string, string>): UserConfig {
             for (const { specifier } of readImports(file, readFileSync(file, "utf8"))) {
               if (!specifier.startsWith(".")) continue;
 
-              // A stylesheet, whose import the "stylesheets" plugin keeps.
-              const named = path.resolve(path.dirname(file), specifier);
-              const resolved = statSync(named, { throwIfNoEntry: false })?.isFile()
-                ? named
+              // The "stylesheets" plugin makes the import of a stylesheet external, so `this.resolve()` gives no file for it.
+              const literalPath = path.resolve(path.dirname(file), specifier);
+              const resolved = statSync(literalPath, { throwIfNoEntry: false })?.isFile()
+                ? literalPath
                 : (await this.resolve(specifier, file))?.id;
               if (!resolved || !path.isAbsolute(resolved)) {
                 throw new Error(`${file} imports "${specifier}", which the build can't resolve.`);
@@ -161,14 +156,14 @@ export function packageBuild({
 }: BuildOptions): UserConfig[] {
   const { name } = readJson("package.json");
   const { plugins = [], ...rest } = options;
+  const ownEntries = new RegExp(`^${escape(name)}(/|$)`);
   const shared: UserConfig = {
     ...BUILD_DEFAULTS,
     deps: {
       onlyBundle: false,
       ...deps,
       neverBundle: [
-        // A module that imports an entry of the package by its name, like the UI does, imports the built entry.
-        new RegExp(`^${escape(name)}(/|$)`),
+        ownEntries,
         // The neutral platform resolves no builtin of Node, which the modules that run in Node import.
         /^node:/,
         // `@types/hast` is an optional peer of a package whose declarations name it.
@@ -246,8 +241,8 @@ async function aliasesOf(name: string, folder: string): Promise<Alias[]> {
   return aliases;
 }
 
-// A test that starts a Vite server or builds a site takes 25 s on a CI runner at most.
 const timeouts = { testTimeout: 60_000, hookTimeout: 60_000 };
+const gitEnv = path.join(root, "packages/testing/src/git-env.ts");
 
 export function packageTests(
   dir: string,
@@ -255,7 +250,6 @@ export function packageTests(
     alias = [],
     ...config
   }: ViteUserConfig & {
-    /** Aliases that come before those of the packages, like a components module of the tests. */
     alias?: Alias[];
   } = {},
 ) {
@@ -275,12 +269,12 @@ export function packageTests(
       plugins: [vue()],
       ...config,
       resolve: { alias: aliases },
-      // Tests write their sites under the temporary folder.
       server: { fs: { allow: [root, realpathSync(tmpdir())] } },
       // A project extends the config with its arrays appended, so the config has no `include` of its own then.
       test: existsSync(path.join(dir, "test/hydration/server-entry.ts"))
         ? {
             ...timeouts,
+            setupFiles: [gitEnv],
             ...config.test,
             projects: [
               {
@@ -301,7 +295,13 @@ export function packageTests(
               },
             ],
           }
-        : { name, include: ["test/**/*.test.ts"], ...timeouts, ...config.test },
+        : {
+            name,
+            include: ["test/**/*.test.ts"],
+            setupFiles: [gitEnv],
+            ...timeouts,
+            ...config.test,
+          },
     };
   });
 }

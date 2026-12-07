@@ -13,7 +13,6 @@ const { node, selector } = useFieldType(
   () => props.entry.fieldName,
   () => props.entry.node,
 );
-// The unions of an object or an array are selected in its own panel.
 const nested = computed(() => isNested(node.value));
 </script>
 

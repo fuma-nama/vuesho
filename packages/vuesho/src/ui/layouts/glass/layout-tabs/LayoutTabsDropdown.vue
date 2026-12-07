@@ -8,7 +8,6 @@ import { useTranslations } from "../../../translate";
 import { cn } from "cn";
 import { isLayoutTabActive, RenderNode, type LayoutTab } from "../../shared";
 
-// The other attributes reach the trigger.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

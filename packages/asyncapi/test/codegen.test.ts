@@ -1,5 +1,3 @@
-// The code samples are those of `@fumadocs/asyncapi`, which the build bundles and Fumadocs tests. These check the
-// registry the page gets, with its types, and `createOperationRegistry()`, the port of its `withCodeSamples()`.
 import { expect, test } from "vitest";
 import {
   createCodeUsageGeneratorRegistry,
@@ -42,6 +40,5 @@ test("x-codeSamples of operations", () => {
   expect(Array.from(generators.map().keys())).toEqual(["js", "go"]);
   expect(generators.get("js")?.label).toBe("SDK");
   expect(generators.get("js")?.generate(data, {})).toBe("lights.publish()");
-  // The generators of the page are kept.
   expect(registry.map().size).toBe(2);
 });

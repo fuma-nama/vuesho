@@ -1,4 +1,4 @@
-// Ported from `packages/asyncapi/src/playground.tsx` of Fumadocs at `@fumadocs/asyncapi@0.6.3`.
+// Ported from `packages/asyncapi/src/playground.tsx` of Fumadocs.
 
 import {
   computed,
@@ -36,7 +36,6 @@ interface Session {
 
 const addEntry = addLogEntry<LogEntry>;
 
-/** The documented message of data, when exactly one payload matches it. */
 function identifyMessage(data: string, messages: OperationMessage[]): OperationMessage | undefined {
   let value: unknown;
   try {
@@ -52,9 +51,9 @@ function identifyMessage(data: string, messages: OperationMessage[]): OperationM
       !payload ||
       payload.schemaFormat !== undefined ||
       !matches(payload.schema as JsonSchema, value)
-    )
+    ) {
       continue;
-    // A loose schema matches many messages, so a label would be a guess.
+    }
     if (found) return;
     found = item;
   }
@@ -62,7 +61,6 @@ function identifyMessage(data: string, messages: OperationMessage[]): OperationM
   return found;
 }
 
-/** A parameter without a value stays as `{name}`. */
 function fillParameters(address: string, values: Record<string, string>, encode: boolean): string {
   return address.replace(/\{([^}]+)\}/g, (match, name: string) => {
     const value = values[name];
@@ -71,7 +69,6 @@ function fillParameters(address: string, values: Record<string, string>, encode:
   });
 }
 
-/** The values of the query inputs that the selected server shows. */
 function pickQuery(values: Record<string, unknown>, names: Set<string>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const name of names) if (values[name] !== undefined) out[name] = values[name];
@@ -85,11 +82,9 @@ function getConnectionUrl(
   parameters: Record<string, string>,
   query: Record<string, unknown>,
 ): string {
-  // Split as the URL shows, and the parameters are filled after.
   const [base, path] = getUrlParts(server, variables, address);
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
-    // An array repeats its key, and an object is JSON.
     for (const item of Array.isArray(value) ? value : [value]) {
       if (item === undefined || item === null || item === "") continue;
       search.append(key, typeof item === "object" ? JSON.stringify(item) : String(item));
@@ -146,7 +141,6 @@ export function usePlayground({
       )?.query,
     ),
   );
-  // The values typed for other servers stay in the form, out of the URL.
   const inputs = computed(() => {
     const queryNames = new Set<string>();
     const secretNames = new Set<string>();
@@ -175,14 +169,12 @@ export function usePlayground({
         if (value !== undefined) out.parameters[name] = value;
       }
 
-      // The required values of the query start from their defaults.
       const query = wsQuery.value;
       if (typeof query === "object" && query?.properties) {
         for (const name of query.required ?? []) {
           const property = dereference(query.properties[name]);
           const value: unknown = typeof property === "object" ? property?.default : undefined;
           if (value === undefined) continue;
-          // A copy, without the magic proxy.
           out.query[name] = typeof value === "object" ? JSON.parse(JSON.stringify(value)) : value;
         }
       }
@@ -196,7 +188,6 @@ export function usePlayground({
   const log = shallowRef<LogEntry[]>([]);
   let current: Session | null = null;
 
-  /** The URL of the values, which shows with its secrets masked, unless `secret`. */
   function getUrl(values: PlaygroundValues, secret = false): string | undefined {
     const selected = server.value;
     if (!schema.value || !transport.value || !selected) return;
@@ -212,13 +203,11 @@ export function usePlayground({
       query,
     );
   }
-  // `get([])` reads the form through its reactive values, so the URL follows nested edits too.
   const url = computed(() => getUrl(engine.get([]) as PlaygroundValues));
 
   function disconnect() {
     const session = current;
     if (!session) return;
-    // The session ends now, and the events of the closing connection are ignored.
     current = null;
     status.value = "closed";
     if (session.open) log.value = addEntry({ type: "closed" })(log.value);
@@ -236,7 +225,6 @@ export function usePlayground({
     )(log.value);
   }
 
-  // A session belongs to its URL, so it ends when the URL changes, and with the page.
   watch(url, disconnect);
   onScopeDispose(disconnect);
 
@@ -255,7 +243,6 @@ export function usePlayground({
       const added = new Set<string>();
       for (const { id, scheme } of [...security.value.server, ...security.value.operation]) {
         const value = values.auth[id];
-        // The server and the operation can share schemes.
         if (!value || added.has(id) || !connector.auth?.(scheme)) continue;
         added.add(id);
         auth.push({
@@ -307,7 +294,6 @@ export function usePlayground({
                   : { type: "received", binary: data },
               )(log.value);
             },
-            // A close before it opens is a failure to connect.
             close: (code, reason) =>
               end(session.open ? { type: "closed", code, data: reason } : { type: "error", code }),
             error(message) {
@@ -316,7 +302,6 @@ export function usePlayground({
             },
           },
         );
-        // A transport can end the session before it returns the connection.
         if (current === session) canSend.value = session.connection.send !== undefined;
         else session.connection.close();
       } catch (e) {

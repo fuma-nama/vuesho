@@ -56,7 +56,7 @@ const viewportRest = computed(() => {
   return rest;
 });
 
-/** Called while rendering, because attributes are not reactive. */
+// Called while rendering, because attributes are not reactive.
 function viewportStyle() {
   // The source checks for `true`, but a template passes an attribute without a value as `""`.
   const lineNumbers = attrs["data-line-numbers"];
@@ -72,7 +72,6 @@ function viewportStyle() {
   ];
 }
 
-// The source's `Actions` receives the class of its place, and its default adds `empty:hidden`.
 const titleActionsClass = "-me-2";
 const actionsClass =
   "absolute top-2 right-2 z-2 backdrop-blur-lg rounded-lg text-fd-muted-foreground";

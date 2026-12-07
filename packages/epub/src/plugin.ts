@@ -41,7 +41,6 @@ export function epubPlugin<C extends AppShape = AppShape>(
   options: EpubPluginOptions<NoInfer<C>> = {},
 ): Plugin<C> {
   const { path: at = "/docs.epub", outputPath } = options;
-  // Where the book is written, which tells two books of a site apart.
   const place = at === false ? outputPath : at;
   if (place === undefined) {
     throw new VueshoError(
@@ -52,7 +51,6 @@ export function epubPlugin<C extends AppShape = AppShape>(
   return {
     name: `epub:${place}`,
     async build({ files, emitFile }) {
-      // The converter and the writer load with the book, so a build without it doesn't load them.
       const { makeBook } = await import("./book");
       const book = await makeBook(this, options, files, place);
       if (at !== false) await emitFile(at, book);

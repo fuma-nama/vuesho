@@ -6,7 +6,6 @@ import { useTabContext } from "./context";
 const props = defineProps<{ value: string } & /* @vue-ignore */ ButtonHTMLAttributes>();
 const { triggers } = useTabContext();
 
-// A trigger counts while it is mounted, in the browser, under its current value.
 onMounted(() => {
   watch(
     () => props.value,

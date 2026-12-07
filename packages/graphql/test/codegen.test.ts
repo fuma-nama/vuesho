@@ -1,5 +1,3 @@
-// The code samples are those of `@fumadocs/graphql`, which the build bundles and Fumadocs tests. These check the
-// registry the page gets, with its types.
 import { expect, test } from "vitest";
 import {
   type CodeUsageData,

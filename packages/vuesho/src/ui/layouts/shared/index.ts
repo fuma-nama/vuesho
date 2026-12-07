@@ -121,7 +121,6 @@ export function getLayoutTabs(
       const page =
         node.index ??
         node.children.find((node) => node.type === "page") ??
-        // This handles a folder of folders, like `(framework)/[framework]`.
         PageTree.findPath(node.children, (node) => node.type === "page")?.at(-1);
       const url = page?.type === "page" ? page.url : undefined;
 
@@ -266,7 +265,7 @@ export function resolveLinkItems({
 }: Pick<BaseLayoutProps, "links" | "githubUrl">): LinkItemType[] {
   const result = [...links];
 
-  if (githubUrl)
+  if (githubUrl) {
     result.push({
       type: "icon",
       url: githubUrl,
@@ -275,6 +274,7 @@ export function resolveLinkItems({
       icon: GithubIcon,
       external: true,
     });
+  }
 
   return result;
 }

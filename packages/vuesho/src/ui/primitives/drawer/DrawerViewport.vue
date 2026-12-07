@@ -66,8 +66,6 @@ const crossScrollAxis = computed<ScrollAxis>(() =>
 const stateAttributes = computed(() => popupStateAttributes(open.value, transitionStatus.value));
 const style = computed(() => ({ pointerEvents: open.value ? undefined : ("none" as const) }));
 
-// A swipe release starts the ending style before the root does, so the popup doesn't look stuck before its closing
-// transition. Reopening removes it.
 function clearSwipeRelease() {
   popupElement.value?.removeAttribute("data-ending-style");
 }
@@ -77,7 +75,6 @@ function setSwipeProgress(progress: number) {
   backdropElement.value?.style.setProperty(DrawerCssVars.swipeProgress, `${shown}`);
 }
 
-/** The text selection's ends, as elements. */
 function selectedElements(selection: Selection) {
   const elementOf = (node: Node | null) => (isElement(node) ? node : node?.parentElement);
   return [elementOf(selection.anchorNode), elementOf(selection.focusNode)];
@@ -95,7 +92,6 @@ const swipe = useSwipeDismiss({
   movementCssVars: { x: DrawerCssVars.swipeMovementX, y: DrawerCssVars.swipeMovementY },
   onSwipeStart(event) {
     if ("touches" in event || (event as PointerEvent).pointerType === "touch") return;
-    // a text selection in the popup would follow the pointer
     const popup = popupElement.value;
     const selection = document.getSelection();
     if (!popup || !selection || selection.isCollapsed) return;
@@ -110,10 +106,8 @@ const swipe = useSwipeDismiss({
     const touchLike = "touches" in nativeEvent || nativeEvent.pointerType === "touch";
     const touchState = touchLike ? touchScrollState : null;
     const elementAtPoint = getElementAtPoint(popup.getRootNode(), position.x, position.y);
-    // Activation can be deferred until after a touch that started inside has left the popup.
     if (!touchState?.startedInPopup && !contains(popup, elementAtPoint)) return false;
     if (touchLike && shouldIgnoreSwipeForTextSelection(popup)) return false;
-    // Over a cross-axis gesture target, stay pending until the drawer axis wins the gesture.
     if (
       touchState?.hasCrossAxisGestureTarget &&
       !touchState.drawerAxisAttributed &&
@@ -170,7 +164,6 @@ function onPointerDown(event: PointerEvent) {
     event.clientX,
     event.clientY,
   );
-  // A pointer drag captures the pointer on press, so it can't wait to see which axis the gesture takes.
   if (elementAtPoint?.closest(`${SWIPE_IGNORE_SELECTOR},${DRAWER_CONTENT_SELECTOR}`)) return;
   if (event.pointerType === "touch") return;
   swipe.handleStart({ event, currentTarget });
@@ -210,7 +203,6 @@ function onTouchStart(event: TouchEvent) {
     resetTouchSwipeState(true);
     return;
   }
-  // `x` and `y` hand the touch drags along that axis to the element, and any other value ignores the swipe.
   if (
     elementAtPoint?.closest(
       `${SWIPE_IGNORE_SELECTOR}:not(${AXIS_SWIPE_IGNORE_SELECTORS[crossScrollAxis.value]})`,
@@ -277,7 +269,6 @@ function processTouchMove(
     return;
   }
   if (!hasScrollableContentOnAxis(scrollTarget, scrollAxis.value)) {
-    // The scroll container doesn't overflow on the drawer axis, so prevent the window from scrolling instead.
     if (event.cancelable) event.preventDefault();
     event.stopPropagation();
     return;
@@ -359,8 +350,9 @@ function shouldIgnoreSwipeForTextSelection(root: Element) {
     (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement)
   ) {
     const { selectionStart, selectionEnd } = active;
-    if (selectionStart != null && selectionEnd != null && selectionStart < selectionEnd)
+    if (selectionStart != null && selectionEnd != null && selectionStart < selectionEnd) {
       return true;
+    }
   }
   const selection = document.getSelection();
   if (!selection || selection.isCollapsed) return false;
@@ -370,10 +362,6 @@ function shouldIgnoreSwipeForTextSelection(root: Element) {
   );
 }
 
-/**
- * Arbitrates a touchmove between the drawer swipe and a cross-axis gesture. Returns `true` when the move is left
- * alone: the cross axis won the gesture, or neither axis passed the slop yet.
- */
 function shouldYieldTouchMove(
   touchState: TouchScrollState,
   event: TouchEvent,

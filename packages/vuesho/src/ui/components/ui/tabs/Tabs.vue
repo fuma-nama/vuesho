@@ -22,7 +22,6 @@ const valueToIdMap: TabsContextType["valueToIdMap"] = new Map();
 const panels: TabsContextType["panels"] = new Map();
 const triggers: TabsContextType["triggers"] = new Set();
 
-// A tab group must not switch between controlled and uncontrolled.
 const state = shallowRef(props.defaultValue);
 const value = computed(() => (props.value === undefined ? state.value : props.value));
 const setValue = (v: string) => {
@@ -59,7 +58,6 @@ const openFromHash = () => {
 };
 
 onMounted(() => {
-  // Like in Base UI, a selection that names no tab falls back to the first tab, once the triggers are mounted.
   if (props.value === undefined && (state.value === undefined || !triggers.has(state.value))) {
     const [first] = triggers;
     if (first !== undefined) state.value = first;
@@ -68,8 +66,13 @@ onMounted(() => {
     () => [props.groupId, props.persist] as const,
     ([groupId, persist], _, onCleanup) => {
       if (!groupId) return;
-      let previous = sessionStorage.getItem(groupId);
-      if (persist) previous ??= localStorage.getItem(groupId);
+      let previous: string | null = null;
+      try {
+        previous = sessionStorage.getItem(groupId);
+        if (persist) previous ??= localStorage.getItem(groupId);
+      } catch {
+        // blocked storage, the group starts from its default value
+      }
       if (previous) onChange(previous);
 
       const groupListeners = listeners.get(groupId) ?? new Set();
@@ -105,8 +108,12 @@ function onValueChange(v: string | number) {
       for (const listener of groupListeners) listener(v);
     }
 
-    sessionStorage.setItem(props.groupId, v);
-    if (props.persist) localStorage.setItem(props.groupId, v);
+    try {
+      sessionStorage.setItem(props.groupId, v);
+      if (props.persist) localStorage.setItem(props.groupId, v);
+    } catch {
+      // blocked storage, the value lasts until reloading
+    }
   } else {
     setValue(v);
   }

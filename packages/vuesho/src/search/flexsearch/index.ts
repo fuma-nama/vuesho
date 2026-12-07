@@ -28,7 +28,6 @@ type IndexConfig = Omit<IndexOptions, "encoder" | "db" | "commit"> & {
   encoder?: FlexsearchOptions["encoder"] | EncoderOptions | Encoder;
 };
 
-// The options a static index takes to the browser, as values.
 const VALUES = new Set(["tokenize", "encoder", "resolution"]);
 
 export interface FlexsearchPluginOptions<C extends AppShape = AppShape> extends SearchOptions<C> {
@@ -58,7 +57,6 @@ export function flexsearchPlugin<C extends AppShape = AppShape>({
         const own = (languages as Record<string, IndexConfig> | undefined)?.[lang];
         const config = own || shared ? { ...shared, ...own } : undefined;
 
-        // A static index takes its options to the browser, as values.
         if (
           render === "static" &&
           config &&

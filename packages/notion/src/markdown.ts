@@ -14,7 +14,6 @@ import {
 
 type NotionCodeLanguage = NotionBlockOfType<"code">["code"]["language"];
 
-/** The names that the highlighter gives the languages of Notion that it names otherwise. */
 const CODE_LANGUAGES: Partial<Record<NotionCodeLanguage, string>> = {
   "ascii art": "text",
   assembly: "asm",
@@ -35,7 +34,6 @@ const CODE_LANGUAGES: Partial<Record<NotionCodeLanguage, string>> = {
   webassembly: "wasm",
 };
 
-/** The highlighter's name of a language of Notion. One the highlighter doesn't have is highlighted as text. */
 export const toCodeLanguage = (language: NotionCodeLanguage): string =>
   CODE_LANGUAGES[language] ?? language;
 
@@ -60,17 +58,14 @@ function richTextToMarkdown(value: RichTextItemResponse[]): string {
   return runs.join("");
 }
 
-/** Puts `first` before the first line of `text`, and indents the other lines by `prefix`. */
 const indent = (text: string, first: string, prefix = " ".repeat(first.length)) => {
   const [head, ...rest] = text.split("\n");
   const lines = [first + head, ...rest.map((line) => (line ? prefix : prefix.trimEnd()) + line)];
   return lines.join("\n");
 };
 
-/** Joins the parts that have text as paragraphs. */
 const joinParagraphs = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
 
-/** A link with a label, or the label alone without a URL. */
 const toMarkdownLink = (label: string, url: string | undefined) =>
   url ? `[${md.escape(label || url)}](${url})` : md.escape(label);
 
@@ -168,7 +163,6 @@ function blockToMarkdown(item: NotionBlock, pages: NotionPageLinks, withBase: Wi
       return md.table(item.table.has_column_header ? rows : [[], ...rows]).trim();
     }
     case "tab": {
-      // Each child paragraph is a tab: its rich text is the label, and its children are the panel.
       const tabs: string[] = [];
       for (const tab of item.children ?? []) {
         if (tab.type !== "paragraph") continue;
@@ -194,18 +188,12 @@ function blockToMarkdown(item: NotionBlock, pages: NotionPageLinks, withBase: Wi
     case "synced_block":
       return children;
     default:
-      // A table of contents, a breadcrumb and an unsupported block have no text.
       return "";
   }
 }
 
 type WithBase = (path: string) => string;
 
-/**
- * Writes the blocks as Markdown, for the text of a page that LLMs read. `pages` are the pages of the site by their
- * Notion ID, for the blocks that link to one, and `withBase` gives their URLs the base path, which the links of the
- * rich text and the URLs of the files have from the plugin.
- */
 export function blocksToMarkdown(
   blocks: NotionBlock[],
   pages: NotionPageLinks,
@@ -216,7 +204,6 @@ export function blocksToMarkdown(
     const text = blockToMarkdown(blocks[i]!, pages, withBase);
     if (!text) continue;
 
-    // The items of one list are its lines, with no blank line between them.
     const tight =
       i > 0 &&
       blocks[i - 1]!.type === blocks[i]!.type &&

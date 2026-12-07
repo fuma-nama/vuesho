@@ -1,6 +1,5 @@
 /**
- * Scalar's API client for `withScalar()` of `@vuesho/openapi/ui/scalar`, in place of `@scalar/api-client-react`, which
- * the UI of Fumadocs imports. An entry of its own, since `@scalar/api-client` is an optional peer.
+ * Scalar's API client for `withScalar()` of `@vuesho/openapi/ui/scalar`.
  *
  * @module
  */
@@ -19,12 +18,8 @@ const documents = new Map<string, Promise<unknown>>();
 const slugs = new WeakMap<object, string>();
 
 /**
- * The client once it has loaded with `content`, which `open()` opens on an operation of `content`: `useApiClient()` of
- * `@scalar/api-client-react`, which the source calls, for Vue. Scalar's client is a Vue app, so it is mounted with
- * `createApiClientModal()` of `@scalar/api-client/modal`, as the README of `@scalar/api-client` shows, without the
- * React wrapper. As in the wrapper, the app is made once the first card is mounted, is the last child of
- * `document.body`, and is never unmounted, so it keeps its state across navigations. Each document joins its workspace
- * once, named by the hash of its content.
+ * Scalar's API client, loaded with `content`, whose `open()` opens it on an operation of `content`. It mounts once, at
+ * the end of `document.body`, and keeps its state across navigations.
  */
 export function useApiClient(content: object) {
   const ready = shallowRef<ApiClientModal>();
@@ -36,7 +31,6 @@ export function useApiClient(content: object) {
   const documentSlug = slug;
 
   onMounted(() => {
-    // The API client of the page, created once, and again after a failure.
     client ??= (async () => {
       const container = document.createElement("div");
       container.className = "scalar-app";
@@ -53,7 +47,6 @@ export function useApiClient(content: object) {
           workspaceStore,
         };
       } catch (error) {
-        // The next card tries again.
         container.remove();
         client = undefined;
         throw error;

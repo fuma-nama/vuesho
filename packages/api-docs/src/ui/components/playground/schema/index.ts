@@ -95,8 +95,9 @@ export function useFieldInfo(
         ...value,
       };
 
-      if (updated.oneOf === info.value.oneOf && updated.selectedType === info.value.selectedType)
+      if (updated.oneOf === info.value.oneOf && updated.selectedType === info.value.selectedType) {
         return;
+      }
 
       setInfo(updated);
 
@@ -105,7 +106,6 @@ export function useFieldInfo(
       if (updated.unionField) {
         valueSchema = current[updated.unionField]![updated.oneOf]!;
       } else if (updated.selectedType) {
-        // The `examples` of the other types go, so the default value is valid.
         valueSchema = {
           ...current,
           type: updated.selectedType,

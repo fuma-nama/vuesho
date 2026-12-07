@@ -11,7 +11,6 @@ const linkClass = "font-medium text-fd-primary underline underline-offset-4";
 
 function value(item: NotionRichText): VNodeChild {
   if (item.type === "equation") {
-    // An equation renders as its LaTeX source, since the package ships no math renderer.
     return h("span", { class: "font-mono", "data-notion-equation": "" }, item.equation.expression);
   }
   if (item.type !== "mention") return item.plain_text;
@@ -38,7 +37,6 @@ function Node(): VNodeChild {
   const href = getSafeHref(item.href);
   if (href) node = h("a", { class: linkClass, href }, [node]);
 
-  // only colored runs need a wrapper, the rest render as plain text nodes
   const className = getNotionColorClassName(annotations.color, true);
   if (!className) return node;
   return h("span", { class: className, "data-notion-color": colorAttribute(annotations.color) }, [

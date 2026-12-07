@@ -49,7 +49,6 @@ test("a partial wildcard matches the rest of one segment, which `*` of the desti
     permanent: true,
   });
   expect(match("/old/article-123")).toEqual({ destination: "/new/article-123", permanent: true });
-  // A partial wildcard stays within its segment.
   expect(match("/old/article-123/details")).toBeUndefined();
   expect(match("/old/other-123")).toBeUndefined();
 });

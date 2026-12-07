@@ -13,10 +13,7 @@ export interface MeilisearchValues {
   locale?: string;
 }
 
-/**
- * Searches the index of `meilisearchPlugin()` with the props its dialog receives, filtered by `tag`, with the client
- * of Fumadocs: the documents of the language, grouped by page. The client of Meilisearch loads on the first search.
- */
+/** Searches the index of `meilisearchPlugin()` with the props its dialog receives, filtered by `tag`. */
 export function useMeilisearch(
   props: MeilisearchValues & Pick<SearchPluginDialogProps, "delayMs">,
   tag?: MaybeRefOrGetter<string | undefined>,

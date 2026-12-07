@@ -56,9 +56,7 @@ test("with `persistIn`, a key or a value that JSON can't hold fails, naming the 
   expect(() => cache.write(["a"], { a: () => 1 })).toThrow("its values hold a function");
   expect(() => cache.write(["a"], Number.NaN)).toThrow("its values hold NaN");
   expect(() => cache.write(["a"], { a: new Date(0) })).toThrow("its values hold a Date");
-  // A persisted value is made at once, so a promise fails as any other class.
   expect(() => cache(["a"], async () => 1)).toThrow("its values hold a Promise");
-  // A property of `undefined` is left out, as JSON does.
   cache.write(["a"], { a: 1, b: undefined });
   expect(cache.read(["a"])).toEqual({ a: 1 });
   expect(readdirSync(dir).map((file) => readFileSync(path.join(dir, file), "utf8"))).toEqual([

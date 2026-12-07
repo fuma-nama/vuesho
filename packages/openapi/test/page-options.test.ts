@@ -1,4 +1,3 @@
-// The options of `createOpenAPIPage()` and the parts that `components` replaces, as the server renders a page.
 import { expect, test } from "vitest";
 import { defineComponent, h, type FunctionalComponent, type PropType } from "vue";
 import { createSite } from "vuesho/config";
@@ -16,7 +15,6 @@ import type { OperationLayoutProps } from "../src/client";
 import { createOpenAPIPage } from "../src/ui";
 import { documentData, museum, openapiEntry, renderPage } from "./render";
 
-/** A document with an operation and a webhook. */
 const notes: Document = {
   openapi: "3.2.0",
   info: { title: "Notes", version: "1.0.0" },
@@ -64,7 +62,6 @@ async function render(
   return renderPage(Page, props, await documentData(notes));
 }
 
-/** The ids of the headings a page renders, in order. */
 const headingIds = (html: string) =>
   [...html.matchAll(/<h\d[^>]* id="([^"]+)"/g)].map((match) => match[1]);
 
@@ -75,7 +72,6 @@ test("`showResponseSchema: false` leaves out the fields of the responses", async
   ]);
 });
 
-/** A layout that renders its slots in the order of `names`, each in an element that names it. */
 const layoutOf =
   <P = object>(layout: string, names: string[]): FunctionalComponent<P> =>
   (_props, { slots }) =>
@@ -85,7 +81,6 @@ const layoutOf =
       names.map((name) => h("div", { "data-slot": name }, slots[name]?.())),
     );
 
-/** The layouts, the slots and the ids of the headings that a page rendered, in order. */
 const slotsOf = (html: string) =>
   [...html.matchAll(/data-(layout|slot)="([^"]+)"|<h\d[^>]* id="([^"]+)"/g)].map((match) =>
     match[3] ? `#${match[3]}` : `${match[1]}:${match[2]}`,
@@ -101,7 +96,6 @@ test("the layouts of `components` receive the parts of the page as slots, in the
       (props, { slots }) =>
       () =>
         h("main", { "data-layout": "page" }, [
-          // The webhooks first, which the default layout renders last.
           ...(props.webhooks ?? []).map((item) => slots.webhook?.({ item })),
           ...(props.operations ?? []).map((item) => slots.operation?.({ item })),
         ]),
@@ -153,13 +147,13 @@ test("a page of a `ja` site has the texts of the UI in Japanese", async () => {
   }).plugins(openapiPlugin());
   const get = serve(site, { app: createContentSite(openapiEntry()) });
   const html = await (await get("/ja/createSpecialEvent")).text();
-  // The text of the link of a heading, after the marks of the fragments of its slots.
   const heading = (id: string) =>
     new RegExp(`id="${id}"[^>]*><a[^>]*>(?:<!--[^>]*-->)*([^<]*)`).exec(html)?.[1];
-  const { ja } = openapiPlugin().translations as Record<string, Record<string, string>>;
+  const load = openapiPlugin().translations!.ja as () => Promise<Record<string, string>>;
+  const ja = await load();
   expect([heading("authorization"), heading("request-body"), heading("response-body")]).toEqual([
-    ja!["Authorization(operation page)"],
-    ja!["Request Body(operation page)"],
-    ja!["Response Body(operation page)"],
+    ja["Authorization(operation page)"],
+    ja["Request Body(operation page)"],
+    ja["Response Body(operation page)"],
   ]);
 });

@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 елемент",
+  "Add Item(story arguments form)": "Добавяне на елемент",
+  "Back(story controls)": "Назад",
+  "Breadcrumb(story controls)": "Навигационна пътека",
+  "Encountered error when rendering the component.(story error boundary)": "Възникна грешка при изобразяването на компонента.",
+  "Enter value(story arguments form)": "Въведете стойност",
+  "Fullscreen(story controls)": "Цял екран",
+  "Not set(story arguments form)": "Не е зададено",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Премахнете елемента",
+  "Remove(story arguments form)": "Премахнете",
+  "Reset(story controls)": "Нулирайте",
+  "Reset(story error boundary)": "Нулирайте",
+  "Select(story arguments form)": "Изберете",
+  "Show Property(story arguments form)": "Покажете свойството",
+  "Switch Field(story controls)": "Сменете полето",
+  "Type(story arguments form)": "Тип",
+  "Unset(story arguments form)": "Премахнете стойността",
+  "Variant(story controls)": "Вариант",
+  "{count} items(story arguments form)": "{count} елемента"
+}

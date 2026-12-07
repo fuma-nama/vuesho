@@ -82,7 +82,6 @@ export function zbsearchPlugin<C extends AppShape = AppShape>({
     }),
     routes(fns) {
       createIndexRoutes(this, fns, options, async (indexes) => {
-        // ZBSearch is imported on the first index, so a server loads it only where it indexes.
         const [zbsearch, engine, database, pages] = await Promise.all([
           import("zbsearch"),
           import("./engine"),
@@ -101,6 +100,14 @@ export function zbsearchPlugin<C extends AppShape = AppShape>({
         // The insert of a plugin can be async, like one that fills `embeddings`. A batch has the size of the default
         // of `insertMultiple()`, so a site without plugins indexes as it does with it.
         await zbsearch.insertMultipleAsync(db, toDocuments(pages) as never, { batchSize: 1000 });
+
+        // The index is complete, so its compact segments take less memory and a smaller export. Custom components of
+        // the index can't be frozen.
+        try {
+          zbsearch.freeze(db);
+        } catch (error) {
+          if ((error as { code?: unknown }).code !== "FREEZE_NOT_SUPPORTED") throw error;
+        }
 
         return {
           export: (): ZBSearchIndex => ({

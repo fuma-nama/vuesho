@@ -1,4 +1,4 @@
-// Ported from `packages/json-schema/src/react/client.tsx` of Fumadocs at `@fumadocs/json-schema@0.3.6`.
+// Ported from `packages/json-schema/src/react/client.tsx` of Fumadocs.
 import {
   computed,
   defineComponent,
@@ -57,7 +57,6 @@ export interface SchemaUIProviderProps {
 interface PathEntry {
   name: string;
   $ref: string;
-  /** The values of the unions, by depth. */
   selected?: string[];
 }
 
@@ -67,7 +66,6 @@ interface State {
 }
 
 const SchemaUIKey: InjectionKey<SchemaUIState> = Symbol.for("fd-schema-ui");
-/** The roots that already restored their path from the URL. */
 const restored = new Set<string>();
 
 /**
@@ -95,7 +93,6 @@ export const SchemaUIProvider = defineComponent({
       if (restored.has(id)) return;
       const url = new URL(window.location.href);
       const param = url.searchParams.get("path");
-      // The id is compared percent-encoded, like the hash of `getLink()`.
       if (url.hash !== new URL(`#${id}`, url).hash || !param) return;
 
       const path = decodePath(param);
@@ -130,18 +127,15 @@ export const SchemaUIProvider = defineComponent({
 
 export function useSchemaUI(): SchemaUIState {
   const ctx = inject(SchemaUIKey, null);
-  if (!ctx)
+  if (!ctx) {
     throw new Error(
       "[Vuesho] `useSchemaUI()` is called outside `<SchemaUIProvider>`: call it in a component under it.",
     );
+  }
 
   return ctx;
 }
 
-/**
- * Gives the items of `entries`, unless a schema is missing. Schemas are read in the order of the UI, since `refs` may
- * generate a schema only after the one it is opened from.
- */
 function resolvePath(
   refs: SchemaUIGeneratedData["refs"],
   entries: PathEntry[],
@@ -167,7 +161,6 @@ function resolvePath(
         value,
         select: (value) =>
           setState(({ path, highlighted }) => ({
-            // The selections of the unions after it belong to the previous member, so they are dropped.
             path: path.with(index, {
               ...path[index]!,
               selected: [...values.slice(0, depth), value],

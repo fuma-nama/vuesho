@@ -2,7 +2,7 @@ import type { I18nConfig } from "vuesho/i18n";
 import type { MintlifyDocsJson, MintlifyLanguage } from "./docs-json";
 import { VueshoError } from "vuesho/config";
 
-/** The names of the languages of Mintlify, by their codes, from `@fumapress/mintlify`. */
+// From `@fumapress/mintlify`.
 const LANGUAGE_LABELS: Record<string, string> = {
   en: "English",
   cn: "Chinese",
@@ -41,21 +41,16 @@ export interface MintlifyI18nOptions {
   defaultLanguage?: string;
 }
 
-/** The languages of `navigation.languages` of `docs.json`. */
 export function getMintlifyLanguages(docs: MintlifyDocsJson): MintlifyLanguage[] {
   return docs.navigation.languages ?? docs.navigation.global?.languages ?? [];
 }
 
 interface MintlifyI18n {
-  /** The `i18n` of `createSite()`, without `navigation.languages`. */
   i18n?: I18nConfig<string>;
-  /** The name of each language of the site, for `site.languages` of `.config()`. */
   languages?: Record<string, { label: string }>;
-  /** The language of `docs.json` of a language of the site, or else its default language. */
   languageOf(lang: string | undefined): MintlifyLanguage | undefined;
 }
 
-/** The languages of the site, from `navigation.languages` of `docs.json`. */
 export function createMintlifyI18n(
   docs: MintlifyDocsJson,
   { localeMap = {}, defaultLanguage }: MintlifyI18nOptions,

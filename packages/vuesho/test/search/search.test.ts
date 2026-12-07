@@ -37,7 +37,6 @@ import { setIndexModules } from "./minisearch-modules";
 import acmeSearch, { type AcmeIndex } from "../fixtures/acme-search/engine";
 import { getSearchDialogProps, serve, type ServeOptions } from "@vuesho/testing/serve";
 
-// The modules of `minisearchPlugin()` and `zbsearchPlugin()` are those of the test that sets them.
 afterEach(() => {
   setIndexModules(undefined);
   setDatabaseModules(undefined);
@@ -75,7 +74,6 @@ const structured: Record<string, StructuredData> = {
   },
 };
 
-/** the headings and text of each page, as a content source gives them */
 const content: Plugin = {
   name: "content",
   getPageStructuredData: (page) => structured[page.url],
@@ -87,20 +85,16 @@ const engines = {
   zbsearch: { plugin: zbsearchPlugin, client: zbsearch },
 };
 
-/** the theme of the app, built with the plugins of the site */
 const theme = { bodies: {} };
 const pagesOf = (results: SortedResult[]) =>
   results.filter((result) => result.type === "page").map((result) => result.url);
 
-/** the site with the search plugin of an engine in place of the default one, and the app built with its theme */
 function siteOf(plugin: Plugin<any> | Plugin<any>[], options: ServeOptions = {}) {
   return serve(createSite({ files }).plugins(content, plugin), { theme, ...options });
 }
 
-/** the props of the dialog of the search plugin of a site in a language, from the site data */
 const dialogOf = (get: ReturnType<typeof serve>, lang = "en") => getSearchDialogProps(get, lang);
 
-/** the search of the browser over the index of a static plugin */
 async function staticSearch(
   get: ReturnType<typeof serve>,
   client: (index: any) => SearchFunction | Promise<SearchFunction>,
@@ -111,7 +105,6 @@ async function staticSearch(
   return client(await response.json());
 }
 
-/** the results of the search API of a dynamic plugin */
 const fetchResults = async (
   get: ReturnType<typeof serve>,
   query: string,
@@ -121,7 +114,6 @@ for (const [name, { plugin, client }] of Object.entries(engines)) {
   test(`${name}: a static index the browser searches, with headings, texts and breadcrumbs`, async () => {
     const get = siteOf(plugin());
     expect(await dialogOf(get)).toEqual({ type: "static" });
-    // the build generates the index, and there is no API
     expect((await get.build()).paths).toContain("/_vuesho/search/en.json");
     expect((await get("/_vuesho/search/en")).status).toBe(404);
 
@@ -143,7 +135,6 @@ for (const [name, { plugin, client }] of Object.entries(engines)) {
 
   test(`${name}: on demand, the server searches, with the results of the browser`, async () => {
     const get = siteOf(plugin({ render: "dynamic" }));
-    // a path of the site, which the dialog requests with the base path
     expect(await dialogOf(get)).toEqual({ type: "fetch" });
     expect((await get("/_vuesho/search/en.json")).status).toBe(404);
 
@@ -188,8 +179,6 @@ for (const [name, { plugin, client }] of Object.entries(engines)) {
 }
 
 test("a site with only its pages finds the words of Chinese and Japanese, in the browser and on the server", async () => {
-  // Pages in Chinese and Japanese, which have no spaces between words, on a site of the default language, English,
-  // with the recommended preset and no search options.
   const cjk: Files = [
     { type: "page", path: "deploy.md", data: { title: "部署静态网站" } },
     { type: "page", path: "build.md", data: { title: "静的ビルド" } },
@@ -202,8 +191,6 @@ test("a site with only its pages finds the words of Chinese and Japanese, in the
         ? { headings: [], contents: [{ content: "出力をホストに置きます。" }] }
         : undefined,
   };
-  // a list of files is a static source, whose index the browser searches, and a function of them a dynamic one, whose
-  // pages the server searches
   const site = (input: Files | (() => Files)) =>
     serve(createSite({ files: input as never }).plugins(text, recommendedPreset()), { theme });
   const browser = await staticSearch(site(cjk), minisearch);
@@ -236,7 +223,6 @@ test("of two search plugins, the later one wins: its index routes, its dialog an
   expect(data.rootProps).toMatchObject({ search: { options: { delayMs: 2 } } });
 });
 
-/** the pages of two languages, each tagged by its folder */
 const i18nFiles: Files = [
   { type: "page", path: "guide/install.md", data: { title: "Install" } },
   { type: "page", path: "guide/deploy.md", data: { title: "Deploy the site" } },
@@ -253,17 +239,12 @@ const tagged = {
   }),
 };
 
-/**
- * The search of a site in two languages with the plugin of an engine, as its dialog searches: `client`, the module of
- * the engine, over the index of a static plugin, or the API of a dynamic one
- */
 function searcherOf(
   plugin: Plugin<any> | Plugin<any>[],
   client?: (index: any) => SearchFunction | Promise<SearchFunction>,
   input: Files | (() => Files) = i18nFiles,
 ) {
   const get = serve(
-    // a list of files is a static source, a function of them a dynamic one
     createSite(
       { files: input as never },
       { i18n: defineI18n({ languages: ["en", "cn"], defaultLanguage: "en" }) },
@@ -295,7 +276,6 @@ for (const [name, { plugin, client }] of Object.entries(engines)) {
         "/en/guide/install",
         "/en/reference/install",
       ]);
-      // a page without a translation shows in the fallback language, at its URL in the language
       expect(pagesOf(await find("install", { lang: "cn" })).toSorted()).toEqual([
         "/cn/guide/install",
         "/cn/reference/install",
@@ -345,7 +325,6 @@ test("a search on the server reads the content of the request: a new loader buil
   const find = searcherOf([plugin, capture], undefined, () => input);
   expect(pagesOf(await find("deploy"))).toEqual(["/en/guide/deploy"]);
   expect(pagesOf(await find("site"))).toEqual(["/en/guide/deploy"]);
-  // the pages of English, made once
   expect(indexed).toBe(3);
 
   input.push({ type: "page", path: "guide/host.md", data: { title: "Deploy to a host" } });
@@ -393,7 +372,6 @@ test("a page with several tags from `buildIndex` has each of them on its heading
       content: "Node.js 24 or later is required.",
     },
   ]);
-  // A page without a tag is left out of a search by tag.
   expect(await search("static", { tag: ["guide"] })).toEqual([]);
   expect(pagesOf(await search("static", {}))).toEqual(["/guide/deploy"]);
 });
@@ -452,13 +430,19 @@ for (const [name, { plugin, client }] of Object.entries(engines)) {
 }
 
 test("zbsearch: the options of the search reach the browser with the index", async () => {
-  // a typo, which only a tolerance of one edit matches
   expect(await (await staticSearch(siteOf(zbsearchPlugin()), zbsearch))("instalation", {})).toEqual(
     [],
   );
   const plugin = zbsearchPlugin({ search: { tolerance: 1 } });
   const search = await staticSearch(siteOf(plugin), zbsearch);
   expect(pagesOf(await search("instalation", {}))).toEqual(["/guide/install"]);
+});
+
+test("zbsearch: the index is frozen into compact segments, which the browser loads", async () => {
+  const get = siteOf(zbsearchPlugin());
+  const index = await (await get("/_vuesho/search/en.json")).json();
+  expect(JSON.stringify(index)).toContain('"frozen"');
+  expect(pagesOf(await (await zbsearch(index))("Deploy", {}))).toContain("/guide/deploy");
 });
 
 test("flexsearch: the options of the index of a language reach the browser with it", async () => {
@@ -469,7 +453,6 @@ test("flexsearch: the options of the index of a language reach the browser with 
 });
 
 test("flexsearch: an `Encoder` of FlexSearch searches on the server", async () => {
-  // A filter of its own, which leaves "deploy" out of the index.
   const encoder = new Encoder({ filter: (term: string) => term !== "deploy" });
   await expect(
     siteOf(flexsearchPlugin({ document: { encoder } }))("/_vuesho/search/en.json"),
@@ -480,12 +463,10 @@ test("flexsearch: an `Encoder` of FlexSearch searches on the server", async () =
 });
 
 test('zbsearch: plugins of the database from a module fill `embeddings`, and a search takes `mode: "vector"`, in the browser and on the server', async () => {
-  // Vectors by meaning, which put "server" next to "host": a search by words finds no page with "server".
   const vectorOf = (text: string) =>
     Array.from({ length: 512 }, (_, i) => Number(i === (/host|server/i.test(text) ? 0 : 1)));
   const embeddings: ZBSearchPlugin = {
     name: "embeddings",
-    // A model of embeddings answers later, so the database waits for the insert.
     async beforeInsert(_db, _id, doc) {
       await Promise.resolve();
       doc.embeddings = vectorOf(String(doc.content));
@@ -523,7 +504,6 @@ test("minisearch: a typo, and a word of a name with dots, find their page", asyn
   const search = await staticSearch(siteOf(minisearchPlugin()), minisearch);
   expect(pagesOf(await search("instalation", {}))).toEqual(["/guide/install"]);
 
-  // `Intl.Segmenter` keeps `vi.useFakeTimers` as one word, where a reader looks for the name after the dot.
   const api: SearchIndex = {
     id: "/api",
     url: "/api",
@@ -542,7 +522,6 @@ test("minisearch: a typo, and a word of a name with dots, find their page", asyn
 });
 
 test("minisearch: the stemmer of a module stems the pages and the queries in their language, in the browser and on the server", async () => {
-  // Neither a prefix nor a typo of two letters reaches "upload" from "uploading", which the stemmer makes match.
   expect(
     await (
       await staticSearch(siteOf(minisearchPlugin()), minisearch)
@@ -571,7 +550,6 @@ test("minisearch: a stemmer that no Vite serves fails the index, naming where it
 });
 
 test("zbsearch: the tokenizer and the components of modules make the database, in the browser and on the server", async () => {
-  // Without a stemmer, a plural doesn't match its singular, which a stemmer that drops a final "s" makes match.
   expect(await (await staticSearch(siteOf(zbsearchPlugin()), zbsearch))("uploads", {})).toEqual([]);
   const tokenizer = { stemming: true, stemmer: (word: string) => word.replace(/s$/, "") };
 
@@ -581,7 +559,6 @@ test("zbsearch: the tokenizer and the components of modules make the database, i
   ] as const) {
     setDatabaseModules(modules);
     const index = await (await siteOf(zbsearchPlugin(options))("/_vuesho/search/en.json")).json();
-    // The index holds the database only: the browser makes it with the same modules.
     expect(Object.keys(index)).not.toContain("tokenizer");
     expect(pagesOf(await zbsearch(index)("uploads", {}))).toEqual(["/guide/deploy"]);
     const server = siteOf(zbsearchPlugin({ ...options, render: "dynamic" }));
@@ -641,7 +618,6 @@ test("`additionalIndexes` adds records that aren't pages to the index of each la
   expect(pagesOf(await search("install", {}))).toEqual(["/guide/install"]);
   expect(languages).toEqual(["en"]);
 
-  // A service receives them with the indexes of the pages.
   const urls: string[] = [];
   const service: Plugin = {
     name: "service",
@@ -659,7 +635,6 @@ test("`additionalIndexes` adds records that aren't pages to the index of each la
 });
 
 test("a search engine of a package is a plugin from public entries, with the theme of its dialog", async () => {
-  // typed by the declarations of the build, as a package sees them, and these tests by the sources
   const get = siteOf(acmeSearchPlugin() as Plugin);
   const index = await (await get("/_vuesho/search/en.json")).json();
   expect(index.map((page: { title: string }) => page.title)).toEqual([
@@ -669,10 +644,8 @@ test("a search engine of a package is a plugin from public entries, with the the
     "Plugins",
   ]);
   expect(await dialogOf(get)).toEqual({ type: "static" });
-  // the routes of the built-in engines: on demand, the server searches with the engine
   const server = siteOf(acmeSearchPlugin({ render: "dynamic" }) as Plugin);
   expect(pagesOf(await fetchResults(server, "query=static"))).toEqual(["/guide/deploy"]);
-  // its plugin brings its theme: a server whose app was built without it fails to start
   const unbuilt = serve(createSite({ files }).plugins(content, acmeSearchPlugin()), {
     theme: { ...theme, plugins: [] },
   });
@@ -710,7 +683,6 @@ test("a static output generates the index, and fails with a search on the server
 test("the index routes give the engine a reader of the indexes, so an engine that searches elsewhere reads no page", async () => {
   let indexed = 0;
   const searched: unknown[] = [];
-  // the engine of a hosted store, like Mixedbread's, which searches the store in the language of its route
   const store: Plugin = {
     name: "store",
     rootProps: createSearchRootProps({}, function () {
@@ -756,8 +728,6 @@ test("the index routes give the engine a reader of the indexes, so an engine tha
 });
 
 test("index routes apart from the dialog, at a path of their own, beside the search of the site", async () => {
-  // A feature that searches the titles of the pages with the engine of a package, like the tools of agents: its
-  // routes, and the values that its part in the browser reads, are its own.
   const titles = (render: "static" | "dynamic"): Plugin => ({
     name: "titles",
     routes(fns) {
@@ -777,7 +747,6 @@ test("index routes apart from the dialog, at a path of their own, beside the sea
     },
   });
 
-  // The site starts, so the feature made no dialog of its own beside the one of the search plugin.
   const get = siteOf([zbsearchPlugin(), titles("static")]);
   expect(await (await get("/_titles.json")).json()).toEqual({ type: "static" });
   const index: AcmeIndex = await (await get("/_titles/en.json")).json();
@@ -796,8 +765,6 @@ test("index routes apart from the dialog, at a path of their own, beside the sea
 });
 
 test("the dialog of each language gets the options of the plugin for the dialog, then the values of its language", async () => {
-  // The options of a search service, with what its dialog doesn't read: the options of the root and of the index, and
-  // the key that the build writes with, which stays on the server.
   const input: SearchOptions & { writeApiKey: string } = {
     tags: [{ name: "Guide", value: "guide" }],
     defaultTag: "guide",
@@ -852,7 +819,6 @@ test("a build with the write key gives the upload of a service the key, and the 
     {
       key: "write-key",
       lang: "en",
-      // with the folders of the page tree, and without the page `filter` leaves out
       pages: expect.arrayContaining([
         { url: "/" },
         { url: "/guide/install", breadcrumbs: ["Guide"] },
@@ -877,7 +843,6 @@ test("a key from a variable the build doesn't have leaves the index of a service
       "[Vuesho] `writeApiKey` of `servicePlugin()` is empty, so the build left the index as it is: give it the key, like from an environment variable of the build, to upload the index.",
     );
 
-    // Without the option, the site searches an index it fills itself.
     warn.mockClear();
     await siteOf(service({})).build();
     expect(uploaded).toEqual([]);
@@ -896,7 +861,6 @@ test("a search index as a document of the search services of Fumadocs, with its 
     breadcrumbs: ["Guide"],
     tag: ["guide", "v2"],
     structuredData: structured["/guide/install"]!,
-    // a field of the site's own, from `buildIndex`
     version: "v2",
   };
   expect(toServiceDocument(index)).toStrictEqual({
@@ -909,7 +873,6 @@ test("a search index as a document of the search services of Fumadocs, with its 
       url: "/guide/install",
       structured: {
         headings: [{ id: "requirements", content: "Requirements" }],
-        // Fumadocs types `heading` as a key of every text, `undefined` before the first heading.
         contents: [
           { heading: "requirements", content: "Node.js 24 or later is required." },
           { heading: undefined, content: "Run the install command of your package manager." },

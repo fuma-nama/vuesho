@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The page of a changelog renders on the server in the home layout, with the content of its entries, and hydrates in
-// the browser without a warning. `hydration/server-entry.ts` does the server half.
 import { expect, onTestFinished, test, vi } from "vitest";
 import { nextTick } from "vue";
 import { createContentSite } from "@vuesho/testing/app";
@@ -15,12 +13,10 @@ const buttonOf = (container: Element, text: string) =>
   [...container.querySelectorAll("button")].find((button) => button.textContent?.trim() === text)!;
 
 test("the changelog shows the content of its newest entries, filters them, and loads more", async () => {
-  // The date range picker opens on the month of today.
   vi.setSystemTime(new Date("2026-08-15T00:00:00.000Z"));
   onTestFinished(() => void vi.useRealTimers());
   const { container } = await hydrate("changelog", createContentSite(entry), "#nd-home-layout");
   expect(container.querySelector("h1")?.textContent?.trim()).toBe("Changelog");
-  // The first page of the timeline, newest first, grouped by month.
   expect(notes(container)).toEqual(Array.from({ length: 10 }, (_, i) => `Notes of v${11 - i}.`));
   expect(container.querySelector("section h2")?.textContent?.trim()).toBe("August 2026");
 
@@ -37,11 +33,9 @@ test("the changelog shows the content of its newest entries, filters them, and l
     "Notes of v3.",
     "Notes of v1.",
   ]);
-  // The entries shown again load their content anew, and the list keeps the entries that "Load more" added.
   buttonOf(container, "Clear Filters").click();
   await vi.waitFor(() => expect(notes(container)).toHaveLength(12));
 
-  // The date range picker filters the entries by the days between the two days picked.
   buttonOf(container, "All time").click();
   await vi.waitFor(() => expect(document.querySelector('[role="dialog"] h2')).not.toBeNull());
   const dialog = document.querySelector('[role="dialog"]')!;
@@ -67,11 +61,9 @@ test("the timeline of Fumadocs groups releases by month, with their versions and
     "",
     "Notes of 1.0.0",
   ]);
-  // An image of the notes is a plain `img`, as the source renders it, not the image of the components module.
   expect(container.querySelector("#vuesho\\@1\\.1\\.0 .prose")?.innerHTML).toContain(
     '<img src="https://user-images.example.com/screenshot.png" alt="Screenshot">',
   );
-  // A version that is the title of its release isn't repeated.
   expect(container.querySelector("#vuesho\\@1\\.1\\.0 span.font-mono")).toBeNull();
   expect(container.querySelector("#v1 span.font-mono")?.textContent?.trim()).toBe("vuesho@1.0.0");
   expect(container.querySelector("#vuesho\\@1\\.1\\.0 h3 a")?.getAttribute("href")).toBe(

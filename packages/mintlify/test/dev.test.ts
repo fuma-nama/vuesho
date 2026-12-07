@@ -5,9 +5,6 @@ import type { Plugin as VitePlugin } from "vite";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { createMintlify } from "../src";
 
-// `docs.json` sets the languages, the theme and the page tree of a site, which only a start applies, so in development an
-// edit of it or of a file of its `$ref`s restarts the dev server through the Vite plugin of `mintlify.plugin()`, and of
-// no other file.
 test("in development, an edit of docs.json or of a file of its `$ref`s restarts the dev server, which reads it again", async () => {
   const root = mkdtempSync(path.join(os.tmpdir(), "vuesho-mintlify-dev-"));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
@@ -37,7 +34,6 @@ test("in development, an edit of docs.json or of a file of its `$ref`s restarts 
 
   expect(edit("docs.json")).toEqual([]);
   expect(edit("navigation.json")).toEqual([]);
-  // Once per edit, for the environment of the browser.
   edit("docs.json", "ssr");
   edit("content/intro.mdx");
   expect(restart).toHaveBeenCalledTimes(2);

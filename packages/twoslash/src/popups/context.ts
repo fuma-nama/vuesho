@@ -1,11 +1,5 @@
 import { reactive } from "vue";
 
-/**
- * Vuesho's popups of Twoslash, for triggers in the HTML of the code. Listeners on the document open the popup of a
- * trigger as each `Popup` of `../ui/popup` opens its own, with its delays, and one popup is open at a time.
- */
-
-/** A popover of the page, and the trigger it shows the popup of. */
 export interface PopupSlot {
   trigger?: HTMLElement;
   html: string;
@@ -13,15 +7,13 @@ export interface PopupSlot {
 }
 
 export interface PopupState {
-  /** The block that renders the popovers: the first one mounted. */
-  leader?: symbol;
+  renderingBlock?: symbol;
   /** Two popovers, so the popup that closes animates out while the next one animates in. */
   slots: PopupSlot[];
 }
 
 let state: PopupState | undefined;
 
-/** The popovers of the page, which the first block mounted in the browser creates. */
 export function getPopupState(): PopupState {
   return (state ??= reactive({
     slots: [
@@ -36,8 +28,7 @@ const blocks = new Map<symbol, string>();
 
 const openDelay = 200;
 const closeDelay = 100;
-/** The next popup to open closes this one. */
-let opening: HTMLElement | undefined;
+let hoverOpened: HTMLElement | undefined;
 const timers = new WeakMap<HTMLElement, { open?: number; close?: number }>();
 
 function getTimers(trigger: HTMLElement) {
@@ -53,21 +44,27 @@ function getTimers(trigger: HTMLElement) {
 /** The popover that closed last may still animate out, so the other one is reused first. */
 const closedAt = new WeakMap<PopupSlot, number>();
 
+function pickSlot(slots: PopupSlot[], trigger: HTMLElement): PopupSlot {
+  const own = slots.find((slot) => slot.trigger === trigger);
+  if (own) return own;
+
+  let earliestClosed: PopupSlot | undefined;
+  for (const slot of slots) {
+    if (slot.open) continue;
+    if (!earliestClosed || (closedAt.get(slot) ?? 0) < (closedAt.get(earliestClosed) ?? 0)) {
+      earliestClosed = slot;
+    }
+  }
+
+  return earliestClosed ?? slots[0]!;
+}
+
 function show(trigger: HTMLElement) {
   const html = contents.get(trigger.id);
   if (html === undefined) return;
 
   const { slots } = getPopupState();
-  // The slot of the trigger, or else the closed one that closed first, or else the first.
-  let slot = slots.find((each) => each.trigger === trigger);
-  if (!slot) {
-    for (const each of slots) {
-      if (each.open) continue;
-      if (!slot || (closedAt.get(each) ?? 0) < (closedAt.get(slot) ?? 0)) slot = each;
-    }
-  }
-
-  Object.assign(slot ?? slots[0]!, { trigger, html, open: true });
+  Object.assign(pickSlot(slots, trigger), { trigger, html, open: true });
 }
 
 export function hide(trigger: HTMLElement) {
@@ -86,12 +83,12 @@ export function openPopupOnHover(trigger: HTMLElement, e: PointerEvent) {
   if (timer.close) clearTimeout(timer.close);
 
   const openPopup = () => {
-    if (opening) hide(opening);
-    opening = trigger;
+    if (hoverOpened) hide(hoverOpened);
+    hoverOpened = trigger;
     show(trigger);
   };
 
-  if (opening) {
+  if (hoverOpened) {
     openPopup();
     return;
   }
@@ -107,11 +104,10 @@ export function closePopupOnLeave(trigger: HTMLElement, e: PointerEvent) {
 
   timer.close = window.setTimeout(() => {
     hide(trigger);
-    opening = undefined;
+    hoverOpened = undefined;
   }, closeDelay);
 }
 
-/** The trigger of a popup that an event's target is in. */
 function findTrigger(target: EventTarget | null) {
   const trigger =
     target instanceof Element ? target.closest<HTMLElement>("button.twoslash-hover") : null;
@@ -128,7 +124,6 @@ function onPointerOut(e: PointerEvent) {
   if (trigger && !trigger.contains(e.relatedTarget as Node | null)) closePopupOnLeave(trigger, e);
 }
 
-/** A click toggles the popup of a trigger, as the trigger of a popover does. */
 function onClick(e: MouseEvent) {
   const trigger = findTrigger(e.target);
   if (!trigger) return;
@@ -138,7 +133,6 @@ function onClick(e: MouseEvent) {
   else show(trigger);
 }
 
-/** The trigger of the popup `i` has the id `${id}-${i}`. */
 export function register(block: symbol, id: string, popups: string[]) {
   if (blocks.size === 0) {
     document.addEventListener("pointerover", onPointerOver);
@@ -148,13 +142,12 @@ export function register(block: symbol, id: string, popups: string[]) {
 
   blocks.set(block, id);
   popups.forEach((html, i) => contents.set(`${id}-${i}`, html));
-  getPopupState().leader ??= block;
+  getPopupState().renderingBlock ??= block;
 }
 
 export function unregister(block: symbol) {
   const id = blocks.get(block);
   blocks.delete(block);
-  // The popups of the block go, unless another block has the same code.
   let shared = false;
   for (const other of blocks.values()) {
     if (other !== id) continue;
@@ -172,7 +165,7 @@ export function unregister(block: symbol) {
   for (const slot of state.slots) {
     if (slot.trigger && !contents.has(slot.trigger.id)) slot.open = false;
   }
-  if (state.leader === block) state.leader = blocks.keys().next().value;
+  if (state.renderingBlock === block) state.renderingBlock = blocks.keys().next().value;
 
   if (blocks.size === 0) {
     document.removeEventListener("pointerover", onPointerOver);

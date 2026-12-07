@@ -1,14 +1,12 @@
 import { expect, test, vi } from "vitest";
 import { createAPIDocuments, type DocumentInput, type PageEntry } from "@vuesho/api-docs/server";
 
-/** The descriptor of an integration without pages. */
 const none = {
   name: "test",
   entries: () => [],
   page: () => ({ props: {}, meta: {} }),
 };
 
-/** The load of these documents gives back what it loads from. */
 const storeOf = (input: DocumentInput<object>) =>
   createAPIDocuments({
     ...none,
@@ -98,7 +96,6 @@ test("in development, a document loads on each read", async () => {
   }
 });
 
-/** A document of a folder of two pages and a page. */
 const entries: PageEntry[] = [
   {
     type: "group",
@@ -131,7 +128,6 @@ const documentsOf = (load: () => Promise<object> = async () => ({})) =>
 
 test("a page per entry, shared with every language, with its description", async () => {
   const files = await documentsOf().staticSource({ baseDir: "api" }).files();
-  // The browser receives the data as JSON, without what the plugin reads.
   expect(JSON.parse(JSON.stringify(files))).toEqual([
     {
       type: "page",
@@ -161,10 +157,10 @@ test("`meta` gives each folder a meta file, with the pages in their order, or wi
       .map((file) => file.data);
 
   expect(await metaOf(true)).toEqual([
-    { title: "Pets", description: "Everything about pets", pages: ["list", "create"] },
     { title: undefined, description: undefined, pages: ["pets", "health"] },
+    { title: "Pets", description: "Everything about pets", pages: ["list", "create"] },
   ]);
-  expect((await metaOf({ folderStyle: "separator" }))[1]).toMatchObject({
+  expect((await metaOf({ folderStyle: "separator" }))[0]).toMatchObject({
     pages: ["---Pets---", "...pets", "health"],
   });
 });
@@ -183,4 +179,44 @@ test("a dynamic source reads the documents each time, and keeps the files of a d
   expect(load).toHaveBeenCalledTimes(3);
   expect(same[0]).toBe(first[0]);
   expect(changed[0]).not.toBe(first[0]);
+});
+
+test("documents that share a folder give it one meta file, with each entry once, in the order they first appear", async () => {
+  const store = createAPIDocuments({
+    name: "test",
+    kind: "test document",
+    input: { v1: async () => ({}), v2: async () => ({}) },
+    load: async (value) => value as object,
+    entries: (id): PageEntry[] =>
+      id === "v1"
+        ? entries
+        : [
+            {
+              type: "group",
+              path: "pets",
+              info: { title: "Pets" },
+              entries: [{ type: "operation", path: "pets/delete.md", info: { title: "Delete" } }],
+            },
+            { type: "page", path: "health.md", info: { title: "Health" } },
+            { type: "page", path: "status.md", info: { title: "Status" } },
+          ],
+    page: () => ({ props: {}, meta: {} }),
+  });
+  const metaOf = async (files: { type: string; path: string; data: unknown }[]) =>
+    files.filter((file) => file.type === "meta").map(({ path, data }) => ({ path, data }));
+  const expected = [
+    { path: "meta.json", data: { pages: ["pets", "health", "status"] } },
+    {
+      path: "pets/meta.json",
+      data: { title: "Pets", pages: ["list", "create", "delete"] },
+    },
+  ];
+
+  expect(await metaOf(await store.staticSource({ meta: true }).files())).toMatchObject(expected);
+  const dynamic = store.dynamicSource({ meta: true }).files as () => Promise<never[]>;
+  expect(await metaOf(await dynamic())).toMatchObject(expected);
+  expect(await metaOf(await dynamic())).toMatchObject(expected);
+  expect(
+    (await metaOf(await store.staticSource({ meta: { folderStyle: "separator" } }).files()))[0],
+  ).toMatchObject({ data: { pages: ["---Pets---", "...pets", "health", "status"] } });
 });

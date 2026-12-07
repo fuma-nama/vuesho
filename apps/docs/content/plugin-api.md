@@ -158,6 +158,12 @@ function send(opinion: "good" | "bad") {
 
 A text's key is its English text with a note in parentheses, like `Good(feedback)`, and the site's [`ui.translations`](/i18n#ui-translations) override the plugin's texts.
 
+A language can load its texts lazily, so the server loads only the packs of the site's languages:
+
+```ts
+translations: { ja: () => import("./packs/ja.json").then((pack) => pack.default) },
+```
+
 To replace the whole UI of a plugin, a site gives it another `theme`:
 
 ```ts title="vuesho.config.ts"

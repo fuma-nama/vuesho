@@ -39,12 +39,13 @@ export function useTranslations({
     { note, variables }: Parameters<TranslateFunction>[1] = {},
   ) => {
     let text = lookup(translations?.value, rawText, [defaultNote, note]);
-    if (variables)
+    if (variables) {
       text = text.replaceAll(REGEX_VAR, (m, name: string) => {
         if (m[0] === "\\") return m.slice(1);
         if (name in variables) return variables[name]!;
         return m;
       });
+    }
     return text;
   };
   return Object.defineProperty(translate, "translations", {

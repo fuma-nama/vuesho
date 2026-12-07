@@ -27,7 +27,6 @@ const onSelect = (item: SearchItemType) => {
   emit("select", item);
 };
 provide(RootKey, {
-  // Only the input and the items read the active item, so only they render again when it changes.
   active: shallowRef<string | null>(null),
   open: toRef(props, "open"),
   search: toRef(props, "search"),

@@ -135,7 +135,7 @@ For alternatives in code, [code tabs](/markdown#code-tabs) are shorter.
 
 ### Steps
 
-Steps number a sequence of headings. With `stepsPlugin()` from `vuesho/markdown`, a heading that ends with `[step]` becomes a step. New sites don't include the plugin, so add it first:
+Steps number a sequence of headings. With `stepsPlugin()` from `vuesho/markdown`, a heading that ends with `[step]` or starts with a number like `1. Install` becomes a step. New sites don't include the plugin, so add it first:
 
 ```ts title="vuesho.config.ts"
 import { stepsPlugin } from "vuesho/markdown"; // [!code ++]
@@ -173,7 +173,7 @@ Create `content/index.md`.
 </Step>
 </Steps>
 
-Consecutive `[step]` headings of the same level form the steps, and a heading of that level or higher without `[step]` ends them. A step's ID ends with `-step`, like `install-the-package-step`. To set the ID yourself, add `[#id]` after `[step]`.
+Consecutive step headings at the same level form a group. A heading at that level or higher that isn't a step ends the group. The ID leaves out `[step]` and the number, like `install-the-package`. Set the ID yourself with `[#id]` after `[step]`.
 
 Without the plugin, write the same steps with `<Steps>` and `<Step>`:
 

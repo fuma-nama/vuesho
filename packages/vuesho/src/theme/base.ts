@@ -7,8 +7,6 @@ import Root from "./Root.vue";
  */
 const baseTheme: Theme = {
   Root,
-  // The not found page and the page of an error use the home layout, which only a URL without a page, or a page that
-  // failed, needs, so they load lazily.
   NotFound: () => import("./NotFound.vue"),
   ServerError: () => import("./ServerError.vue"),
 };

@@ -1,9 +1,5 @@
 import type { Highlighter } from "vuesho/highlight";
 
-/**
- * Wraps the `highlighter` prop like `createShikiHighlighter()` of the source. When the prop is a function,
- * `loadLanguage()` calls it once, and again after a failure, and loads the languages on the instance it resolves to.
- */
 export function createHighlighter(
   highlighter: Highlighter | (() => Highlighter | PromiseLike<Highlighter>),
 ): Highlighter {

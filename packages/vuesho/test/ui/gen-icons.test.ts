@@ -20,7 +20,6 @@ test("the icons a package imports from Lucide are generated in its `src/ui/icons
 
   expect(readFileSync(file, "utf8")).toContain('import { ThumbsUp, ThumbsDown } from "../icons";');
   const icons = readFileSync(path.join(dir, "src/ui/icons.ts"), "utf8");
-  // The module renders its icons itself, with Vue alone, and exports nothing else.
   expect(icons.match(/^import .+$/gm)).toEqual([
     'import { h, mergeProps, type FunctionalComponent, type SVGAttributes } from "vue";',
   ]);

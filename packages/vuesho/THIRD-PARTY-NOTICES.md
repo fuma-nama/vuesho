@@ -28,7 +28,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @fumadocs/tailwind 0.1.5, fumadocs-core 16.19.7
+## @fumadocs/tailwind 0.1.5, fumadocs-core 16.20.0
 
 ```text
 MIT License

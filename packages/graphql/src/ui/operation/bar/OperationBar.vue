@@ -7,10 +7,7 @@ import { KindLabel } from "../../components/badge";
 import { DirectiveRow } from "../../components/directive";
 import { TypeAnnotation } from "../../components/type-annotation";
 
-/**
- * The signature of the operation, like `QUERY customer(id: ID!): Customer`. The default slot holds actions, like the
- * trigger of the playground.
- */
+/** The signature of the operation, like `QUERY customer(id: ID!): Customer`. The default slot holds actions. */
 const props = defineProps<{ class?: HTMLAttributes["class"] } & /* @vue-ignore */ HTMLAttributes>();
 const slots = useSlots();
 const operation = useOperation();
@@ -28,12 +25,10 @@ const className = computed(() =>
 const signatureClassName = computed(() =>
   cn(
     "flex min-w-0 flex-1 flex-wrap overflow-x-auto py-1.5 text-[0.8125rem] leading-5 whitespace-pre [scrollbar-width:none]",
-    // A narrow bar gives the signature its own line under the actions.
     slots.default && "@max-lg:order-last @max-lg:basis-full @max-lg:pt-0 @max-lg:pb-1",
   ),
 );
-// The width of the signature on one line, with the padding of the names of the arguments.
-const signatureStyle = computed(() => {
+const oneLineSignatureStyle = computed(() => {
   const { field } = operation.value;
   let length = field.name.length + String(field.type).length + 2;
   for (const arg of field.args) length += arg.name.length + String(arg.type).length + 4;
@@ -53,7 +48,7 @@ const argumentNameClassName = (deprecated: boolean) =>
   <div :class="className">
     <div class="flex min-h-11 flex-wrap items-start gap-x-3 p-1.5 ps-3.5">
       <KindLabel :kind="operation.kind" class="text-xs leading-8" />
-      <code :style="signatureStyle" :class="signatureClassName"
+      <code :style="oneLineSignatureStyle" :class="signatureClassName"
         ><span
           ><span :class="nameClassName">{{ operation.field.name }}</span
           ><span v-if="operation.field.args.length > 0" class="text-fd-muted-foreground"

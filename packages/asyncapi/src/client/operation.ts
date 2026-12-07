@@ -1,4 +1,4 @@
-// Ported from `packages/asyncapi/src/operation.tsx` of Fumadocs at `@fumadocs/asyncapi@0.6.3`.
+// Ported from `packages/asyncapi/src/operation.tsx` of Fumadocs.
 
 import {
   computed,
@@ -62,13 +62,13 @@ export const OperationProvider = defineComponent({
     const resolved = computed(() => {
       const { dereferenced } = asyncapi.value.doc;
       const info = resolveOperation(dereferenced, props.id);
-      if (!info)
+      if (!info) {
         throw new Error(`[Vuesho] The operation ${props.id} isn't in the AsyncAPI document.`);
+      }
       const { channel } = info;
 
       return {
         info,
-        // A channel without servers is available on every server of the page.
         servers:
           channel.servers && channel.servers.length > 0
             ? getServers(dereferenced, channel)
@@ -96,10 +96,11 @@ export const OperationProvider = defineComponent({
 /** Gives the operation of the `<OperationProvider>` above, with its details resolved. */
 export function useOperation(): Readonly<Ref<OperationInfo>> {
   const ctx = inject(OperationKey, null);
-  if (!ctx)
+  if (!ctx) {
     throw new Error(
       "[Vuesho] `useOperation()` is called outside `<OperationProvider>`: call it in a component under it.",
     );
+  }
 
   return ctx;
 }
@@ -123,7 +124,6 @@ export function useChannelMessages(): ComputedRef<ChannelMessages> {
     const { dereferenced } = asyncapi.value.doc;
     const operation = info.value;
     const out = {} as ChannelMessages;
-    // Each is computed on its first read, since a page can have many operations on the same channel.
     lazy(out, "incoming", () => getChannelMessages(dereferenced, operation, true));
     lazy(out, "outgoing", () => getChannelMessages(dereferenced, operation, false));
 

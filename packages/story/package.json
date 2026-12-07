@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/story",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Stories of Vue components for Vuesho: a live preview with controls made from the types of its props",
   "keywords": [
     "Docs",
@@ -50,7 +50,7 @@
     "reka-ui": "^2.11.0"
   },
   "devDependencies": {
-    "@fumadocs/language": "^0.2.21",
+    "@fumadocs/language": "^0.2.22",
     "@types/node": "^26.6.6",
     "@types/ungap__structured-clone": "^1.2.0",
     "@vuesho/testing": "workspace:*",

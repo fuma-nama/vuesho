@@ -30,14 +30,12 @@ test("the OAuth page sends users back to the page that started the flow, with a 
     return { replaced: location.replace.mock.calls, stored: Object.fromEntries(stored) };
   };
 
-  // The answer is handed over in `sessionStorage`, not in the address of the page.
   expect(run("/docs/a")).toEqual({
     replaced: [["https://docs.example.com/docs/a"]],
     stored: {
       "vuesho-openapi-oauth-returned": "https://docs.example.com/_openapi/oauth.html?code=abc#x",
     },
   });
-  // It stays on the site, even for a path that looks like a protocol-relative URL.
   expect(run("//evil.example").replaced).toEqual([["https://docs.example.com//evil.example"]]);
   expect(run(null)).toEqual({ replaced: [], stored: {} });
 });

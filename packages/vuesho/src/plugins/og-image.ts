@@ -12,7 +12,6 @@ import { createCache } from "../site/cache";
 import type { HeadTag } from "../site/head";
 import { toPageFile, createPageFileRoute, warnWithoutBaseUrl } from "./site-files";
 import type { Awaitable, PageData } from "../site/types";
-// The type is declared next to the template, which passes it to `defineProps`.
 import type { OGImageProps } from "../theme/og/types";
 
 export type { OGImageProps };
@@ -36,7 +35,6 @@ const OG_IMAGE_JSON_SCHEMA = {
   additionalProperties: false,
 };
 
-/** The `ogImage` field of the frontmatter, an object of the strings `title` and `description`. */
 const ogImageField: StandardSchemaV1<unknown, OGImageTexts> = {
   "~standard": {
     version: 1,
@@ -60,7 +58,6 @@ const ogImageField: StandardSchemaV1<unknown, OGImageTexts> = {
   },
 };
 
-/** The texts of a page's image: those of `ogImage`, or the page's title and description. */
 function getTexts({ ogImage, title, description }: PageData & OwnPageData): OGImageTexts {
   return { title: ogImage?.title ?? title, description: ogImage?.description ?? description };
 }
@@ -96,7 +93,6 @@ type OGImageTypes = {
   pageData: OwnPageData;
 };
 
-// Takumi's own font draws Latin, so the images of other scripts draw with a Noto family of Google Fonts.
 const SCRIPT_FONTS: Record<string, string> = {
   Hans: "Noto Sans SC",
   Hant: "Noto Sans TC",
@@ -110,7 +106,6 @@ const SCRIPT_FONTS: Record<string, string> = {
   Grek: "Noto Sans",
 };
 
-/** The options of a language: the site's, with the fonts of its script when they give none. */
 async function readRenderOptions(
   own: OGImageRenderOptions,
   tag: string,
@@ -145,10 +140,6 @@ export function ogImagePlugin<C extends AppShape = AppShape>({
 }: OGImageOptions<NoInfer<C>> = {}): Plugin<C, OGImageTypes> {
   const toImagePath = (url: string) => toPageFile(url, `.${format}`);
 
-  /**
-   * The path of the image the plugin draws for a page, and its alt text: none for a page with `noindex`, or that
-   * `filter` leaves out. A page shown in the fallback language has the image of the page it shows.
-   */
   async function resolveImage(
     ctx: Context<C>,
     env: HeadEnv<C>,
@@ -165,18 +156,13 @@ export function ogImagePlugin<C extends AppShape = AppShape>({
     return { url: toImagePath(env.path), alt: getTexts(pageData).title };
   }
 
-  // Once per language of a site, and again after a failure, like a download of fonts that failed.
   const optionsOf = createCache<Promise<OGImageRenderOptions>>();
 
   return {
     name: "og-image",
     theme: "vuesho/theme/og",
-    // Nitro resolves packages with the conditions `wasm` and `unwasm`, and `@takumi-rs/wasm/auto`, which `takumi-js`
-    // imports, lists `unwasm` first, before `node`. Bundled, Takumi would run its WebAssembly build in Node, slower and
-    // with more memory, where the server can load its native one from `node_modules`. Nitro traces a package with its
-    // own conditions, which would leave out the files of the native build, so the whole packages are kept: Takumi, its
-    // native build, and the WebAssembly one, which its module for Node imports. A runtime without `node_modules`, like
-    // Cloudflare Workers, bundles Takumi with its WebAssembly build.
+    // Nitro resolves `@takumi-rs/wasm/auto` with its condition `unwasm`, which would run the WebAssembly build in Node,
+    // and its trace would leave out the files of the native build.
     nitro: { traceDeps: ["takumi-js*", "@takumi-rs/core*", "@takumi-rs/wasm*"] },
     frontmatter: { ogImage: ogImageField },
     transformPage(_data, { page }) {
@@ -184,7 +170,6 @@ export function ogImagePlugin<C extends AppShape = AppShape>({
       if (ogImage) return { ogImage: ogImage as OGImageTexts };
     },
     async head(env) {
-      // Social cards resolve no relative URL, so the image is in the head only with `site.baseUrl`.
       const { baseUrl } = this.site;
       const image = baseUrl ? await resolveImage(this, env) : undefined;
       if (!baseUrl || !image) return;
@@ -204,11 +189,8 @@ export function ogImagePlugin<C extends AppShape = AppShape>({
       return tags;
     },
     deriveRoutes({ createApi }, { lang }) {
-      // One route serves the images of every language, created in the call for the default language.
       if (lang !== this.defaultLanguage) return;
 
-      // The pages the build generates that have an image of the plugin, which only reading a page tells: a page that
-      // renders on demand is read with its request.
       const listPages = async () => {
         const urls: string[] = [];
         const add = (url: string) => {
@@ -234,8 +216,9 @@ export function ogImagePlugin<C extends AppShape = AppShape>({
         createPageFileRoute(`.${format}`, listPages, async (url, request) => {
           const path = toImagePath(url);
           const env = await this.getPageEnv(url, request);
-          if (!env || (await resolveImage(this, env))?.url !== path)
+          if (!env || (await resolveImage(this, env))?.url !== path) {
             return new Response(null, { status: 404 });
+          }
 
           const { pageData, lang } = env;
           const { name, description, lang: tag, dir } = this.getSite(lang);
@@ -255,7 +238,6 @@ export function ogImagePlugin<C extends AppShape = AppShape>({
                   tag,
                 ),
               ),
-              // Imported here because the build evaluates the plugins of the config, and it must never load Takumi.
               import("takumi-js"),
             ]);
 

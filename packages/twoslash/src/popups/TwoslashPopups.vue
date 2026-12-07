@@ -30,7 +30,6 @@ onMounted(() => {
   state.value = getPopupState();
 });
 onBeforeUnmount(() => unregister(block));
-// In development, the code block changes when its page changes.
 watch(
   () => [props.id, props.popups] as const,
   ([id, popups]) => {
@@ -48,7 +47,6 @@ const createContentRef = (i: number) => (element: unknown) => {
   const { trigger, open } = state.value!.slots[i]!;
   if (trigger) setState(trigger, open, contents[i]?.id);
 };
-/** The trigger each popover showed, whose state it set. */
 const shown: (HTMLElement | undefined)[] = [];
 
 // The trigger gets the state that Reka's trigger has, since the button is HTML of the code, which Vue doesn't render.
@@ -83,7 +81,7 @@ function onInteractOutside(slot: PopupSlot, event: Event) {
 </script>
 
 <template>
-  <template v-if="state?.leader === block">
+  <template v-if="state?.renderingBlock === block">
     <PopoverRoot
       v-for="(slot, i) in state.slots"
       :key="i"

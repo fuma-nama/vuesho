@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 element",
+  "Add Item(story arguments form)": "Dodaj element",
+  "Back(story controls)": "Wstecz",
+  "Breadcrumb(story controls)": "Nawigacja okruszkowa",
+  "Encountered error when rendering the component.(story error boundary)": "Wystąpił błąd podczas renderowania komponentu.",
+  "Enter value(story arguments form)": "Proszę wprowadzić wartość",
+  "Fullscreen(story controls)": "Pełny ekran",
+  "Not set(story arguments form)": "Nie ustawiono",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Usuń element",
+  "Remove(story arguments form)": "Usuń",
+  "Reset(story controls)": "Resetuj",
+  "Reset(story error boundary)": "Resetuj",
+  "Select(story arguments form)": "Wybierz",
+  "Show Property(story arguments form)": "Pokaż właściwość",
+  "Switch Field(story controls)": "Przełącz pole",
+  "Type(story arguments form)": "Typ",
+  "Unset(story arguments form)": "Usuń ustawienie",
+  "Variant(story controls)": "Wariant",
+  "{count} items(story arguments form)": "Liczba elementów: {count}"
+}

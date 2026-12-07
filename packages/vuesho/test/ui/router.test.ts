@@ -35,7 +35,6 @@ import { toAppSite, createContentPage, createTestApp, createServerLoad } from "@
 
 stubBrowser();
 
-// jsdom doesn't track the scroll position of the window, so the test keeps it.
 const scroll = { left: 0, top: 0 };
 const scrollTo = vi.fn((options: ScrollToOptions) => {
   scroll.left = options.left ?? 0;
@@ -45,8 +44,6 @@ vi.stubGlobal("scrollTo", scrollTo);
 Object.defineProperty(window, "scrollX", { get: () => scroll.left, configurable: true });
 Object.defineProperty(window, "scrollY", { get: () => scroll.top, configurable: true });
 
-// The router loads a document with `location.assign()`. jsdom can't load another document, so the test only checks
-// that the router asked for one.
 const real = window.location;
 const assign = vi.fn();
 const reload = vi.fn();
@@ -67,7 +64,6 @@ vi.stubGlobal("location", {
   reload,
 });
 
-// A router listens to `window` as long as the page lives, so the listeners of each test are removed after it.
 const listening: [string, EventListenerOrEventListenerObject][] = [];
 const addEventListener = window.addEventListener;
 window.addEventListener = ((
@@ -82,9 +78,6 @@ afterAll(() => {
   window.addEventListener = addEventListener;
 });
 
-// The tests share the window of jsdom. A navigation of an app changes the head, the attributes of `<html>` and
-// `<body>` and the region that announces a page, and the color mode and the scroll positions are stored, so each test
-// starts from the document and the storage as the file found them.
 const head = document.head.innerHTML;
 const body = document.body.innerHTML;
 const attributes = (element: Element) =>
@@ -95,7 +88,6 @@ const roots = [document.documentElement, document.body].map((element) => ({
 }));
 
 beforeEach(() => {
-  // A new entry drops the entries after it, which a test that went back left, so a push adds an entry.
   window.history.pushState(null, "", "/");
   scroll.left = scroll.top = 0;
 });
@@ -124,7 +116,6 @@ async function router({
   beforeEach?: BeforeEachHook;
   afterEach?: AfterEachHook;
 }) {
-  // The state of the entry stays, since it holds where the reader was, like on a reload.
   window.history.replaceState(window.history.state, "", options.url);
   const created = createRouter({
     base: "/",
@@ -140,12 +131,10 @@ async function router({
   return created;
 }
 
-/** Returns whether the browser would follow the click: nothing prevented it before it reached `window`. */
 function click(anchor: Element, init: MouseEventInit = {}): boolean {
   let followed = false;
   const listener = (event: Event) => {
     followed = !event.defaultPrevented;
-    // jsdom can't load another document, so the click goes no further.
     event.preventDefault();
   };
   window.addEventListener("click", listener);
@@ -154,7 +143,6 @@ function click(anchor: Element, init: MouseEventInit = {}): boolean {
   return followed;
 }
 
-/** Loads a page as the app of a site does, after the first one, which the server rendered. */
 const loadOf =
   (state: AppState): RouterOptions["load"] =>
   async (path, first) => {
@@ -163,10 +151,6 @@ const loadOf =
     return shown && { params: {}, show: () => void (state.shown.value = shown) };
   };
 
-/**
- * Mounts links in an app at `/guide`, with the state of a site in English that knows no page, so a page it loads is
- * requested with `fetch`, which answers a content page unless the test answers it.
- */
 async function mountLinks(links: () => VNodeChild, base = "/", routes: RouteRecord[] = []) {
   if (!vi.isMockFunction(globalThis.fetch)) answerPages();
   const load = createLoad(base, { [toSiteDataPath("en")]: siteData() });
@@ -208,7 +192,6 @@ test("a link loads its page through the app and shows it, as the server answers 
   expect(click(anchor)).toBe(false);
   await vi.waitFor(() => expect(container.querySelector("h1")?.textContent).toBe("Page"));
   expect(router.currentRoute.value.path).toBe("/install");
-  // The prefetch loaded the page, so the navigation requests nothing more.
   expect(requested).toEqual([toPageDataPath("/install")]);
 });
 
@@ -238,7 +221,6 @@ test("a link scrolls when the path or the hash changes, always with `scroll`, an
     h(Link, { href: "/config?tab=2", scroll: true }, () => "Other tab"),
   ]);
   const [install, config, tab, other] = container.querySelectorAll("a");
-  // A click starts a navigation, which is pending until the page shows and the router has scrolled.
   const follow = async (anchor: Element) => {
     click(anchor);
     expect(router.pending.value).toBe(true);
@@ -263,7 +245,6 @@ test("a link scrolls when the path or the hash changes, always with `scroll`, an
   expect(scroll.top).toBe(0);
 });
 
-/** Answers the request of the data of a page with a content page, and gives the URLs requested. */
 function answerPages(): string[] {
   const requested: string[] = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
@@ -375,7 +356,6 @@ test("back restores the scroll position the reader left the page at", async () =
   await vi.waitFor(() => expect(scroll.top).toBe(500));
 });
 
-/** Scrolls the window, and waits until the router has written the position into the entry. */
 async function scrollWindow(top: number) {
   scroll.top = top;
   window.dispatchEvent(new Event("scroll"));
@@ -406,7 +386,6 @@ test("by default, a navigation scrolls when the path or the hash changes, and no
   await r.replace("/b?tab=1");
   expect(scroll.top).toBe(0);
 
-  // `true` scrolls for a change of the query alone, and `false` keeps the position for a change of the path.
   scroll.top = 250;
   await r.push("/b?tab=2", { scroll: true });
   expect(scroll.top).toBe(0);
@@ -414,7 +393,6 @@ test("by default, a navigation scrolls when the path or the hash changes, and no
   await r.push("/c", { scroll: false });
   expect(scroll.top).toBe(300);
 
-  // Back restores where the reader left a page, for a change of the query alone too.
   scroll.top = 700;
   window.history.back();
   await vi.waitFor(() => expect(r.currentRoute.value.path).toBe("/b"));
@@ -452,7 +430,6 @@ test("with `trailingSlash`, the URL of a path ends with a slash unless the path 
   expect(r.resolve("/")?.href).toBe("/docs/");
   expect(r.resolve("/api/ping")?.href).toBe("/docs/api/ping/");
   expect(r.resolve("/llms.txt")?.href).toBe("/docs/llms.txt");
-  // A relative path leads where the browser takes it, from the URL of the page, which ends with a slash.
   expect(r.resolve("./c")?.href).toBe("/docs/a/c/");
   expect(r.resolve("../c")?.href).toBe("/docs/c/");
   await r.push("/b/");
@@ -488,7 +465,6 @@ test("a navigation slower than a later one never shows", async () => {
       if (to.path === "/slow") await slow;
       loaded.push(to.path);
     },
-    // What a `beforeEach` hook loaded is applied here, which only the navigation that shows its page runs.
     afterEach: (to) => void shown.push(to.path),
   });
   const entries = window.history.length;
@@ -538,7 +514,6 @@ test("a navigation to another anchor of the page loads nothing", async () => {
   expect(window.location.hash).toBe("#usage");
   expect(heading.scrollIntoView).toHaveBeenCalled();
 
-  // The browser follows a link to an anchor by itself, and the route follows the address bar.
   real.hash = "#options";
   await vi.waitFor(() => expect(r.currentRoute.value.hash).toBe("#options"));
 
@@ -560,7 +535,6 @@ test("a navigation that fails to load asks the server for the page", async () =>
   expect(error).toHaveBeenCalled();
   expect(r.currentRoute.value.path).toBe("/");
 
-  // The failed load isn't cached, so the next navigation loads the page again.
   await r.push("/about");
   expect(r.currentRoute.value.path).toBe("/about");
   expect(assign).toHaveBeenCalledTimes(1);
@@ -608,9 +582,6 @@ test("the data of the server is requested once, and again after a request that f
   expect(await load("/_vuesho/pages/offline.json")).toEqual({ title: "Offline" });
 });
 
-// The tests below run the app of `src/app/site-app.ts` in the browser, with the custom pages of `test/app/routes.ts`.
-// The page `/probe` prints what the composables give it.
-
 const siteData = (colorMode?: ColorModeOptions): SiteData => ({
   site: { name: "Vuesho", description: "Docs of Vuesho" },
   dir: "ltr",
@@ -631,7 +602,6 @@ const probe = (url: string, title: string, params: Record<string, string> = {}):
   head: [{ tag: "title", content: title }],
 });
 
-/** The page data of `/stars`, a custom page whose component reads data routes. */
 const stars: PageContent = {
   kind: "custom",
   url: "/stars",
@@ -651,7 +621,6 @@ function payload(url: string, colorMode?: ColorModeOptions): Record<string, unkn
   };
 }
 
-/** Shared data routes. The server reads them, but the document doesn't carry their values. */
 const shared: Record<string, unknown> = { "/api/shared.json": { text: "shared" } };
 
 async function hydrate(url: string, colorMode?: ColorModeOptions, build?: string) {
@@ -663,10 +632,7 @@ async function hydrate(url: string, colorMode?: ColorModeOptions, build?: string
   const container = document.createElement("div");
   container.innerHTML = html;
   document.body.append(container);
-  // The app of the server also runs in this window. The app of the browser starts from a fresh entry, so the scroll
-  // position in its state is its own.
   window.history.replaceState(null, "", url);
-  // Like `src/app/entry-client.ts`, this reads the shared routes that the server names before the app hydrates.
   const load = createLoad("/", data);
   if (url.startsWith("/stars")) await load("/api/shared.json");
   const browser = await createSiteApp(url, "/", "en", load, { build });
@@ -697,17 +663,14 @@ test("the composables give the same values on the server and on hydration, then 
     lang: "en",
     dir: "ltr",
     tree: "root",
-    // The server can't know the choice of the reader, so these are null.
     preference: null,
     isDark: null,
     url: "/a%20b?c#d",
   });
 
-  // The system is light in jsdom, so `isDark` is false once mounted.
   await nextTick();
   expect(shown()).toEqual({ ...server, preference: "system", isDark: false });
   expect(warnings).toEqual([]);
-  // `afterEach` runs for the first page once the app has hydrated, so `from` is undefined.
   expect(seen).toEqual([`undefined > /probe: ${JSON.stringify(server)}`]);
 
   vi.spyOn(globalThis, "fetch").mockResolvedValue(
@@ -721,7 +684,6 @@ test("the composables give the same values on the server and on hydration, then 
 
 test("after a navigation, screen readers are told the title of the new page, once per page", async () => {
   const { router } = await hydrate("/probe");
-  // The document of the first page announces itself.
   expect(document.getElementById("vuesho-announcer")).toBeNull();
 
   vi.spyOn(globalThis, "fetch").mockResolvedValue(
@@ -735,7 +697,6 @@ test("after a navigation, screen readers are told the title of the new page, onc
     text: region.textContent,
   }).toEqual({ live: "polite", atomic: "true", text: "Second" });
 
-  // Another anchor of the same page isn't a new page.
   region.textContent = "";
   await router.push("/probe/2#usage");
   expect(router.currentRoute.value.hash).toBe("#usage");
@@ -743,7 +704,6 @@ test("after a navigation, screen readers are told the title of the new page, onc
 });
 
 test("a component reads a data route with `useDataRoute()`: the server renders with its value", async () => {
-  // Like the `load` of the server, this reads a data route only when a component asks, with no value known before.
   const read: string[] = [];
   const load = createServerLoad(async (path) => {
     if (path === toSiteDataPath("en")) return siteData();
@@ -791,8 +751,6 @@ test("the browser hydrates what `useDataRoute()` read on the server without a re
     shared: { text: "shared" },
   });
   expect(html).toContain(`<pre>${text.replace(/"/g, "&quot;")}</pre>`);
-  // The value of the page came with the document. The shared one was read before the app hydrated, as the entry of
-  // the browser reads the shared routes that the server names.
   expect(seen).toEqual([`undefined > /stars: ${text}`]);
   await nextTick();
   expect(container.querySelector("pre")!.textContent).toBe(text);
@@ -872,7 +830,6 @@ test("`useDataRoute()` in the browser: a 404 has no value, and a failed request 
   );
   expect(container.textContent).toBe("null");
 
-  // A failed read isn't cached, so the next read requests it again.
   fetch.mockResolvedValue(Response.json({ stars: 3 }));
   path.value = "/api/none.json";
   await nextTick();
@@ -915,7 +872,6 @@ test("a navigation whose page data can't be fetched loads the document instead o
   expect(assign).toHaveBeenCalledWith("/probe/3");
   expect(shown()).toMatchObject({ path: "/probe" });
 
-  // A response that isn't the JSON of a page, like a page of the host after a deployment.
   vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("<!DOCTYPE html>", { status: 200 }));
   await router.push("/probe/4");
   expect(assign).toHaveBeenLastCalledWith("/probe/4");
@@ -937,7 +893,6 @@ test("a navigation to a page of another build, like after a deployment, loads th
   expect(router.currentRoute.value.path).toBe("/probe/2");
   expect(assign).not.toHaveBeenCalled();
 
-  // The data names the entry of another build, whose modules would run with a second copy of Vue.
   answer("/probe/3", "/assets/entry-b.js");
   await router.push("/probe/3");
   expect(assign).toHaveBeenCalledWith("/probe/3");
@@ -961,7 +916,6 @@ test("a link to a path the server answers without a page loads it as a document;
     return new Response("Not Found", { status: 404 });
   });
 
-  // Without a page, a `HEAD` request asks the server what is there, here a file.
   await router.push("/llms.txt");
   expect(assign).toHaveBeenCalledWith("/llms.txt");
   expect(fetch.mock.calls.map(([url, init]) => [url, init?.method])).toEqual([
@@ -973,7 +927,6 @@ test("a link to a path the server answers without a page loads it as a document;
   await router.push("/probe/v1.2");
   expect(shown()).toMatchObject({ path: "/probe/v1.2", params: { id: "v1.2" }, title: "Version" });
 
-  // The not found page loads before it shows, so it is on screen in `afterEach`.
   let after: string | null | undefined;
   router.afterEach(() => (after = container.querySelector("main")?.textContent));
   await router.push("/missing");
@@ -1036,7 +989,6 @@ test("in a language other than the default, a file and a route load as documents
   expect(
     fetch.mock.calls.filter(([, init]) => init?.method === "HEAD").map(([url]) => url),
   ).toEqual(["/cn/logo.svg", "/cn/api/hello", "/cn/missing"]);
-  // `/guide/install` is a page of another language, so it loads another document.
   await router.push("/guide/install");
   expect(assign).toHaveBeenLastCalledWith("/guide/install");
 });
@@ -1071,10 +1023,8 @@ test('with `hideLocale: "always"`, the app shows the path of its language at a U
   mount(app, container);
 
   expect(router.currentRoute.value).toMatchObject({ path: "/cn/probe", href: "/probe" });
-  // A path of the language of the document is at its URL without the prefix, and a URL without one is in that language.
   expect(router.resolve("/cn/probe/v1")).toMatchObject({ path: "/cn/probe/v1", href: "/probe/v1" });
   expect(router.resolve("/probe/v1")).toMatchObject({ path: "/cn/probe/v1", href: "/probe/v1" });
-  // The URL of another language keeps its prefix, so the server sets the language when it redirects.
   expect(router.resolve("/en/probe")).toMatchObject({ path: "/en/probe", href: "/en/probe" });
 
   await router.push("/cn/probe/v1");
@@ -1117,7 +1067,6 @@ test("a link relative to the page navigates in the app, and a hash is the browse
     h(Link, { href: "https://example.com", class: "external" }, () => "Example"),
   ]);
   const [deploy, next, usage, example] = container.querySelectorAll("a");
-  // The href stays as written, since the browser resolves it to the same URL as the router.
   expect(deploy!.getAttribute("href")).toBe("deploy");
   expect(usage!.getAttribute("href")).toBe("#usage");
   expect(example!.outerHTML).toBe(
@@ -1142,7 +1091,6 @@ test("after a reload, the app restores where the reader left an entry, which the
   scroll.top = 1250;
   window.dispatchEvent(new Event("pagehide"));
 
-  // The app of a reload at the entry restores where the reader left it, once it is mounted.
   const reload = async () => {
     scroll.top = 0;
     const reloaded = await router({ url: window.location.pathname });
@@ -1150,7 +1098,6 @@ test("after a reload, the app restores where the reader left an entry, which the
     return scroll.top;
   };
   expect(await reload()).toBe(1250);
-  // Every entry keeps its own, with no limit on how many.
   window.history.go(-115);
   await vi.waitFor(() => expect(r.currentRoute.value.path).toBe("/5"));
   expect(await reload()).toBe(60);
@@ -1174,7 +1121,6 @@ test("scrolling writes the position into the entry once it pauses, within Safari
   vi.useFakeTimers();
   onTestFinished(() => void vi.useRealTimers());
   const replaced = vi.spyOn(window.history, "replaceState");
-  // Safari throws past 100 calls in 10 s. The reader scrolls for 50 ms and pauses for 250 ms, for 10 s.
   for (let time = 0; time < 10_000; time += 10) {
     if (time % 300 < 50) {
       scroll.top = time;
@@ -1191,7 +1137,6 @@ test("the app awaits the `enhanceApp` of each theme in order, so their router ho
   const seen: string[] = [];
   const extended: Theme = {
     async enhanceApp({ router }) {
-      // A module the hook imports first.
       await new Promise((resolve) => setTimeout(resolve));
       router.beforeEach((to) => void seen.push(`extended ${to.path}`));
     },
@@ -1229,7 +1174,6 @@ test("`refresh` loads the page on screen again through the hooks, where the read
 });
 
 test("`refresh` during a navigation loads the page the reader is going to, and the navigation ends there", async () => {
-  // The load of `/b` waits until the refresh has started.
   let release!: () => void;
   const waiting = new Promise<void>((resolve) => (release = resolve));
   const reloaded: string[] = [];
@@ -1353,7 +1297,6 @@ test("a page shows once the data routes its page data names have loaded, so its 
     toc: [],
     body: { type: "cards", props: {} },
   };
-  // Each request of the data route waits until the test answers it.
   const requested: string[] = [];
   let answer!: (response: Response | Error) => void;
   vi.spyOn(globalThis, "fetch").mockImplementation((url) => {

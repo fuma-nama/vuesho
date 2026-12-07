@@ -10,11 +10,7 @@ import { toPosition } from "../markdown/env";
 import { VueshoError } from "../site/error";
 import { camelize } from "../vue-template";
 
-// A macro is code of a module that runs elsewhere: the options of `definePage()` and the frontmatter in code run on
-// the server or in the build, and the Markdown form of a component on the server only. The build splits such a module
-// in two: the part that runs elsewhere with what it needs, and the module without what only that part uses.
-
-/** A node of Babel's tree. Vue bundles Babel's parser, so the build reads its nodes by their fields. */
+// Vue bundles Babel's parser, so the build reads its nodes by their fields.
 export interface Node {
   type: string;
   start: number;
@@ -34,16 +30,14 @@ export class ScriptError {
   ) {}
 }
 
-/**
- * `start` is where the code starts in its file, so every node, and the error, has its offset in the file.
- */
 export function tryParse(code: string, lang: string, start = 0): Node | ScriptError {
   const plugins = ["importAttributes"];
 
   if (lang.endsWith("x")) plugins.push("jsx");
 
-  if (lang.startsWith("ts"))
+  if (lang.startsWith("ts")) {
     plugins.push("typescript", "explicitResourceManagement", "decorators-legacy");
+  }
 
   try {
     return babelParse(code, {
@@ -58,7 +52,6 @@ export function tryParse(code: string, lang: string, start = 0): Node | ScriptEr
   }
 }
 
-/** A script of a file, whose nodes have their offsets in the file. */
 export interface Script {
   start: number;
   end: number;
@@ -99,7 +92,6 @@ export function parseFileScripts(
     blocks = [];
 
     for (const block of [script, scriptSetup]) {
-      // A script with `src` compiles as that file.
       if (!block || block.src) continue;
       blocks.push({
         start: block.loc.start.offset,
@@ -121,7 +113,6 @@ export function parseFileScripts(
   return { scripts, external };
 }
 
-/** The values a top-level statement or an import specifier declares, not its types. */
 export function listDeclaredNames(node: Node): string[] {
   if (node.local) return [node.local.name];
   const target = node.type.startsWith("Export") && node.declaration ? node.declaration : node;
@@ -137,7 +128,6 @@ export function listDeclaredNames(node: Node): string[] {
     return names;
   }
 
-  // `import fs = require("fs")` and `namespace N {}` declare values too.
   const declares = /^(Function|Class|TSEnum|TSModule|TSImportEquals)Declaration$/;
   return declares.test(target.type) && target.id ? [target.id.name] : [];
 }
@@ -146,7 +136,6 @@ interface ValueImport {
   declaration: Node;
   specifier: Node;
   local: string;
-  /** The exported name, `default`, or `*` for a namespace. */
   imported: string;
   from: string;
 }
@@ -179,10 +168,6 @@ export function collectValueImports(scripts: readonly Script[]): ValueImport[] {
   return out;
 }
 
-/**
- * What a part of a module needs: the top-level statements and import specifiers that `roots` read, through each other,
- * each with the identifier that reads it, as Vue's compiler reads the scope.
- */
 export function collectUses(scripts: readonly Script[], roots: Iterable<Node>): Map<Node, Node> {
   const declaredBy = new Map<string, Node>();
   const declare = (node: Node) => {
@@ -199,7 +184,6 @@ export function collectUses(scripts: readonly Script[], roots: Iterable<Node>): 
   const found = new Map<Node, Node>();
   const queue = [...roots];
   for (const node of queue) {
-    // An import declares names, and reads none.
     if (node.local || node.type === "ImportDeclaration") continue;
     walkIdentifiers(node as never, (identifier, _parent, _stack, _isReference, isLocal) => {
       const at = identifier as never as Node;
@@ -216,10 +200,6 @@ export function collectUses(scripts: readonly Script[], roots: Iterable<Node>): 
 
 const NOT_NODES = new Set(["loc", "range", "extra", "leadingComments", "trailingComments"]);
 
-/**
- * Every name that `node` reads outside the spans `cut`: the values as Vue's compiler reads the scope, and every name of
- * a type, which Vue's compiler reads for the props of a component.
- */
 function collectReadNames(node: Node, cut: readonly Node[], out: Set<string>): void {
   const isCut = (at: Node) => cut.some((each) => at.start >= each.start && at.end <= each.end);
 
@@ -250,12 +230,6 @@ function collectReadNames(node: Node, cut: readonly Node[], out: Set<string>): v
   collectTypeNames(node, false);
 }
 
-/**
- * Of `candidates`, top-level statements or import specifiers that `roots` read, those that only `roots` use, which leave
- * the module with them. A name counts as used anywhere else in the file: an identifier of another statement, types
- * included, or a word of the rest of the file, like its template, its styles or the text of a page, where a kebab-case
- * name counts as Vue reads it, so `my-card` names `MyCard`. A candidate that something else uses keeps what it uses.
- */
 export function findOnlyUsedBy(
   source: string,
   scripts: readonly Script[],
@@ -297,7 +271,6 @@ export function findOnlyUsedBy(
     for (const node of out) {
       if (!listDeclaredNames(node).some((name) => named.has(name))) continue;
       out.delete(node);
-      // An import reads nothing.
       if (!node.local) collectReadNames(node, [], named);
       changed = true;
     }
@@ -331,7 +304,6 @@ function removeNodes(
         continue;
       }
 
-      // An import of types only never loads its module, and its named specifiers lose their own `type`.
       const types = left.every((each) => each.importKind === "type");
       const clause: string[] = [];
       const named: string[] = [];
@@ -356,10 +328,6 @@ function removeNodes(
   return s;
 }
 
-/**
- * The module with only the part that `roots` read, which runs elsewhere: `roots`, the top-level statements and import
- * specifiers they read, `uses`, and the rest of the file. The caller edits the part further, then finishes the edit.
- */
 export function keepPart(
   source: string,
   scripts: readonly Script[],
@@ -384,11 +352,6 @@ export function keepPart(
   return removeNodes(source, scripts, removed);
 }
 
-/**
- * The module without the part that `roots` read, which runs elsewhere: the top-level statements and import specifiers
- * of `roots`, and those of `uses`, by default what `roots` read, that only `roots` use. The caller edits the module
- * further, like what of `roots` isn't a statement, then finishes the edit.
- */
 export function removePart(
   source: string,
   scripts: readonly Script[],
@@ -401,11 +364,7 @@ export function removePart(
   return removeNodes(source, scripts, removed);
 }
 
-/**
- * The code of an edit, with its source map. It is a named type, so the declarations of a function that returns one
- * import it from this module, which imports `vue/compiler-sfc`: for an inferred type, TypeScript names the map from
- * `@vue/compiler-sfc`, which the package doesn't depend on, and the build of the declarations fails to inline it.
- */
+// For an inferred type, TypeScript names the map from `@vue/compiler-sfc`, which the package doesn't depend on.
 export interface EditedCode {
   code: string;
   map: ReturnType<MagicString["generateMap"]>;

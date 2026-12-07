@@ -1,5 +1,3 @@
-// The patterns of the images an optimizer serves, as `remotePatterns` of `next/image` describes them
-// (https://nextjs.org/docs/app/api-reference/components/image#remotepatterns).
 import { escapeRegExp } from "../routes/paths";
 
 /**
@@ -29,26 +27,23 @@ export interface LocalPattern {
   search?: string;
 }
 
-/**
- * One label or segment of a glob, where `*` alone matches a whole one and `*` inside one matches any characters but
- * those of `other`.
- */
 function toPartSource(part: string, other: string): string {
   if (part === "*") return `[^${other}]+`;
   return part.split("*").map(escapeRegExp).join(`[^${other}]*`);
 }
 
-// A label of a host is matched within the URL, so it takes none of the characters that end the host, or the port or
-// the user before it, which would let `example.*` take `example.com/evil`.
-const LABEL = "./:?#@";
+// Otherwise `example.*` would match `example.com/evil`.
+const NOT_IN_HOST_LABEL = "./:?#@";
 
 function toHostnameSource(hostname: string): string {
   const labels = hostname.toLowerCase().split(".");
-  if (labels.length === 1 && labels[0] === "**") return `[^${LABEL.slice(1)}]+`;
+  if (labels.length === 1 && labels[0] === "**") return `[^${NOT_IN_HOST_LABEL.slice(1)}]+`;
   const any = labels[0] === "**";
-  const rest = (any ? labels.slice(1) : labels).map((label) => toPartSource(label, LABEL));
+  const rest = (any ? labels.slice(1) : labels).map((label) =>
+    toPartSource(label, NOT_IN_HOST_LABEL),
+  );
 
-  return (any ? `(?:[^${LABEL}]+\\.)+` : "") + rest.join("\\.");
+  return (any ? `(?:[^${NOT_IN_HOST_LABEL}]+\\.)+` : "") + rest.join("\\.");
 }
 
 function toPathnameSource(pathname: string): string {
@@ -61,10 +56,6 @@ function toPathnameSource(pathname: string): string {
   return rest.join("/") + (any ? "(?:/[^?#]*)?" : "");
 }
 
-/**
- * A regular expression that matches the whole URL of an image that the pattern names, without its fragment, like
- * `remote_images` of Netlify takes.
- */
 export function toRemotePatternSource({
   protocol,
   hostname,
@@ -72,7 +63,6 @@ export function toRemotePatternSource({
   pathname,
   search,
 }: RemotePattern): string {
-  // Any port without one, and no port with an empty one.
   let portSource = "(?::\\d+)?";
   if (port === "") portSource = "";
   else if (port !== undefined) portSource = `:${escapeRegExp(port)}`;
@@ -83,10 +73,6 @@ export function toRemotePatternSource({
   return `^${protocol ?? "https?"}://${toHostnameSource(hostname)}${portSource}${pathSource}${searchSource}$`;
 }
 
-/**
- * A regular expression that matches the path and query of an image of the site that the pattern names, with the base
- * path.
- */
 export function toLocalPatternSource({ pathname, search }: LocalPattern): string {
   const pathSource = pathname === undefined ? "/[^?#]*" : toPathnameSource(pathname);
   const searchSource = search === undefined ? "(?:\\?.*)?" : escapeRegExp(search);
@@ -94,10 +80,6 @@ export function toLocalPatternSource({ pathname, search }: LocalPattern): string
   return `^${pathSource}${searchSource}$`;
 }
 
-/**
- * The pattern as Vercel's config takes it, whose `hostname` and `pathname` are regular expressions
- * (https://vercel.com/docs/build-output-api/configuration#images), as `writeImagesManifest()` of Next.js writes them.
- */
 export function toVercelRemotePattern(pattern: RemotePattern): RemotePattern {
   return {
     ...pattern,
@@ -106,7 +88,6 @@ export function toVercelRemotePattern(pattern: RemotePattern): RemotePattern {
   };
 }
 
-/** The pattern as Vercel's config takes it, whose `pathname` is a regular expression. */
 export function toVercelLocalPattern(pattern: LocalPattern): LocalPattern {
   return { ...pattern, pathname: `^${toPathnameSource(pattern.pathname ?? "**")}$` };
 }

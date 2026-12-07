@@ -19,7 +19,6 @@ import { toAppSite } from "@vuesho/testing/app";
 import { compilePage, componentsModule, importPage } from "@vuesho/testing/pages";
 import testTheme from "./theme";
 
-// The compiled pages are modules of a folder of the system, which import `vue` from the packages of this one.
 let dir: string;
 beforeAll(async () => {
   dir = await realpath(await mkdtemp(path.join(tmpdir(), "vuesho-hydration-")));
@@ -35,7 +34,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// A module style needs the class names of Vite's CSS, which `page-styles.test.ts` covers through Vite.
 const source = `<div class="note">
 
 Scoped **text** and {{ count }}.
@@ -75,10 +73,6 @@ async function component(ssr: boolean, page = source, components?: string): Prom
   return (await pageModule(ssr, page, components)).default as Component;
 }
 
-/**
- * The module of a page, as the plugin compiles it for the server or the browser, with the components of `components`,
- * or none, so the elements of Markdown are elements.
- */
 async function pageModule(
   ssr: boolean,
   page: string,
@@ -104,7 +98,6 @@ test("the server's HTML hydrates in the browser without a warning", async () => 
 
 test("a page whose content is all static, which the browser's compile makes one static node of several roots, hydrates without a warning in a slot", async () => {
   const page = `${Array.from({ length: 12 }, (_, i) => `- Item **${i}**`).join("\n")}\n\nA paragraph.\n\nAnother one.\n`;
-  // A component that renders the content in a fragment of its own, as the slots of a layout do.
   const Layout = defineComponent({
     setup:
       (_, { slots }) =>
@@ -138,10 +131,8 @@ test("a capitalized tag is a component and a lowercase one an element in the ser
 
 test("a component in a title of the table of contents of a compiled page is the page's, which renders on the server and hydrates at once", async () => {
   const { toTocItems } = await import("vuesho/theme");
-  // The components module of the page renders `data-c`, and the site's would render `class="badge-green"`.
   const page = '## New <Badge color="green">beta</Badge>\n';
   const server = await pageModule(true, page, componentsModule);
-  // The page renders each heading once, so its table of contents is the compile's.
   const toc = server.toc!;
   const titleOf = async (mod: PageModule) => {
     const content: PageContent = {
@@ -170,7 +161,6 @@ test("a component in a title of the table of contents of a compiled page is the 
   expect(root.innerHTML.replace(/<!--[[\]]?-->/g, "")).toBe(title);
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
-  // The module of the page has loaded with the page, so its component hydrates without waiting for one to load.
   (await titleOf(await pageModule(false, page, componentsModule)))().mount(root);
   expect([...warn.mock.calls, ...error.mock.calls]).toEqual([]);
   expect(root.innerHTML.replace(/<!--[[\]]?-->/g, "")).toBe(title);
@@ -179,7 +169,7 @@ test("a component in a title of the table of contents of a compiled page is the 
 test("a link to a file has the URL the server resolved for its content, wherever the content renders, with the base path", async () => {
   vi.stubEnv("BASE_URL", "/docs/");
   const page =
-    '[Use](./guide/use.md#setup) and <a href="../index.md">home</a> and [gone](./gone.md) and <a href="/about#team">about</a>\n';
+    '[Use](./guide/use.md#setup) and [npm](./guide/use.md?tab=npm) and <a href="../index.md">home</a> and [gone](./gone.md) and <a href="/about#team">about</a>\n';
   const contentOf = async (ssr: boolean) => {
     const mod = { default: await component(ssr, page) };
     const content: PageContent = {
@@ -190,7 +180,11 @@ test("a link to a file has the URL the server resolved for its content, wherever
       data: {},
       toc: [],
       body: { module: "/assets/guide.js", file: "content/guide.md", load: async () => mod },
-      links: { "guide/use.md#setup": "/guide/use#setup", "../index.md": "/" },
+      links: {
+        "guide/use.md#setup": "/guide/use#setup",
+        "guide/use.md?tab=npm": "/guide/use?tab=npm",
+        "../index.md": "/",
+      },
     };
     const load = createLoad("/", {
       [toSiteDataPath("en")]: siteData,
@@ -199,7 +193,6 @@ test("a link to a file has the URL the server resolved for its content, wherever
     const state = await createAppState("en", load, toAppSite({ theme: testTheme, routes: [] }));
     return { mod, shown: (await loadPage(state, "/guide"))! };
   };
-  // Another page renders the content here, like an index of posts would, so the links must travel with the content.
   const index = (Content: Component) => ({ render: () => h("main", [h(Content)]) });
   const server = await contentOf(true);
   const html = await renderToString(
@@ -209,17 +202,16 @@ test("a link to a file has the URL the server resolved for its content, wherever
   root.innerHTML = html;
   expect(links(root)).toEqual([
     ["/docs/guide/use#setup", "Use"],
+    ["/docs/guide/use?tab=npm", "npm"],
     ["/docs/", "home"],
-    // A file the server didn't resolve stays as written.
     ["./gone.md", "gone"],
     ["/docs/about#team", "about"],
   ]);
-  // The compiled component alone keeps its links to files as written, since the loaded content provides the resolved
-  // ones.
   const bare = document.createElement("div");
   bare.innerHTML = await renderToString(createSSRApp(index(server.mod.default)));
   expect(links(bare)).toEqual([
     ["./guide/use.md#setup", "Use"],
+    ["./guide/use.md?tab=npm", "npm"],
     ["../index.md", "home"],
     ["./gone.md", "gone"],
     ["/docs/about#team", "about"],
@@ -232,6 +224,7 @@ test("a link to a file has the URL the server resolved for its content, wherever
   expect([...warn.mock.calls, ...error.mock.calls]).toEqual([]);
   expect(links(root)).toEqual([
     ["/docs/guide/use#setup", "Use"],
+    ["/docs/guide/use?tab=npm", "npm"],
     ["/docs/", "home"],
     ["./gone.md", "gone"],
     ["/docs/about#team", "about"],
@@ -261,7 +254,6 @@ test("the content of other pages that a view shows renders on the server with it
           links: { "guide.md": "/guide" },
         },
         b: { url: "/notes/b", params: {}, body: { html: "<p>An <em>HTML</em> body.</p>" } },
-        // A page without a body renders nothing, as `page.Content` of its page does.
         c: { url: "/notes/c", params: {} },
       },
     };
@@ -286,7 +278,6 @@ test("the content of other pages that a view shows renders on the server with it
   root.innerHTML = html;
   const rendered = root.innerHTML;
   expect(root.querySelector("main")?.textContent).toBe("Read the guide.A note.An HTML body.");
-  // The links of a body go with it, as on its own page.
   expect(links(root)).toEqual([["/guide", "the guide"]]);
 
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -353,7 +344,6 @@ test("setting the color mode while it is fixed keeps the reader's choice, as nex
     expect(mode.preference.value).toBe("light");
     expect(document.documentElement.className).toBe("light");
 
-    // A color mode fixed for every page keeps the choice for this page only.
     const fixed = createColorMode(resolveColorMode({ default: "dark", fixed: true }));
     fixed.preference.value = "light";
     expect(fixed.preference.value).toBe("dark");

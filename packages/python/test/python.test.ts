@@ -15,13 +15,10 @@ import { build } from "@vuesho/testing/cli";
 import { writeProject } from "@vuesho/testing/project";
 import { serve as serveSite } from "@vuesho/testing/serve";
 
-// The pages of a package come from the JSON of `fumapy-generate`, as a source or as Markdown files.
-
 const demo = fileURLToPath(new URL("./fixtures/demo.json", import.meta.url));
 const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "vuesho-python-")));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-/** Writes a package as the JSON of `fumapy-generate`, from its modules. */
 function writePackage(name: string, mod: PyModule): string {
   const file = path.join(dir, `${name}.json`);
   writeFileSync(file, JSON.stringify(mod));
@@ -40,13 +37,11 @@ const moduleOf = (dotted: string, rest: Partial<PyModule> = {}): PyModule => ({
   ...rest,
 });
 
-/** Starts a site, as its first request does, with the context of the site. */
 async function serve(site: Site) {
   const get = serveSite(site);
   return Object.assign(get, { ctx: await get.context() });
 }
 
-/** The names of the pages of the page tree of a site, as HTML. */
 async function namesOf(get: Awaited<ReturnType<typeof serve>>): Promise<string> {
   const names: string[] = [];
   const visit = async (nodes: readonly { name?: unknown; children?: unknown }[]) => {
@@ -59,7 +54,6 @@ async function namesOf(get: Awaited<ReturnType<typeof serve>>): Promise<string> 
   return names.join("\n");
 }
 
-/** The pages of a package's static source, each with its path and its Markdown. */
 async function pagesOf(python: ReturnType<typeof createPython>) {
   const files = await python.staticSource().files();
   return files.map((file) => ({
@@ -166,7 +160,6 @@ describe("the source", () => {
     expect(tree).toContain(
       '"tagName":"tabs","properties":{"items":"[\\"Class\\",\\"Functions\\",\\"Modules\\"]"}',
     );
-    // The types and the values of the components are highlighted on the server.
     expect(Object.keys(content.body.props.highlighted)).toEqual(
       expect.arrayContaining([
         "python\nfloat",
@@ -176,7 +169,6 @@ describe("the source", () => {
         "python\ntyping.Any",
       ]),
     );
-    // A docstring is text: its braces and angle brackets stay as written.
     expect(tree).toContain("{braces}");
     expect(tree).toContain("<angles>");
   });
@@ -184,7 +176,6 @@ describe("the source", () => {
   test("the body `python` renders the components of the generated Markdown", async () => {
     const python = createPython({ file: demo });
     const get = await serve(createSite(await python.staticSource()).plugins(pythonPlugin()));
-    // A class page links no other page, so it renders without the router of an app.
     const content = (await get.ctx.getContent("/demo/GitInfo")) as {
       body: { props: { tree: Root; highlighted: Record<string, Root> } };
     };
@@ -195,7 +186,6 @@ describe("the source", () => {
     expect(html).toContain(
       '<code class="text-xs font-medium border p-1 rounded-lg not-prose bg-fdpy-func/10 text-fdpy-func border-fdpy-func/50">constructor</code>',
     );
-    // The type of a function is the highlighted code of the server, in a `<span>` of the classes of the component.
     expect(html).toMatch(
       /<span class="not-prose text-xs text-fd-muted-foreground shiki shiki-themes github-light github-dark" style="[^"]*" tabindex="0"><code>/,
     );
@@ -255,7 +245,6 @@ describe("the source", () => {
     const attributes = content.body.props.tree.children.find(
       (node) => node.type === "element" && node.tagName === "pyattributes",
     ) as Element;
-    // The description is inside the attribute, which a tag of two lines would leave in a paragraph of its own.
     expect(JSON.stringify(attributes)).toContain(
       `"tagName":"pyattribute","properties":{"name":"MAP","value":${JSON.stringify(value)}},"children":[{"type":"text","value":"\\n"},{"type":"element","tagName":"p","properties":{},"children":[{"type":"text","value":"A map."}]}`,
     );

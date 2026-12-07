@@ -21,7 +21,6 @@ import {
   type ServeOptions,
 } from "@vuesho/testing/serve";
 
-/** The build reads the sources of pages from this folder, and a dead link names their files. */
 const dir = mkdtempSync(path.join(tmpdir(), "vuesho-links-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -33,7 +32,6 @@ const page = (path: string, html: string): File => ({
   data: { title: path, html },
 });
 
-/** A page of a collection, which names its file from the root of the project, as the build compiled it. */
 const fromFile = (own: File, file: string) =>
   ({
     ...own,
@@ -176,7 +174,6 @@ test("a `build` hook that emits a file the output has fails, naming the plugin a
   await expect(build(emits("/logo.svg"))).rejects.toThrow(
     'The plugin "emits" emits "/logo.svg", which the output has already',
   );
-  // What counts is the path a file is served at. The page at `/` is `index.html`, so `index` is free.
   expect((await build(emits("index"))).files.get("/index")).toBe("x");
   await expect(build(emits("404"))).rejects.toThrow(
     'The plugin "emits" emits "/404", which the output has already: "404.html" is served at "/404". Emit it at another path.',
@@ -412,7 +409,6 @@ test("a link to the computer it was written on is dead, and another site is chec
     ["/guide", "https://example.com/gone", "external"],
     ["/guide", "//example.com/gone", "external"],
   ]);
-  // Each URL is checked once, and `//` takes the scheme of the page.
   expect(checked).toEqual([
     "https://example.com/alive",
     "https://example.com/gone",
@@ -483,8 +479,6 @@ test("the check is a plugin of the recommended preset, and `linkValidation: fals
 });
 
 test("a dead link names the source file of its page, with the lines it is written at", async () => {
-  // The file is named from the root of the project, and its source is read by its absolute path, whatever the working
-  // directory is.
   const file = "content/index.md";
   mkdirSync(path.join(dir, "content"), { recursive: true });
   writeFileSync(
@@ -510,7 +504,6 @@ test("a dead link names the source file of its page, with the lines it is writte
   expect(dead).toEqual([
     { page: "/", href: "/docs/missing", reason: "not-found", file: `${file}:3,5` },
     { page: "/", href: "/docs/gone", reason: "not-found", file: `${file}:5` },
-    // This link is written in no line of the file, since a component of the page renders it.
     { page: "/", href: "/docs/elsewhere", reason: "not-found", file },
   ]);
   expect(await deadLinks([fromFile(page("index.md", '<a href="/missing">a</a>'), file)])).toEqual([

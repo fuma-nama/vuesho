@@ -5,7 +5,6 @@ import picomatch from "picomatch";
 import type { AppShape, Context, Plugin, Source, SourceFile } from "vuesho/config";
 import { VueshoError } from "vuesho/config";
 
-/** The functions of the `routes` hook of a plugin. */
 type RouteFns = Parameters<NonNullable<Plugin["routes"]>>[0];
 
 /** A file of the folder, as `parse` receives it. */
@@ -40,8 +39,7 @@ export interface LocalContentOptions<T> {
    */
   build?: (entries: LocalEntry<T>[]) => SourceFile[];
   /**
-   * Serves the folder's files that `serve` allows, like the pages' images, never hidden ones, at the route `path`,
-   * through `localContentPlugin()`. A server reads them from the folder, and a build writes them. Without it, the folder
+   * Serves the folder's files that `serve` allows, like the pages' images, at the route `path`. Without it, the folder
    * serves no file.
    */
   files?: {
@@ -77,39 +75,26 @@ export interface LocalSourceOptions {
 export interface LocalContent {
   /** The absolute path of the folder. */
   readonly dir: string;
-  /**
-   * Creates a dynamic content source of the files of the folder, which `localContentPlugin()` serves. A package built on
-   * this one, like `@vuesho/obsidian`, gives the site a source of its own kind with the files of this one, which holds
-   * the folder under a symbol of the package, and its plugin serves the folder with `serveFolders()` of that symbol.
-   */
+  /** Creates a dynamic content source of the files of the folder, which `localContentPlugin()` serves. */
   source: (options?: LocalSourceOptions) => Source;
   /**
-   * Gives the URL of a relative image or file in a page of the folder. It tries `files.url`, then the route of the
-   * files, a path of the site without the base path. A file the route doesn't serve gives `undefined`, so its link
-   * stays as written.
+   * Gives the URL of a relative image or file in a page of the folder, from `files.url` or the route of the files, or
+   * `undefined` for a file the route doesn't serve.
    */
   src: (url: string, file: string) => string | undefined;
 }
 
-/** What the route of the files of a folder, and a built server, read of it. */
 interface Folder {
-  /** The route of the files, without its trailing slash, or none without `files`. */
   route: string | undefined;
-  /** Whether the route serves a file, by its path in the folder. */
   isServed: (file: string) => boolean;
-  /** The files of the last read that the route serves. */
-  servedFiles: () => string[];
-  /** The files of the last read that a server reads: those that `include` lists, and those that the route serves. */
+  routeFiles: () => string[];
   serverFiles: () => string[];
 }
 
-/** What the route of the files and a built server read of each folder, which `LocalContent` keeps to itself. */
 const folders = new WeakMap<LocalContent, Folder>();
 
-/** The key of the folder on a source of `createLocalContent()`, which marks the sources that `localContentPlugin()` serves. */
 const folderKey: unique symbol = Symbol("vuesho:local-content");
 
-/** The parse of a file, kept while the modification time and the size of the file stay the same. */
 interface ParseRecord<T> {
   mtime: number;
   size: number;
@@ -117,13 +102,8 @@ interface ParseRecord<T> {
   done?: LocalEntry<T>;
 }
 
-/** A file that `include` lists, with its entry, or the error of its parse. */
 type ParseResult<T> = { path: string; entry: LocalEntry<T> } | { path: string; error: Error };
 
-/**
- * The media types of the files a folder serves, by extension. Any other extension is served as
- * `application/octet-stream`, which a browser saves rather than opens.
- */
 const MEDIA_TYPES: Readonly<Record<string, string>> = {
   ".apng": "image/apng",
   ".avif": "image/avif",
@@ -151,24 +131,16 @@ const MEDIA_TYPES: Readonly<Record<string, string>> = {
   ".md": "text/markdown; charset=utf-8",
 };
 
-/**
- * A folder can hold files that the site receives, like an Obsidian vault, and an SVG opened at its URL would run its
- * scripts at the origin of the site. SVG is the only type above that runs any, so it gets the default
- * `contentSecurityPolicy` of the image optimizer of Next.js (`next/dist/shared/lib/image-config.js` of Next.js 16.4),
- * which the self-hosted image optimizer of Vuesho sends too.
- */
+// An SVG opened at its URL runs its scripts at the origin of the site, and a folder can hold files the site received,
+// like an Obsidian vault. The policy is the default `contentSecurityPolicy` of the image optimizer of Next.js
+// (`next/dist/shared/lib/image-config.js` of Next.js 16.4).
 const SVG_POLICY = "script-src 'none'; frame-src 'none'; sandbox;";
 
-/**
- * Whether an error of the file system says that a path doesn't exist: no such file, or a part of the path that is a
- * file, which `existsSync()` reads as missing too.
- */
 export const isMissingPath = (error: unknown): boolean => {
   const { code } = error as NodeJS.ErrnoException;
   return code === "ENOENT" || code === "ENOTDIR";
 };
 
-/** A file that failed to parse, at its line and column when its error has them, with the code of the error. */
 function describeFailure(error: Error): string {
   if (!(error instanceof VueshoError)) return error.message;
 
@@ -179,11 +151,11 @@ function describeFailure(error: Error): string {
   return `${at.join(":")}: ${reason}${code === undefined ? "" : ` (${code})`}`;
 }
 
-/** The path of a file from a folder, with `/`, or none for a file outside it. */
 function getPathInFolder(dir: string, file: string): string | undefined {
   const relative = path.relative(dir, file);
-  if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative))
+  if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
     return;
+  }
 
   return relative.split(path.sep).join("/");
 }
@@ -207,20 +179,15 @@ export function createLocalContent<T>(
   const route = files?.path.replace(/\/+$/, "");
   const listed = picomatch(include as string[]);
   const parses = new Map<string, ParseRecord<T>>();
-  /**
-   * The files of the last read. The route serves only these, since the listing follows no symbolic link while a read
-   * of a path would, like `linked/secret.txt` of a link out of the folder.
-   */
+  // The route serves only listed files, since the listing follows no symbolic link while a read of a path would, like
+  // `linked/secret.txt` of a link out of the folder.
   let lastFiles = new Set<string>();
-  /** The file that each entry parsed to, without `build`. */
   const parsedFiles = new WeakMap<LocalEntry<T>, SourceFile>();
 
-  /** Parses a file that `include` lists, unless it is unchanged since its last parse. */
   async function parseFile(file: string): Promise<ParseResult<T> | undefined> {
     const info = await stat(path.join(root, file)).catch((error: unknown) => {
       if (!isMissingPath(error)) throw error;
     });
-    // A file removed since the listing is left out.
     if (!info) return;
 
     try {
@@ -238,7 +205,6 @@ export function createLocalContent<T>(
           entry: parsing.then(
             (parsed) => (next.done = { path: file, absolutePath, parsed }),
             (error: unknown) => {
-              // The next read parses a file that failed again.
               if (parses.get(file) === next) parses.delete(file);
               if (!(error instanceof VueshoError)) {
                 throw new VueshoError((error as Error).message, {
@@ -262,7 +228,6 @@ export function createLocalContent<T>(
   }
 
   const isServed = (file: string) => {
-    // The listing has no hidden file.
     if (!files || !lastFiles.has(file)) return false;
     if (!listed(file)) return files.serve(file, undefined);
 
@@ -273,7 +238,6 @@ export function createLocalContent<T>(
   const content: LocalContent = {
     dir: root,
     source({ baseDir, staleTime } = {}) {
-      /** The last read, whose files a read with the same entries returns again, so the loader keeps its pages. */
       let last: { entries: LocalEntry<T>[]; files: SourceFile[] } | undefined;
 
       return {
@@ -281,8 +245,6 @@ export function createLocalContent<T>(
         staleTime,
         [folderKey]: content,
         async files() {
-          // Lists the folder, and parses the files that `include` lists. `glob` lists nothing for a folder that doesn't
-          // exist, so a wrong path, or a runtime without a disk, would give an empty source without a word.
           const info = await stat(root).catch((error: NodeJS.ErrnoException) => {
             if (error.code !== "ENOENT") throw error;
           });
@@ -292,8 +254,8 @@ export function createLocalContent<T>(
             );
           }
 
-          // The files of the folder, sorted. `glob` of `node:fs` skips names starting with `.` and follows no symbolic
-          // link, and `exclude` leaves out the links themselves.
+          // `glob` of `node:fs` skips names starting with `.` and follows no symbolic link, and `exclude` leaves out the
+          // links themselves.
           const listing: string[] = [];
           const dirents = glob("**/*", {
             cwd: root,
@@ -301,8 +263,9 @@ export function createLocalContent<T>(
             exclude: (entry) => entry.isSymbolicLink(),
           });
           for await (const entry of dirents) {
-            if (entry.isFile())
+            if (entry.isFile()) {
               listing.push(getPathInFolder(root, path.join(entry.parentPath, entry.name))!);
+            }
           }
           listing.sort();
           lastFiles = new Set(listing);
@@ -311,8 +274,7 @@ export function createLocalContent<T>(
           const current = new Set<string>();
           const entries: LocalEntry<T>[] = [];
           const failed: Error[] = [];
-          // The last good entries by their paths, which a file that fails keeps.
-          let lastEntries: Map<string, LocalEntry<T>> | undefined;
+          let lastEntriesByPath: Map<string, LocalEntry<T>> | undefined;
 
           for (const file of results) {
             if (file === undefined) continue;
@@ -324,12 +286,11 @@ export function createLocalContent<T>(
             }
 
             failed.push(file.error);
-            lastEntries ??= new Map(last?.entries.map((entry) => [entry.path, entry]));
-            const good = lastEntries.get(file.path);
+            lastEntriesByPath ??= new Map(last?.entries.map((entry) => [entry.path, entry]));
+            const good = lastEntriesByPath.get(file.path);
             if (good) entries.push(good);
           }
 
-          // The parses of the files that are gone are dropped.
           for (const file of parses.keys()) {
             if (!current.has(file)) parses.delete(file);
           }
@@ -342,10 +303,9 @@ export function createLocalContent<T>(
                 cause: failed,
               },
             );
-            // The first read fails, in development and in a build too. On a server, a later read logs the error and
-            // keeps the last good parse of each file that fails, or leaves out a new one, so one bad edit doesn't fail
-            // every page of the source. Only development has `import.meta.hot`.
-            if (!last || import.meta.hot !== undefined) throw error;
+            const isFirstRead = last === undefined;
+            const isDevelopment = import.meta.hot !== undefined;
+            if (isFirstRead || isDevelopment) throw error;
             console.error(error);
           }
 
@@ -353,8 +313,6 @@ export function createLocalContent<T>(
             last?.entries.length === entries.length &&
             entries.every((entry, i) => entry === last!.entries[i]);
           if (!same) {
-            // Without `build`, each entry gives the page or meta file it parsed to, and the same object for the same
-            // entry, so the loader keeps it.
             const built = build
               ? build(entries)
               : entries.flatMap((entry) => {
@@ -401,16 +359,14 @@ export function createLocalContent<T>(
   folders.set(content, {
     route,
     isServed,
-    servedFiles: () => [...lastFiles].filter(isServed),
+    routeFiles: () => [...lastFiles].filter(isServed),
     serverFiles: () => [...lastFiles].filter((file) => listed(file) || isServed(file)),
   });
   return content;
 }
 
-/** A folder, made by {@link createLocalContent}, with the key in `createSite()` of a source that reads it. */
 type FolderSource = readonly [key: AppShape["source"], folder: LocalContent];
 
-/** The keys of the sources of each folder, since a folder can give several sources. */
 function groupByFolder(sources: Iterable<FolderSource>): Map<LocalContent, AppShape["source"][]> {
   const out = new Map<LocalContent, AppShape["source"][]>();
   for (const [key, folder] of sources) {
@@ -422,10 +378,6 @@ function groupByFolder(sources: Iterable<FolderSource>): Map<LocalContent, AppSh
   return out;
 }
 
-/**
- * In development, reads the sources of each folder again when a file of the folder changes, also a folder without a
- * page yet.
- */
 function watchFolders(ctx: Context, sources: Iterable<FolderSource>): void {
   // Only development has `import.meta.hot`, since the server runs in Vite's module runner there, which compiles every
   // package built on Vuesho.
@@ -434,7 +386,6 @@ function watchFolders(ctx: Context, sources: Iterable<FolderSource>): void {
   for (const [{ dir }, keys] of groupByFolder(sources)) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const watcher = watch(dir, { recursive: true, signal: ctx.signal }, () => {
-      // A save fires several events, so the sources are read again once, after the last one.
       clearTimeout(timer);
       timer = setTimeout(() => {
         for (const key of keys) ctx.invalidateLoader(key);
@@ -449,11 +400,6 @@ function watchFolders(ctx: Context, sources: Iterable<FolderSource>): void {
   }
 }
 
-/**
- * Creates the route of the files of each folder with `files`, which serves the files `files.serve` allows, and a build
- * writes for a static source. Two folders at one route fail the start of the site, since both can have a file at the
- * same path.
- */
 function createFileRoutes(
   ctx: Context,
   { createApi }: Pick<RouteFns, "createApi">,
@@ -462,7 +408,7 @@ function createFileRoutes(
   const routes = new Map<string, LocalContent>();
   for (const [content, keys] of groupByFolder(sources)) {
     const root = content.dir;
-    const { route, isServed, servedFiles } = folders.get(content)!;
+    const { route, isServed, routeFiles } = folders.get(content)!;
     if (route === undefined) continue;
 
     const other = routes.get(route);
@@ -473,14 +419,13 @@ function createFileRoutes(
     }
     routes.set(route, content);
 
-    // The route renders like the pages of the folder, so a build writes the files of a static source.
     const render = ctx.getContentRender(keys);
     createApi({
       path: `${route}/[...path]`,
       render,
       staticParams:
         render === "static"
-          ? async () => servedFiles().map((file) => ({ path: file.split("/") }))
+          ? async () => routeFiles().map((file) => ({ path: file.split("/") }))
           : undefined,
       GET: async (_request, { params }) => {
         const file = getPathInFolder(root, path.resolve(root, ...params.path));
@@ -502,11 +447,6 @@ function createFileRoutes(
   }
 }
 
-/**
- * Each folder inside the project, with the files that a built server reads of it, which the build copies into the
- * server's output, so a relative `dir` finds them there, also a folder without such a file. A folder outside the
- * project, given by its absolute path, is read where it is.
- */
 async function listServerFiles(sources: Iterable<FolderSource>): Promise<string[]> {
   // The build copies each file at its real path from the real root, where the site runs (`listServerFiles()` of
   // `vuesho`), so a folder that is a link out of the project would land outside the folder its `dir` names.
@@ -515,7 +455,8 @@ async function listServerFiles(sources: Iterable<FolderSource>): Promise<string[
   const lists = await Promise.all(
     [...contents].map(async (content) => {
       const dir = await realpath(content.dir);
-      if (getPathInFolder(root, dir) === undefined) return [];
+      const isInsideProject = getPathInFolder(root, dir) !== undefined;
+      if (!isInsideProject) return [];
 
       const files = folders.get(content)!.serverFiles();
       return [dir, ...files.map((file) => path.join(dir, file))];
@@ -525,7 +466,6 @@ async function listServerFiles(sources: Iterable<FolderSource>): Promise<string[
   return lists.flat();
 }
 
-/** The folders that the sources of the site hold under `key`, with the keys of the sources in `createSite()`. */
 function collectFolders(ctx: Context, key: symbol): FolderSource[] {
   return [...ctx.getSources()].flatMap(([sourceKey, source]) => {
     // The type of a source declares no symbol of a plugin.
@@ -535,14 +475,8 @@ function collectFolders(ctx: Context, key: symbol): FolderSource[] {
 }
 
 /**
- * The hooks of a plugin that serves the folders of `createLocalContent()` that the sources of the site hold under `key`,
- * a symbol of the plugin, like the vaults of `@vuesho/obsidian`. The plugin spreads them into its own. For each folder:
- *
- * - The route of `files` serves the files that `files.serve` allows, and a static build writes them. Two folders at one
- *   route fail the start of the site, since both can have a file at the same path.
- * - A built server gets the files it reads of a folder inside the project in its output, while a folder outside the
- *   project, given by its absolute path, is read where it is.
- * - In development, a change of a file reads the sources of the folder again, also of a folder without a page yet.
+ * The hooks that serve the folders of `createLocalContent()` that the sources of the site hold under `key`, a symbol of
+ * the plugin, like the vaults of `@vuesho/obsidian`. A plugin spreads them into its own.
  */
 export function serveFolders(key: symbol): Pick<Plugin, "configure" | "routes" | "serverFiles"> {
   return {
@@ -559,10 +493,8 @@ export function serveFolders(key: symbol): Pick<Plugin, "configure" | "routes" |
 }
 
 /**
- * Serves the folder of every source of `createLocalContent()` that the site lists, as `serveFolders()` does: the files
- * that `files.serve` allows at the route of `files`, the files that a built server reads in its output, and in
- * development a reload of the page when the folder changes. A source of another kind built on a folder, like a vault of
- * `@vuesho/obsidian`, holds its folder under a symbol of its own, and the plugin of its kind serves it.
+ * Serves the folder of every source of `createLocalContent()` that the site lists, with `serveFolders()`: its files at
+ * the route of `files`, its files in a built server's output, and in development a reload when it changes.
  */
 export function localContentPlugin(): Plugin {
   return { name: "local-content", ...serveFolders(folderKey) };

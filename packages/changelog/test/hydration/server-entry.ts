@@ -1,5 +1,3 @@
-// The global setup loads this with `ssrLoadModule()`. The server of a site with a changelog sends its page, and its app
-// renders it with the theme of the changelog, from the `.vue` files compiled for the server.
 import { createSite, type PageContent, type Plugin } from "vuesho/config";
 import {
   createContentPage,
@@ -20,7 +18,6 @@ const content: Plugin = {
   },
 };
 
-// Twelve releases, two more than the first page of the timeline shows.
 const files = Array.from({ length: 12 }, (_, i) => ({
   type: "page" as const,
   path: `v${i}.md`,
@@ -40,7 +37,6 @@ const contentOf = async (url: string) => (await get.content(url)) as PageContent
 
 export const render = () =>
   renderApps({
-    // The content of each entry comes with the page, in `contentOf` of its view.
     changelog: async () => createContentApp(entry, await contentOf("/changelog")),
     releases: async () =>
       createTestApp(

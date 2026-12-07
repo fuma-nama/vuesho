@@ -16,14 +16,11 @@ async function titleOf(get: Get, path: string) {
   return (await fetchContent(get, path)).pageData.title;
 }
 
-/** The headers of a post of the page of a reader: the browser tells that it comes from the site. */
 const FROM_SITE = { "Content-Type": "application/json", "Sec-Fetch-Site": "same-origin" };
 
-/** Posts an event of the Live Content API, as the page of a reader does. */
 const post = (get: Get, body: unknown, headers: HeadersInit = FROM_SITE) =>
   get(LIVE_ROUTE, { method: "POST", headers, body: JSON.stringify(body) });
 
-/** Publishes a new title of the install page, as an editor does in the Studio. */
 function publish(fake: FakeSanity, title: string) {
   fake.docs[1] = { ...fake.docs[1], _updatedAt: new Date().toISOString(), title };
 }
@@ -34,7 +31,6 @@ test("the pages of a site with `live` get the stream of the Live Content API of 
   expect(await response.json()).toEqual({
     events: ["https://abc123.api.sanity.io/v2025-02-19/data/live/events/production"],
   });
-  // The pages of a preview follow the drafts through the server, and the published pages don't.
   expect((await get(LIVE_ROUTE)).status).toBe(405);
 });
 
@@ -43,12 +39,10 @@ test("a publish reaches the page of a reader: its event reads the documents agai
   expect(await titleOf(get, "/install")).toBe("Install");
 
   publish(fake, "Installing");
-  // The server keeps the files of the source for `staleTime`.
   expect(await titleOf(get, "/install")).toBe("Install");
   const response = await post(get, { tags: ["s1:doc-install"] });
   expect(response.status).toBe(200);
   expect(await titleOf(get, "/install")).toBe("Installing");
-  // The CDN of Sanity answers no copy that the change made stale, without an event that a page gives.
   expect(fake.queries.length).toBeGreaterThan(0);
   for (const query of fake.queries) {
     expect(query).toMatchObject({ cacheMode: "noStale" });
@@ -66,21 +60,18 @@ test("only a page of the site posts an event, as JSON, which a page of another s
   for (const headers of [
     { ...json, "Sec-Fetch-Site": "cross-site" },
     { ...json, "Sec-Fetch-Site": "same-site" },
-    // A browser without `Sec-Fetch-Site` names the origin of the page.
     { ...json, Origin: "https://evil.example" },
     { ...json, Origin: "null" },
     json,
   ]) {
     expect((await post(get, event, headers)).status, JSON.stringify(headers)).toBe(403);
   }
-  // The bodies that a form or `fetch()` of another site sends without a preflight.
   for (const type of ["text/plain", "application/x-www-form-urlencoded"]) {
     const headers = { "Content-Type": type, "Sec-Fetch-Site": "same-origin" };
     expect((await post(get, event, headers)).status, type).toBe(400);
   }
   expect(fake.calls.list).toBe(before);
 
-  // A browser without `Sec-Fetch-Site`, on a page of the site, whose next load reads the documents.
   expect((await post(get, event, { ...json, Origin: "http://localhost" })).status).toBe(200);
   await titleOf(get, "/install");
   expect(fake.calls.list).toBe(before + 1);
@@ -91,9 +82,7 @@ test("an event without tags, or whose tags match none of the documents of the si
   await titleOf(get, "/install");
   const before = fake.calls.list;
 
-  // An edit of a document of another type.
   expect((await post(get, { tags: ["s1:doc-settings"] })).status).toBe(204);
-  // A `restart` loads the page without a post, so a body without tags is no event.
   for (const body of [{ tags: [] }, null, {}, { tags: "s1:docs" }, { tags: [4] }]) {
     expect((await post(get, body)).status, JSON.stringify(body)).toBe(400);
   }
@@ -180,7 +169,6 @@ test("a dataset with `live` and no published document follows its stream, whose 
     events: ["https://abc123.api.sanity.io/v2025-02-19/data/live/events/production"],
   });
   fake.docs = [install!];
-  // The sync tag of the type of the documents, which the query of an empty dataset reads too.
   expect((await post(get, { tags: ["s1:docs"] })).status).toBe(200);
   expect(await titleOf(get, "/install")).toBe("Install");
 });

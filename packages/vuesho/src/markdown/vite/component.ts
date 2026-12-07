@@ -24,7 +24,6 @@ let siteCompiler:
   | { parse: typeof import("@vue/compiler-dom").parse; isNativeTag: (tag: string) => boolean }
   | undefined;
 
-/** The template compiler of the site's own `vue`, so the AST matches the compiler that compiles the page. */
 export function loadTemplateCompiler() {
   if (siteCompiler) return siteCompiler;
   const vue = createRequire(import.meta.resolve("vue/package.json"));
@@ -45,32 +44,10 @@ interface CompileComponentOptions {
   compilerOptions?: CompilerOptions;
 }
 
-/**
- * Compiles a generated component to an ES module with Vue's compiler, as `@vitejs/plugin-vue` compiles a component with
- * `<script setup>`. A Vapor component needs the inlined template in production, where its runtime doesn't unwrap the
- * refs that `setup()` returns to a separate render function.
- *
- * Pages are compiled here rather than by the Vue plugin, which keeps the descriptor of every file it compiled for the
- * life of the process. Their template isn't passed to `parse()` either, whose cache keeps the last 500 sources with the
- * AST of their templates. Either way, every page of a large build would stay in memory. Only the scripts go through
- * `parse()`, whose cache keeps them: about 28 MB on the Vitest docs, with their code blocks. A template that comes with
- * its `ast` is compiled from it, and the compile transforms that AST, so it serves one compile. There is no source map,
- * since it would map the module to the generated source rather than to the file the author wrote.
- *
- * On the full builds of the benchmark (`scripts/bench`, at commit e8ab7e07), compiling the pages with the Vue plugin
- * measured 20% to 30% more peak memory and 5% to 7% more time: 2.15 GB against 1.79 GB and 3.89 s against 3.62 s on the
- * Vitest docs without the sizes of remote images, 3.06 GB against 2.35 GB and 5.92 s against 5.64 s on the Fumadocs
- * docs.
- *
- * The server renders the browser's component through Vue's virtual DOM, as it renders the compiled UI, so a build
- * compiles a page once for both, and `shared` tells whether the code is that one. A page that needs Vue's compile for
- * the server has one of its own there: a Vapor component, whose browser code creates the DOM itself, and one with
- * `v-bind()` in a style, whose variables only that compile writes into the HTML.
- *
- * When the server's component renders, it adds its module, by its id from the root, to the `modules` of the SSR
- * context, as `@vitejs/plugin-vue` does for a `.vue` file (https://vite.dev/guide/ssr#generating-preload-directives).
- * The document of a page then links the files of the browser build that load what it rendered.
- */
+// Not compiled by the Vue plugin, which keeps the descriptor of every file it compiled, nor through the cache of
+// `parse()`, which keeps the AST of the last 500 templates: on the full builds of `scripts/bench` (at commit e8ab7e07),
+// the Vue plugin measured 20% to 30% more peak memory and 5% to 7% more time. A Vapor component needs the inlined
+// template in production, where its runtime doesn't unwrap the refs that `setup()` returns to a render function.
 export function compileComponent(
   { scripts, template, ast, props, includedBy, exports = "", outputs }: GeneratedComponent,
   { filename, id, module, ssr, isProd, compilerOptions }: CompileComponentOptions,
@@ -87,18 +64,13 @@ export function compileComponent(
   const templateCompilerOptions: CompilerOptions = {
     ...createPageCompilerOptions(compilerOptions, loadTemplateCompiler().isNativeTag),
     prefixIdentifiers: true,
-    // `compileTemplate` maps the code to the template unless this is off.
     sourceMap: false,
-    // The server walks the vnodes of an outputs component, which a static part would hold as its HTML, and whose texts
-    // keep the lines of the Markdown.
     ...(outputs && { hoistStatic: false, whitespace: "preserve" as const }),
   };
 
-  // `@vitejs/plugin-vue` also inlines the template of a component with `<script setup>` in a build.
   const inline = isProd && descriptor.scriptSetup !== null;
   const start = { line: 1, column: 1, offset: 0 };
 
-  // `parse()` caches the descriptor, so the template goes on a copy.
   const withTemplate: compiler.SFCDescriptor = inline
     ? {
         ...descriptor,
@@ -176,17 +148,13 @@ export function compileComponent(
     const error = render.errors[0];
     if (error) throw createTemplateError(filename, error);
 
-    // The render function becomes an option of the component, as the README of compiler-sfc assembles one.
     const name = forServer ? "ssrRender" : "render";
     code += `\n${render.code}\n_sfc_main.${name} = ${name};`;
   }
 
   const scope = scoped ? `_sfc_main.__scopeId = ${JSON.stringify(`data-v-${id}`)};\n` : "";
 
-  // An import of `<script setup>` is an import of the module, which `exports` reads. The caller strips TypeScript once
-  // `exports` is in, so an import that only `exports` reads stays.
   code = `${code}\n${scope}${exports}export default _sfc_main;\n`;
-  // A Vapor page of the browser hands the interop to the app (`vite/vapor.ts`).
   if (vapor.vapor && !ssr) code = `${VAPOR_IMPORT}\n${code}`;
 
   return {
@@ -196,23 +164,12 @@ export function compileComponent(
   };
 }
 
-/**
- * The browser's code of a template whose roots are all static renders one static vnode of all of them, which Vue's
- * server renderer writes as they are, while the browser hydrates the root of a component of several nodes as the
- * fragment that Vue's compile for the server writes around them: its hydration takes a static root "SSRed as a
- * fragment" (`hydrateNode()` of `@vue/runtime-core`), and otherwise takes the next node for the next sibling. So the
- * server renders a static root of the browser's code in a fragment. A template of one root compiles to a block of it,
- * never to a static root.
- *
- * This works around a gap between Vue's two halves, in Vue 3.5.46 and 3.6.0-rc.15, which Vue's own compile for the
- * server never meets: `renderVNode()` of `@vue/server-renderer` writes a `Static` vnode with no fragment markers
- * (`case Static`), while the component branch of `hydrateNode()` of `@vue/runtime-core` looks past a component for its
- * closing marker only when it starts with `<!--[`
- * (https://github.com/vuejs/core/blob/v3.5.46/packages/server-renderer/src/render.ts and
- * https://github.com/vuejs/core/blob/v3.5.46/packages/runtime-core/src/hydration.ts). A page compiles once for both,
- * which measured faster and lighter on a full build than a second compile for the server, as Vue's SSR guide gives. It
- * goes when Vue's server renderer marks a static root.
- */
+// Works around a gap of Vue 3.5.46 and 3.6.0-rc.15 that its own compile for the server never meets: `renderVNode()` of
+// `@vue/server-renderer` writes a `Static` vnode with no fragment markers, while `hydrateNode()` of `@vue/runtime-core`
+// looks past a component of several roots for its closing marker only when it starts with `<!--[`
+// (https://github.com/vuejs/core/blob/v3.5.46/packages/server-renderer/src/render.ts and
+// https://github.com/vuejs/core/blob/v3.5.46/packages/runtime-core/src/hydration.ts). Remove it when Vue's server
+// renderer marks a static root.
 export function toServerModule(code: string, module: string, shared: boolean): string {
   const register = `const context = _sfc_useSSRContext();
   (context.modules ??= new Set()).add(${JSON.stringify(module)});`;
@@ -228,7 +185,6 @@ _sfc_main.setup = (props, ctx) => {
 `;
   }
 
-  // With its template inlined, the setup returns the render, after a top-level await too.
   return `${code}
 import { useSSRContext as _sfc_useSSRContext, Fragment as _sfc_Fragment, Static as _sfc_Static, createVNode as _sfc_createVNode } from "vue";
 const _sfc_root = (render) => function (...args) {
@@ -246,27 +202,12 @@ _sfc_main.setup = (props, ctx) => {
 `;
 }
 
-/**
- * Hashes the id of a page's module from the root (`toRootId`) into the scope of its scoped styles.
- * `@vitejs/plugin-vue` gives a `.vue` file the same id in development, and in a build with `componentIdGenerator:
- * "filepath"`, since its default for a build hashes the source too.
- */
+// As `@vitejs/plugin-vue` scopes a `.vue` file in development and with `componentIdGenerator: "filepath"`.
 export const hashStyleScope = (module: string) =>
   createHash("sha256").update(module).digest("hex").slice(0, 8);
 
-/**
- * A page's component imports each block as `<page>?vuesho-style&index=N`, with `&scoped` and `lang.<lang>` or
- * `lang.module.<lang>`, so Vite's CSS plugin compiles its language, PostCSS and CSS modules. This plugin has no
- * `enforce`, so it runs after Vite's CSS plugin. Vue's `compileStyle` then gives `v-bind()` its variables and a scoped
- * style its scope, the scope of the file the block is written in, as `@vitejs/plugin-vue` does for a `.vue` file.
- *
- * The component of an include is `<included file>?vuesho-include&page=<page>&index=N`, at the included file so the
- * imports of its scripts resolve from it, and its styles are `<included file>?vuesho-style&index=N&page=<page>`.
- *
- * What is kept of a page is set when it compiles. In a build, the page imports its sub-modules after that. In
- * development, the browser can also request a sub-module on its own, like a style the document links after an edit of
- * the page, so loading a sub-module compiles its page first. A sub-module is then never older than its page.
- */
+// Without `enforce`, this runs after Vite's CSS plugin, which compiles the language, PostCSS and CSS modules of a
+// style.
 export function createPageSubModules(
   project: () => { isDev: boolean },
   includeCode: (
@@ -290,8 +231,6 @@ export function createPageSubModules(
     const { root } = environment.config;
     const file = normalizePath(path.resolve(root, page));
 
-    // Transforming the page's module compiles it again when an edit invalidated it. It is requested by the URL the
-    // browser imports it from, so the updates of the dev server name the same module.
     if (environment.mode === "dev") {
       await (environment as DevEnvironment).transformRequest(`/${await toDevUrl(root, file)}`);
     }
@@ -330,10 +269,8 @@ export function createPageSubModules(
           : readIncludeQuery(query);
 
         const page = pages.get(await ensurePageCompiled(this.environment, own.page));
-        // A sub-module is compiled with its page, so an edit of a file the page read updates it too.
         for (const read of page?.watched ?? []) this.addWatchFile(read);
 
-        // The outputs of the page itself are the first of its outputs, at the index -1 of its includes.
         const list = own.outputs ? page?.outputs : page?.includes;
         const index = own.outputs ? own.index + 1 : own.index;
         const component = list?.[index];
@@ -362,8 +299,7 @@ export function createPageSubModules(
         });
         if (out.errors[0]) throw out.errors[0];
 
-        // The style maps to no line of the page. Rollup reads `map: null` as code that didn't move, which would map each
-        // line to the line of the same number in the page
+        // Rollup reads `map: null` as code that didn't move
         // (https://rollupjs.org/plugin-development/#source-code-transformations).
         return { code: out.code, map: { mappings: "" } };
       },
@@ -383,7 +319,6 @@ export function createPageSubModules(
       outputComponents: readonly GeneratedComponent[] | undefined,
       read: readonly string[],
     ) {
-      // The module of the page may have the query of its collection, and its own styles are at its file.
       const styles = new Map<string, readonly string[]>();
 
       if (own.length > 0) styles.set(page.split("?")[0]!, own);
@@ -396,7 +331,6 @@ export function createPageSubModules(
         watched: read,
         styles,
         includes: included.map(({ component }) => component),
-        // The browser's compile in development has no outputs, so the server's stay.
         outputs: outputComponents ? [...outputComponents] : pages.get(page)?.outputs,
       });
     },

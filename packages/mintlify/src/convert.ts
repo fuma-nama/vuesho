@@ -8,46 +8,30 @@ import { existsSync } from "node:fs";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-// `@fumapress/mintlify` has no converter, since the content source of a Fumapress site reads Mintlify's MDX as it is.
-// A page of Vuesho is Markdown with Vue's template syntax, so a migration rewrites each MDX page once.
-//
-// The changes are those that `markdown.md` of the docs lists: imports go to `<script setup>` and exports to `<script>`,
-// `{value}` becomes `{{ value }}`, `prop={value}` becomes `:prop="value"`, `{...props}` becomes `v-bind="props"`, and
-// `{/* note */}` becomes `<!-- note -->`. A snippet, an MDX file that a page imports and renders like `<Note word="a" />`,
-// becomes an include, `<include cwd word="a">snippets/note.md</include>`, and the names it is given become the props
-// that its `<script setup>` declares. The rest of the text stays as it is written. What Vue's templates can't hold, like JSX
-// inside an expression, is left as it is and reported.
-
-/** A part of a page that the conversion leaves as it is, at its line in the file. */
 interface ConvertIssue {
   line: number;
   message: string;
 }
 
-/** A snippet that a page includes: its Markdown file, from the page's folder or from the project with `/`. */
 interface IncludedSnippet {
   file: string;
-  /** The names that the page gives it, which its `<script setup>` declares as props. */
   props: string[];
 }
 
 interface ConvertResult {
-  /** The Markdown of the page, or `undefined` when the page isn't valid MDX. */
   markdown?: string;
   issues: ConvertIssue[];
   snippets: IncludedSnippet[];
 }
 
-/** The attributes of React that have another name in Vue. */
 const REACT_ATTRIBUTES: Record<string, string> = { className: "class", htmlFor: "for" };
 
-/** The attributes an include takes as its own, which a snippet can't receive as props. */
 const INCLUDE_ATTRIBUTES = ["cwd", "lang", "meta"];
 
-/** `"` can't be written in an attribute quoted with `"`, so it is a character reference, which Vue decodes. */
+const COMMENT_ONLY_EXPRESSION = /^\s*\/\*[\s\S]*\*\/\s*$/;
+
 const escapeQuotes = (value: string) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 
-/** Whether the code of an expression holds an element or a fragment of JSX. */
 function hasJsx(program: Program | undefined): boolean {
   let found = false;
   const visit = (value: unknown) => {
@@ -67,10 +51,8 @@ function hasJsx(program: Program | undefined): boolean {
   return found;
 }
 
-/** Converts the text of an MDX page into the Markdown of a page of Vuesho. */
 export function convertMdx(source: string): ConvertResult {
   const issues: ConvertIssue[] = [];
-  // The frontmatter is YAML, which stays as it is.
   const frontmatter = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/.exec(source)?.[0] ?? "";
   const body = source.slice(frontmatter.length);
   const lineOffset = frontmatter.split("\n").length - 1;
@@ -92,7 +74,6 @@ export function convertMdx(source: string): ConvertResult {
   const exports: string[] = [];
   const report = (node: { position?: { start: { line: number } } }, message: string) =>
     issues.push({ line: (node.position?.start.line ?? 1) + lineOffset, message });
-  /** The snippets the page imports by default, by their local names, which its elements of them include. */
   const snippetFiles = new Map<string, string>();
   const snippets: IncludedSnippet[] = [];
 
@@ -122,8 +103,6 @@ export function convertMdx(source: string): ConvertResult {
             continue;
           }
 
-          // The default import of a snippet is the component its elements are, which become includes, and the
-          // other imports are the values of its `<script>`.
           const markdownFile = source.replace(/\.mdx$/, ".md");
           const named: string[] = [];
           for (const specifier of statement.specifiers) {
@@ -143,8 +122,7 @@ export function convertMdx(source: string): ConvertResult {
       }
       case "mdxFlowExpression":
       case "mdxTextExpression": {
-        // An expression of only a comment, like `{/* note */}`.
-        if (/^\s*\/\*[\s\S]*\*\/\s*$/.test(node.value)) {
+        if (COMMENT_ONLY_EXPRESSION.test(node.value)) {
           output.overwrite(start!, end!, `<!-- ${node.value.trim().slice(2, -2).trim()} -->`);
         } else if (hasJsx(node.data?.estree ?? undefined)) {
           report(node, `\`{${node.value}}\` holds JSX, which a template of Vue can't hold.`);
@@ -155,7 +133,6 @@ export function convertMdx(source: string): ConvertResult {
       }
       case "mdxJsxFlowElement":
       case "mdxJsxTextElement": {
-        // An element of a snippet is an include, whose attributes give the props of the snippet.
         const snippet = node.name === null ? undefined : snippetFiles.get(node.name);
         if (snippet) {
           const name = node.name!;
@@ -192,16 +169,19 @@ export function convertMdx(source: string): ConvertResult {
               start! + 1 + name.length,
               root ? "include cwd" : "include",
             );
-            // The include ends its tag where the element closed itself, without the space before `/>`.
-            let close = body.lastIndexOf("/>", end);
-            while (/\s/.test(body[close - 1]!)) close--;
-            output.overwrite(close, end!, `>${root ? snippet.slice(1) : snippet}</include>`);
+            let selfClosingEnd = body.lastIndexOf("/>", end);
+            while (/\s/.test(body[selfClosingEnd - 1]!)) selfClosingEnd--;
+            output.overwrite(
+              selfClosingEnd,
+              end!,
+              `>${root ? snippet.slice(1) : snippet}</include>`,
+            );
             snippets.push({ file: snippet, props });
           }
         }
 
-        if (node.name === null) {
-          // A fragment, `<>…</>`, is a `<template>` of Vue.
+        const isFragment = node.name === null;
+        if (isFragment) {
           output.overwrite(start!, start! + 2, "<template>");
           output.overwrite(end! - 3, end!, "</template>");
         }
@@ -257,7 +237,6 @@ export function convertMdx(source: string): ConvertResult {
   };
 }
 
-/** The MDX files of a folder and its folders, without `node_modules` and hidden ones. */
 async function listMdxFiles(dir: string): Promise<string[]> {
   const out: string[] = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -271,11 +250,6 @@ async function listMdxFiles(dir: string): Promise<string[]> {
   return out;
 }
 
-/**
- * Converts each MDX page of the folders into a Markdown file next to it, and removes the MDX file. A page that isn't
- * valid MDX, or whose Markdown file exists already, stays as it is. Each problem is logged with its file and line.
- * `root` is the project, which a path of a snippet like `/snippets/note.mdx` starts from.
- */
 export async function convertPages(
   folders: readonly string[],
   log: (message: string) => void,
@@ -283,7 +257,6 @@ export async function convertPages(
 ): Promise<{ converted: number; failed: number }> {
   let converted = 0;
   let failed = 0;
-  /** The props of each snippet, by its Markdown file, from the names its includes give it. */
   const props = new Map<string, Set<string>>();
   const dirs = folders.filter((dir) => existsSync(dir));
   const files = (await Promise.all(dirs.map(listMdxFiles))).flat();
@@ -319,7 +292,6 @@ export async function convertPages(
     converted++;
   }
 
-  // A snippet declares the props its includes give it, in its `<script setup>`.
   for (const [file, names] of props) {
     if (names.size === 0 || !existsSync(file)) continue;
 

@@ -10,7 +10,6 @@ const locales = [
   { name: "中文", locale: "cn" },
 ];
 
-/** Mounts the provider on the page `/docs/a`, and gives the change of language of its context. */
 function mountProvider(props: I18nProviderProps) {
   const push = vi.fn();
   let onChange: ((value: string) => void) | undefined;

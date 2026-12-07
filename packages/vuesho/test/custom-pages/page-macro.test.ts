@@ -13,9 +13,6 @@ import { recommendedPreset } from "../../src/plugins/preset";
 import type { CustomPageInput } from "../../src/routes/routes";
 import { serve } from "@vuesho/testing/serve";
 
-// The `definePage()` of a custom page is compiled twice. The component loses the call, for the browser and the server,
-// and the call becomes a module of its options, for the server only.
-
 const file = "/site/src/pages/blog/[slug].vue";
 const component = (source: string, name = file) => stripDefinePage(source, name)?.code;
 const options = async (source: string, name = file) =>
@@ -79,7 +76,6 @@ test("the options are a module of the argument and the imports it uses, without 
   expect(code).not.toContain("Layout");
   expect(code).not.toContain("ref");
   expect(code).not.toContain("<template>");
-  // A specifier the argument doesn't read stays in the component only, in JavaScript too.
   const plain = await options(`<script setup>
 import { definePage } from "vuesho/client";
 import { load, format } from "./_server";
@@ -120,7 +116,6 @@ defineProps<{ posts: Post[] }>();
 
 test("a page whose call has imports of its own is told apart, for the scan of dependencies", () => {
   expect(hasServerImports(page, file)).toBe(true);
-  // The call has no imports of its own when the component uses each of them too, or when it has none.
   const shared = page
     .replace("import { posts, type Post }", "import { type Post }")
     .replace("posts.map((post: Post) => ({ slug: post.slug }))", "[{ slug: titleOf('a') }]");
@@ -261,8 +256,6 @@ test("the options of a page map to its call, and options written without a call 
   const mapOf = async (source: string) =>
     (await generatePageOptionsModule(source, file)).map as { mappings: string; sources?: string[] };
   expect((await mapOf(page)).sources).toEqual([file]);
-  // Rollup reads a missing map as code that didn't move, which would map each line to the line of the same number in
-  // the page.
   expect(await mapOf(`<template><p>About</p></template>\n`)).toEqual({ mappings: "" });
   expect(
     await mapOf(`<script setup>\ndefineOptions({ markdown: () => "About" });\n</script>\n`),
@@ -348,7 +341,6 @@ test("the options of a page whose component has a Markdown form give the page it
     blog: `<script setup>\nimport { definePage } from "vuesho/client";\ndefinePage({ data: { title: "Blog" }, props: { posts: 2 } });\n${form}\n</script>\n`,
     about: `<script setup>\n${form}\n</script>\n`,
   };
-  // The server loads the module of the options as the Vite plugin gives it, and it imports the page's component.
   const pages: CustomPageInput[] = [];
   for (const [name, source] of Object.entries(sources)) {
     const file = path.join(dir, `${name}.vue`);

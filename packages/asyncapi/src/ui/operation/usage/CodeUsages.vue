@@ -35,7 +35,6 @@ import { useBindings } from "../../bindings";
 import { ClientCodeBlock } from "../../components/codeblock";
 import { MessageName } from "../../components/message-name";
 
-// The code samples of the operation for the selected server, with a select of their languages.
 const t = useTranslations({ note: "operation page" });
 const registry =
   useRenderContext().codeUsages ??
@@ -70,7 +69,6 @@ const usage = computed(() => {
   let url: string | undefined;
   if (isUrlProtocol(schema.value.protocol)) {
     const query = new URLSearchParams();
-    // One API key in the query for the server, and one for the operation.
     for (const items of [security.value.server, security.value.operation]) {
       const { scheme } = items.find((item) => item.scheme.in === "query") ?? {};
       if (scheme?.name) query.set(scheme.name, "YOUR_API_KEY");
@@ -102,13 +100,14 @@ const usage = computed(() => {
   const samples: { value: string; label: string; lang: string; code: string }[] = [];
   for (const [id, generator] of createOperationRegistry(registry, object).map()) {
     const code = generator.generate(data, { url });
-    if (code)
+    if (code) {
       samples.push({
         value: id,
         label: generator.label ?? generator.lang,
         lang: generator.lang,
         code,
       });
+    }
   }
   if (samples.length === 0) return;
 

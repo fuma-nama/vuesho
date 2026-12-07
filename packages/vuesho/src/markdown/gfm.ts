@@ -5,19 +5,16 @@ import type { MarkdownIt, Token } from "markdown-it";
  * meta, and links after `www.`, which need `linkify`. A plugin of markdown-it, which runs in the browser too.
  */
 export function gfm(md: MarkdownIt): void {
-  // The extended autolinks of GFM after `www.`, where a fuzzy link of linkify would link names like `main.rs`.
   md.linkify.add("www.", {
     validate: (text, pos) => {
       const tail = text.slice(pos);
       const domain = /^[\w-]+(?:\.[\w-]+)+/.exec(tail)?.[0];
       if (!domain) return 0;
 
-      // GFM's last two labels of a domain have no underscore.
       const labels = domain.split(".");
       if (labels.at(-1)!.includes("_") || labels.at(-2)!.includes("_")) return 0;
 
       const link = domain + (/^[/?#][^\s<]*/.exec(tail.slice(domain.length))?.[0] ?? "");
-      // Trailing punctuation, and a `)` without its `(`, aren't part of the link.
       let unmatched = 0;
       for (const char of link) {
         if (char === ")") unmatched++;
@@ -39,7 +36,6 @@ export function gfm(md: MarkdownIt): void {
     },
   });
 
-  // The items that start with `[ ]` or `[x]` are task items, with the classes GFM gives them.
   md.core.ruler.push("gfm_task_lists", (state) => {
     const { tokens } = state;
     const lists: Token[] = [];

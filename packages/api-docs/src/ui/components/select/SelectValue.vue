@@ -4,8 +4,7 @@ import { SelectValue as Value } from "reka-ui";
 import { RenderNode } from "vuesho/ui/layouts/shared";
 import { useSelectContext } from "./context";
 
-// Like `<Select.Value />` of Base UI, it shows the label of the selected item of `items`, or the value without `items`,
-// so the server renders it too, and `placeholder` without a value.
+/** Shows the label of the selected item of `items`, or the value without `items`, on the server too. */
 defineProps<{ placeholder?: string } & /* @vue-ignore */ HTMLAttributes>();
 const { items, value } = useSelectContext();
 const label = computed(() => {

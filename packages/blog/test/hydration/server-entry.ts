@@ -1,5 +1,3 @@
-// The global setup loads this with `ssrLoadModule()`. The server of a site with a blog sends its pages, and its app
-// renders them with the theme of the blog, from the `.vue` files compiled for the server.
 import { createSite, type PageContent, type Plugin } from "vuesho/config";
 import { createContentApp, renderApps } from "@vuesho/testing/app";
 import { serve } from "@vuesho/testing/serve";
@@ -12,7 +10,6 @@ const page = (path: string, data: Record<string, unknown>) => ({
   data: { title: path.replace(/\.md$/, ""), ...data },
 });
 
-// A heading with inline code, whose title in the table of contents is a list of parts.
 const content: Plugin = {
   name: "content",
   getPageBody: () => ({ html: '<h2 id="intro">Intro <code>v2</code></h2><p>Welcome.</p>' }),

@@ -6,17 +6,17 @@ import { renderInlineMarkdown } from "./inline-markdown";
 
 const props = defineProps<{ banner: BannerData }>();
 
-// An `id` gives the banner its button that closes it, and follows the banner of the language the reader switches to. It
-// has a hash of the content, djb2, so a new announcement shows again after the reader closed the previous one.
+function hashDjb2(text: string): string {
+  let hash = 5381;
+  for (let i = 0; i < text.length; i++) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0;
+  return (hash >>> 0).toString(36);
+}
+
 const id = computed(() => {
   const { dismissible, content } = props.banner;
   if (!dismissible) return undefined;
-
-  let hash = 5381;
-  for (let i = 0; i < content.length; i++) hash = ((hash << 5) + hash + content.charCodeAt(i)) | 0;
-  return `mintlify-banner-${(hash >>> 0).toString(36)}`;
+  return `mintlify-banner-${hashDjb2(content)}`;
 });
-// The CSS of the banner in the head picks the colors of the color mode.
 const colors = computed(() => {
   const { light, dark } = props.banner.colors;
   return {

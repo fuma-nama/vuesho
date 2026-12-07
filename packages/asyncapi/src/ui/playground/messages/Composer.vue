@@ -9,10 +9,8 @@ function getExampleText(message: OperationMessage | undefined): string {
 
 const customMessage = "";
 
-/**
- * The value of a message in the select. Reka UI refuses an item with an empty value, which is the custom message, so the
- * values of the select are the IDs with a prefix.
- */
+// Reka UI refuses an item with an empty value, the value of the custom message, so the value of a message is its ID
+// with a prefix.
 const optionOf = (id: string) => `#${id}`;
 
 type Encoding = "text" | "hex" | "base64";
@@ -99,12 +97,12 @@ const sendClassName = cn(
 );
 
 function onSend() {
-  // Only a text message that matches its schema is labelled in the log.
-  if (props.send && data.value)
+  if (props.send && data.value) {
     props.send(
       data.value,
       encoding.value === "text" && check.value?.ok ? message.value : undefined,
     );
+  }
 }
 
 function selectMessage(value: unknown) {

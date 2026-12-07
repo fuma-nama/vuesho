@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { exactRegex } from "@rolldown/pluginutils";
-import type { Plugin } from "vite";
+import { normalizePath, type FSWatcher, type Plugin } from "vite";
 import { getErrorDetail, warn } from "../site/error";
 import type { State } from "../vite/state";
 import { DATA_QUERY } from "./collections";
@@ -38,19 +38,21 @@ export function collectionsPlugin(state: State) {
         ofPages: boolean;
       }[] = [];
 
-      if (pages)
+      if (pages) {
         groups.push({
           schema: pages.schema,
           file: meta ? `${key}.docs.json` : `${key}.json`,
           ofPages: true,
         });
+      }
 
-      if (meta)
+      if (meta) {
         groups.push({
           schema: meta.schema,
           file: pages ? `${key}.meta.json` : `${key}.json`,
           ofPages: false,
         });
+      }
 
       let failed = false;
 
@@ -77,10 +79,11 @@ export function collectionsPlugin(state: State) {
 
           files.set(file, json);
         } catch (error) {
-          if (!failed)
+          if (!failed) {
             warn(
               `The collection "${key}" has no JSON Schema for editors, since its schema fails to convert: ${getErrorDetail(error)}`,
             );
+          }
           failed = true;
         }
       }
@@ -93,8 +96,9 @@ export function collectionsPlugin(state: State) {
       if (files.size === 0) return;
       await mkdir(dir, { recursive: true });
 
-      for (const [file, json] of files)
+      for (const [file, json] of files) {
         await writeFile(path.join(dir, file), `${JSON.stringify(json, null, 2)}\n`);
+      }
     } catch (error) {
       warn(
         `The JSON Schemas of the collections for editors fail to write to "${JSON_SCHEMAS}": ${getErrorDetail(error)}`,
@@ -111,9 +115,33 @@ export function collectionsPlugin(state: State) {
   };
 
   let started: Promise<void> | undefined;
+  let watcher: FSWatcher | undefined;
+  // The data modules by the folders their lists of params come from, which a file added or removed changes, like a page
+  // that lists a value for the meta file in code of its folder.
+  const folders = new Map<string, Set<string>>();
+
   const plugin: Plugin = {
     name: "vuesho:collections",
     enforce: "pre",
+    configureServer(server) {
+      watcher = server.watcher;
+    },
+    hotUpdate({ type, file, modules }) {
+      if (type === "update") return;
+
+      const updated = [...modules];
+
+      for (const [folder, ids] of folders) {
+        if (!file.startsWith(`${folder}/`)) continue;
+
+        for (const id of ids) {
+          const mod = this.environment.moduleGraph.getModuleById(id);
+          if (mod) updated.push(mod);
+        }
+      }
+
+      if (updated.length > modules.length) return updated;
+    },
     async buildStart() {
       // The files are one output of the site, which each environment of a build starts with, so they are written once.
       // In development, a config that fails to evaluate fails where the site reads it, with its position.
@@ -127,7 +155,9 @@ export function collectionsPlugin(state: State) {
       handler: () => RESOLVED_COLLECTIONS_ID,
     },
     load: {
-      filter: { id: [new RegExp(`[?&]${DATA_QUERY}(&|$)`), exactRegex(RESOLVED_COLLECTIONS_ID)] },
+      filter: {
+        id: [new RegExp(`[?&]${DATA_QUERY}(&|$)`), exactRegex(RESOLVED_COLLECTIONS_ID)],
+      },
       async handler(id) {
         const { config } = use();
         // Both come from the evaluation of the config, so a change of a file it ran loads them again.
@@ -151,8 +181,23 @@ export function getCollectionFiles(signature) {
 `;
         }
 
-        const { code, dependencies } = await config.loadDataModule(id);
+        const { code, dependencies, folders: read } = await config.loadDataModule(id);
         for (const dependency of dependencies) this.addWatchFile(dependency);
+
+        // The dev server watches the files of the root, as Vite's `addWatchFile()` does for a file.
+        const root = normalizePath(use().root);
+        for (const ids of folders.values()) ids.delete(id);
+
+        for (const folder of read) {
+          let ids = folders.get(folder);
+          if (!ids) {
+            ids = new Set();
+            folders.set(folder, ids);
+            if (watcher && folder !== root && !folder.startsWith(`${root}/`)) watcher.add(folder);
+          }
+
+          ids.add(id);
+        }
 
         return code;
       },

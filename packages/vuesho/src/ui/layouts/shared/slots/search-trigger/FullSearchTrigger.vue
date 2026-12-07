@@ -17,7 +17,6 @@ const className = computed(() =>
   ),
 );
 
-// Like the trigger of a Base UI dialog, it is expanded while the dialog it opened is open.
 const openedHere = shallowRef(false);
 const expanded = computed(() => openedHere.value && open.value);
 watch(open, (open) => {

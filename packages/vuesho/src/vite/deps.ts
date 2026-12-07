@@ -41,10 +41,8 @@ function readManifest(file: string): Manifest | undefined {
   }
 }
 
-/** By the package's own name, so it is found from the source as from the build. */
 export const OWN_MANIFEST = fileURLToPath(import.meta.resolve("vuesho/package.json"));
 
-/** A file that the Vite plugin and the binary load by path, named as an entry of `tsdown.config.ts`. */
 export const resolveBuiltFile = (name: keyof typeof entries) =>
   path.join(path.dirname(OWN_MANIFEST), "dist", `${name}.js`);
 
@@ -59,10 +57,6 @@ export const parsePackageName = (specifier: string) =>
     .slice(0, specifier.startsWith("@") ? 2 : 1)
     .join("/");
 
-/**
- * The folder of a package where Node and Vite look for it from the folder `from`, without `NODE_PATH` and the global
- * folders, which Vite doesn't read.
- */
 export function findInstalledFolder(name: string, from: string): string | undefined {
   for (let dir = from; ; dir = path.dirname(dir)) {
     const folder = path.join(dir, "node_modules", name);
@@ -71,10 +65,6 @@ export function findInstalledFolder(name: string, from: string): string | undefi
   }
 }
 
-/**
- * The packages built on Vuesho that the site depends on, directly or through one another, which the site's Vite
- * bundles with `vuesho`, each with the folder it is installed for.
- */
 export function findPackagesBuiltOnVuesho(root: string): Map<string, string> {
   const found = new Map<string, string>();
   const seen = new Set<string>();
@@ -104,13 +94,8 @@ export function findPackagesBuiltOnVuesho(root: string): Map<string, string> {
   return found;
 }
 
-/**
- * A plugin of Vite's scan of dependencies, which reads what the site imports from Vuesho and the packages built on it:
- * the scan leaves the packages of `optimizeDeps.exclude` unread, so their dependencies were found once a page loaded
- * them, and Vite optimized again and reloaded the page. An import of one of them resolves to its file, which the scan
- * then reads, from the folder its package is installed for. `createIdResolver()` resolves as the browser's environment
- * does, without its optimizer, which waits for this scan.
- */
+// Vite's scan leaves the packages of `optimizeDeps.exclude` unread, so their dependencies were found once a page loaded
+// them, and Vite optimized again and reloaded the page.
 export function scanVueshoPackages(
   packages: ReadonlyMap<string, string>,
   environment: () => DevEnvironment | undefined,
@@ -132,17 +117,12 @@ export function scanVueshoPackages(
         resolve ??= createIdResolver(client.getTopLevelConfig());
         const file = await resolve(client, id, path.join(from, "package.json"));
 
-        // A file the scan doesn't read, like a stylesheet, stays external.
         return file && /\.(?:[cm]?[jt]sx?|vue)$/.test(file) ? file : undefined;
       },
     },
   };
 }
 
-/**
- * Fails once on an optional peer that the build imports and the site doesn't have, where Vite would give a module that
- * throws, and the build would report each name imported from it.
- */
 export function optionalPeersPlugin({ getProject: use }: State): Plugin {
   const reported = new Set<string>();
 
@@ -158,7 +138,6 @@ export function optionalPeersPlugin({ getProject: use }: State): Plugin {
         const { root } = use();
         const resolved = await this.resolve(id, importer, { ...options, skipSelf: true });
 
-        // A file on disk, or the package where Node finds it, never what Vite gives for a missing package.
         const file = importer.split("?")[0]!;
         const onDisk = resolved && existsSync(resolved.id.split("?")[0]!);
         const found =

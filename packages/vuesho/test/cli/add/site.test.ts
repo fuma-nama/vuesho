@@ -10,10 +10,6 @@ import type { SlotUse } from "../../../src/cli/add/slot-use";
 
 const vueshoModules = fileURLToPath(new URL("../../../node_modules", import.meta.url));
 
-/**
- * A site that installs `vuesho`, and `install()`, which installs a package as `vuesho` has it. A copy of a layout
- * imports the types of its props from the package, which Vue's compiler resolves with the site's TypeScript.
- */
 async function site(files: Record<string, string>) {
   const root = await writeProject(files, undefined, ["typescript"]);
   const install = async (name: string) => {
@@ -24,7 +20,6 @@ async function site(files: Record<string, string>) {
   return { root, install };
 }
 
-// A site builds with the copies of the CLI, which import the rest of the UI from the package.
 test("a site builds with a copy of the theme and of the docs layout", async () => {
   const { root, install } = await site({
     "vuesho.config.ts": `import { createSite } from "vuesho/config";
@@ -43,14 +38,12 @@ export default createSite(docs.toSource());
     ...(await add(project, ["theme"])).missing,
     ...(await add(project, ["layouts/docs"])).missing,
   };
-  // The site installs the packages that the CLI names.
   for (const name of Object.keys(missing)) if (name !== "vue") await install(name);
 
   const builder = await createProjectBuilder(root);
   const output = await builder.build(builder.environments.client!);
   const chunks = "output" in output ? output.output : [];
   const modules = chunks.flatMap((chunk) => (chunk.type === "chunk" ? chunk.moduleIds : []));
-  // The browser loads the copies, and none of the files they replace.
   expect(modules).toEqual(
     expect.arrayContaining([
       path.join(root, "src/ui/theme/default.ts"),
@@ -61,12 +54,9 @@ export default createSite(docs.toSource());
   const fromPackage = (folder: string) =>
     modules.filter((id) => id.startsWith(path.join(project.packageDir, "dist/ui", folder, "/")));
   expect(fromPackage("layouts/docs")).toEqual([]);
-  // what wasn't copied comes from the package
   expect(fromPackage("layouts/shared")).not.toEqual([]);
 });
 
-// A copy imports Reka UI from the site, which installs it at the range of `vuesho`, so the package manager gives both one
-// copy. The copy of the sidebar then reads the direction of an RTL site from the `ConfigProvider` of the UI.
 test("a copy shares Reka UI with the UI, so its scroll area takes the direction of an RTL site", async () => {
   const { root, install } = await site({
     "vuesho.config.ts": `import { createSite } from "vuesho/config";
@@ -87,7 +77,6 @@ export default createSite(docs.toSource()).config({ site: { name: "Docs", lang: 
   ]);
   expect(missing).toHaveProperty("reka-ui");
   for (const name of Object.keys(missing)) if (name !== "vue") await install(name);
-  // The site changes its copy, which marks its scroll area.
   const viewport = path.join(root, "src/ui/components/sidebar/base/SidebarViewport.vue");
   const code = readFileSync(viewport, "utf8");
   writeFileSync(viewport, code.replace("<ScrollAreaRoot", "<ScrollAreaRoot data-copy"));
@@ -97,8 +86,6 @@ export default createSite(docs.toSource()).config({ site: { name: "Docs", lang: 
   expect(copied).toContain('dir="rtl"');
 });
 
-// The CLI prints how the site uses a copy of a slot of one layout, like the header of the docs or the home layout,
-// which fails in the other layouts. A site that follows it renders each copy in the pages of its layout only.
 test("a site that follows the hints for copies of slots of one layout answers the pages of every layout", async () => {
   const { root, install } = await site({
     "vuesho.config.ts": `import { createSite } from "vuesho/config";
@@ -130,7 +117,6 @@ export default {
 };
 `,
   );
-  // The site changes its copies, which mark their headers.
   for (const module of headers) {
     const header = path.join(root, "src/ui", module, "Header.vue");
     const mark = `data-${module.split("/")[1]}-copy`;

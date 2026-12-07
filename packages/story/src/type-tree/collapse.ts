@@ -35,7 +35,6 @@ export function collapse(node: TypeNode, value: unknown): TypeNode {
   return { type: "never" };
 }
 
-/** A union without nested unions and `never`, its one member when it has one, or `unknown` when it has `unknown`. */
 export function unwrapUnion(union: UnionNode): TypeNode {
   const members = new Set<TypeNode>();
   for (let member of union.types) {
@@ -60,7 +59,6 @@ export function unwrapUnion(union: UnionNode): TypeNode {
   return union;
 }
 
-/** The node of the value of a property, without `undefined`, or none for a property that holds no value. */
 export function getPropertyValue(node: TypeNode): TypeNode | undefined {
   if (node.type === "union") {
     node = unwrapUnion({

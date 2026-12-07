@@ -43,10 +43,8 @@ export interface AgentPagesOptions<C extends AppShape = AppShape> {
   ) => AgentDocument | Promise<AgentDocument>;
 }
 
-/** Whether agents read a page: it has a Markdown version, and no `noindex`. */
 const isReadable = ({ pageData }: HeadEnv<any>) => !!pageData.markdownUrl && !pageData.noindex;
 
-/** The pages of a language with their page data: its content pages, then the pages of its page routes. */
 async function loadPages<C extends AppShape>(
   ctx: Context<C>,
   lang: C["lang"],
@@ -69,10 +67,6 @@ async function loadPages<C extends AppShape>(
   );
 }
 
-/**
- * The pages the AI plugins read without a `filter`, each with the path of its Markdown, which WebMCP's `read_page`
- * fetches.
- */
 export async function listMarkdownPages<C extends AppShape>(
   ctx: Context<C>,
   lang: C["lang"],
@@ -85,21 +79,13 @@ export async function listMarkdownPages<C extends AppShape>(
   return links;
 }
 
-// The tools of agents search an index of their own, beside the search plugin of the site: a search plugin is a plain
-// plugin, which another plugin can't search through, and the site may have none. As in Fumapress's AI package
-// (`packages/ai/src/search.ts`), the index holds the documents that `get_page` returns.
-//
-// The documents of a language and their index are made once per content, since `getLoader()` gives a new object
-// whenever the content changes, and per options, so the plugins with the default options share them.
 const documentsCache =
   createCache<Promise<{ pages: ReadPage[]; documents: PageDocument[]; index: PageIndex }>>();
 
-/** A page an AI plugin reads, with its document, which `get_page` finds by a URL. */
 interface ReadPage extends AgentPageLink {
   document: AgentDocument;
 }
 
-/** The pages an AI plugin reads, their documents and their search, by its options. */
 export function createAgentPages<C extends AppShape>({
   filter,
   getDocument,
@@ -110,7 +96,6 @@ export function createAgentPages<C extends AppShape>({
   ): Promise<AgentDocument | undefined> {
     if (!isReadable(page) || (filter && !filter(page))) return;
 
-    // A page without Markdown, like a view whose route has no `markdown`, has nothing to read.
     const content = await ctx.getPageMarkdown(page.path);
     if (content === undefined) return;
 
@@ -119,8 +104,9 @@ export function createAgentPages<C extends AppShape>({
     return getDocument ? getDocument.call(ctx, document, page) : document;
   }
 
-  const loadDocuments = (ctx: Context<C>, lang: C["lang"]) =>
-    documentsCache([ctx.getLoader(), lang, filter, getDocument], async () => {
+  const loadDocuments = (ctx: Context<C>, lang: C["lang"]) => {
+    const loader = ctx.getLoader();
+    return documentsCache([loader, lang, filter, getDocument], async () => {
       const all = await loadPages(ctx, lang);
       const read = await Promise.all(all.map((page) => readDocument(ctx, page)));
 
@@ -137,12 +123,9 @@ export function createAgentPages<C extends AppShape>({
 
       return { pages, documents, index: createIndex(ctx.getSite(lang).lang, documents) };
     });
+  };
 
   return {
-    /**
-     * Fails the start of the site when it has content pages but none has `markdownUrl`, since the plugin would then read
-     * nothing. Each plugin calls it in `configure`.
-     */
     async check(ctx: Context<C>) {
       // Only content pages count, since the page routes are made after `configure`.
       const pages = ctx.getPages();
@@ -158,7 +141,6 @@ export function createAgentPages<C extends AppShape>({
       }
     },
 
-    /** The pages as `list_pages` lists them. */
     async list(ctx: Context<C>, lang: C["lang"]): Promise<string> {
       const { documents } = await loadDocuments(ctx, lang);
 
@@ -179,13 +161,11 @@ export function createAgentPages<C extends AppShape>({
       return searchIndex(index, query, limit);
     },
 
-    /** The index of a language as JSON, which the browser searches on a static site. */
     async exportIndex(ctx: Context<C>, lang: C["lang"]): Promise<ExportedIndex> {
       const { index } = await loadDocuments(ctx, lang);
       return saveIndex(ctx.getSite(lang).lang, index);
     },
 
-    /** The document of the page a URL names, which `get_page` returns. */
     async read(ctx: Context<C>, url: string): Promise<AgentDocument | undefined> {
       const loaded = await Promise.all(ctx.languages.map((lang) => loadDocuments(ctx, lang)));
       const pages = loaded.flatMap((each) => each.pages);

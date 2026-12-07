@@ -37,17 +37,11 @@ export function createCache<V>(options: CacheOptions = {}): Cache<V> {
   return options.persistIn ? createPersistedCache<V>(options.persistIn) : createMemoryCache<V>();
 }
 
-/**
- * The JSON of the keys or the values of the cache in `folder`, which fails on what JSON doesn't keep as it is, like a
- * `Map` it would write as `{}`.
- */
 function toJson(value: unknown, what: "keys" | "values", folder: string): string {
   return JSON.stringify(value, function (this: Record<string, unknown>, key, json: unknown) {
-    // The value as it is, since the replacer is given what its `toJSON()` returns.
     const own = this[key];
     let found: string | undefined;
     if (typeof own === "number" && !Number.isFinite(own)) found = `${own}`;
-    // JSON leaves out a property of `undefined`, which reads as `undefined` again, but makes one in an array `null`.
     else if (own === undefined && Array.isArray(this)) found = "`undefined` in an array";
     else if (typeof own === "function" || typeof own === "symbol" || typeof own === "bigint") {
       found = `a ${typeof own}`;
@@ -79,9 +73,7 @@ function createPersistedCache<V>(folder: string): Cache<V> {
     const file = fileOf(keys);
     try {
       return JSON.parse(readFileSync(file, "utf8")) as V;
-    } catch {
-      // A file that is missing, or cut short by a build that stopped, holds no value, which is made again.
-    }
+    } catch {}
   };
 
   const write = (keys: readonly unknown[], value: V) => {

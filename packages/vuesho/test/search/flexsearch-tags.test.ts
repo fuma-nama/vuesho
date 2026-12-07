@@ -4,7 +4,6 @@ import type { SearchDocument } from "../../src/search/engine";
 
 test("a FlexSearch search by several tags fills its limit with the pages that have every tag", async () => {
   const document = createDocument();
-  // Five pages with the tag `a` match first, and the one page with `a` and `b` last.
   const pages: [string, string[]][] = [
     ...[1, 2, 3, 4, 5].map((n): [string, string[]] => [`/p${n}`, ["a"]]),
     ["/both", ["a", "b"]],

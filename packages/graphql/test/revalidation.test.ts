@@ -11,11 +11,9 @@ const dir = mkdtempSync(path.join(tmpdir(), "vuesho-graphql-revalidation-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 afterEach(() => vi.useRealTimers());
 
-/** A schema of one query, whose description is the description of its page, and an example of the query. */
 const schemaOf = (description: string) => `type Query {\n  "${description}"\n  hello: String\n}\n`;
 const exampleOf = (name: string) => `query ${name} { hello }\n`;
 
-/** A site of a dynamic source of the schema in files, with what reads it: its page, its data route and `get()`. */
 function siteOf(name: string, staleTime?: number) {
   const schema = path.join(dir, `${name}.graphql`);
   const examples = path.join(dir, `${name}-examples.graphql`);

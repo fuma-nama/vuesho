@@ -30,18 +30,15 @@ afterEach(() => {
 const read = (file: string) => readFileSync(file, "utf8");
 const toPosix = (file: string) => file.split(path.sep).join("/");
 
-/** A project in the temporary folder that copies from a package of the workspace, `vuesho` by default. */
 function project(packageName = "vuesho", packageDir = vueshoDir): Project {
   const root = mkdtempSync(path.join(tmpdir(), "vuesho-"));
   dirs.push(root);
   return { root, packageName, packageDir, uiDir: path.join(root, "src/ui") };
 }
 
-/** The list of the sources of a package that its build writes, `dist/ui-sources.json`. */
 const sourceList = (files: SourceList["files"], exports: SourceList["exports"] = {}) =>
   JSON.stringify({ files, exports });
 
-/** A package in the temporary folder. Node resolves a package to its real path, so its folder is a real path too. */
 function fakePackage(files: Record<string, string>): string {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "vuesho-package-")));
   dirs.push(dir);
@@ -56,12 +53,10 @@ test("lists the theme and the modules of the UI, public or private, a module wit
   expect(modules).toEqual(
     expect.arrayContaining(["layouts/docs", "components/card", "provider/base", "utils/urls"]),
   );
-  // A script is a module too, and the scripts inside a folder come with it, like those of `search`.
   expect(modules).toContain("search");
   expect(modules).toContain("hast");
   expect(modules).not.toContain("search/fetch");
   expect(modules).not.toContain("icons/create-icon");
-  // The page of a layout comes with it, each of its slots is a module, and a hidden folder is internal.
   const slots = globSync("layouts/**/slots/*/index.ts", { cwd: path.join(vueshoDir, "src/ui") });
   expect(modules.filter((module) => /^layouts\/[^/]+\//.test(module))).toEqual(
     slots.map((file) => toPosix(path.dirname(file))).sort(),
@@ -69,7 +64,6 @@ test("lists the theme and the modules of the UI, public or private, a module wit
   expect(modules).toContain("layouts/notebook/slots/sidebar");
   expect(modules).not.toContain(".translations");
 
-  // A package built on vuesho has no theme, and offers its UI whole too, as `ui`, when it has an `index.ts`.
   const openapi = [
     ...listModules(project("@vuesho/openapi", path.join(packages, "openapi"))).keys(),
   ];
@@ -101,7 +95,6 @@ test("a package that exports its whole UI as one module has the module `ui`, whi
       ),
     }),
   );
-  // Its folders are modules too, which the package exports or not.
   expect([...listModules(target).keys()]).toEqual(["ui", "conversation", "icons"]);
   writeFiles(target.root, { "src/theme.ts": 'import { ArrowIcon } from "@acme/chat/ui";\n' });
 
@@ -112,7 +105,6 @@ test("a package that exports its whole UI as one module has the module `ui`, whi
     "icons/index.ts",
     "index.ts",
   ]);
-  // The imports between its folders stay as they are, and the project imports the copy.
   expect(read(path.join(dir, "conversation/index.ts"))).toBe(
     'export { ArrowIcon } from "../icons";\n',
   );
@@ -138,7 +130,6 @@ test(
           const { written, unused } = await add(project(name, dir), [module]);
           expect(written.length).toBeGreaterThan(0);
           if (!module.includes("/slots/")) continue;
-          // Every component of a slot fills a slot of the theme, except the providers of its state.
           const index = path.join(dir, "src/ui", module, "index.ts");
           const components: string[] = [];
           for (const { entries } of parseSync(index, read(index)).module.staticExports) {
@@ -165,7 +156,6 @@ test("a copied slot imports its public siblings from the package, and brings onl
   const target = project();
   const { written, along } = await add(target, ["layouts/docs/slots/sidebar"]);
   const sidebar = path.join(target.uiDir, "layouts/docs/slots/sidebar");
-  // The other slots and the context of the layout are public, so the copy imports them by name.
   for (const sibling of [
     "layouts/docs/slots/header",
     "layouts/docs/slots/container",
@@ -175,7 +165,6 @@ test("a copied slot imports its public siblings from the package, and brings onl
     expect([...along]).not.toContain(sibling);
   }
   expect(read(path.join(sidebar, "Sidebar.vue"))).toContain('from "vuesho/ui/layouts/docs/client"');
-  // What else it writes belongs to the private modules that came with it.
   const others = written.filter((file) => !file.startsWith(sidebar + path.sep));
   expect(
     others.every((file) =>
@@ -192,8 +181,6 @@ test("a copy imports the rest of the UI from its package, and the files of its f
   expect(body).toContain('from "vuesho/ui/layouts/shared/client"');
   expect(body).toContain('from "../slots/container"');
 
-  // A module of another package goes to the folder of its name, with the module nested in its folder, and a private
-  // module it imports comes with it, at its own path.
   const docs = project("@vuesho/api-docs", path.join(packages, "api-docs"));
   const { written, along } = await add(docs, ["components/schema"]);
   const dir = path.join(docs.uiDir, "@vuesho/api-docs/components/schema");
@@ -210,7 +197,6 @@ test("a copy imports the rest of the UI from its package, and the files of its f
 });
 
 test("a copy imports a script of the package by the subpath of its exports, and brings a private module", async () => {
-  // A package whose list of sources says what each import resolves to, as its build writes it.
   const withTheme = (theme: Record<string, string>, imports: SourceList["files"]): Project => ({
     ...project(),
     packageDir: fakePackage({
@@ -234,8 +220,6 @@ test("a copy imports a script of the package by the subpath of its exports, and 
       },
     },
   );
-  // A public script is imported by its subpath, and a script that no subpath names comes with the copy, with its
-  // module: here the script, a module of its own.
   const { along } = await add(target, ["theme"]);
   expect([...along]).toEqual(["card/inner"]);
   expect(read(path.join(target.uiDir, "theme/default.ts"))).toBe(
@@ -243,8 +227,6 @@ test("a copy imports a script of the package by the subpath of its exports, and 
   );
   expect(existsSync(path.join(target.uiDir, "card/inner.ts"))).toBe(true);
 
-  // A file in no module of the UI can't come with a copy, and an import that the list doesn't name means the list is
-  // older than the source. Either leaves the project as it was, though a file before the one that fails could be.
   const outside = withTheme(
     {
       "src/theme/default.ts": 'import "./base";\n',
@@ -271,9 +253,6 @@ test("a copy imports a script of the package by the subpath of its exports, and 
 
 test("every file of the project that imports a file of the theme imports its copy, the theme module where the Vite plugin names it too", async () => {
   const target = project();
-  // `own.ts` is a file of the site's theme, `DocsPage.vue` a layout built on the notebook layout, `releases.vue` a
-  // custom page in the home layout, and `app/theme.ts` the theme module that the `theme` option of the Vite plugin
-  // names. A specifier that no export reaches stays as it is.
   writeFiles(target.root, {
     "src/theme/own.ts":
       'import NotebookLayout from "vuesho/layouts/notebook";\nimport Nope from "vuesho/layouts/nope";\n',
@@ -321,7 +300,6 @@ test("`add theme` copies the default theme like a module, and the theme of the s
   const copied = theme
     .replace('"vuesho/theme"', '"./ui/theme"')
     .replace('"vuesho/theme/default"', '"./ui/theme/default"');
-  // Every file of the folder of the default theme goes to the folder of the module.
   const source = path.join(vueshoDir, "src/theme");
   const files = globSync("**/*", { cwd: source, withFileTypes: true })
     .filter((entry) => entry.isFile())
@@ -335,7 +313,6 @@ test("`add theme` copies the default theme like a module, and the theme of the s
     .sort();
 
   const first = await add(target, ["theme"]);
-  // A private module of the UI that the theme imports would come with it.
   const theirs = first.written.filter(
     (file) => !file.startsWith(path.join(target.uiDir, "theme") + path.sep),
   );
@@ -348,10 +325,8 @@ test("`add theme` copies the default theme like a module, and the theme of the s
   expect(first.relinked).toEqual([own]);
   expect(first.unused).toEqual({});
   expect(read(own)).toBe(copied);
-  // Run again, the copies and the theme of the site are kept as they are.
   const again = await add(target, ["theme"]);
   expect(again.written).toEqual([]);
-  // The copies of the theme exist, so the modules that came with them aren't looked for again.
   expect([...again.skipped].sort()).toEqual(files);
   expect(again.relinked).toEqual([]);
   expect(again.unused).toEqual({});
@@ -369,7 +344,6 @@ test("a file of the project that imports a module with a copy imports the copy, 
   expect(copied.relinked).toEqual([card]);
   expect(copied.unused).toEqual({});
   expect(read(card)).toContain('from "./ui/components/card"');
-  // The copy of the theme holds no components of the pages, which come from the package or the site's folder.
   expect((await add(target, ["components/card", "theme"])).unused).toEqual({
     theme: { importedBy: [], markdownComponents: false },
   });
@@ -399,7 +373,6 @@ test("the files of the project leave out its dependencies, its hidden folders an
       "home.vue": `<script setup>\nimport { Card } from "${toPosix(path.relative(from, card))}";\n</script>\n`,
     });
   }
-  // The theme of the project is not a copy of the default one, so it keeps importing the package.
   const root = '<script setup>\nimport { Root } from "vuesho/theme";\n</script>\n';
   writeFiles(target.root, { "src/theme/Root.vue": root, "src/theme.ts": "export default {};\n" });
 
@@ -418,7 +391,6 @@ test("copies use each other: the files copied before import a new copy", async (
   expect((await add(target, ["layouts/docs"])).relinked).toContain(layout);
   expect(read(layout)).toContain('from "../../layouts/docs"');
   expect(read(layout)).toContain('from "../../layouts/docs/page"');
-  // A module the project has no copy of is still imported from the package.
   expect(read(path.join(target.uiDir, "theme/NotFound.vue"))).toContain(
     'from "vuesho/ui/layouts/home/not-found"',
   );
@@ -440,7 +412,6 @@ test("in a Markdown page, only the imports of its `<script>` blocks count, not t
     "",
   ].join("\n");
   writeFiles(target.root, { "content/card.md": example });
-  // Neither fence uses the copy, so nothing imports it.
   const copied = await add(target, ["components/card"]);
   expect(copied.relinked).toEqual([]);
   expect(copied.unused).toEqual({
@@ -458,12 +429,9 @@ test("in a Markdown page, only the imports of its `<script>` blocks count, not t
 
 test("names the modules of the package whose copy would import a copy nothing imports", async () => {
   const target = project();
-  // The accordions of the package import the primitive.
   expect((await add(target, ["components/ui/accordion"])).unused).toEqual({
     "components/ui/accordion": { importedBy: ["components/accordion"], markdownComponents: false },
   });
-  // A copy of the accordions imports the copy of the primitive, and nothing imports it until a file of the project
-  // does, like a file of its folder of components, since pages use the accordions by name.
   expect((await add(target, ["components/accordion"])).unused).toEqual({
     "components/accordion": { importedBy: [], markdownComponents: true },
   });
@@ -471,7 +439,6 @@ test("names the modules of the package whose copy would import a copy nothing im
     'from "../ui/accordion"',
   );
 
-  // The slots of a layout come with its copy, so they don't count, while the theme, which has every layout, does.
   expect((await add(project(), ["layouts/docs"])).unused).toEqual({
     "layouts/docs": { importedBy: ["theme"], markdownComponents: false },
   });
@@ -486,8 +453,6 @@ test("names the packages the copies import that the project lacks", async () => 
     "package.json": JSON.stringify({ dependencies: { vue: "^3.5.0", "@lucide/vue": "^1.0.0" } }),
   });
   const { missing } = await add(target, ["components/ui/button", "components/ui/collapsible"]);
-  // The range is the one the package declares, and what the project has is left out. The copy of the collapsible
-  // imports Reka UI, which the project then installs at the range of `vuesho`, so the two resolve to one copy.
   const { dependencies, devDependencies } = JSON.parse(read(path.join(vueshoDir, "package.json")));
   expect(missing).toEqual({
     "class-variance-authority": { ...devDependencies, ...dependencies }["class-variance-authority"],
@@ -500,7 +465,6 @@ test("refuses a name that is not a module, naming the command that lists them", 
   await expect(add(project(), ["layouts/nope"])).rejects.toThrow(
     '"layouts/nope" is not a module of the UI of vuesho. Run `npx vuesho add` to see them.',
   );
-  // A hidden folder is internal.
   await expect(add(project(), [".translations"])).rejects.toThrow(
     '".translations" is not a module',
   );
@@ -523,7 +487,6 @@ test("copies the modules of a package built on vuesho to the folder of its name,
   });
   const result = await add(target, ["operation"]);
   const dir = path.join(target.uiDir, "@vuesho/openapi/operation");
-  // The private modules it imports come with it, beside it in the folder of the package.
   expect([...result.along]).toContain("components/endpoint");
   expect(
     result.written.every((file) =>
@@ -534,11 +497,9 @@ test("copies the modules of a package built on vuesho to the folder of its name,
   expect(result.relinked).toEqual([page]);
   expect(read(page)).toContain('from "./ui/@vuesho/openapi/operation"');
   expect(result.unused).toEqual({});
-  // The package depends on `@vuesho/api-docs`, the shared UI of API docs, and the project doesn't.
   expect(Object.keys(result.missing)).toContain("@vuesho/api-docs");
   expect(result.missing).not.toHaveProperty("@vuesho/openapi");
 
-  // A copy made later is imported by the earlier copies.
   const later = await add(target, ["playground/client"]);
   expect(later.relinked.length).toBeGreaterThan(0);
   expect(
@@ -547,7 +508,6 @@ test("copies the modules of a package built on vuesho to the folder of its name,
     ),
   ).toBe(true);
 
-  // A module of vuesho with the same path goes elsewhere.
   await add(target, ["components/codeblock"]);
   await add({ ...target, packageName: "vuesho", packageDir: vueshoDir }, ["components/codeblock"]);
   expect(read(path.join(target.uiDir, "@vuesho/openapi/components/codeblock/index.ts"))).not.toBe(
@@ -563,7 +523,6 @@ test("a copy imports the project's copies of the other packages built on vuesho,
     packageDir: path.join(packages, "openapi"),
   };
   await add(docs, ["components/schema"]);
-  // A file the project writes afterwards imports the module nested in the copy from the package.
   const schema = path.join(docs.root, "src/schema.ts");
   writeFiles(docs.root, {
     "src/schema.ts": 'export { SchemaUI } from "@vuesho/api-docs/ui/components/schema/client";\n',

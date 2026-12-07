@@ -31,7 +31,14 @@ const LOCKFILES: [file: string, command: string][] = [
   ["package-lock.json", "npm install"],
 ];
 
-/** `vuesho add`, with the arguments after `add`. It returns the exit code. */
+function findInstallCommand(projectRoot: string): string {
+  for (let dir = projectRoot; ; dir = path.dirname(dir)) {
+    const found = LOCKFILES.find(([file]) => existsSync(path.join(dir, file)));
+    if (found) return found[1];
+    if (path.dirname(dir) === dir) return "npm install";
+  }
+}
+
 export async function runAdd(args: string[]): Promise<number> {
   const { values, positionals: modules } = parseArgs({
     args,
@@ -68,33 +75,23 @@ export async function runAdd(args: string[]): Promise<number> {
       `The copies import modules that ${project.packageName} keeps private, which came with them: ${[...result.along].join(", ")}`,
     );
   }
-  for (const file of result.relinked)
+  for (const file of result.relinked) {
     console.log(`~ ${path.relative(root, file)} (now imports your copy)`);
+  }
   for (const file of result.skipped) {
     console.log(`  ${path.relative(root, file)} exists, kept (--overwrite replaces it)`);
   }
 
   let code = 0;
-  // A range like `^3.5.0 || ^3.6.0` has characters of the shell, like `^`, which escapes the next one on Windows, so
-  // the command quotes each package.
+  // `^` escapes the next character in the shell of Windows.
   const packages = Object.entries(result.missing).map(([name, range]) => `"${name}@${range}"`);
   if (packages.length > 0) {
-    // The command that adds packages to the project, by its lockfile, which can be at the root of its workspace.
-    let install = "npm install";
-    for (let dir = root; ; dir = path.dirname(dir)) {
-      const found = LOCKFILES.find(([file]) => existsSync(path.join(dir, file)));
-      if (found) {
-        install = found[1];
-        break;
-      }
-      if (path.dirname(dir) === dir) break;
-    }
-
-    const command = `${install} ${packages.join(" ")}`;
+    const command = `${findInstallCommand(root)} ${packages.join(" ")}`;
     console.log(
       `\nYour copies import packages your project doesn't depend on yet. Installing them:\n  ${command}`,
     );
-    // The package managers are scripts on Windows, which only a shell runs, so the command runs in a shell, as printed.
+    // Package managers are `.cmd` scripts on Windows, which only a shell runs
+    // (https://nodejs.org/api/child_process.html#spawning-bat-and-cmd-files-on-windows).
     const { status } = spawnSync(command, { cwd: root, shell: true, stdio: "inherit" });
     if (status !== 0) {
       console.error(`\nThe install failed. Run it again once its error is fixed:\n  ${command}`);

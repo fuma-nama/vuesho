@@ -3,14 +3,10 @@ import type { MarkdownContext } from "../../vuesho/src/markdown/outputs-server";
 import { md } from "../../vuesho/src/markdown/md-tag";
 import { createStandIn } from "./stand-in";
 
-// The components of the pages for the tests of compiled pages, by their names. Each component renders its name, its
-// props and its slots, so the HTML shows which component rendered what.
-
 export const Badge = createStandIn("Badge", "span");
 export const Callout = createStandIn("Callout", "aside");
 export const Card = createStandIn("Card");
 export const Tab = createStandIn("Tab");
-// A member of a component, like `<Tabs.Tab>`.
 export const Tabs = Object.assign(createStandIn("Tabs"), { Tab });
 export const Step = createStandIn("Step");
 export const TabsList = createStandIn("TabsList");
@@ -32,8 +28,9 @@ export const Note = defineComponent({
   name: "Note",
   props: { title: String },
   async markdown({ props, slots, target }: MarkdownContext<{ title?: string }>) {
-    if (target === "search")
+    if (target === "search") {
       return `Note: ${props.title}${slots.default ? ` (${await slots.default()})` : ""}`;
+    }
     return md.linePrefix("> ")`**${props.title}**\n\n${slots.default?.()}`;
   },
   setup:

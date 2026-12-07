@@ -44,7 +44,6 @@ async function sendResendEmail(opts: {
     }),
   });
 
-  // A thrown `Response` is the answer to the form, so the reader sees Resend's status and reason.
   if (!resend.ok) throw new Response(await resend.text(), { status: resend.status });
 
   return { emailSent: true };

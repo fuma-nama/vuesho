@@ -63,8 +63,9 @@ onMounted(() => {
       const observer = new ResizeObserver(() => {
         if (container.clientHeight === 0) return;
         const anchors = new Map<string | null, HTMLElement>();
-        for (const anchor of container.getElementsByTagName("a"))
+        for (const anchor of container.getElementsByTagName("a")) {
           anchors.set(anchor.getAttribute("href"), anchor);
+        }
 
         let d = "";
         let width = 0;
@@ -106,11 +107,12 @@ onMounted(() => {
           if (item._step === undefined) continue;
           const position = positions.get(item.url);
           const g = steps[step++];
-          if (position && g)
+          if (position && g) {
             g.setAttribute(
               "transform",
               `translate(${position.x}, ${(position.top + position.bottom) / 2})`,
             );
+          }
         }
         path.setAttribute("d", d);
         track.style.width = `${width}px`;
@@ -134,6 +136,7 @@ onMounted(() => {
 <template>
   <div ref="track" class="absolute top-0 inset-s-0 origin-center rtl:-scale-x-100">
     <svg
+      aria-hidden="true"
       class="absolute size-full [clip-path:polygon(0_0,100%_0,100%_0,0_0)] transition-[clip-path]"
     >
       <path class="stroke-fd-primary" stroke-width="1" fill="none" />

@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 件",
+  "Add Item(story arguments form)": "項目を追加",
+  "Back(story controls)": "戻る",
+  "Breadcrumb(story controls)": "パンくずリスト",
+  "Encountered error when rendering the component.(story error boundary)": "コンポーネントのレンダリング中にエラーが発生しました。",
+  "Enter value(story arguments form)": "値を入力",
+  "Fullscreen(story controls)": "全画面表示",
+  "Not set(story arguments form)": "未設定",
+  "Props(story controls)": "プロパティ",
+  "Remove Item(story arguments form)(aria-label)": "項目を削除",
+  "Remove(story arguments form)": "削除",
+  "Reset(story controls)": "リセット",
+  "Reset(story error boundary)": "リセット",
+  "Select(story arguments form)": "選択",
+  "Show Property(story arguments form)": "プロパティを表示",
+  "Switch Field(story controls)": "フィールドを切り替え",
+  "Type(story arguments form)": "型",
+  "Unset(story arguments form)": "未設定",
+  "Variant(story controls)": "バリアント",
+  "{count} items(story arguments form)": "{count} 件"
+}

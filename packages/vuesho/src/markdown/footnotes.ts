@@ -1,5 +1,4 @@
-// An ambient declaration can't be imported, so it is referenced, for every program that checks this module, like
-// the tests of another package, which reach it through `test/`.
+// An ambient declaration can't be imported.
 // oxlint-disable-next-line typescript/triple-slash-reference
 /// <reference path="./markdown-it-footnote.d.ts" />
 import type { MarkdownIt, Token } from "markdown-it";
@@ -9,40 +8,31 @@ import { escapeAttribute } from "entities/escape";
 import type { RenderEnv } from "./render";
 import { readContentLine } from "./env";
 
-/** What `markdown-it-footnote` writes in the meta of a reference: the note's number from 0, and its label. */
 type FootnoteMeta = { id: number; label?: string };
 
 interface Numbered {
-  /** The number of the note from 0, in the order of the first references. */
   note: number;
   reference: number;
-  /** The id of the note as GitHub gives it: its label, or `inline <number>` for an inline note. */
   name: string;
 }
 
-/** Footnotes, as GitHub writes them, with the texts of the UI in the language of the page. */
 export function footnotes(md: MarkdownIt): void {
   md.use(footnote);
 
   const numbers = new WeakMap<Token, Numbered>();
-  // After the footnote tail, which writes the notes after the content.
   md.core.ruler.after("footnote_tail", "vue_footnotes", (state) => {
-    // Number the notes by their first references, across the files the page includes. A label is one note however
-    // many times its file is included, and a note no reference reads, like one in a part of a file the page leaves
-    // out, goes.
     const { tokens } = state;
     const start = tokens.findIndex((token) => token.type === "footnote_block_open");
     if (start < 0) return;
     const end = tokens.findLastIndex((token) => token.type === "footnote_block_close");
-    // The tokens of each note, by its id.
-    const groups: (Token[] | undefined)[] = [];
+    const noteTokensById: (Token[] | undefined)[] = [];
     let group: Token[] = [];
 
     for (let i = start + 1; i < end; i++) {
       const token = tokens[i]!;
       if (token.type === "footnote_open") {
         group = [];
-        groups[(token.meta as FootnoteMeta).id] = group;
+        noteTokensById[(token.meta as FootnoteMeta).id] = group;
       }
       group.push(token);
     }
@@ -52,8 +42,7 @@ export function footnotes(md: MarkdownIt): void {
       { note: number; name: string; references: number; group?: Token[] }
     >();
 
-    // The lists of tokens to read: the content, then each note once a reference reads it first.
-    const lists = [tokens.slice(0, start)];
+    const scanQueue = [tokens.slice(0, start)];
     const visit = (list: Token[], inline?: Token) => {
       for (const token of list) {
         if (token.type === "footnote_ref") {
@@ -61,30 +50,28 @@ export function footnotes(md: MarkdownIt): void {
           const key = label === undefined ? `#${id}` : `:${label}`;
           let note = notes.get(key);
           if (!note) {
-            const own = groups[id];
+            const noteTokens = noteTokensById[id];
 
-            groups[id] = undefined;
+            noteTokensById[id] = undefined;
 
             const name = encodeURIComponent((label ?? `inline ${notes.size + 1}`).toLowerCase());
-            note = { note: notes.size, name, references: 0, group: own };
+            note = { note: notes.size, name, references: 0, group: noteTokens };
             notes.set(key, note);
-            if (own) lists.push(own);
+            if (noteTokens) scanQueue.push(noteTokens);
 
-            // The text of an inline note is in the content that references it, at its lines.
-            const text = own?.find((item) => item.type === "inline" && !item.map);
+            const text = noteTokens?.find((item) => item.type === "inline" && !item.map);
             const line = inline && readContentLine(inline);
             if (text && line !== undefined) text.meta = { ...text.meta, contentLine: line };
           }
 
           numbers.set(token, { note: note.note, reference: note.references++, name: note.name });
-          // The reference as written, which the text of search keeps.
           if (label !== undefined) token.markup = `[^${label}]`;
         }
         if (token.children) visit(token.children, token);
       }
     };
 
-    for (let i = 0; i < lists.length; i++) visit(lists[i]!);
+    for (let i = 0; i < scanQueue.length; i++) visit(scanQueue[i]!);
 
     const block: Token[] = [];
 
@@ -92,17 +79,16 @@ export function footnotes(md: MarkdownIt): void {
       if (!group) continue;
       numbers.set(group[0]!, { note, reference: 0, name });
 
-      // The anchors of the note's file give way to one for each reference across the page, where the first was.
-      let anchored = false;
+      let anchorWritten = false;
 
       for (const token of group) {
         if (token.type !== "footnote_anchor") {
           block.push(token);
           continue;
         }
-        if (anchored) continue;
+        if (anchorWritten) continue;
 
-        anchored = true;
+        anchorWritten = true;
         for (let reference = 0; reference < Math.max(1, references); reference++) {
           const anchor = new state.Token("footnote_anchor", "", 0);
           numbers.set(anchor, { note, reference, name });
@@ -119,9 +105,9 @@ export function footnotes(md: MarkdownIt): void {
 
   rules.footnote_ref = (tokens, i, _, env) => {
     const own = numbers.get(tokens[i]!)!;
-    // The Markdown numbers the notes, since a page and the files it includes can give two notes one label.
-    if ((env as RenderEnv).outputs)
+    if ((env as RenderEnv).outputs) {
       return `<vuesho-markdown data-markdown="[^${own.note + 1}]"></vuesho-markdown>`;
+    }
 
     const sup = (env as RenderEnv).toTag("sup");
     const a = (env as RenderEnv).toTag("a");

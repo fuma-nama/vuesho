@@ -17,15 +17,15 @@ const className = computed(() => cn(!open.value && hidden.value && "invisible", 
 function onFocus(e: FocusEvent) {
   const aside = e.currentTarget as HTMLElement;
 
-  if (!(e.relatedTarget instanceof Node && aside.contains(e.relatedTarget)))
+  if (!(e.relatedTarget instanceof Node && aside.contains(e.relatedTarget))) {
     returnFocus = e.relatedTarget instanceof HTMLElement ? e.relatedTarget : null;
+  }
 }
 
 function onAnimationEnd(e: AnimationEvent) {
   // The folders inside animate with keyframes, where Base UI's use transitions, and their `animationend` bubbles here
   // before the drawer's own animation ends.
   if (open.value || e.target !== e.currentTarget) return;
-  // Return focus before the drawer is hidden, so that it isn't lost.
   if ((e.currentTarget as HTMLElement).contains(document.activeElement)) returnFocus?.focus();
   hidden.value = true;
 }

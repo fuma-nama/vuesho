@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 öğe",
+  "Add Item(story arguments form)": "Öğe Ekle",
+  "Back(story controls)": "Geri",
+  "Breadcrumb(story controls)": "Gezinti yolu",
+  "Encountered error when rendering the component.(story error boundary)": "Bileşen oluşturulurken bir hatayla karşılaşıldı.",
+  "Enter value(story arguments form)": "Değer girin",
+  "Fullscreen(story controls)": "Tam ekran",
+  "Not set(story arguments form)": "Ayarlanmamış",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Öğeyi Kaldırın",
+  "Remove(story arguments form)": "Kaldırın",
+  "Reset(story controls)": "Sıfırlayın",
+  "Reset(story error boundary)": "Sıfırlayın",
+  "Select(story arguments form)": "Seçin",
+  "Show Property(story arguments form)": "Property’yi Gösterin",
+  "Switch Field(story controls)": "Alanı Değiştirin",
+  "Type(story arguments form)": "Tür",
+  "Unset(story arguments form)": "Ayarı Kaldırın",
+  "Variant(story controls)": "Varyant",
+  "{count} items(story arguments form)": "{count} öğe"
+}

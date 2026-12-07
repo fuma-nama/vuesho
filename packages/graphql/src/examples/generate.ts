@@ -1,4 +1,4 @@
-// Copied from `packages/graphql/src/utils/example.ts` of Fumadocs at `@fumadocs/graphql@0.5.3`.
+// Copied from `packages/graphql/src/utils/example.ts` of Fumadocs.
 
 import {
   getNamedType,
@@ -50,11 +50,8 @@ export interface OperationExample {
   response: unknown;
 }
 
-/** The maximum depth of nested composite types in the selection set. */
 const maxDepth = 2;
-/** The maximum number of leaf fields, scalars and enums, selected per composite type. */
 const maxLeafFields = 8;
-/** The maximum number of nested composite fields selected per composite type. */
 const maxCompositeFields = 2;
 
 const typenameField: FieldNode = {
@@ -62,9 +59,6 @@ const typenameField: FieldNode = {
   name: { kind: Kind.NAME, value: "__typename" },
 };
 
-/**
- * Generates the example of an operation, its query, variables and response, the same for every call.
- */
 export function generateOperationExample(
   schema: GraphQLSchema,
   item: OperationItem,
@@ -95,13 +89,7 @@ export function generateOperationExample(
   });
 }
 
-/**
- * The example of a valid operation: the default values of its variables become the variables, its other non-null
- * variables are sampled, and the response is sampled from its selections. The query prints without the default values
- * and the descriptions, which the servers of graphql-js 16 reject.
- *
- * @param fragments the fragments the operation uses
- */
+// The query prints without the default values and the descriptions, which the servers of graphql-js 16 reject.
 export function createOperationExample(
   schema: GraphQLSchema,
   operation: OperationDefinitionNode,
@@ -114,7 +102,6 @@ export function createOperationExample(
     const { defaultValue, type } = definition;
     let value: unknown;
     if (defaultValue) value = literalValue(defaultValue);
-    // A nullable variable can be absent.
     else if (type.kind === Kind.NON_NULL_TYPE) {
       value = sampleInput(typeFromAST(schema, type) as GraphQLInputType, 0);
     }
@@ -164,9 +151,6 @@ export function variableDefinitionFor(arg: GraphQLArgument): VariableDefinitionN
   };
 }
 
-/**
- * Groups the fields of a selection set on a type by their response keys, as the execution does.
- */
 export function collectFields(
   schema: GraphQLSchema,
   type: GraphQLObjectType | GraphQLInterfaceType,
@@ -184,7 +168,6 @@ export function collectFields(
       continue;
     }
 
-    // A fragment is collected once, and validation reports cycles.
     if (selection.kind === Kind.FRAGMENT_SPREAD) {
       if (visited.has(selection.name.value)) continue;
       visited.add(selection.name.value);
@@ -202,10 +185,6 @@ export function collectFields(
   }
 }
 
-/**
- * Samples the response of selection sets on a type. An abstract type is sampled as the first possible type its
- * selections target.
- */
 function sampleSelections(
   schema: GraphQLSchema,
   type: GraphQLCompositeType,
@@ -234,7 +213,6 @@ function sampleSelections(
       continue;
     }
 
-    // The fields of one response key are merged.
     const subSets: SelectionSetNode[] = [];
     for (const node of nodes) if (node.selectionSet) subSets.push(node.selectionSet);
     out[key] = wrapSample(field.type, sampleSelections(schema, named, subSets, fragments));
@@ -251,15 +229,11 @@ function resolveType(
 ): GraphQLObjectType | GraphQLInterfaceType {
   if (isObjectType(type)) return type;
   const possibleTypes = schema.getPossibleTypes(type);
-  // An interface without implementations is sampled by its own fields.
   if (possibleTypes.length === 0 && isInterfaceType(type)) return type;
 
   return findTargetType(schema, type, selectionSets, fragments) ?? possibleTypes[0];
 }
 
-/**
- * The first possible type of an abstract type that a type condition of the selection sets names.
- */
 function findTargetType(
   schema: GraphQLSchema,
   type: GraphQLAbstractType,
@@ -280,7 +254,6 @@ function findTargetType(
   }
 }
 
-/** The fragment of an inline fragment or of a fragment spread. */
 function getFragment(selection: SelectionNode, fragments: readonly FragmentDefinitionNode[]) {
   if (selection.kind === Kind.INLINE_FRAGMENT) return selection;
   if (selection.kind === Kind.FRAGMENT_SPREAD) {
@@ -346,14 +319,12 @@ function sampleInput(type: GraphQLInputType, depth: number): unknown {
   if (isLeafType(named)) return wrapSample(type, sampleLeaf(named));
 
   const out: Record<string, unknown> = {};
-  // This stops at a cycle of input objects.
   if (depth >= 4) return wrapSample(type, out);
 
   const fields = Object.values(named.getFields());
   let included = fields.filter(
     (field) => isRequiredInputField(field) || field.default !== undefined,
   );
-  // An input object with `@oneOf` takes exactly one field.
   if (included.length === 0) included = fields.slice(0, named.isOneOf ? 1 : 2);
 
   for (const field of included) {
@@ -365,7 +336,7 @@ function sampleInput(type: GraphQLInputType, depth: number): unknown {
   return wrapSample(type, out);
 }
 
-/** The JSON value of a literal, since `valueFromASTUntyped()` creates objects without prototypes. */
+// `valueFromASTUntyped()` creates objects without prototypes.
 function literalValue(node: ConstValueNode): unknown {
   return JSON.parse(JSON.stringify(valueFromASTUntyped(node)));
 }
@@ -391,7 +362,6 @@ function sampleLeaf(type: GraphQLScalarType | GraphQLEnumType): unknown {
     case "Boolean":
       return true;
     default:
-      // A custom scalar has a placeholder.
       return `<${type.name}>`;
   }
 }

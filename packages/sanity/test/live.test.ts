@@ -6,7 +6,6 @@ import { follow, listen } from "../src/theme/listen";
 import { LIVE_COOKIE, LIVE_DATA } from "../src/live";
 import SanityLive from "../src/theme/SanityLive";
 
-/** An `EventSource` of the browser, whose events the test sends. */
 class FakeEventSource extends EventTarget {
   static readonly CLOSED = 2;
   static opened: FakeEventSource[] = [];
@@ -36,7 +35,6 @@ afterEach(() => {
 
 const EVENTS = "https://abc123.api.sanity.io/v2025-02-19/data/live/events/production";
 
-/** A `fetch()` of the route of the live updates, which answers with `status` and records each event posted to it. */
 function fakeRoute(status: () => number) {
   const posted: unknown[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
@@ -67,14 +65,12 @@ test("a page in a preview loads itself again on each change, one load at a time,
   source!.send("change");
   source!.send("change");
   expect(loads).toBe(1);
-  // The changes during a load give one more load once it ends.
   finish();
   await vi.waitFor(() => expect(loads).toBe(2));
   finish();
   await new Promise((resolve) => setTimeout(resolve));
   expect(loads).toBe(2);
 
-  // A stream opened again may have missed a change.
   source!.send("open");
   expect(loads).toBe(3);
   finish();
@@ -95,14 +91,12 @@ test("a published page follows the stream of Sanity, posts each event to the ser
   await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
   expect(posted).toEqual([{ tags: ["s1:doc-install"] }]);
 
-  // A change of a document that no page of the site shows.
   status = 204;
   source!.send("message", { data: { tags: ["s1:doc-settings"] }, id: "event-2" });
   await vi.waitFor(() => expect(posted).toHaveLength(2));
   await new Promise((resolve) => setTimeout(resolve));
   expect(refresh).toHaveBeenCalledOnce();
 
-  // A `restart`, after which the stream can't give the events the page missed, loads the page without a post.
   status = 200;
   source!.send("restart", { data: {}, id: "event-3" });
   await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
@@ -119,7 +113,6 @@ test("a published page loads itself again every 30 seconds once Sanity refuses i
     const stop = follow([EVENTS], "/api/sanity/live", refresh);
     const [source] = FakeEventSource.opened;
 
-    // Sanity refuses more connections of the project, and `EventSource` keeps trying to open the stream again.
     source!.send("goaway", { data: { reason: "connection limit reached" }, id: "event-1" });
     expect(source!.closed).toBe(false);
     expect(warn).toHaveBeenCalledWith(
@@ -129,7 +122,6 @@ test("a published page loads itself again every 30 seconds once Sanity refuses i
     expect(refresh).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(refresh).toHaveBeenCalledOnce();
-    // Another `goaway` while the page loads itself again changes nothing.
     source!.send("goaway", { data: { reason: "connection limit reached" }, id: "event-2" });
     await vi.advanceTimersByTimeAsync(30_000);
     expect(refresh).toHaveBeenCalledTimes(2);
@@ -138,7 +130,6 @@ test("a published page loads itself again every 30 seconds once Sanity refuses i
     await vi.advanceTimersByTimeAsync(60_000);
     expect(refresh).toHaveBeenCalledTimes(2);
 
-    // Closing the page stops the loads too.
     source!.send("goaway", { data: { reason: "connection limit reached" }, id: "event-3" });
     stop();
     await vi.advanceTimersByTimeAsync(60_000);
@@ -155,7 +146,6 @@ test("a stream that Sanity refuses, like for an origin outside the CORS origins 
   try {
     follow([EVENTS], "/api/sanity/live", async () => {});
     const [source] = FakeEventSource.opened;
-    // A network error, after which `EventSource` opens the stream again, isn't one.
     source!.send("error");
     expect(error).not.toHaveBeenCalled();
     source!.readyState = FakeEventSource.CLOSED;
@@ -178,7 +168,6 @@ test("only the pages of a reader in a preview open the stream of the server, and
     app.mount(document.createElement("div"));
     return { app, refresh };
   };
-  // A page that follows no stream returns from its mount before it loads the module of the streams.
   const reader = await mount();
   expect(FakeEventSource.opened).toEqual([]);
   reader.app.unmount();

@@ -22,7 +22,6 @@ const routeClassName = computed(() =>
     props.deprecated && "line-through",
   ),
 );
-// The text of the route, split around its parameters.
 const parts = computed(() =>
   props.route.split(/(\{[^}]+\})/).map((part) => {
     if (!part.startsWith("{") || !part.endsWith("}")) return { text: part };

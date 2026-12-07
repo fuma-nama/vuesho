@@ -1,5 +1,4 @@
-// A port of `fumadocs-core/breadcrumb`: the breadcrumb of a page in the page tree, which the breadcrumb of a layout
-// renders and the search plugin gives each result.
+// A port of `fumadocs-core/breadcrumb`.
 import type { Renderable } from "vuesho/client";
 import { findPath, type Folder, type Node, type Root } from "vuesho/page-tree";
 
@@ -56,11 +55,12 @@ export function getBreadcrumbItemsFromPath(
 
     switch (item.type) {
       case "page":
-        if (includePage)
+        if (includePage) {
           items.push({
             name: item.name,
             url: item.url,
           });
+        }
         break;
       case "folder":
         if (item.root) {
@@ -82,10 +82,11 @@ export function getBreadcrumbItemsFromPath(
         }
         break;
       case "separator":
-        if (item.name && includeSeparator)
+        if (item.name && includeSeparator) {
           items.push({
             name: item.name,
           });
+        }
         break;
     }
   }
@@ -105,7 +106,6 @@ export function searchPath(nodes: Node[], url: string): Node[] | null {
   return findPath(nodes, (node) => node.type === "page" && node.url === normalizedUrl);
 }
 
-/** Normalizes a URL into the standard form of Fumadocs (`/slug-1/slug-2`), including URLs with trailing slashes. */
 function normalizeUrl(url: string) {
   if (url.startsWith("http://") || url.startsWith("https://")) return url;
 

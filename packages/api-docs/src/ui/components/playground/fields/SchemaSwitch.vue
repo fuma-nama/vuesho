@@ -6,8 +6,8 @@ import { useFieldInfo, useResolvedSchema } from "../schema";
 import { getMember, getSuggestions, isConstUnion, type Schema, type TypeSelector } from "./shared";
 
 /**
- * Resolves the unions and multiple types of a schema to the selected one, with the selectors to change it, which the
- * default slot receives as values, the outer one first.
+ * Resolves the unions and multiple types of a schema to the selected one. The default slot receives the field and the
+ * selectors that change it, the outer one first.
  */
 const props = defineProps({
   fieldName: { type: Array as PropType<FieldKey>, required: true },
@@ -18,7 +18,6 @@ defineSlots<{ default: (props: { field: Schema; selectors: TypeSelector[] }) => 
 const field = useResolvedSchema(() => props.schema);
 const { info, updateInfo } = useFieldInfo(props.fieldName, field, props.depth);
 const member = computed(() => getMember(field.value, info.value));
-// A union of `const` members is one select, not a switch between them.
 const resolved = computed(() => {
   const union = info.value.unionField ? field.value[info.value.unionField] : undefined;
   return (

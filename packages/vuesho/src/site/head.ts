@@ -11,10 +11,8 @@ export interface HeadTag {
   content?: string;
 }
 
-/** The attributes that name a `meta` tag, which a later tag of the same name replaces. */
 const META_NAMES = ["name", "property", "http-equiv"];
 
-/** The key by which a tag replaces the one before it, or none for a tag that is kept as it is. */
 function readTagKey(tag: HeadTag): string | undefined {
   const given = tag.attrs ?? {};
 
@@ -32,7 +30,6 @@ function readTagKey(tag: HeadTag): string | undefined {
   }
 }
 
-// A later list wins by key, and a tag without a key is kept once.
 export function mergeHead(...lists: readonly (readonly HeadTag[] | undefined)[]): HeadTag[] {
   const keyed = new Map<string, HeadTag>();
   const seen = new Set<string>();
@@ -40,7 +37,6 @@ export function mergeHead(...lists: readonly (readonly HeadTag[] | undefined)[])
 
   for (const list of lists) {
     for (const tag of list ?? []) {
-      // A tag with a key replaces the one before it with the same key, and the attributes of `html` and `body` merge.
       const key = readTagKey(tag);
 
       if (key === undefined) {
@@ -62,8 +58,6 @@ export function mergeHead(...lists: readonly (readonly HeadTag[] | undefined)[])
   return out.map((item) => (typeof item === "string" ? keyed.get(item)! : item));
 }
 
-// The paths of the tags that the server writes, those of the config and of the plugins, get the base path. The theme's
-// tags have it already, since Vite resolved them.
 export function addBaseToTags(tags: readonly HeadTag[] | undefined, base: string): HeadTag[] {
   return (tags ?? []).map((tag) => {
     let attrs: HeadTag["attrs"];
@@ -80,7 +74,6 @@ export function addBaseToTags(tags: readonly HeadTag[] | undefined, base: string
   });
 }
 
-// The last built-in plugin, so a plugin of the site wins over the tags and the layout props it gives.
 export function sitePlugin(): Plugin {
   return {
     name: "core:site",
@@ -89,7 +82,6 @@ export function sitePlugin(): Plugin {
       const description = pageData.description ?? ofSite;
       const title = pageData.title ?? name;
       const tags: HeadTag[] = [{ tag: "html", attrs: { lang: tag, dir } }];
-      // The title of the site alone, or after the title of the page.
       const fullTitle =
         pageData.title === name ? (name ?? "") : [pageData.title, name].filter(Boolean).join(" | ");
 
@@ -110,11 +102,9 @@ export function sitePlugin(): Plugin {
       pushMeta("property", "og:title", title);
       pushMeta("property", "og:description", description);
       pushMeta("property", "og:site_name", name);
-      // The not found page shows at every URL without a page, so it has no address and no translations.
       if (route && route.path === toNotFoundPath(this, route.lang)) return tags;
 
       if (this.site.baseUrl) {
-        // A page shown in the fallback language is canonical at the page it shows.
         const shown = page ? (this.getFallbackOrigin(page) ?? page) : undefined;
         const href = this.absoluteUrl(shown?.url ?? path);
         tags.push(
@@ -125,7 +115,6 @@ export function sitePlugin(): Plugin {
 
       const alternates = page ? this.getPageAlternates(page) : this.getPageAlternates(route!, path);
       const hrefs = alternates.map(({ url }) => this.absoluteUrl(url));
-      // With `hideLocale: "always"`, the languages share one URL, so a page has no alternate URL.
       if (new Set(hrefs).size < 2) return tags;
 
       const createLink = (hreflang: string, href: string) => ({
@@ -145,9 +134,7 @@ export function sitePlugin(): Plugin {
     layoutProps({ lang }) {
       const { git, logo } = this.site;
       const siteName = this.getSite(lang).name;
-      // The browser receives a title of markup inside one element, so the row and its gap are on the title itself, with
-      // inline styles, since the UI's stylesheet has only the classes of its own sources. The name labels the link, so
-      // the logo has no alt text.
+      // The UI's stylesheet has only the classes of its own sources.
       const title = logo
         ? h("span", { style: "display: inline-flex; align-items: center; gap: 0.625rem" }, [
             h("img", {
@@ -161,7 +148,6 @@ export function sitePlugin(): Plugin {
       const nav = { title, url: this.getHomeUrl(lang) };
       if (!git) return { nav };
 
-      // The layouts show `githubUrl` with the icon of GitHub, so another host gets a link with its own icon.
       const provider = git.provider ?? "github";
       if (provider === "github") return { nav, githubUrl: toRepositoryUrl(git) };
       const { name, icon } = hosts[provider];
@@ -215,7 +201,6 @@ const hosts = {
 const toRepositoryUrl = (git: Git) =>
   `${(git.url ?? hosts[git.provider ?? "github"].url).replace(/\/+$/, "")}/${git.user}/${git.repo}`;
 
-// None for a file outside the repository.
 export function toFileUrl(git: Git, file: string): string | undefined {
   const segments: string[] = [];
 
@@ -225,7 +210,7 @@ export function toFileUrl(git: Git, file: string): string | undefined {
     else if (segments.pop() === undefined) return;
   }
 
-  const at = `${git.branch ?? "main"}${encodePath(`/${segments.join("/")}`)}`;
+  const at = `${git.branch ?? "main"}/${segments.map(encodeURIComponent).join("/")}`;
   const kind = { github: "blob", gitlab: "-/blob", bitbucket: "src" }[git.provider ?? "github"];
 
   return `${toRepositoryUrl(git)}/${kind}/${at}`;

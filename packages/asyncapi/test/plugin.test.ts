@@ -38,7 +38,6 @@ function siteOf(
   };
 }
 
-/** The names of the pages of the page tree of a language, by URL. */
 async function namesOf(get: ReturnType<typeof serve>, lang = "en") {
   const site = await get.siteData(lang);
   const pages = (site.tree.data as { children: { url: string; name: string }[] }).children;
@@ -82,7 +81,6 @@ describe("a static source", async () => {
 
   test("the page tree shows the direction of the messages of an operation for readers", async () => {
     const names = await namesOf(get);
-    // Readers receive what the application sends, and send what it receives.
     expect(names["/onSaid"]).toContain('role="img" aria-label="Receive" title="Receive"');
     expect(names["/onSaid"]).toContain("text-green-600 dark:text-green-400");
     expect(names["/say"]).toContain('role="img" aria-label="Send" title="Send"');
@@ -110,7 +108,6 @@ test("a page of several operations shows their descriptions in its body, and the
 
 test("the search records have the titles of the operations on a page of several, and their messages", async () => {
   const get = await siteOf({ dynamic: true, per: "file" })();
-  // The summary of a message is a text under the heading of the message, under the heading of its operation.
   expect(await get.search("said")).toContainEqual(
     expect.objectContaining({
       type: "text",

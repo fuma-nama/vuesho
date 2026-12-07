@@ -27,7 +27,6 @@ const active = computed(() => Boolean(props.value.from || props.value.to));
 
 function selectDay(iso: string) {
   const { value } = props;
-  // first click or completed range → start new range
   if (!value.from || (value.from && value.to)) {
     emit("change", { from: iso, to: undefined });
     return;

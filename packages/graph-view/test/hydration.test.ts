@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The page of the graph renders its frame on the server and hydrates, then loads the graph and draws it in the browser.
-// `hydration/server-entry.ts` does the server half.
 import { expect, test, vi } from "vitest";
 import { createContentSite } from "@vuesho/testing/app";
 import { hydrate, setupHydration } from "@vuesho/testing/hydrate";
@@ -24,7 +22,6 @@ test("the page hydrates the frame of the graph, then loads the graph in the brow
   vi.stubGlobal("fetch", fetch);
 
   const { container } = await hydrate("graph", createContentSite(entry));
-  // The frame keeps its size from the HTML of the server.
   expect(container.querySelector("main > div")?.className).toContain("h-[600px]");
   expect(fetch).toHaveBeenCalledWith(getGraphPath("en"));
   await vi.waitFor(() => {

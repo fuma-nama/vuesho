@@ -51,13 +51,11 @@ test("without `navigation.languages`, the site has one language", () => {
   expect(languages).toBeUndefined();
 });
 
-/** The server of a site, which a test requests as a browser does. */
 function serve(site: Site) {
   const fetch = createFetchHandler({ site });
   return (path: string) => fetch(new Request(`http://localhost${path}`));
 }
 
-/** A site of the languages of docs.json, with `cn` as `zh`. */
 function siteOf() {
   const mintlify = createMintlify({ root, localeMap: { cn: "zh" } });
   return createSite(
@@ -78,18 +76,15 @@ test("each language has the navigation, the navbar, the banner, the footer and t
   const fetch = serve(siteOf());
   await fetch("/");
   const ctx = getSiteContext();
-  // The navigation of `cn` names its page with the folder of the language, which the page tree doesn't have.
   expect(ctx.getPageTree("zh").children).toEqual([expect.objectContaining({ name: "首页" })]);
   expect(ctx.translations.zh?.["Search(search dialog)"]).toBe("Find");
   expect(ctx.getSite("zh").label).toBe("Chinese");
-  // A language has its own navbar, or else that of the root.
   expect((await ctx.getLayoutProps({ lang: "zh" })).links).toMatchObject([
     { text: "博客", url: "/zh/blog" },
   ]);
   expect((await ctx.getLayoutProps({ lang: "en" })).links).toMatchObject([
     { text: "Blog", url: "/blog" },
   ]);
-  // The banner and the footer of a language are its own, or else those of the root, each with the colors of its banner.
   const colorsOf = (background: string) => ({
     light: { background, text: "#ffffff" },
     dark: { background, text: "#ffffff" },

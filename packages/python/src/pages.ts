@@ -2,11 +2,8 @@ import path from "node:path";
 import { md } from "vuesho/client";
 import { escapeAttribute, escapeDocstring } from "./escape";
 
-// The JSON that `fumapy-generate` writes for a package, as `fumadocs-python` reads it.
-
 export interface PyModule {
   name: string;
-  /** The dotted path, like `httpx._client`. */
   path: string;
   description: string | null;
   docstring: DocstringSection[] | null;
@@ -27,7 +24,6 @@ export interface PyClass {
 
 export interface PyFunction {
   name: string;
-  /** The parameters and the return type, like `(url, *, params=None) -> Response`. */
   signature: string;
   description: string | null;
   docstring: DocstringSection[] | null;
@@ -50,10 +46,6 @@ export interface PyParameter {
   value?: string | null;
 }
 
-/**
- * A section of a docstring that griffe parsed. The pages show the kinds `text` (a string), `admonition` (with a
- * `title`, and `annotation` and `description` in its value) and `examples` (a list of pairs of a kind and a text).
- */
 export interface DocstringSection {
   kind: string;
   value: unknown;
@@ -69,15 +61,12 @@ export type PythonPageKind = "module" | "class";
 export type PythonGroupBy = "module" | "none";
 
 export interface PythonPage {
-  /** The file of the page, like `httpx/-_client/Client.md`. */
   path: string;
   title: string;
   kind: PythonPageKind;
-  /** Writes the Markdown of the page, without its frontmatter, once the page compiles. */
   markdown: () => string;
 }
 
-/** A page whose Markdown is written once the page compiles, from the path of its file, which its links start from. */
 interface PendingPage {
   path: string;
   title: string;
@@ -85,21 +74,16 @@ interface PendingPage {
   write: (from: string) => string[];
 }
 
-/**
- * A page per module and class, as `build.ts` of `fumadocs-python` builds them: a class comes before its module, and a
- * module with classes or modules is the index of its folder. The Markdown writes the components of `ui/components` as
- * HTML. Collections leave out the files and folders whose name starts with `_`, like `_client` of a private module, so
- * such a name is written `-_client`, which no name of Python can be.
- */
 export function buildPages(root: PyModule, groupBy: PythonGroupBy = "module"): PythonPage[] {
   const pending: PendingPage[] = [];
 
-  /** The file of a module or a class, by its dotted path, without the extension. */
   function getFilePath(dottedPath: string): string {
     let own = dottedPath;
-    if (groupBy === "none")
+    if (groupBy === "none") {
       own = dottedPath === root.path ? "" : dottedPath.slice(root.path.length + 1);
+    }
 
+    // A collection leaves out a file whose name starts with `_`, and no name of Python starts with `-`.
     const names = own.split(".").filter(Boolean);
     return names.map((name) => (name.startsWith("_") ? `-${name}` : name)).join("/");
   }
@@ -113,7 +97,6 @@ export function buildPages(root: PyModule, groupBy: PythonGroupBy = "module"): P
         const out = describe(cls.description, cls.docstring);
         if (cls.attributes.length > 0) out.push("## Attributes", renderAttributes(cls.attributes));
 
-        // The constructor leads, in place of a section of the parameters of the class.
         const functions = Object.values(cls.functions);
         functions.sort((a, b) => Number(isConstructor(b)) - Number(isConstructor(a)));
         if (functions.length > 0) out.push("## Functions", ...functions.map(renderFunction));
@@ -129,7 +112,6 @@ export function buildPages(root: PyModule, groupBy: PythonGroupBy = "module"): P
     const modules = Object.values(mod.modules).map(createModulePage);
 
     const dir = getFilePath(mod.path);
-    // Only a module with pages of its own needs a folder.
     const hasFolder = classes.length > 0 || modules.length > 0;
     let file = `${dir}.md`;
     if (!dir) file = "index.md";
@@ -175,11 +157,8 @@ export function buildPages(root: PyModule, groupBy: PythonGroupBy = "module"): P
   }));
 }
 
-/**
- * An element of HTML alone on its line, which starts a block of HTML until a blank line, so its content is Markdown. It
- * has an end tag even without content, since HTML closes no element of a component by `/>`. An array is written as
- * JSON, which the body of a page reads, as the renderer of `fumadocs-python` evaluates an array of strings.
- */
+// A tag alone on its line starts an HTML block, which a blank line ends, so the children between blank lines are
+// Markdown (https://spec.commonmark.org/0.31.2/#html-blocks). HTML closes no custom element by `/>`.
 function renderElement(
   name: string,
   attributes: Record<string, string | string[] | null | undefined>,
@@ -195,7 +174,6 @@ function renderElement(
   return `<${tag}>\n\n${children.join("\n\n")}\n\n</${name}>`;
 }
 
-/** Cards of pages, whose links the render of a page resolves from the file of the page. */
 function renderCards(from: string, targets: PendingPage[]): string {
   const cards = targets.map((target) => {
     const href = path.posix.relative(path.posix.dirname(from), target.path);
@@ -210,7 +188,6 @@ function renderCards(from: string, targets: PendingPage[]): string {
 
 const isConstructor = (func: PyFunction) => func.name === "__init__";
 
-/** A function: its description, its source, its parameters and what it returns. */
 function renderFunction(func: PyFunction): string {
   const children = describe(func.description, func.docstring);
   if (func.source.length > 0) {
@@ -257,7 +234,6 @@ function renderAttributes(attributes: PyAttribute[]): string {
   return renderElement("PyAttributes", {}, items);
 }
 
-/** The description of a module, a class or a function, then the sections of its docstring. */
 function describe(description: string | null, sections: DocstringSection[] | null): string[] {
   const out = renderDocstringSections(sections);
   if (description) out.unshift(escapeDocstring(description));
@@ -265,7 +241,8 @@ function describe(description: string | null, sections: DocstringSection[] | nul
   return out;
 }
 
-/** The sections of a docstring that the pages show: its text, its admonitions and its examples. */
+const LISTED_SECTIONS = new Set(["raises", "warns", "yields", "receives"]);
+
 function renderDocstringSections(sections: DocstringSection[] | null): string[] {
   const out: string[] = [];
   for (const section of sections ?? []) {
@@ -285,6 +262,12 @@ function renderDocstringSections(sections: DocstringSection[] | null): string[] 
       for (const [kind, value] of section.value as [string, string][]) {
         out.push(kind === "text" ? escapeDocstring(value) : md.fence(value, "python").trim());
       }
+    } else if (LISTED_SECTIONS.has(section.kind)) {
+      let list = `**${section.kind[0]!.toUpperCase()}${section.kind.slice(1)}**\n`;
+      for (const item of section.value as { annotation: string; description: string }[]) {
+        list += `\n- \`${item.annotation}\`: ${escapeDocstring(item.description)}`;
+      }
+      out.push(list);
     }
   }
 

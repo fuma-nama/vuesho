@@ -1,5 +1,3 @@
-// This module stands for `virtual:vuesho/routes` when tests run the app of `src/app/site-app.ts`. Its custom pages
-// print the page on screen.
 import { defineComponent, h, type Component } from "vue";
 import {
   useColorMode,

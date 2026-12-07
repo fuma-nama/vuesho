@@ -49,7 +49,6 @@ export interface MintlifyPluginOptions {
   features?: MintlifyFeatures;
 }
 
-/** The types of the plugin: the props of its not found page. */
 type MintlifyPluginTypes = { views: { "mintlify.404": NotFoundProps } };
 
 interface Mintlify {
@@ -69,10 +68,8 @@ interface Mintlify {
  */
 export function createMintlify(options: CreateMintlifyOptions = {}): Mintlify {
   const { localeMap, defaultLanguage, ...read } = options;
-  // `docs.json` and the files of its `$ref`s, which a built server reads again when the config runs.
   const files = new Set<string>();
   const docs = readMintlifyDocs(read, (file) => files.add(file));
-  // The tags of every page, made once for the context of a site, whose base path they have.
   const siteHeads = new WeakMap<object, HeadTag[]>();
   const { i18n, languages, languageOf } = createMintlifyI18n(docs, { localeMap, defaultLanguage });
 
@@ -80,7 +77,6 @@ export function createMintlify(options: CreateMintlifyOptions = {}): Mintlify {
     docs,
     i18n,
     languages,
-    // Applies `docs.json` to the site, with the features that `features` leaves on.
     plugin<C extends AppShape>({ docsDir = "", features = {} }: MintlifyPluginOptions = {}): Plugin<
       C,
       MintlifyPluginTypes
@@ -98,8 +94,6 @@ export function createMintlify(options: CreateMintlifyOptions = {}): Mintlify {
         isEnabled("head") && docs.seo?.indexing !== "all"
           ? collectNavigablePages(docs.navigation)
           : undefined;
-      // The not found page of `errors.404`, unless it asks for the not found page of the site. Mintlify sends a URL
-      // without a page to the home page, unless `redirect: false` asks for a page.
       const error404 = docs.errors?.["404"] ?? {};
       const usesSiteNotFound =
         error404.redirect === false &&
@@ -119,14 +113,11 @@ export function createMintlify(options: CreateMintlifyOptions = {}): Mintlify {
       const footer =
         isEnabled("footer") &&
         (!!docs.footer || mintlifyLanguages.some((language) => language.footer));
-      // The banner and the footer of the theme read the data route, which exists whenever the theme loads.
-      const theme = banner || footer || !!notFound;
+      const usesTheme = banner || footer || !!notFound;
 
       return {
         name: "mintlify",
         serverFiles: () => [...files],
-        // In development, an edit of `docs.json` or of a file of its `$ref`s restarts the dev server, which reads it
-        // again, since it sets the languages, the theme and the page tree, which only a start of the site applies.
         vitePlugins: () => ({
           name: "vuesho-mintlify:docs-json",
           hotUpdate({ file, server }) {
@@ -135,7 +126,7 @@ export function createMintlify(options: CreateMintlifyOptions = {}): Mintlify {
             return [];
           },
         }),
-        theme: theme ? "@vuesho/mintlify/theme" : undefined,
+        theme: usesTheme ? "@vuesho/mintlify/theme" : undefined,
         translations: prompt
           ? { "*": { "Search(search trigger)": prompt, "Search(search dialog)": prompt } }
           : undefined,
@@ -163,7 +154,6 @@ export function createMintlify(options: CreateMintlifyOptions = {}): Mintlify {
           : undefined,
         layoutProps({ lang }) {
           const props: LayoutProps = {};
-          // `appearance.strict` hides the switch of the color mode, which it fixes.
           if (appearance?.strict) props.colorModeSwitch = { enabled: false };
           if (isEnabled("navbar")) {
             props.links = createNavbarLinks(languageOf(lang)?.navbar ?? docs.navbar);
@@ -174,7 +164,6 @@ export function createMintlify(options: CreateMintlifyOptions = {}): Mintlify {
         rootProps() {
           if (!appearance) return;
 
-          // `appearance.strict` fixes the color mode of `appearance.default`, unless it follows the system.
           const { default: mode, strict } = appearance;
           const fixed = strict && mode && mode !== "system";
           return { colorMode: fixed ? { default: mode, fixed: true } : { default: mode } };
@@ -190,7 +179,6 @@ export function createMintlify(options: CreateMintlifyOptions = {}): Mintlify {
             }
 
             tags.push(...siteHead);
-            // The description of the site, for a page without its own, unless the site has one.
             if (docs.description && !pageData.description && !this.getSite(lang).description) {
               tags.push({ tag: "meta", attrs: { name: "description", content: docs.description } });
             }
@@ -214,14 +202,13 @@ export function createMintlify(options: CreateMintlifyOptions = {}): Mintlify {
         transformPage(data, { page }) {
           const out: Partial<PageData> = {};
           if (page && navigable && !isNavigable(navigable, page)) out.noindex = true;
-          // Mintlify shows the date of the last update only with `metadata.timestamp`.
           if (isEnabled("metadata") && docs.metadata?.timestamp !== true && data.lastModified) {
             out.lastModified = undefined;
           }
           if (Object.keys(out).length > 0) return out;
         },
         routes({ createDataRoute, createView }) {
-          if (theme) {
+          if (usesTheme) {
             createDataRoute({
               path: MINTLIFY_DATA_ROUTE,
               shared: true,
@@ -255,7 +242,6 @@ export function createMintlify(options: CreateMintlifyOptions = {}): Mintlify {
             });
           }
         },
-        // A host applies the route rules of the redirects before the site, also on a static output that it serves.
         nitro: Object.keys(rules).length > 0 ? { routeRules: rules } : undefined,
         middleware: redirect
           ? {

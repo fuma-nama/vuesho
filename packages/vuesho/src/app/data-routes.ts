@@ -12,11 +12,6 @@ export interface Load {
   canAnswer: (path: string) => Promise<boolean>;
 }
 
-/**
- * The data routes as the browser reads them, with the values the server sent with the page and the paths it read
- * without a value. A 404 resolves to `undefined` and is cached, while a failed request rejects and is retried the next
- * time.
- */
 export function createLoad(
   base: string,
   loaded: Record<string, unknown>,
@@ -28,17 +23,14 @@ export function createLoad(
   ];
 
   const cache = new Map(entries.map(([path, value]) => [path, Promise.resolve(value)]));
-  // The settled values, which `peek` reads synchronously.
   const values = new Map<string, unknown>(entries);
   const answered = new Map<string, Promise<boolean>>();
-  // The URLs the document preloads and the server answers, with the slash of `trailingSlash`.
   const toUrl = (path: string) => joinBase(base, path, import.meta.env.VUESHO_TRAILING_SLASH);
 
   const read = (path: string) => {
     const known = cache.get(path);
     if (known) return known;
 
-    // A read that `forget()` superseded keeps its value to itself, and its failure drops no newer read.
     const value: Promise<unknown> = fetch(toUrl(path))
       .then((response) => {
         if (response.status === 404) return undefined;
@@ -76,7 +68,6 @@ export function createLoad(
       let known = answered.get(path);
 
       if (!known) {
-        // A redirect counts as an answer, which the request of the document then follows. A failure is asked again.
         known = fetch(toUrl(path), { method: "HEAD", redirect: "manual" }).then(
           (response) => response.status !== 404,
         );

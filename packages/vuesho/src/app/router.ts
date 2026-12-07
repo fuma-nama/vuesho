@@ -1,8 +1,3 @@
-// The app has its own router, as VitePress has (`src/client/app/router.ts` of VitePress), rather than Vue Router. Vue
-// Router routes to a table of components the app holds, while the pages of a site are listed by its server, change
-// while it runs with a dynamic source, and each loads its data and its module from the server, with the language of its
-// URL and `trailingSlash` in its path. Vue Router would be one catch-all route around that loading, with history and
-// guards of its own beside the ones this needs.
 import { nextTick, shallowRef, type ShallowRef } from "vue";
 import {
   decodePath,
@@ -32,10 +27,6 @@ export interface Route {
 /** Where a link leads, before the page it shows is known. */
 export type RouteLocation = Omit<Route, "params">;
 
-/**
- * A page the router loaded: its params, what a navigation waits for once its hooks let it go on, like the stylesheets
- * that a prefetch only preloads, and the function that puts it on screen once the navigation wins.
- */
 export interface LoadedPath {
   params: RouteParams;
   prepare?: () => Promise<void>;
@@ -43,24 +34,12 @@ export interface LoadedPath {
 }
 
 export interface RouterOptions {
-  /** The base path of the site, with a trailing slash. */
   base: string;
   url: string;
-  /**
-   * The path that a URL path shows, when they differ, like when a URL has no language prefix and shows the path of
-   * the document's language. A path of the site, like the `href` of a link, goes through it too.
-   */
   toPath: (url: string) => string;
-  /** The URL path that shows a path, the reverse of `toPath`. */
   toUrl: (path: string) => string;
-  /** `trailingSlash` of the Vite plugin. */
   trailingSlash?: boolean;
-  /**
-   * Loads the page at a path before a navigation shows it, or gives `undefined` where the browser loads the document
-   * instead. `first` is `true` for the page the app starts at. `prefetch()` calls it without showing the page.
-   */
   load: (path: string, first: boolean) => Promise<LoadedPath | undefined>;
-  /** Forgets what the app loaded for the page at a path, and loads the data of the site again, before `refresh()`. */
   reload: (path: string) => Promise<void>;
 }
 
@@ -118,21 +97,15 @@ export interface Router {
 }
 
 export interface AppRouter extends Router {
-  /** The app calls it once, after the hooks are added. */
   start: () => Promise<void>;
   mounted: () => void;
 }
 
-/** A placeholder origin to resolve links against. A link that resolves to another origin leaves the site. */
-const SITE = "http://site.invalid";
+const PLACEHOLDER_ORIGIN = "http://site.invalid";
 
-/** More redirects than this in one navigation are taken as a loop. */
 const MAX_REDIRECTS = 10;
 
-/**
- * How long scrolling pauses before the router writes the position into the entry, since Safari throws past 100 calls of
- * the history API in 10 seconds.
- */
+// Safari throws past 100 calls of the history API in 10 seconds.
 const SCROLL_DELAY = 200;
 
 interface Scroll {
@@ -140,10 +113,6 @@ interface Scroll {
   top: number;
 }
 
-/**
- * It loads a page before it shows it, so the server and the browser render it in one pass. A navigation that fails
- * falls back to loading the document from the server.
- */
 export function createRouter(options: RouterOptions): AppRouter {
   const { base, toPath, toUrl } = options;
   const inBrowser = typeof window !== "undefined";
@@ -154,19 +123,16 @@ export function createRouter(options: RouterOptions): AppRouter {
   function resolve(href: string, from: string): RouteLocation | undefined {
     let url: URL;
     try {
-      // A relative `href` resolves as the browser resolves a link's `href`: against the page's URL, with its trailing
-      // slash. A path that starts with `/` doesn't need that base.
       const base = href.startsWith("/")
-        ? SITE
-        : SITE + applyTrailingSlash(encodePath(from), options.trailingSlash);
+        ? PLACEHOLDER_ORIGIN
+        : PLACEHOLDER_ORIGIN + applyTrailingSlash(encodePath(from), options.trailingSlash);
       url = new URL(href, base);
     } catch {
       return;
     }
 
-    if (url.origin !== SITE) return;
+    if (url.origin !== PLACEHOLDER_ORIGIN) return;
 
-    // A path with a malformed escape can't name a page.
     const decoded = decodePath(url.pathname);
     if (decoded === undefined) return;
 
@@ -194,9 +160,6 @@ export function createRouter(options: RouterOptions): AppRouter {
   ): Promise<{ route: Route; prepare?: () => Promise<void>; commit: () => void } | undefined> {
     const page = await options.load(target.path, from === undefined);
 
-    // The server answers this path without a page, like a file or a route, so the browser requests it. On the server,
-    // the document the app starts in is always a page, so this path is where a hook of the site sent the page: the
-    // navigation goes on, and the response redirects there.
     if (!page && inBrowser) {
       window.location.assign(target.href);
       return;
@@ -229,12 +192,11 @@ export function createRouter(options: RouterOptions): AppRouter {
   let started: Promise<void> | undefined;
   let first: Route | undefined;
 
-  // Where the reader was on a history entry is in its state, as Vue Router keeps it, so going back to it restores it,
-  // also after a reload. When back or forward fires, `history.state` is already that of the next entry, so the entry
-  // being left is written while the reader scrolls, and the write that waits is dropped before the entry changes.
-  let scrolled: ReturnType<typeof setTimeout> | undefined;
-  function keepScroll(scroll: Scroll = { left: window.scrollX, top: window.scrollY }) {
-    clearTimeout(scrolled);
+  // When back or forward fires, `history.state` is already the next entry's, so the position of the entry being left
+  // is written while the reader scrolls.
+  let pendingScrollWrite: ReturnType<typeof setTimeout> | undefined;
+  function saveScrollInEntry(scroll: Scroll = { left: window.scrollX, top: window.scrollY }) {
+    clearTimeout(pendingScrollWrite);
     window.history.replaceState({ ...window.history.state, scroll }, "");
   }
 
@@ -243,8 +205,7 @@ export function createRouter(options: RouterOptions): AppRouter {
 
   const pending = shallowRef(false);
 
-  /** Runs a navigation, which is pending until it ends, unless a later one has started. */
-  async function track(run: (id: number) => Promise<void>): Promise<void> {
+  async function runNavigation(run: (id: number) => Promise<void>): Promise<void> {
     const id = ++current;
     pending.value = true;
 
@@ -255,8 +216,7 @@ export function createRouter(options: RouterOptions): AppRouter {
     }
   }
 
-  /** The navigation that is pending, which a refresh shows in place of the page shown. */
-  let going:
+  let pendingNavigation:
     | { id: number; target: RouteLocation; mode: "push" | "replace" | "pop"; scroll?: boolean }
     | undefined;
 
@@ -265,17 +225,16 @@ export function createRouter(options: RouterOptions): AppRouter {
     mode: "push" | "replace" | "pop",
     { scroll }: NavigationOptions = {},
   ) =>
-    track(async (id) => {
-      going = { id, target, mode, scroll };
+    runNavigation(async (id) => {
+      pendingNavigation = { id, target, mode, scroll };
 
       try {
         await show(id, target, mode, scroll);
       } finally {
-        if (going?.id === id) going = undefined;
+        if (pendingNavigation?.id === id) pendingNavigation = undefined;
       }
     });
 
-  /** Shows a page, or with `reload` loads it again, the page shown where the reader was. */
   async function show(
     id: number,
     target: RouteLocation,
@@ -284,9 +243,9 @@ export function createRouter(options: RouterOptions): AppRouter {
     reload = false,
   ): Promise<void> {
     const from = route.value;
-    // Read the scroll position now, since loading the next page can already change the height of the document.
-    const leaving: Scroll = { left: window.scrollX, top: window.scrollY };
-    const back: Scroll | undefined = mode === "pop" ? window.history.state?.scroll : undefined;
+    const scrollBeforeLoad: Scroll = { left: window.scrollX, top: window.scrollY };
+    const scrollOfEntry: Scroll | undefined =
+      mode === "pop" ? window.history.state?.scroll : undefined;
 
     if (reload) await options.reload(target.path);
 
@@ -295,59 +254,50 @@ export function createRouter(options: RouterOptions): AppRouter {
       !reload && sameDocument
         ? { route: { ...from, ...target }, commit: () => {} }
         : await load(target, from);
-    // The navigation was cancelled, or the reader went elsewhere meanwhile, before or while its stylesheets load, so a
-    // page the reader left never applies its styles.
     if (!loaded || id !== current) return;
     await loaded.prepare?.();
     if (id !== current) return;
     const { route: next, commit } = loaded;
 
     if (mode === "push") {
-      keepScroll(leaving);
+      saveScrollInEntry(scrollBeforeLoad);
       window.history.pushState(null, "", next.href);
     } else if (mode === "replace" || next.href !== target.href) {
-      // After a redirect of a hook on back or forward, the entry the browser is at gets the URL of the new page.
       window.history.replaceState(window.history.state, "", next.href);
     }
 
-    const saved = back ?? (reload && sameDocument ? leaving : undefined);
+    const restoreScrollTo =
+      scrollOfEntry ?? (reload && sameDocument ? scrollBeforeLoad : undefined);
 
     commit();
     route.value = next;
 
     await nextTick();
 
-    // Going back or forward restores where the reader was. Otherwise, a change of the query alone, like a filter, keeps
-    // the scroll position by default, as in Fumapress.
-    const moved = next.path !== from.path || next.hash !== from.hash;
-    const scrolls = saved !== undefined || (scroll ?? moved);
+    const pathOrHashChanged = next.path !== from.path || next.hash !== from.hash;
+    const shouldScroll = restoreScrollTo !== undefined || (scroll ?? pathOrHashChanged);
 
-    if (id === current && scrolls) {
+    if (id === current && shouldScroll) {
       let element: HTMLElement | null = null;
 
-      if (!saved && next.hash) {
+      if (!restoreScrollTo && next.hash) {
         let hashId = next.hash.slice(1);
 
         try {
           hashId = decodeURIComponent(hashId);
-        } catch {
-          // A malformed escape stays as written.
-        }
+        } catch {}
 
         element = document.getElementById(hashId);
       }
 
-      // A heading under a fixed header is offset by its CSS `scroll-margin`, which `scrollIntoView()` respects.
-      if (saved) window.scrollTo(saved);
+      if (restoreScrollTo) window.scrollTo(restoreScrollTo);
       else if (element) element.scrollIntoView();
       else window.scrollTo({ left: 0, top: 0 });
     }
 
-    // The page is in the DOM even when a later navigation has started, so its hooks run.
     runAfterHooks(next, from);
   }
 
-  // An error of a hook is only reported, since the page already shows.
   function runAfterHooks(to: Route, from: Route | undefined) {
     for (const hook of afterHooks) {
       try {
@@ -358,13 +308,11 @@ export function createRouter(options: RouterOptions): AppRouter {
     }
   }
 
-  // When the app can't load the page, like after a deployment, the browser loads the document from the server.
   async function go(
     href: string,
     mode: "push" | "replace",
     options?: NavigationOptions,
   ): Promise<void> {
-    // Vite replaces `import.meta.env.SSR`, so the browser's build leaves this out.
     if (import.meta.env.SSR && !inBrowser) {
       throw new VueshoError(
         `\`router.${mode}("${href}")\` is called on the server, where the app renders one page: navigate in the browser, like in an event handler or \`onMounted\`, or send the page elsewhere with a \`beforeEach\` hook that returns a path.`,
@@ -387,19 +335,17 @@ export function createRouter(options: RouterOptions): AppRouter {
   }
 
   if (inBrowser) {
-    // The app restores the scroll position itself, once the page it goes back to has rendered.
     window.history.scrollRestoration = "manual";
-    window.addEventListener("pagehide", () => keepScroll());
+    window.addEventListener("pagehide", () => saveScrollInEntry());
     window.addEventListener(
       "scroll",
       () => {
-        clearTimeout(scrolled);
-        scrolled = setTimeout(keepScroll, SCROLL_DELAY);
+        clearTimeout(pendingScrollWrite);
+        pendingScrollWrite = setTimeout(saveScrollInEntry, SCROLL_DELAY);
       },
       { passive: true },
     );
 
-    // The browser handles a click on an anchor of the page, and the route follows the address bar.
     window.addEventListener("hashchange", () => {
       const { pathname, search, hash } = window.location;
       const target = parseLocation(pathname + search + hash);
@@ -409,7 +355,7 @@ export function createRouter(options: RouterOptions): AppRouter {
     });
 
     window.addEventListener("popstate", () => {
-      clearTimeout(scrolled);
+      clearTimeout(pendingScrollWrite);
 
       const { pathname, search, hash } = window.location;
       const target = parseLocation(pathname + search + hash);
@@ -422,7 +368,6 @@ export function createRouter(options: RouterOptions): AppRouter {
     });
   }
 
-  /** Adds a router hook, and returns the function that removes it. */
   function addHook<T>(hooks: Set<T>, hook: T): () => void {
     hooks.add(hook);
     return () => {
@@ -438,14 +383,12 @@ export function createRouter(options: RouterOptions): AppRouter {
     replace: (href, navigation) => go(href, "replace", navigation),
     prefetch(href) {
       const target = resolve(href, route.value.path);
-      // A failed request is retried by the navigation, which reports the error.
       if (target) options.load(target.path, false).catch(() => {});
     },
     beforeEach: (hook) => addHook(beforeHooks, hook),
     afterEach: (hook) => addHook(afterHooks, hook),
     start() {
       started ??= load(initial, undefined).then(async (loaded) => {
-        // The server renders a page and the browser hydrates it, so there is no previous page to stay on.
         if (!loaded) {
           throw new VueshoError(
             `A \`beforeEach\` hook cancelled the navigation to "${initial.path}", the page the app starts at: return a path to send it elsewhere, or cancel only when \`from\` is defined.`,
@@ -464,18 +407,17 @@ export function createRouter(options: RouterOptions): AppRouter {
 
       return started;
     },
-    // A refresh during a navigation, like an update of a module, loads the page the reader is going to.
     refresh: () => {
-      const own = going;
+      const interrupted = pendingNavigation;
 
-      return track(async (id) => {
-        if (!own) return show(id, route.value, "replace", undefined, true);
-        going = { ...own, id };
+      return runNavigation(async (id) => {
+        if (!interrupted) return show(id, route.value, "replace", undefined, true);
+        pendingNavigation = { ...interrupted, id };
 
         try {
-          await show(id, own.target, own.mode, own.scroll, true);
+          await show(id, interrupted.target, interrupted.mode, interrupted.scroll, true);
         } finally {
-          if (going?.id === id) going = undefined;
+          if (pendingNavigation?.id === id) pendingNavigation = undefined;
         }
       });
     },
@@ -485,7 +427,6 @@ export function createRouter(options: RouterOptions): AppRouter {
       const saved: Scroll | undefined = window.history.state?.scroll;
       if (saved) window.scrollTo(saved);
 
-      // A navigation that started before the app was mounted runs the hooks of its own page instead.
       if (first && route.value === first) runAfterHooks(first, undefined);
       first = undefined;
     },

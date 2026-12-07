@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 आइटम",
+  "Add Item(story arguments form)": "आइटम जोड़ें",
+  "Back(story controls)": "वापस",
+  "Breadcrumb(story controls)": "ब्रेडक्रंब",
+  "Encountered error when rendering the component.(story error boundary)": "कंपोनेंट रेंडर करते समय त्रुटि आई।",
+  "Enter value(story arguments form)": "मान दर्ज करें",
+  "Fullscreen(story controls)": "पूर्ण स्क्रीन",
+  "Not set(story arguments form)": "सेट नहीं है",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "आइटम हटाएँ",
+  "Remove(story arguments form)": "हटाएँ",
+  "Reset(story controls)": "रीसेट करें",
+  "Reset(story error boundary)": "रीसेट करें",
+  "Select(story arguments form)": "चुनें",
+  "Show Property(story arguments form)": "Property दिखाएँ",
+  "Switch Field(story controls)": "फ़ील्ड बदलें",
+  "Type(story arguments form)": "प्रकार",
+  "Unset(story arguments form)": "सेटिंग हटाएँ",
+  "Variant(story controls)": "वेरिएंट",
+  "{count} items(story arguments form)": "{count} आइटम"
+}

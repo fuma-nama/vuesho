@@ -4,8 +4,7 @@ import { defineComponent, type PropType, type SlotsType, type VNode, type VNodeC
 import type { MarkdownOptions } from "vuesho/markdown";
 import { type Components, toVNodes } from "./hast";
 
-// A port of `fumadocs-core/content/md`, on markdown-it instead of remark. It renders as the app renders, on the server
-// and in the browser, so it has no async form. HTML stays text, as markdown-it's default gives it.
+// A port of `fumadocs-core/content/md`, on markdown-it instead of remark.
 
 export interface MarkdownRendererOptions {
   /** Plugins of markdown-it, like `gfm` of `vuesho/markdown/gfm`. */
@@ -32,7 +31,6 @@ interface FootnoteMeta {
   label: string;
 }
 
-/** The id of a note and of a reference to it, as remark-gfm gives them. */
 function footnoteIds(token: Token) {
   const { id, subId = 0, label } = token.meta as unknown as FootnoteMeta;
   const name = encodeURIComponent(label.toLowerCase());
@@ -40,10 +38,6 @@ function footnoteIds(token: Token) {
   return { name, number: id + 1, subId, ref: name + suffix, reference: `${id + 1}${suffix}` };
 }
 
-/**
- * The tree of HTML of the tokens, as `remark-rehype` writes it, with the footnotes of `markdown-it-footnote` as
- * remark-gfm writes them, in English. A code block is a `pre` with its `lang` and `code`, which a component renders.
- */
 function toTree(tokens: Token[]): Root {
   const root: Root = { type: "root", children: [] };
   const stack: (Root | Element)[] = [root];
@@ -112,7 +106,6 @@ function toTree(tokens: Token[]): Root {
         text(" ");
         add(link);
       } else if (token.hidden) {
-        // A paragraph of a tight list renders without `<p>`.
       } else if (token.nesting === 1) {
         open(element(token.tag, Object.fromEntries(token.attrs ?? [])));
       } else if (token.nesting === -1) stack.pop();
@@ -122,7 +115,6 @@ function toTree(tokens: Token[]): Root {
   return root;
 }
 
-/** The text of the default slot. */
 const textOf = (nodes: VNode[] | undefined): string =>
   (nodes ?? []).map((node) => (typeof node.children === "string" ? node.children : "")).join("");
 

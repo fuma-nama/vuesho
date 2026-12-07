@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 รายการ",
+  "Add Item(story arguments form)": "เพิ่มรายการ",
+  "Back(story controls)": "ย้อนกลับ",
+  "Breadcrumb(story controls)": "เส้นทางนำทาง",
+  "Encountered error when rendering the component.(story error boundary)": "เกิดข้อผิดพลาดขณะแสดงผลคอมโพเนนต์",
+  "Enter value(story arguments form)": "ป้อนค่า",
+  "Fullscreen(story controls)": "เต็มหน้าจอ",
+  "Not set(story arguments form)": "ยังไม่ได้กำหนด",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "ลบรายการ",
+  "Remove(story arguments form)": "ลบ",
+  "Reset(story controls)": "รีเซ็ต",
+  "Reset(story error boundary)": "รีเซ็ต",
+  "Select(story arguments form)": "เลือก",
+  "Show Property(story arguments form)": "แสดง Property",
+  "Switch Field(story controls)": "สลับช่องข้อมูล",
+  "Type(story arguments form)": "ชนิด",
+  "Unset(story arguments form)": "ยกเลิกการกำหนดค่า",
+  "Variant(story controls)": "รูปแบบ",
+  "{count} items(story arguments form)": "{count} รายการ"
+}

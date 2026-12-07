@@ -1,5 +1,3 @@
-// A small app on the providers of the Schema UI and of the form, with every public component of the UI, which the
-// server renders and the browser hydrates.
 import { defineComponent, h } from "vue";
 import {
   dereferenceBundledDocument,

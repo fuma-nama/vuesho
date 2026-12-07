@@ -14,10 +14,6 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { build, cli, listen, listFiles } from "@vuesho/testing/cli";
 import { createProject } from "@vuesho/testing/project";
 
-// A site of folders on a built Node server: `notes`, relative to the root, a folder outside the project, given by its
-// absolute path, which the server reads again on each request, and two relative folders without a file to ship: `empty`
-// and `drafts`, whose one file `include` leaves out.
-
 let root: string;
 let outside: string;
 let copies: string;
@@ -28,7 +24,6 @@ beforeAll(async () => {
     {
       "notes/near.md": "Near",
       "notes/img.png": "png",
-      // Neither listed nor served.
       "notes/draft.txt": "Draft",
       "notes/.hidden.md": "Hidden",
       "drafts/todo.txt": "Todo",
@@ -74,7 +69,6 @@ test("a copy of the output serves the pages and the files of a relative folder, 
   const image = await fetch(new URL("/note-files/img.png", url));
   expect(image.headers.get("Content-Type")).toBe("image/png");
   expect(await image.text()).toBe("png");
-  // The output has the files that the source lists and the route serves, and no other.
   const notes = path.join(copies, "server/notes");
   expect(existsSync(path.join(notes, "near.md"))).toBe(true);
   expect(existsSync(path.join(notes, "img.png"))).toBe(true);
@@ -88,7 +82,6 @@ test("a relative folder without a file to ship is in the output, and lists nothi
   expect(existsSync(path.join(server, "empty"))).toBe(true);
   expect(existsSync(path.join(server, "drafts"))).toBe(true);
   expect(existsSync(path.join(server, "drafts/todo.txt"))).toBe(false);
-  // A folder missing from the output fails the first read of the site, so its pages would fail too.
   const url = await listen([path.join(server, "index.mjs")]);
   expect(await title(url, "/notes/near")).toBe("Near");
   expect((await fetch(new URL("/empty", url))).status).toBe(404);

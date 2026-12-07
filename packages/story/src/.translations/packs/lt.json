@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 elementas",
+  "Add Item(story arguments form)": "Pridėti elementą",
+  "Back(story controls)": "Atgal",
+  "Breadcrumb(story controls)": "Naršymo kelias",
+  "Encountered error when rendering the component.(story error boundary)": "Atvaizduojant komponentą įvyko klaida.",
+  "Enter value(story arguments form)": "Įveskite reikšmę",
+  "Fullscreen(story controls)": "Visas ekranas",
+  "Not set(story arguments form)": "Nenustatyta",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Pašalinti elementą",
+  "Remove(story arguments form)": "Pašalinti",
+  "Reset(story controls)": "Atkurti",
+  "Reset(story error boundary)": "Atkurti",
+  "Select(story arguments form)": "Pasirinkti",
+  "Show Property(story arguments form)": "Rodyti savybę",
+  "Switch Field(story controls)": "Perjungti lauką",
+  "Type(story arguments form)": "Tipas",
+  "Unset(story arguments form)": "Panaikinti reikšmę",
+  "Variant(story controls)": "Variantas",
+  "{count} items(story arguments form)": "Elementų: {count}"
+}

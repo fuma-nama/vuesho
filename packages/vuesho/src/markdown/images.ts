@@ -18,24 +18,17 @@ export interface ImageSizeOptions {
 }
 
 export function toImageImport(page: string, from: string, url: string): string {
-  const file = path.resolve(path.dirname(from), decodeURI(url));
+  const file = path.resolve(path.dirname(from), decodeURIComponent(url));
   const specifier = toPosixPath(path.relative(path.dirname(page), file));
 
   return specifier.startsWith(".") ? specifier : `./${specifier}`;
 }
 
-/**
- * Reads the sizes of the images of a page before it renders, as `remark-image` of Fumadocs reads them, so an image takes
- * its space before it loads, and gives each image file its `placeholder`. For an image of another site, the compile
- * starts reading its size and marks the image. The server's module of the page awaits the read (`vite/plugin.ts`),
- * while the browser's module never waits on the network.
- */
 export function createImageSizeReader(
   options: ImageSizeOptions | false = {},
   sizes: ImageSizeReads,
   placeholder?: (file: string) => Awaitable<string | undefined>,
 ) {
-  // By the time the file last changed, so an edit in development makes it again.
   const placeholders = createCache<Promise<string | undefined>>();
   const { onError = "error" } = options || {};
   const timeout =
@@ -58,7 +51,6 @@ export function createImageSizeReader(
         if (image.type !== "image") continue;
 
         const src = String(image.attrGet("src") ?? "");
-        // An SVG may have no size and needs none, as in Fumadocs.
         const svg = src.endsWith(".svg");
         const fail = (thrown: unknown, fix: string) => {
           if (options === false || onError === "ignore" || svg) return;
@@ -66,7 +58,7 @@ export function createImageSizeReader(
 
           if (onError === "hide") image.hidden = true;
           else if (typeof onError === "function") onError(error);
-          else
+          else {
             diagnoseAt(
               env,
               source,
@@ -74,6 +66,7 @@ export function createImageSizeReader(
               findOffset(source, image, token),
               `The size of the image \`${src}\` can't be read: ${error.message.replace(/\.$/, "")}. To fix it, ${fix}.`,
             );
+          }
         };
         let at: { file: string } | { url: URL };
 
@@ -92,9 +85,8 @@ export function createImageSizeReader(
 
           let file: string;
           try {
-            file = decodeURI(splitPath(src)[0]);
+            file = decodeURIComponent(splitPath(src)[0]);
           } catch {
-            // The page can't import the image, whatever `onError` of its size says.
             image.hidden = true;
             diagnoseAt(
               env,
@@ -114,7 +106,6 @@ export function createImageSizeReader(
           const { file } = at;
           tasks.push(
             (async () => {
-              // A file that can't be read gets none, and fails as `onError` of the sizes says.
               const found = await stat(file).catch(() => undefined);
               const url =
                 found && (await placeholders([file, found.mtimeMs], async () => placeholder(file)));
@@ -139,10 +130,11 @@ export function createImageSizeReader(
 
           const size = sizes.read(remote.url, timeout);
 
-          if (typeof onError === "function" && !svg)
+          if (typeof onError === "function" && !svg) {
             size.catch((error: unknown) =>
               onError(error instanceof Error ? error : new Error(String(error))),
             );
+          }
 
           image.meta = { ...image.meta, remoteImage: remote };
           continue;

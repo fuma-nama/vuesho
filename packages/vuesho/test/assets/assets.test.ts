@@ -40,7 +40,6 @@ test("a page links the stylesheets and modules of the file of its body, its modu
       js: ["/assets/Acme.js", "/assets/shared.js", "/assets/acme-part.js"],
     },
   };
-  // The page renders without the app, so it names no module.
   const get = serve(site, {
     assets: {
       entry: "/assets/entry.js",
@@ -56,7 +55,6 @@ test("a page links the stylesheets and modules of the file of its body, its modu
     "/assets/acme-part.js",
     "/assets/app.js",
   ]);
-  // A navigation preloads the files of the body with its module, and applies its stylesheets.
   const data = (await (await get(toPageDataPath("/"))).json()) as { body: object };
   expect(data.body).toMatchObject({
     module: "/assets/Acme.js",
@@ -122,10 +120,6 @@ title: Zoom
 `,
 };
 
-/**
- * Writes a project as `writeProject` does. With `linkedContent`, the content folder is a symlink. With `linkedRoot`,
- * the root is reached through a symlink, like `/tmp` on macOS, while Vite names each module by its real path.
- */
 async function project(
   files: Record<string, string>,
   cleanup: Cleanup,
@@ -147,8 +141,6 @@ async function project(
   return `${root}-link`;
 }
 
-// The first request starts the server of the site, which loads its modules through Vite and starts the site: most of a
-// second alone, and seconds under the load of the whole suite, which the setup pays rather than the first test.
 const warmUp = async (server: ViteDevServer) =>
   (await fetch(new URL("/", server.resolvedUrls!.local[0]))).text();
 
@@ -168,7 +160,6 @@ describe("a build", () => {
     root = await project(
       {
         ...site,
-        // The stylesheets go on a CDN, and the other files stay at the base path.
         "vite.config.ts": `import { defineConfig } from "vite";
 import vuesho from "vuesho/vite";
 
@@ -185,7 +176,6 @@ export default defineConfig({
       cleanup,
       { linkedContent: true, linkedRoot: true },
     );
-    // Plain Vite keeps the path of the root through the symlink, while the `vuesho` command resolves the real path.
     const vite = path.join(root, "node_modules/vite/bin/vite.js");
     const result = spawnSync(process.execPath, [vite, "build", root], { encoding: "utf8" });
     expect(result.status, result.stderr).toBe(0);
@@ -233,11 +223,12 @@ export default defineConfig({
     const html = readFileSync(path.join(out, "post/index.html"), "utf8");
     const stylesheets = linksOf(html, "stylesheet");
     expect(stylesheets.length).toBeGreaterThan(0);
-    for (const href of stylesheets)
+    for (const href of stylesheets) {
       expect(href).toMatch(/^https:\/\/cdn\.test\/assets\/[\w-]+\.css$/);
-    for (const href of linksOf(html, "modulepreload"))
+    }
+    for (const href of linksOf(html, "modulepreload")) {
       expect(href).toMatch(/^\/docs\/(assets|_vuesho\/m)\/[\w.-]+\.js$/);
-    // The browser loads the stylesheet of a lazy layout from the CDN too, when it renders another page.
+    }
     const post = /^https:\/\/cdn\.test\/assets\/Post-[\w-]+\.css$/;
     expect(stylesheets).toContainEqual(expect.stringMatching(post));
     const layout = stylesheets.find((href) => post.test(href));
@@ -258,7 +249,6 @@ test("a build fails when `experimental.renderBuiltUrl` gives a relative URL for 
     build: { write: false },
     experimental: { renderBuiltUrl: () => ({ relative: true }) },
   });
-  // Rolldown collects the errors of the build in `errors`.
   await expect(builder.build(builder.environments.client!)).rejects.toMatchObject({
     errors: [
       {
@@ -302,7 +292,6 @@ title: Styled
     return () => rm(root, { recursive: true, force: true });
   }, 120_000);
 
-  /** The text of the stylesheets and modules that the HTML of a page links. */
   const linkedCode = (page: string) => {
     const out = path.join(root, ".output/public");
     const html = readFileSync(path.join(out, page, "index.html"), "utf8");
@@ -337,7 +326,6 @@ title: Styled
           "the stylesheets of the page to preload",
         );
         expect(await page.evaluate(stylesheets)).toBe(before);
-        // The router shows the page once its stylesheets apply, so they apply in its `afterEach`.
         const colors = await page.evaluate<string[]>(`new Promise((resolve) => {
           const router = document.getElementById("app").__vue_app__._context.provides[Symbol.for("vuesho:router")];
           const remove = router.afterEach(() => {
@@ -347,7 +335,6 @@ title: Styled
           document.querySelector('a[href="/styled"]').click();
         })`);
         expect(colors).toEqual(["rgb(0, 0, 7)", "rgb(0, 0, 9)"]);
-        // The not found page is on screen in `afterEach` too.
         const notFound = await page.evaluate<string>(`new Promise((resolve) => {
           const router = document.getElementById("app").__vue_app__._context.provides[Symbol.for("vuesho:router")];
           router.afterEach(() => resolve(document.getElementById("app").textContent));
@@ -355,7 +342,6 @@ title: Styled
         })`);
         expect(notFound).toContain("404");
         expect(await page.evaluate("window.__document === true")).toBe(true);
-        // The server answers the request of the missing page's data, which the console reports, with a 404.
         expect(page.problems.filter((problem) => !problem.includes("404"))).toEqual([]);
       } finally {
         await browser.close();
@@ -367,7 +353,6 @@ title: Styled
 describe("development", () => {
   let root: string;
   let server: ViteDevServer;
-  // A custom page with a style block of each kind: plain CSS, a CSS module and another language, and a stylesheet.
   const styles = `<script setup>
 import "./_plain.css";
 </script>
@@ -413,7 +398,6 @@ import "./_plain.css";
     return undo;
   }, 60_000);
 
-  /** The stylesheets a page inlines, by the ids of their modules, with their text. */
   const stylesOf = async (page: string) => {
     const response = await fetch(new URL(page, server.resolvedUrls!.local[0]));
     expect(response.status).toBe(200);
@@ -436,7 +420,6 @@ import "./_plain.css";
     expect(await ids("/post")).toContainEqual(
       expect.stringMatching(/^src\/Post\.vue\?vue&type=style/),
     );
-    // The text is the CSS of the module, as the dev server serves it, not the source of the page.
     const home = (await stylesOf("/")).find(({ id }) =>
       id.includes("content/index.md?vuesho-style"),
     )!;
@@ -568,7 +551,6 @@ describe("a collection whose folder is a symlink, in development", () => {
 
   test("the update of a page names the file its body has, and an edit shows", async () => {
     const { body } = await content();
-    // The content folder is a symlink, and the body names the real path of the file, with the query of its collection.
     expect(body.file).toBe("content-files/other.md?collection=content");
     const module = await server.environments.client.transformRequest(body.module);
     expect(module?.code).toContain(`(${JSON.stringify(body.file)}, mod)`);

@@ -30,7 +30,6 @@ test("renders the properties of body", async () => {
 
   expect(html).toContain('id="body"');
   expect(html).toContain("pet");
-  // The members of the union open from its type.
   expect(html).not.toContain("meow");
 });
 
@@ -53,6 +52,31 @@ test("renders the root property with its type", async () => {
 
   expect(html).toContain('id="param"');
   expect(html).toContain('aria-expanded="false"');
+});
+
+test("type labels carry their type in `data-type`", async () => {
+  const typed = generateSchemaUI({
+    root: {
+      type: "object",
+      properties: {
+        name: { type: "string" },
+        tags: { type: "array", items: { type: "string" } },
+        id: { anyOf: [{ type: "string" }, { type: "integer" }] },
+        size: { type: "integer", description: "In bytes." },
+      },
+    },
+    renderMarkdown: (md) => md,
+    renderCodeblock: () => null,
+  });
+  const html = await render(SchemaUI, {
+    rootId: "body",
+    name: "body",
+    as: "body",
+    generated: typed,
+  });
+  const types = [...html.matchAll(/data-type="(\w+)"/g)].map((match) => match[1]);
+
+  expect(types).toEqual(["string", "array", "string", "or", "string", "integer", "integer"]);
 });
 
 test("renders Markdown text with GFM, with HTML as text and an image as a plain `img`", async () => {

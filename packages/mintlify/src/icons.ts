@@ -2,18 +2,9 @@ import { icons } from "@lucide/vue";
 import { h, type VNode } from "vue";
 import type { MintlifyIcon } from "./docs-json";
 
-// Mintlify names icons after Font Awesome by default, or after Lucide or Tabler. They are drawn with the icons of Lucide:
-// a Lucide name maps as it is, and a Font Awesome or Tabler name through the table of common names, while an unknown
-// name is left out with one warning per build of the navigation.
-
-/** `book-open` as Lucide names it in `@lucide/vue`, `BookOpen`. */
 const toPascalCase = (name: string) =>
   name.replace(/(^|-)([a-z0-9])/g, (_, __, char: string) => char.toUpperCase());
 
-/**
- * The icon of an `icon` field of `docs.json`, which the server renders to HTML. An unknown name is warned of once per set
- * of `warned`, which a build of the navigation gives.
- */
 export function renderMintlifyIcon(
   icon: MintlifyIcon | undefined,
   warned: Set<string>,
@@ -21,7 +12,6 @@ export function renderMintlifyIcon(
   const name = typeof icon === "string" ? icon : icon?.name;
   if (!name) return;
 
-  // The icon of Lucide of a name of Font Awesome, Lucide or Tabler, or none with a warning.
   const normalized = name
     .trim()
     .toLowerCase()
@@ -41,7 +31,7 @@ export function renderMintlifyIcon(
   }
 }
 
-/** Common names of Font Awesome and Tabler, with the name of their Lucide equivalent, from `@fumapress/mintlify`. */
+// From `@fumapress/mintlify`.
 const ICON_ALIASES: Record<string, string> = {
   home: "house",
   gear: "settings",

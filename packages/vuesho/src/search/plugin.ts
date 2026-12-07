@@ -1,5 +1,3 @@
-// What the search plugins share. `vuesho/search` exports what an engine of a package needs, and all of it uses only
-// what any plugin has: the methods of the context, `createDataRoute()` and `createApi()`.
 import { getBreadcrumbItems } from "../ui/breadcrumb";
 import type { Context } from "../site/context";
 import type { AppShape, LangEnv, PageEnv, RootProps, RouteFns } from "../site/plugin";
@@ -85,11 +83,6 @@ type IndexOptions<C extends AppShape> = Pick<
   "filter" | "buildIndex" | "additionalIndexes"
 >;
 
-/**
- * A language's search indexes: those of the pages `filter` keeps, without those with `noindex` but the pages shown in
- * the fallback language, from `buildIndex`, with the page tree's breadcrumbs unless `buildIndex` gives its own, then
- * `additionalIndexes`. This is what an engine indexes, or a search service receives.
- */
 export async function buildSearchIndexes<C extends AppShape>(
   ctx: Context<C>,
   lang: C["lang"],
@@ -100,9 +93,6 @@ export async function buildSearchIndexes<C extends AppShape>(
     .getPages(lang)
     .filter((page) => filter?.({ page, path: page.url, lang }) ?? true);
 
-  // A page shown in the fallback language has `noindex` for search engines, which index the page it shows, while the
-  // search of its language has no other page with its content, as in Fumadocs and Fumapress. It follows the page it
-  // shows.
   const kept = await Promise.all(
     pages.map(async (page) => {
       const pageData = await ctx.getPageData(ctx.getFallbackOrigin(page) ?? page);
@@ -116,8 +106,6 @@ export async function buildSearchIndexes<C extends AppShape>(
         .filter((_, i) => kept[i])
         .map(async (page) => {
           const index = await buildIndex.call(ctx, page);
-          // The breadcrumb of the page, like the one of its layout: the folders and separators above it in the root
-          // folder it is in, as Fumapress gives it, unless the index gives its own.
           const breadcrumbs =
             index.breadcrumbs ??
             getBreadcrumbItems(page.url, tree, { includeSeparator: true })
@@ -198,7 +186,6 @@ export function createIndexRoutes<C extends AppShape>(
   const render = options.render ?? ctx.getContentRender();
   const servers = createCache<Promise<SearchServer>>();
 
-  // Made once per content, and again after a failure, like one of a remote source that failed once.
   const getServer = (lang: C["lang"]) =>
     servers([ctx.getLoader(), lang], async () =>
       server(() => buildSearchIndexes(ctx, lang, options), { lang, render }),
@@ -260,7 +247,6 @@ export function toServiceDocument({
     url,
     structured: {
       headings: structuredData.headings,
-      // Fumadocs types `heading` as a key of every text, `undefined` before the first heading.
       contents: structuredData.contents.map((item) => ({ ...item, heading: item.heading })),
     },
     tag,

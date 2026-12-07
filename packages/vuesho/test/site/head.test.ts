@@ -4,7 +4,6 @@ import type { Plugin } from "../../src/site/plugin";
 import { createSite } from "../../src/site/site";
 import { serve, type ServeOptions } from "@vuesho/testing/serve";
 
-/** Serves a page titled `title` with the head of the config and of a plugin, and gives the head of its document. */
 async function documentOf(
   {
     title = "Home",

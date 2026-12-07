@@ -4,8 +4,6 @@ import { expect, onTestFinished, test, vi } from "vitest";
 import { build } from "@vuesho/testing/cli";
 import { groupCleanup, listenDev, startDev, writeProject } from "@vuesho/testing/project";
 
-// `vitePlugins` of a plugin gives Vite plugins for the modules of the site, in the dev server and in the build.
-
 const config = (plugins: string) => `import { createSite } from "vuesho/config";
 import { defineDocs } from "vuesho/content";
 
@@ -52,7 +50,6 @@ test(
     const page = async () => (await fetch(`${origin}/`)).text();
     expect(await page()).toContain("The answer is 42.");
 
-    // The server of the tests has no watcher, so the test tells it of the change, as Vite's watcher does.
     const restart = vi.spyOn(server, "restart").mockResolvedValue();
     const changed = path.join(root, "vuesho.config.ts");
     writeFileSync(changed, config(""));

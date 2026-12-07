@@ -11,8 +11,6 @@ import { createContentPage, createContentSite, createTestApp } from "@vuesho/tes
 import { serve } from "@vuesho/testing/serve";
 import { entry } from "./hydration/entry";
 
-// The blog of a site, as its routes answer: the views of the index and of the tags, and the page data of the posts.
-
 const page = (path: string, data: Record<string, unknown> = {}) => ({
   type: "page" as const,
   path,
@@ -25,7 +23,6 @@ const posts = [
   page("new.cn.md", { date: "2026-02-01", tags: ["新闻"] }),
 ];
 
-/** The pages of the sources of these tests have their content and their date in their data. */
 const content: Plugin = {
   name: "content",
   getPageBody: () => ({ html: "<p>Body</p>" }),
@@ -93,8 +90,6 @@ test("the index lists the posts of its language newest first, with their authors
       },
     ],
   });
-  // Each language has its own posts, with the posts of the default language that it has no translation of, and the
-  // texts of its UI.
   expect(await contentOf(get, "/cn/blog")).toMatchObject({ pageData: { title: "博客" } });
   expect(await propsOf(get, "/cn/blog")).toMatchObject({
     tagsUrl: "/cn/blog/tags",
@@ -122,7 +117,6 @@ test("the tags page lists the tags by their number of posts, and the page of a t
     pageData: { title: 'Tag "Release Notes"' },
     props: { tag: { tag: "Release Notes", count: 1 }, posts: [{ url: "/en/blog/old" }] },
   });
-  // A tag no post has has no page.
   expect(await contentOf(get, "/en/blog/tags/missing")).toBeUndefined();
   expect((await get.build()).paths).toEqual(
     expect.arrayContaining([
@@ -171,7 +165,6 @@ test("a post renders with the layout `blog.post`, with the posts written around 
     layout: "home",
     blog: { newer: { url: "/en/blog/old" } },
   });
-  // The pages of the other sources aren't posts.
   expect((await contentOf(get, "/en/news/hello"))?.pageData).not.toHaveProperty("blog");
 });
 
@@ -196,7 +189,6 @@ test("the pages of the blog render on demand when the source of its posts is dyn
   const { paths } = await site({}, { staleTime: true }).build();
   expect(paths).not.toContain("/en/blog");
   expect(paths).not.toContain("/en/blog/tags/news");
-  // A dynamic source can gain a tag, whose page then renders.
   const get = site({}, { staleTime: true });
   expect(await propsOf(get, "/en/blog/tags/news")).toMatchObject({ posts: [{}, {}] });
 });
@@ -222,7 +214,6 @@ test("`getTags`, `getAuthors` and `getImage` give the fields of a post before it
 });
 
 test("a post whose source gives a field of another type fails, naming it", async () => {
-  // The site validates the fields of the plugins in the pages of every source.
   const get = site({}, { blog: [page("bad.md", { tags: "news" })] });
   await expect(get.content("/en/blog")).rejects.toThrow(
     "bad.md doesn't match the frontmatter fields of the plugins:\n  - tags: expected a list of strings",
@@ -231,7 +222,6 @@ test("a post whose source gives a field of another type fails, naming it", async
 
 test("`useBlogPosts()` renders the posts of the page's language, which a build generates, and needs the plugin", async () => {
   const get = site({}, {});
-  // The posts are a data route of the plugin, which a build generates for a static host, as every data route.
   const response = await get("/_blog/posts/cn.json");
   expect(response.status).toBe(200);
   const posts = (await response.json()) as BlogPost[];
@@ -255,7 +245,6 @@ test("`useBlogPosts()` renders the posts of the page's language, which a build g
   const { app } = await createTestApp(createContentSite(probe), page);
   expect(await renderToString(app)).toContain(`<p>${posts.map((post) => post.url).join(" ")}</p>`);
 
-  // Without the plugin, the route of the posts has no value, which fails the render as an error of the build.
   const missing = await createTestApp(
     createContentSite(probe),
     createContentPage(content, {}, { lang: "cn" }),

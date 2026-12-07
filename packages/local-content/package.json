@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/local-content",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The files of a folder as a content source of Vuesho, read at runtime",
   "keywords": [
     "Docs",

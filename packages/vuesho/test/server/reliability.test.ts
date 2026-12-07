@@ -1,5 +1,3 @@
-// These tests keep what reviews of the server found from coming back: one path per page, routes that answer by
-// method, rewrites, and setups that fail at the start with a message.
 import { expect, onTestFinished, test, vi } from "vitest";
 import type { Plugin } from "../../src/site/plugin";
 import { createSite, type Site } from "../../src/site/site";
@@ -30,11 +28,9 @@ test("a page has one path, however a request spells it", async () => {
     expect(response.headers.get("Location")).toBe("/guide/install?tab=1");
   }
   expect(await titleOf(await get("/guide/my%20page"))).toBe("My page");
-  // The path is decoded once, so `%25` is a percent sign and not the start of another escape.
   expect(await titleOf(await get("/guide/100%25"))).toBe("Percent");
   expect(await titleOf(await get("/guide/%2541"))).toBe(404);
 
-  // An encoded separator would make a second path to the page, one that gets past a check on the first.
   expect(await titleOf(await get("/private%2Fsecret"))).toBe(404);
   expect(await titleOf(await get("/private%252Fsecret"))).toBe(404);
   expect((await get("/_vuesho/pages/private%2Fsecret.json")).status).toBe(404);
@@ -76,8 +72,6 @@ test("with `trailingSlash`, the URL of a path ends with a slash unless the path 
   expect(await titleOf(await get("/docs/"))).toBe("Home");
   expect((await get("/docs/llms.txt")).status).toBe(200);
   expect((await get("/docs/llms.txt/")).headers.get("Location")).toBe("/docs/llms.txt");
-  // A route follows the rule of a page, since a link can't tell them apart. Another method than `GET` isn't
-  // redirected, so it is answered at either URL.
   expect((await get("/docs/api/ping")).headers.get("Location")).toBe("/docs/api/ping/");
   expect(await (await get("/docs/api/ping/")).text()).toBe("pong");
   expect(await (await get("/docs/api/ping", { method: "POST" })).text()).toBe("posted");
@@ -92,9 +86,6 @@ test("with `trailingSlash`, the URL of a path ends with a slash unless the path 
     "<loc>https://example.com/docs/guide/install/</loc>",
   );
 
-  // Even with a preset that names pages `x.html`, a page is the index of its folder, which a host serves at `/x/`. The
-  // build requests each path at its URL, so a route without an extension is no redirect, and the build warns that a
-  // static host serves its file without the slash.
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   onTestFinished(() => void warn.mockRestore());
   const built = serve(app, { trailingSlash: true });
@@ -115,7 +106,7 @@ test("the page tree has the one form of a path, so the page on screen is found i
     tree: { data: { children: { name: string; children?: { url: string }[] }[] } };
   };
   const urls = tree.data.children.flatMap((node) => node.children?.map((item) => item.url) ?? []);
-  expect(urls).toEqual(expect.arrayContaining(["/guide/my page", "/guide/100%"]));
+  expect(urls).toEqual(expect.arrayContaining(["/guide/my page", "/guide/100%25"]));
 });
 
 test("middleware sees the one form of a path", async () => {
@@ -135,7 +126,6 @@ test("middleware sees the one form of a path", async () => {
   expect((await get("/private/secret")).status).toBe(403);
   for (const path of ["//private/secret", "/private//secret/", "/private/%73ecret"]) {
     expect((await get(path)).headers.get("Location"), path).toBe("/private/secret");
-    // Other methods aren't redirected, so the request continues in the one form.
     expect((await get(path, { method: "POST" })).status, path).toBe(403);
   }
   expect(new Set(seen)).toEqual(new Set(["/private/secret"]));
@@ -208,7 +198,6 @@ test("a page served at another URL by a rewrite has its content under that URL",
   );
   const html = await (await get("/latest")).text();
   expect(html).toContain("<h1>Install</h1>");
-  // The browser is at `/latest`, so it finds the content it hydrates with under that path.
   const { loaded } = JSON.parse(/id="__VUESHO__">(.*?)<\/script>/.exec(html)![1]!);
   expect(Object.keys(loaded)).toEqual(["/_vuesho/pages/latest.json"]);
   expect(loaded["/_vuesho/pages/latest.json"].url).toBe("/guide/install");
@@ -289,7 +278,6 @@ test("refuses at the start what would fail or be ignored later", async () => {
   await expect(withParams("/a/[x]/b", [{ x: "" }])).rejects.toThrow(
     "which the route doesn't match",
   );
-  // A value of the other shape names the shape the route reads.
   await expect(withParams("/a/[...path]", [{ path: "b/c" }])).rejects.toThrow(
     'which gives "/a/b/c", where the route reads {"path":["b","c"]}.',
   );

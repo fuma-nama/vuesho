@@ -1,4 +1,3 @@
-/** Hosts whose embed URLs are safe to place in a sandboxed frame. */
 const EMBEDDABLE_HOSTS = new Set([
   "youtube-nocookie.com",
   "player.vimeo.com",
@@ -41,10 +40,6 @@ export function getUrlLabel(value: string): string {
   return host === "This site" ? "Embedded content" : host;
 }
 
-/**
- * Converts a URL into one that can be framed, or returns `undefined` when its host isn't known to be embeddable.
- * Unknown hosts fall back to a link card rather than a broken or unsafe frame.
- */
 export function getEmbedUrl(value: string): string | undefined {
   if (isSitePath(value)) return value;
   const href = getSafeHref(value);
@@ -69,10 +64,6 @@ export function getEmbedUrl(value: string): string | undefined {
   return EMBEDDABLE_HOSTS.has(host) ? href : undefined;
 }
 
-/**
- * Notion-hosted files are always playable, but arbitrary external URLs are only worth putting in a media element when
- * they actually look like a media file.
- */
 export function canRenderNativeMedia(url: string, internal: boolean, type: "audio" | "video") {
   if (internal) return true;
   const extension =

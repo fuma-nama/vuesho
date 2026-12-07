@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 item",
+  "Add Item(story arguments form)": "Voeg Item by",
+  "Back(story controls)": "Terug",
+  "Breadcrumb(story controls)": "Broodkrummelspoor",
+  "Encountered error when rendering the component.(story error boundary)": "Fout tydens die weergawe van die komponent.",
+  "Enter value(story arguments form)": "Voer waarde in",
+  "Fullscreen(story controls)": "Volskerm",
+  "Not set(story arguments form)": "Nie ingestel nie",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Verwyder item",
+  "Remove(story arguments form)": "Verwyder",
+  "Reset(story controls)": "Stel terug",
+  "Reset(story error boundary)": "Stel terug",
+  "Select(story arguments form)": "Kies",
+  "Show Property(story arguments form)": "Wys property",
+  "Switch Field(story controls)": "Wissel veld",
+  "Type(story arguments form)": "Tipe",
+  "Unset(story arguments form)": "Maak oningestel",
+  "Variant(story controls)": "Variant",
+  "{count} items(story arguments form)": "{count} items"
+}

@@ -1,18 +1,13 @@
 import type { MintlifyRedirect } from "./docs-json";
 import { VueshoError } from "vuesho/config";
 
-// The patterns of the paths of `redirects` in `docs.json` (https://www.mintlify.com/docs/create/redirects): `:slug`
-// matches one segment, `:slug*` the rest of the path, zero or more segments, which only the last segment can be, and
-// a segment that ends with `*`, like `concepts-*`, a segment that starts with the text before it. A source has one
-// wildcard at most, and every other character matches literally.
+// The patterns of `redirects`: https://www.mintlify.com/docs/create/redirects
 
 interface Segment {
   type: "text" | "param" | "rest" | "partial";
-  /** The text of the segment, the name of its param, or the text before the `*` of a partial wildcard. */
   value: string;
 }
 
-/** A redirect of `docs.json`, with the segments of its source. */
 export interface Redirect {
   source: string;
   segments: Segment[];
@@ -20,7 +15,6 @@ export interface Redirect {
   permanent: boolean;
 }
 
-/** Parses the source of each redirect, failing at a second wildcard and at a `:rest*` before the last segment. */
 export function parseRedirects(redirects: MintlifyRedirect[]): Redirect[] {
   return redirects.map(({ source, destination, permanent }) => {
     const parts = source.split("/").filter((part) => part.length > 0);
@@ -50,7 +44,6 @@ export function parseRedirects(redirects: MintlifyRedirect[]): Redirect[] {
   });
 }
 
-/** How Mintlify ranks the redirects that match a path: an exact source, then a partial wildcard, then another. */
 function rankOf({ segments }: Redirect): number {
   let rank = 0;
 
@@ -62,70 +55,70 @@ function rankOf({ segments }: Redirect): number {
   return rank;
 }
 
-/**
- * The destination of a path, from the redirect that Mintlify picks among those that match it, and whether the redirect
- * is permanent: the first of the best rank, in the order of the list.
- */
+interface PatternMatch {
+  params: Map<string, string[]>;
+  partialWildcardText: string;
+}
+
+function matchPattern(pattern: Segment[], segments: string[]): PatternMatch | undefined {
+  const params = new Map<string, string[]>();
+  let partialWildcardText = "";
+
+  for (const [i, part] of pattern.entries()) {
+    if (part.type === "rest") {
+      params.set(part.value, segments.slice(i));
+      return { params, partialWildcardText };
+    }
+
+    const segment = segments[i];
+    if (
+      segment === undefined ||
+      (part.type === "text" && segment !== part.value) ||
+      (part.type === "partial" && !segment.startsWith(part.value))
+    ) {
+      return;
+    }
+
+    if (part.type === "param") params.set(part.value, [segment]);
+    if (part.type === "partial") partialWildcardText = segment.slice(part.value.length);
+  }
+
+  if (segments.length === pattern.length) return { params, partialWildcardText };
+}
+
+function fillDestination(destination: string, { params, partialWildcardText }: PatternMatch) {
+  return destination.replace(/:(\w+)\*?|\*/g, (_match, name?: string) =>
+    name === undefined ? partialWildcardText : (params.get(name)?.join("/") ?? ""),
+  );
+}
+
+function removeTrailingSlash(path: string): string {
+  return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+}
+
 export function createRedirects(
   redirects: Redirect[],
 ): (path: string) => { destination: string; permanent: boolean } | undefined {
-  // `toSorted()` keeps the order of the list within a rank.
   const ranked = redirects.toSorted((a, b) => rankOf(a) - rankOf(b));
 
   return (path) => {
     const segments = path.split("/").filter((segment) => segment.length > 0);
 
     for (const { segments: pattern, destination, permanent } of ranked) {
-      // The segments of each param of the pattern in the path, which matches the pattern whole or up to its rest, and
-      // the rest of the segment of a partial wildcard.
-      const params = new Map<string, string[]>();
-      let partial = "";
-      let matches = segments.length === pattern.length;
-
-      for (const [i, part] of pattern.entries()) {
-        if (part.type === "rest") {
-          params.set(part.value, segments.slice(i));
-          matches = true;
-          break;
-        }
-
-        const segment = segments[i];
-        if (
-          segment === undefined ||
-          (part.type === "text" && segment !== part.value) ||
-          (part.type === "partial" && !segment.startsWith(part.value))
-        ) {
-          matches = false;
-          break;
-        }
-
-        if (part.type === "param") params.set(part.value, [segment]);
-        if (part.type === "partial") partial = segment.slice(part.value.length);
+      const match = matchPattern(pattern, segments);
+      if (match) {
+        return { destination: removeTrailingSlash(fillDestination(destination, match)), permanent };
       }
-
-      if (!matches) continue;
-
-      // A `*` of the destination that follows no param takes what the partial wildcard matched.
-      const out = destination.replace(/:(\w+)\*?|\*/g, (match, name?: string) =>
-        name === undefined ? partial : (params.get(name)?.join("/") ?? ""),
-      );
-      // An empty rest leaves a slash at the end.
-      return {
-        destination: out.length > 1 && out.endsWith("/") ? out.slice(0, -1) : out,
-        permanent,
-      };
     }
   };
 }
 
-/** Whether two patterns of `redirects` match a path in common. */
 function hasOverlap(a: Segment[], b: Segment[]): boolean {
   const [x, ...xs] = a;
   const [y, ...ys] = b;
   if (x?.type === "rest" || y?.type === "rest") return true;
   if (x === undefined || y === undefined) return x === y;
   if (x.type === "text" && y.type === "text" && x.value !== y.value) return false;
-  // A partial wildcard matches the segments that start with its text.
   const [partial, other] = x.type === "partial" ? [x, y] : [y, x];
   if (
     partial.type === "partial" &&
@@ -138,11 +131,24 @@ function hasOverlap(a: Segment[], b: Segment[]): boolean {
   return hasOverlap(xs, ys);
 }
 
-/**
- * The redirects as route rules of Nitro, which a host applies before the site's server, and the others, which the
- * middleware applies: a `:param` or a partial wildcard, which a rule can't express, and a redirect that matches a path
- * another one matches, where a rule would win by being the most specific, while Mintlify ranks them its own way.
- */
+function toRouteRule({ segments, destination }: Redirect): [path: string, to: string] | undefined {
+  const last = segments.at(-1);
+  const rest = last?.type === "rest" ? last : undefined;
+  const prefix = rest ? segments.slice(0, -1) : segments;
+  if (!prefix.every((segment) => segment.type === "text")) return;
+
+  const path = prefix.map((segment) => `/${segment.value}`).join("");
+  if (!rest) {
+    if (!destination.includes(":") || URL.canParse(destination)) return [path || "/", destination];
+    return;
+  }
+
+  const target = /^(.*?)\/?:(\w+)\*$/.exec(destination);
+  if (target?.[2] === rest.value && !/:\w/.test(target[1]!.replace(/^\w+:\/\//, ""))) {
+    return [`${path}/**`, `${target[1]}/**`];
+  }
+}
+
 export function redirectRules(redirects: Redirect[]): {
   rules: Record<string, { redirect: { to: string; status: 307 | 308 } }>;
   others: Redirect[];
@@ -151,28 +157,7 @@ export function redirectRules(redirects: Redirect[]): {
   const others: Redirect[] = [];
 
   for (const redirect of redirects) {
-    // The route rule of Nitro that does what the redirect does, when one can: an exact path, or a rest moved as a
-    // whole.
-    const { segments, destination } = redirect;
-    const last = segments.at(-1);
-    const rest = last?.type === "rest" ? last : undefined;
-    const prefix = rest ? segments.slice(0, -1) : segments;
-    const path = prefix.map((segment) => `/${segment.value}`).join("");
-    let rule: [string, string] | undefined;
-
-    if (prefix.every((segment) => segment.type === "text")) {
-      if (!rest) {
-        if (!destination.includes(":") || URL.canParse(destination))
-          rule = [path || "/", destination];
-      } else {
-        // `:rest*` at the end of both, as `/**` of a rule, whose target gets the rest of the path.
-        const target = /^(.*?)\/?:(\w+)\*$/.exec(destination);
-        if (target?.[2] === rest.value && !/:\w/.test(target[1]!.replace(/^\w+:\/\//, ""))) {
-          rule = [`${path}/**`, `${target[1]}/**`];
-        }
-      }
-    }
-
+    const rule = toRouteRule(redirect);
     const alone = redirects.every(
       (other) => other === redirect || !hasOverlap(redirect.segments, other.segments),
     );

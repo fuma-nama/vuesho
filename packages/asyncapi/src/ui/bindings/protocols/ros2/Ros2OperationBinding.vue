@@ -4,7 +4,6 @@ import { CodeRow, Fields, GroupRow, ValueRow } from "../../shared";
 
 defineProps<{ binding: AsyncAPI.Ros2OperationBinding }>();
 
-/** A duration of `-1` is infinite. */
 function formatDuration(value?: number) {
   return value === -1 ? "infinite" : value;
 }

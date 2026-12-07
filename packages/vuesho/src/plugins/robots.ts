@@ -32,7 +32,6 @@ export interface RobotsOptions {
   additionalContent?: string;
 }
 
-// The wildcards of a rule's path must stay unencoded.
 function encodeRulePath(base: string, path: string): string {
   if (!path.startsWith("/")) return path;
   return (
@@ -40,7 +39,10 @@ function encodeRulePath(base: string, path: string): string {
     path
       .slice(1)
       .split(/([*$])/)
-      .map((part, i) => (i % 2 === 1 ? part : encodePath(part)))
+      .map((part, i) => {
+        const isWildcard = i % 2 === 1;
+        return isWildcard ? part : encodePath(part);
+      })
       .join("")
   );
 }
@@ -79,7 +81,6 @@ export function robotsPlugin<C extends AppShape = AppShape>({
             return lines.join("\n");
           });
 
-          // A sitemap must be a full URL, so a path is listed only when `site.baseUrl` makes it one.
           const url = sitemap && toFullUrl(this, sitemap);
           if (url && URL.canParse(url)) sections.push(`Sitemap: ${url}`);
           if (additionalContent) sections.push(additionalContent.trim());

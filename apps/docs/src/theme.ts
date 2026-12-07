@@ -9,7 +9,6 @@ export default defineTheme<typeof app>({
     home: () => import("vuesho/layouts/home"),
   },
   bodies: {
-    // The template of the Open Graph images, in place of the one of `ogImagePlugin()`.
     "og-image": () => import("./OGImage.vue"),
   },
 });

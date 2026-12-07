@@ -31,15 +31,17 @@ const isUrl = (value: unknown): value is string => isString(value) && URL.canPar
 export function parseBlockFeedback(value: unknown): BlockFeedback | undefined {
   if (!isObject(value)) return;
   const { url, blockId, message, blockBody } = value;
-  if (isUrl(url) && isString(blockId) && isString(message) && isString(blockBody))
+  if (isUrl(url) && isString(blockId) && isString(message) && isString(blockBody)) {
     return { url, blockId, message, blockBody };
+  }
 }
 
 export function parsePageFeedback(value: unknown): PageFeedback | undefined {
   if (!isObject(value)) return;
   const { opinion, url, message } = value;
-  if ((opinion === "good" || opinion === "bad") && isUrl(url) && isString(message))
+  if ((opinion === "good" || opinion === "bad") && isUrl(url) && isString(message)) {
     return { opinion, url, message };
+  }
 }
 
 export function parseActionResponse(value: unknown): ActionResponse | undefined {

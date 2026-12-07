@@ -5,7 +5,6 @@ import { expect, onTestFinished, test } from "vitest";
 import { createMintlifyAsyncAPI } from "../src/asyncapi";
 import { createMintlifyOpenAPI } from "../src/openapi";
 
-/** A project whose `docs.json` has `api`, removed after the test. */
 function project(api: unknown): string {
   const root = mkdtempSync(path.join(os.tmpdir(), "vuesho-mintlify-"));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
@@ -37,7 +36,6 @@ test("`api.asyncapi` gives the documents, a URL as it is and a path from the roo
     "asyncapi: 3.0.0\ninfo:\n  title: Chat\n  version: 1.0.0\n",
   );
   expect(createMintlifyAsyncAPI({ root }).ids).toEqual(["events", "chat"]);
-  // The options of `createAsyncAPI()` replace those of `docs.json`.
   const own = createMintlifyAsyncAPI({ root, input: [path.join(root, "chat.yaml")] });
   expect(own.ids).toEqual(["chat"]);
   expect((await own.get("chat")).info.title).toBe("Chat");

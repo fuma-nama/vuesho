@@ -2,8 +2,6 @@
 import { createMarkdownRenderer } from "vuesho/ui/markdown";
 import { gfm } from "vuesho/markdown/gfm";
 
-// A description is untrusted text, so HTML stays text. It has the syntax of GFM, as the source renders it with
-// `remark-gfm`.
 const { Markdown } = createMarkdownRenderer({ markdownItPlugins: [gfm] });
 </script>
 
@@ -15,11 +13,9 @@ import { DynamicCodeBlock } from "vuesho/ui/components/dynamic-codeblock";
 /** Renders Markdown text. */
 const props = defineProps<{
   md: string;
-  /** Renders the code blocks of the Markdown, from their `lang` and `code`. @defaultValue the default code block */
+  /** Renders the code blocks, from their `lang` and `code`. @defaultValue the default code block */
   codeBlock?: Component<{ lang: string; code: string }>;
 }>();
-// The Markdown elements of `mdx.tsx`, with an image as a plain `img`, and code blocks through the code block, as in
-// the source.
 const components = computed(() => ({
   a,
   table,

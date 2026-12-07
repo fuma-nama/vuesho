@@ -1,7 +1,5 @@
-// `generateSchemaUI` of `@fumadocs/json-schema/react` is bundled with the types of Vue. It creates no node itself and
-// keeps those of `renderMarkdown` and `renderCodeblock`, where a React element can render in many places. Vue renders a
-// VNode in one place only, so it receives renderers that return components, which render a new node each time. Its
-// module imports `@fuma-translate/react`, whose React the build replaces with a shim that nothing calls.
+// `generateSchemaUI` of `@fumadocs/json-schema/react` keeps the nodes of `renderMarkdown` and `renderCodeblock`, and Vue
+// renders a VNode in one place only, so it receives renderers that return components.
 import type { JsonSchema } from "@fumadocs/json-schema";
 import { generateSchemaUI as generate } from "@fumadocs/json-schema/react";
 import { markRaw, type VNodeChild } from "vue";
@@ -51,6 +49,8 @@ export type SchemaData = FieldBase &
   (
     | {
         type: "primitive";
+        /** Its JSON Schema type, like `string`, unset for schemas of any type. */
+        primitive?: string;
       }
     | {
         type: "object";
@@ -115,8 +115,6 @@ export function generateSchemaUI(options: GenerateSchemaUIOptions): SchemaUIGene
     renderMarkdown: (md) => () => renderMarkdown(md),
     renderCodeblock: (opts) => () => renderCodeblock(opts),
   }) as SchemaUIGeneratedData;
-  // A UI reads only the schemas it shows, so Vue never makes them reactive, which would read them all through a proxy
-  // of its own.
   markRaw(generated.refs);
   return generated;
 }

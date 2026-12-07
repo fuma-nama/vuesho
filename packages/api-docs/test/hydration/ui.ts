@@ -1,4 +1,3 @@
-// The components of the UI, which the server renders and the browser hydrates without a warning.
 import { Braces, Send } from "@lucide/vue";
 import { defineComponent, h } from "vue";
 import { DialogRoot } from "reka-ui";
@@ -98,7 +97,6 @@ const moons = (planet as { properties: Record<string, JsonSchema> }).properties.
 const time = Date.UTC(2026, 0, 1, 12, 30);
 const page = createPageComponents({});
 
-/** The panel of the moons, which its setup opens. */
 const Fields = defineComponent({
   setup() {
     const fields = useFieldStack();

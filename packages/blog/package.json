@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/blog",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A blog of Vuesho: posts with their authors, tags and covers, an index and the pages of tags",
   "keywords": [
     "Blog",

@@ -11,7 +11,6 @@ const dir = mkdtempSync(path.join(tmpdir(), "vuesho-openapi-revalidation-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 afterEach(() => vi.useRealTimers());
 
-/** A document of one operation, whose summary is the title of its page. */
 const documentOf = (summary: string) => `openapi: 3.1.0
 info:
   title: Live
@@ -26,7 +25,6 @@ paths:
           description: The things.
 `;
 
-/** A site of a dynamic source of the document in a file, with what reads it: its page, its data route and `get()`. */
 function siteOf(name: string, staleTime?: number) {
   const file = path.join(dir, `${name}.yaml`);
   writeFileSync(file, documentOf("First"));

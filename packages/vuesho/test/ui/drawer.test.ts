@@ -6,11 +6,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "../../src/ui/components
 import { mount, stubBrowser } from "@vuesho/testing/dom";
 
 stubBrowser();
-// jsdom has neither `CSS` nor `getAnimations()`, which the drawer reads once open and before it unmounts.
 vi.stubGlobal("CSS", { supports: () => false });
 Element.prototype.getAnimations ??= () => [];
 
-/** Mounts the drawer of the glass layout's shape, with a popover inside, and opens it. */
 async function openDrawer() {
   const handle = Drawer.createHandle();
   const app = createApp({
@@ -69,7 +67,6 @@ test("a press outside closes the drawer, and one that ends in the popup doesn't"
   await openDrawer();
   const viewport = document.querySelector("#viewport")!;
   const popup = document.querySelector("#popup")!;
-  // The click of a press from the viewport to the popup goes to their common ancestor, the viewport.
   press(viewport, popup, viewport);
   await frames();
   expect(popup.hasAttribute("data-open")).toBe(true);

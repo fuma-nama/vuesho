@@ -4,7 +4,6 @@ import { ClientCodeBlock } from "../../components/codeblock";
 
 /** A schema in a format other than JSON Schema, like Avro or Protobuf, as it is. */
 const props = defineProps<{ name: string; schema: unknown; schemaFormat: string }>();
-// A document is parsed, so only a schema written as a string, like Protobuf, isn't an object.
 const block = computed(() =>
   typeof props.schema === "string"
     ? { lang: props.schemaFormat.includes("protobuf") ? "proto" : "text", code: props.schema }

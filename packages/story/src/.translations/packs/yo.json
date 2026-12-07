@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "Ohun 1",
+  "Add Item(story arguments form)": "Ẹ Fi Ohun Kún",
+  "Back(story controls)": "Ẹ padà",
+  "Breadcrumb(story controls)": "Ọ̀nà ojú-ewé",
+  "Encountered error when rendering the component.(story error boundary)": "Àṣìṣe ṣẹlẹ̀ nígbà tí a ń ṣàfihàn ẹ̀yà náà.",
+  "Enter value(story arguments form)": "Ẹ tẹ iye sínú",
+  "Fullscreen(story controls)": "Ìbojú kíkún",
+  "Not set(story arguments form)": "A kò tíì ṣètò",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Ẹ yọ ohun kan kúrò",
+  "Remove(story arguments form)": "Ẹ yọ kúrò",
+  "Reset(story controls)": "Ẹ dá padà sí ipò ìbẹ̀rẹ̀",
+  "Reset(story error boundary)": "Ẹ dá padà sí ipò ìbẹ̀rẹ̀",
+  "Select(story arguments form)": "Ẹ yan",
+  "Show Property(story arguments form)": "Ẹ fi property hàn",
+  "Switch Field(story controls)": "Ẹ yí ààyè padà",
+  "Type(story arguments form)": "Irú",
+  "Unset(story arguments form)": "Ẹ mú ètò kúrò",
+  "Variant(story controls)": "Ẹ̀yà",
+  "{count} items(story arguments form)": "Ohun {count}"
+}

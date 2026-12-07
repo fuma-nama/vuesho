@@ -1,4 +1,3 @@
-// `Story` renders on the server: the panel of a component, its presets from `args`, and the check of `args`.
 import { expect, test, vi } from "vitest";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -6,11 +5,10 @@ import { TranslationProvider } from "vuesho/ui/translate";
 import { Story } from "@vuesho/story/client";
 import type { ObjectNode, TypeNode } from "@vuesho/story/type-tree";
 import type { WithControlProps } from "@vuesho/story/ui/provider";
-import packs from "../src/.translations/packs.json";
+import { packs } from "../src/.translations";
 import Notice from "./fixtures/components/Notice.vue";
 import { noticeGenerated } from "./fixtures/notice";
 
-/** Renders `Story` of `Notice` on the server, without the comments of fragments. */
 async function render(props: Record<string, unknown>, translations?: Record<string, string>) {
   const story = () => h(Story, { component: Notice, generated: noticeGenerated, ...props });
   const app = createSSRApp({
@@ -19,7 +17,6 @@ async function render(props: Record<string, unknown>, translations?: Record<stri
   return (await renderToString(app)).replaceAll(/<!--[^]*?-->/g, "");
 }
 
-/** The props that `Story` gives its panel, which its default slot receives. */
 async function panelOf(props: Record<string, unknown>): Promise<WithControlProps> {
   let panel: WithControlProps | undefined;
   const app = createSSRApp({
@@ -53,7 +50,6 @@ test("the server renders the component with its arguments, a slot from `#default
   for (const name of ["text", "level", "value", "items", "broken", "#default"]) {
     expect(html).toContain(`title="${name}"`);
   }
-  // A union has the select of its members, and the value picks the member.
   expect(html).toContain('aria-label="Type"');
 });
 
@@ -115,7 +111,6 @@ test("`args` with a key that is neither a prop nor a slot, or with a value of an
   ).rejects.toThrow(
     '`args[1].fixed` of the story of `Notice` sets `level` to "error", which isn\'t a value of `"info" | "warn"`.',
   );
-  // `class`, `style`, the listener of an event and a slot pass, and an optional prop takes `undefined`.
   const html = await render({
     args: {
       initial: {
@@ -137,7 +132,6 @@ test("a story with `frame` renders the frame of the page, not the component", as
     frame: { src: "/story/notice" },
   });
   expect(html).not.toContain('class="notice"');
-  // The frame loads once the page is idle in the browser, so the server renders its viewport only.
   expect(html).toContain('style="aspect-ratio:1280 / 800;"');
   expect(html).not.toContain("<iframe");
 });
@@ -153,10 +147,11 @@ test("the `src` of a frame is a page of the site, which gets the base path", asy
 });
 
 test("the texts of the panel come from the translations of the site, like the Japanese pack", async () => {
+  const ja = await packs.ja!();
   const html = await render(
     { args: [{ variant: "A", initial: { text: "Hi" } }, { variant: "B" }] },
-    packs.ja,
+    ja,
   );
-  expect(html).toContain(packs.ja["Props(story controls)"]);
-  expect(html).toContain(packs.ja["Variant(story controls)"]);
+  expect(html).toContain(ja["Props(story controls)"]);
+  expect(html).toContain(ja["Variant(story controls)"]);
 });

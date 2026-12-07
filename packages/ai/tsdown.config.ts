@@ -12,8 +12,6 @@ export const sources = {
   "./css/*": "./src/css/*",
 };
 
-// An entry per feature, since each imports optional peers, which a site without the feature doesn't install: `chat`
-// imports `ai` and `zod`, and `mcp` imports `@modelcontextprotocol/server` and `zod`.
 export default packageBuild({
   entries,
   sources,

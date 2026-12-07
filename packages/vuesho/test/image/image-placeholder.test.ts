@@ -8,7 +8,6 @@ import { Image, type ImageProps } from "../../src/image/image";
 import { createBlurPlaceholder } from "../../src/image/placeholder";
 import { mount } from "@vuesho/testing/dom";
 
-// Vite rewrites `new URL(path, import.meta.url)` into a URL of its server for code of the browser.
 const fixtures = path.join(path.dirname(fileURLToPath(import.meta.url)), "../fixtures");
 
 const image = (props: ImageProps) => () =>
@@ -49,7 +48,6 @@ test("the placeholder goes once the image has loaded, also when it loaded before
   await vi.waitFor(() => expect(img.style.backgroundImage).toBe(""));
   expect(img.className).toBe("photo");
 
-  // jsdom never loads an image, so this one says it has.
   const early = document.createElement("div");
   early.innerHTML = html;
   vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
@@ -61,7 +59,6 @@ test("the placeholder goes once the image has loaded, also when it loaded before
 test("`createBlurPlaceholder` blurs the image shrunk to 8 pixels on its longer side, in a box 40 times that", async () => {
   const url = await createBlurPlaceholder(path.join(fixtures, "image.png"));
   expect(url).toMatch(/^data:image\/svg\+xml;charset=utf-8,%3Csvg /);
-  // The image is 3 by 2 pixels, so 8 by 5.
   expect(url).toContain("viewBox='0 0 320 200'");
   expect(url).toContain("href='data:image/png;base64,");
   expect(await createBlurPlaceholder(path.join(fixtures, "photo.gif"))).toBeUndefined();

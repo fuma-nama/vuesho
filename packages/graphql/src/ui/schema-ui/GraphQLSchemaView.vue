@@ -22,7 +22,6 @@ const graphql = useGraphQL();
 const t = useTranslations();
 const renderers: Omit<GenerateGraphQLSchemaUIOptions, "translations"> = {
   renderMarkdown: (md) => h(Markdown, { md }),
-  // The chips join the other tags.
   renderDirectives: (directives) => h(Directives, { directives, class: "contents" }),
   renderEnumValues: (type) => h(EnumValues, { type }),
 };

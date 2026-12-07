@@ -24,13 +24,11 @@ const { codeUsages, playground } = useRenderContext();
 const operation = useOperation();
 const url = useEndpointUrl(() => playground?.url);
 const id = useCodeUsageId();
-/** The code usage of the GraphQL document itself. */
 const graphqlId = "graphql";
 const generators = codeUsages.map();
 
 const languages = computed(() => {
   const out = [{ value: graphqlId, label: "GraphQL" }];
-  // The code samples send HTTP POST requests, which subscriptions don't use.
   if (operation.value.kind !== "subscription") {
     for (const [key, item] of generators) out.push({ value: key, label: item.label ?? item.lang });
   }
@@ -60,7 +58,6 @@ const variables = computed(
 );
 const variablesCodeBlock = computed(() => ({
   title: t("Variables"),
-  // The query scrolls before its variables.
   class: `${captionCodeBlock.class} shrink-0`,
   viewportProps: { class: "max-h-60" },
 }));

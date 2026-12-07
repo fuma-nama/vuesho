@@ -7,9 +7,6 @@ import { blogPlugin, type BlogPost } from "@vuesho/blog";
 import { BlogIndexView, BlogPostView } from "@vuesho/blog/ui";
 import blogTheme, { useBlogPosts } from "@vuesho/blog/theme";
 
-// These are the types a site reads, from the declarations of the build.
-
-// The pages have the `layout` of the built-in schema of a collection.
 const page = (path: string) => ({
   type: "page" as const,
   path,
@@ -38,7 +35,6 @@ test("the plugin types the page data of a post, the fields of its frontmatter, t
     { url: string; title: string }[]
   >();
   void (blogTheme satisfies PluginTheme);
-  // The theme of the site replaces the layout of the posts and the components of the views.
   defineTheme<typeof site>({
     layouts: { "blog.post": () => import("./types.test") as never },
     views: {

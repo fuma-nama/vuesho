@@ -2,10 +2,8 @@ import { inject, type InjectionKey } from "vue";
 
 export interface Scroll {
   follow: boolean;
-  /** turns mounted after it are newly asked */
-  ready: boolean;
-  /** where the conversation last scrolled itself, to tell its scrolls from the reader's */
-  set?: number;
+  mounted: boolean;
+  ownScrollTop?: number;
   lastTop: number;
   frame?: number;
 }
@@ -21,14 +19,14 @@ function endOf(scroller: HTMLElement) {
   return scroller.scrollHeight - scroller.clientHeight;
 }
 
-/** gliding counts as being at the end */
 export function isAtEnd(scroller: HTMLElement, state: Scroll) {
-  return state.frame !== undefined || endOf(scroller) - scroller.scrollTop < 8;
+  const gliding = state.frame !== undefined;
+  return gliding || endOf(scroller) - scroller.scrollTop < 8;
 }
 
 export function jump(scroller: HTMLElement, state: Scroll, top: number = endOf(scroller)) {
   scroller.scrollTop = top;
-  state.set = scroller.scrollTop;
+  state.ownScrollTop = scroller.scrollTop;
 }
 
 export function stop(state: Scroll) {
@@ -38,7 +36,6 @@ export function stop(state: Scroll) {
 
 let reducedMotion: MediaQueryList | undefined;
 
-/** eases to the end, which may move while gliding */
 export function glide(scroller: HTMLElement, state: Scroll) {
   stop(state);
   const from = scroller.scrollTop;

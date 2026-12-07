@@ -4,21 +4,14 @@ import { getCodeLanguage, toText } from "./html";
 import { resolveUrl, type UrlOptions } from "./url";
 
 export interface TreeOptions extends UrlOptions {
-  /** The highlighter of the code blocks, or `false` to keep them as they are. @defaultValue the site's */
   highlighter?: Highlighter | false;
 }
 
-/** Vue reads these props of an element itself, as its key and its template ref, so the content can't set them. */
+// Vue reads these props of an element itself, as its key and its template ref, so the content can't set them.
 const RESERVED_PROPS = ["key", "ref", "ref_for", "ref_key"];
 
-/** The properties that hold one URL, beside `srcSet`, which holds a list. */
 const URL_PROPERTIES = ["href", "src", "poster", "xLinkHref"];
 
-/**
- * The tree of the body of a page from its content, which isn't changed. A relative URL of a file of the folder leads to
- * the route of the files, and the server highlights the code of a code block, in the language of the `language-*` class
- * of its `<code>` or of its `<pre>`.
- */
 export async function toTree(
   content: readonly ElementContent[],
   options: TreeOptions,
@@ -34,9 +27,8 @@ export async function toTree(
       const value = properties[name];
       if (typeof value !== "string") continue;
 
-      // The link component of the site takes a path without the base path, which it adds.
-      const withBase = name !== "href" || node.tagName !== "a";
-      properties[name] = resolveUrl(value, options, withBase);
+      const linkComponentAddsBase = name === "href" && node.tagName === "a";
+      properties[name] = resolveUrl(value, options, !linkComponentAddsBase);
     }
 
     if (typeof properties.srcSet === "string") {
@@ -70,7 +62,6 @@ export async function toTree(
             highlighter: highlighter || undefined,
           });
 
-          // `toVNodes()` takes the attributes of HTML and `innerHTML`, as the lines are HTML.
           out.properties = highlighted.pre;
           const properties = { ...highlighted.code, innerHTML: highlighted.html };
           out.children = [{ type: "element", tagName: "code", properties, children: [] }];

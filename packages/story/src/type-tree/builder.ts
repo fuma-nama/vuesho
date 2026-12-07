@@ -5,13 +5,11 @@ import type * as TS from "typescript";
 import { getPropertyValue, unwrapUnion } from "./collapse";
 import type { LiteralNode, TypeNode, UnionNode } from "./types";
 
-/** The TypeScript a program runs on, and its checker. */
 export interface TypeChecker {
   ts: typeof TS;
   checker: TS.TypeChecker;
 }
 
-/** An intersection is read once as the type it makes, with this flag, then member by member. */
 const NO_INTERSECTION = 1;
 
 /** TypeScript names a private member of a class (`#name`) with its escaped name (`__#1@#name`). */
@@ -61,7 +59,6 @@ function mergeLiterals(union: UnionNode): TypeNode {
 }
 
 export interface TypeTreeBuilder {
-  /** The node of `type`, with `location` as the place its properties are read at. */
   typeToNode: (type: TS.Type, location: TS.Node) => TypeNode;
 }
 
@@ -135,7 +132,6 @@ export function createTypeTreeBuilder(program: TypeChecker): TypeTreeBuilder {
     }
 
     if (checker.isTupleType(type)) {
-      // A tuple is a list of the union of its elements.
       const elements = checker.getTypeArguments(type as TS.TypeReference);
       if (elements.length === 0) return { type: "array", elementType: { type: "unknown" } };
       const result: TypeNode = { type: "array", elementType: { type: "never" } };

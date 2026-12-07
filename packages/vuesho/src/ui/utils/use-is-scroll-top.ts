@@ -1,8 +1,5 @@
 import { onMounted, shallowRef, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue";
 
-/**
- * @returns `undefined` on the server, during hydration, or when disabled.
- */
 export function useIsScrollTop({
   enabled = true,
 }: {

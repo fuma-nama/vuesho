@@ -1,6 +1,5 @@
-// Copied from `packages/openapi/src/operation.tsx` of Fumadocs at `fumadocs-openapi@12.6.7`.
+// Copied from `packages/openapi/src/operation.tsx` of Fumadocs.
 
-import { idToTitle } from "@vuesho/api-docs";
 import type {
   Document,
   HttpMethods,
@@ -12,10 +11,7 @@ import type {
   SecuritySchemeObject,
 } from "../types";
 import type { DereferencedDocument } from "@vuesho/api-docs/json-schema";
-import { methodKeys } from "./schema";
-
-// It resolves the details of an operation from its document: the part of `OperationProvider` of `operation.tsx` of
-// Fumadocs that needs no framework, so the Markdown of a page reads it too.
+import { getOperationTitle, methodKeys } from "./schema";
 
 export interface OperationParameters {
   in: "path" | "query" | "header" | "cookie";
@@ -105,7 +101,6 @@ export function resolveOperation(
     requestBody = { description: body.description, required: body.required, content };
   }
 
-  // The parameters of the operation override the path item's.
   const resolvedParameters: ParameterObject[] = [];
   const keys = new Set<string>();
   for (const list of [operation.parameters, pathItem.parameters]) {
@@ -172,10 +167,7 @@ export function resolveOperation(
     method,
     operation,
     pathItem,
-    title:
-      operation.summary ||
-      pathItem.summary ||
-      (operation.operationId ? idToTitle(operation.operationId) : path),
+    title: getOperationTitle(operation, pathItem, path),
     description: operation.description ?? pathItem.description,
     requestBody,
     resolvedParameters,
@@ -186,7 +178,6 @@ export function resolveOperation(
   };
 }
 
-/** A sequential media type with only `itemSchema` has the array of its items as its content (OpenAPI 3.2). */
 function resolveMedia(media: MediaTypeObject): MediaTypeObject {
   if (media.schema || !media.itemSchema) return media;
   return { ...media, schema: { type: "array", items: media.itemSchema } };

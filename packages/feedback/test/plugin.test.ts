@@ -1,11 +1,9 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createSite, type PageContent, type Plugin } from "vuesho/config";
-import translationKeys from "../src/.translations/keys.json";
+import { packs, translationKeys } from "../src/.translations";
 import { feedbackPlugin } from "../src";
 import { listenDev, startDev, writeProject } from "@vuesho/testing/project";
 import { serve } from "@vuesho/testing/serve";
-
-// Tests the routes of the actions, and the page data that tells the forms of a content page where to send.
 
 const action = vi.fn(async () => ({ githubUrl: "https://github.com/acme/docs/discussions/1" }));
 afterEach(() => void action.mockClear());
@@ -24,7 +22,6 @@ const post = (body: unknown) => ({
 const page = { opinion: "good", url: "http://localhost/", message: "Clear." };
 const block = { url: "http://localhost/", blockId: "abc", blockBody: "Text.", message: "Typo." };
 
-// The pages render in a dev server of a project, since the build's compile of a page has no public way in.
 test("text feedback gives the blocks of the pages of a site their ids", async () => {
   const root = await writeProject(
     {
@@ -45,21 +42,20 @@ export default createSite(docs.toSource()).plugins(
   );
   const origin = await listenDev(await startDev(root));
   const html = await (await fetch(origin)).text();
-  // the blocks in the HTML that the server renders
   const blocks = [...html.matchAll(/<(p|li) ([^>]*data-block="feedback"[^>]*)>/g)].map(
     ([, tag, attributes]) => `${tag} ${attributes}`,
   );
-  // the id of a block, from its text, is that of `blockId()` of `vuesho/markdown`
   expect(blocks).toEqual([
     expect.stringMatching(/^p id="[\w-]+" data-block="feedback"$/),
     expect.stringMatching(/^li id="[\w-]+" data-block="feedback"$/),
   ]);
 });
 
-test("every pack has a text for every key of the forms", () => {
+test("every pack has a text for every key of the forms", async () => {
   const keys = [...translationKeys].toSorted();
-  for (const pack of Object.values(feedbackPlugin().translations!))
-    expect(Object.keys(pack).toSorted()).toEqual(keys);
+  for (const [tag, load] of Object.entries(packs)) {
+    expect(Object.keys(await load()).toSorted(), tag).toEqual(keys);
+  }
 });
 
 describe("the routes", () => {
@@ -69,7 +65,6 @@ describe("the routes", () => {
     expect(await response.json()).toEqual({
       githubUrl: "https://github.com/acme/docs/discussions/1",
     });
-    // The action receives only the known fields.
     expect(action).toHaveBeenCalledWith(page);
     expect((await get("/api/feedback/text", post(block))).status).toBe(404);
 
@@ -128,7 +123,6 @@ describe("the routes", () => {
   });
 });
 
-/** The page data of the plugin, which only the pages of a site that lists it have in their type. */
 const feedbackOf = (content: PageContent) => (content.pageData as { feedback?: unknown }).feedback;
 
 describe("the page data", () => {

@@ -20,13 +20,13 @@ const props = defineProps<{ class?: HTMLAttributes["class"] }>();
 const t = useTranslations({ note: "AI chat" });
 const scrollRef = useTemplateRef<HTMLDivElement>("scroll");
 const listRef = useTemplateRef<HTMLDivElement>("list");
-const scroll: Scroll = { follow: true, ready: false, lastTop: 0 };
+const scroll: Scroll = { follow: true, mounted: false, lastTop: 0 };
 const atEnd = shallowRef(true);
 const className = computed(() => cn("relative min-h-0", props.class));
 const context = {
   pin() {
     const scroller = scrollRef.value;
-    if (!scroller || !scroll.ready) return;
+    if (!scroller || !scroll.mounted) return;
     scroll.follow = true;
     glide(scroller, scroll);
   },
@@ -39,7 +39,7 @@ onMounted(() => {
   const list = listRef.value;
   if (!scroller || !list) return;
   const state = scroll;
-  state.ready = true;
+  state.mounted = true;
   jump(scroller, state);
 
   const observer = new ResizeObserver(() => {
@@ -51,7 +51,9 @@ onMounted(() => {
 
   const onScroll = () => {
     const top = scroller.scrollTop;
-    if (state.set === undefined || Math.abs(top - state.set) > 1) {
+    const scrolledByReader =
+      state.ownScrollTop === undefined || Math.abs(top - state.ownScrollTop) > 1;
+    if (scrolledByReader) {
       stop(state);
       if (top < state.lastTop - 1) state.follow = false;
       else if (isAtEnd(scroller, state)) state.follow = true;

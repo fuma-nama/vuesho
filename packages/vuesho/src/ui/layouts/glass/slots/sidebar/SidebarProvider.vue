@@ -27,8 +27,9 @@ async function collapseWithFocus(value: boolean) {
   const active = document.activeElement;
   collapsed.value = value;
   await nextTick();
-  if (active && (!active.isConnected || active.matches("[inert] *")))
+  if (active && (!active.isConnected || active.matches("[inert] *"))) {
     document.querySelector<HTMLElement>('[aria-controls="nd-sidebar"]:not([inert] *)')?.focus();
+  }
 }
 </script>
 

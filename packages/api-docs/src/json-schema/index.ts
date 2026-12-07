@@ -48,7 +48,6 @@ export interface DereferencedDocument<D> {
   resolve: <T>(node: T) => DereferencedShallow<T>;
 }
 
-// Documents are read-only, so their pages and the UI share one proxy of each.
 const dereferenced = new WeakMap<object, DereferencedDocument<object>>();
 
 /** The proxy of a bundled document, which resolves its references as they are read. */

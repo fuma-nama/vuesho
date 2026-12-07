@@ -4,9 +4,7 @@ import type { OperationMessage } from "@vuesho/asyncapi/client";
 import MessageDetail from "./MessageDetail.vue";
 import MessageHeader from "./MessageHeader.vue";
 
-/**
- * The messages, linked by `#{id}.{message id}`. A single message starts open.
- */
+/** The messages, linked by `#{id}.{message id}`. A single message starts open. */
 defineProps<{ id: string; messages: OperationMessage[]; headingLevel: number }>();
 </script>
 

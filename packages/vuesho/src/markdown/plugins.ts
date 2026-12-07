@@ -61,7 +61,10 @@ export function npmPlugin<C extends AppShape>(options?: NpmOptions): Plugin<C> {
   };
 }
 
-/** Writes consecutive headings that end with `[step]` as `<Steps>`, each `<Step>` a heading with its content. */
+/**
+ * Writes consecutive headings that end with `[step]` or start with a number, like `1. Install`, as `<Steps>`, each
+ * `<Step>` a heading with its content.
+ */
 export function stepsPlugin<C extends AppShape>(): Plugin<C> {
   return {
     name: "steps",

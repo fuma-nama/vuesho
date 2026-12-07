@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The chat in each layout that docks it: its button renders on the server and hydrates without a warning, and the
-// panel loads on the first open. The server half is `hydration/server-entry.ts`.
 import { expect, test, vi } from "vitest";
 import { createContentSite } from "@vuesho/testing/app";
 import { hydrate, setupHydration } from "@vuesho/testing/hydrate";
@@ -16,12 +14,10 @@ test.each(Object.keys(layouts))(
       (button) => button.textContent?.trim() === "Ask AI",
     );
     expect(triggers).toHaveLength(1);
-    // the panel isn't rendered before it opens
     expect(container.textContent).not.toContain("What do you want to know?");
 
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "/", ctrlKey: true }));
     await vi.waitFor(() => expect(container.textContent).toContain("What do you want to know?"));
-    // the place of the panel in the layout, which hides it once it closes
     const panel = [...container.querySelectorAll("aside")].find((aside) =>
       aside.textContent?.includes("What do you want to know?"),
     )!;

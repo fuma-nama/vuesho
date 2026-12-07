@@ -1,23 +1,20 @@
 import Slugger from "github-slugger";
 import type { Element, ElementContent, Nodes, Properties, Root } from "hast";
-import { fromHtml } from "hast-util-from-html";
+import { fromParse5 } from "hast-util-from-parse5";
+import { parse, parseFragment } from "parse5";
 import type { StructuredData, TOCEntry, TOCTitleNode } from "vuesho/config";
 
-/** Visits a tree in document order. A visitor that returns `"skip"` skips the children of its node. */
 function walk(node: Nodes, visit: (node: Nodes) => "skip" | void): void {
   if (visit(node) === "skip" || !("children" in node)) return;
   for (const child of node.children) walk(child, visit);
 }
 
-/**
- * Parses HTML as a browser does. A text without a doctype or an `<html>` in its first kilobyte is a fragment, like the
- * content of a page without its document, so the parser adds no `<html>`, `<head>` or `<body>` around it.
- */
 export function parseHtml(value: string): Root {
-  return fromHtml(value, { fragment: !/<!doctype|<html[\s>]/i.test(value.slice(0, 1024)) });
+  const options = { scriptingEnabled: false };
+  const isDocument = /<!doctype|<html[\s>]/i.test(value.slice(0, 1024));
+  return fromParse5(isDocument ? parse(value, options) : parseFragment(value, options)) as Root;
 }
 
-/** The language of a code block, from the `language-*` class that highlight.js and Shiki write. */
 export function getCodeLanguage(element: Element | undefined): string | undefined {
   const classes = element?.properties.className;
   if (!Array.isArray(classes)) return;
@@ -26,7 +23,6 @@ export function getCodeLanguage(element: Element | undefined): string | undefine
   return typeof found === "string" ? found.slice("language-".length) : undefined;
 }
 
-/** The text of a node, without its tags. */
 export function toText(node: Nodes): string {
   let out = "";
   walk(node, (child) => {
@@ -36,15 +32,12 @@ export function toText(node: Nodes): string {
   return out;
 }
 
-/** The title of a document, its first `<title>` with text, and each `<meta name>` with its `content`. */
 export function readMetadata(tree: Root): { title?: string; metadata: Record<string, string> } {
-  // A map, since a name like `__proto__` would change the prototype of an object it is set on.
   const metadata = new Map<string, string>();
   let title: string | undefined;
 
   walk(tree, (node) => {
     if (node.type !== "element") return;
-    // An SVG image has a `<title>` of its own, which only labels the image.
     if (node.tagName === "svg") return "skip";
 
     if (node.tagName === "title") {
@@ -61,7 +54,7 @@ export function readMetadata(tree: Root): { title?: string; metadata: Record<str
   return { title, metadata: Object.fromEntries(metadata) };
 }
 
-/** How the content of a page is picked out of its document, as `processHtml()` of `@fumadocs/local-html` picks it. */
+/** How the content of a page is picked out of its document. */
 export interface ContentOptions {
   /**
    * Picks the element that holds a page's content, from its document tree.
@@ -80,18 +73,12 @@ export interface ContentOptions {
   adaptStyles?: boolean;
 }
 
-/** The content of a page, ready to render. */
 export interface ProcessedHtml {
-  /**
-   * A copy of the nodes of the content, without the tags, the attributes and the positions that the processing leaves
-   * out.
-   */
   content: ElementContent[];
   toc: TOCEntry[];
   structuredData: StructuredData;
 }
 
-/** Tags that never hold text to read, or that embed a document or code of their own. */
 const NON_CONTENT = [
   "script",
   "style",
@@ -107,47 +94,31 @@ const NON_CONTENT = [
   "form",
 ];
 
-/** The chrome of a page, left out only when no `<main>` or `<article>` holds the content. */
 const CHROME = ["header", "footer", "nav", "aside"];
 
-/** The tags of headings, each an entry of the table of contents. */
 const HEADINGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
 
-/** The smallest blocks of text to read, each a record of the search. */
 const TEXT_BLOCKS = new Set(["p", "li", "td", "th", "figcaption", "blockquote", "pre", "dt", "dd"]);
 
-/** The class that names the language of a code block, as highlight.js and Shiki write it. */
 const LANGUAGE_CLASS = /^language-./i;
 
-/** The properties that hold URLs, which a URL that runs code is removed from. */
 const URL_PROPERTIES = /^(href|xlinkHref|src|srcSet|action|formAction|poster|cite|ping)$/i;
-/** The schemes whose URL runs code, rather than leading to a document. */
 const SCRIPT_PROTOCOLS = new Set(["javascript:", "vbscript:"]);
 
-/**
- * Whether a URL runs code, by its scheme as a browser reads it: the URL parser removes the C0 controls and spaces at both
- * ends of a URL and every ASCII tab and newline in it, so `jav&#x09;ascript:` runs as `javascript:`. The source tests
- * the URL as it is written and leaves these forms to React, whose `sanitizeURL()` blocks them on every element
- * (`cjs/react-dom-server.node.production.js` of react-dom 19.3), while Vue renders an attribute as it is. A relative URL
- * gets the scheme of the base, which runs nothing.
- */
+// The URL parser drops the controls and spaces at both ends and every tab and newline, so `jav&#x09;ascript:` runs as
+// `javascript:`. The source leaves these forms to React's `sanitizeURL()` (react-dom 19.3), while Vue renders an
+// attribute as it is.
 const isScriptUrl = (url: string) =>
   SCRIPT_PROTOCOLS.has(URL.parse(url, "https://localhost/")?.protocol ?? "");
 
-/**
- * The attributes of an animation of SVG, like `<set>` or `<animate>`, that give the values it sets the attribute of
- * `attributeName` to, `values` as a list separated by `;` (https://www.w3.org/TR/SVG11/animate.html). An animation of
- * the `href` of a link, like `<set attributeName="href" to="javascript:…">` in an `<a>`, sets the link to a URL, which
- * runs when a reader follows it, while the source checks the attributes of URLs only and React none of these.
- */
+// An SVG animation like `<set attributeName="href" to="javascript:…">` in an `<a>` sets the link to a URL that runs
+// when a reader follows it (https://www.w3.org/TR/SVG11/animate.html), and neither the source nor React checks it.
 const ANIMATION_VALUES = /^(to|from|by|values)$/;
-/** The `attributeName` of an animation of the URL of a link. */
 const LINK_ATTRIBUTE = /^(xlink:)?href$/i;
 
-/** `property-information` camel-cases only the event handlers it knows, so any `on` property is one. */
+// `property-information` camel-cases only the event handlers it knows, so any `on` property is one.
 const EVENT_HANDLERS = /^on./i;
 
-/** The parts of a title that the table of contents keeps, by the tags of HTML that format text. */
 const TITLE_TAGS: Partial<Record<string, "code" | "em" | "strong" | "del">> = {
   code: "code",
   em: "em",
@@ -158,10 +129,8 @@ const TITLE_TAGS: Partial<Record<string, "code" | "em" | "strong" | "del">> = {
   s: "del",
 };
 
-/** A browser shows each run of white space in text as one space, outside of `<pre>`. */
 const collapseSpaces = (text: string) => text.replace(/\s+/g, " ");
 
-/** The parts of a title: its texts, joined where they meet, and its formatted parts. */
 function toTitleNodes(nodes: readonly ElementContent[]): TOCTitleNode[] {
   const out: TOCTitleNode[] = [];
   const push = (part: TOCTitleNode) => {
@@ -183,7 +152,6 @@ function toTitleNodes(nodes: readonly ElementContent[]): TOCTitleNode[] {
   return out;
 }
 
-/** The element with a tag, when the document has exactly one and it holds content. */
 function findScope(root: Root, tagName: string): Element | undefined {
   const found: Element[] = [];
   walk(root, (node) => {
@@ -198,12 +166,6 @@ function findScope(root: Root, tagName: string): Element | undefined {
   if (found.length === 1 && only!.children.some(isContent)) return only;
 }
 
-/**
- * Picks the content of a document and adapts it to the docs, as `processHtml()` of `@fumadocs/local-html` does: the
- * tags of scripts, styles and embedded documents are left out, and so are event handlers and the URLs that run code. A
- * heading without an id gets one from its text, which its entry in the table of contents and its search records link
- * to. The input isn't changed, since the processing copies what it keeps.
- */
 export function processHtml(
   input: Root,
   { selectContent, exclude = [], adaptStyles = true }: ContentOptions = {},
@@ -213,7 +175,7 @@ export function processHtml(
   const droppedTags = new Set([...NON_CONTENT, ...exclude, ...(scope ? [] : CHROME)]);
 
   const slugger = new Slugger();
-  // The ids of the document go first, so that a generated id can't be one of them.
+  // A generated id skips the ids of the document.
   walk(input, (node) => {
     if (node.type === "element" && typeof node.properties.id === "string") {
       slugger.slug(node.properties.id);
@@ -244,7 +206,6 @@ export function processHtml(
       if (adaptStyles && key === "style") continue;
 
       if (adaptStyles && key === "className") {
-        // `className` is a list in a parsed tree, while a tree that `selectContent` builds may hold a string.
         let names: string[] = [];
         if (typeof value === "string") names = value.split(/\s+/);
         else if (Array.isArray(value)) names = value.map(String);
@@ -254,7 +215,6 @@ export function processHtml(
         continue;
       }
 
-      // `ping` holds a list of URLs.
       if (URL_PROPERTIES.test(key) && [value].flat().some((url) => isScriptUrl(String(url)))) {
         continue;
       }
@@ -278,7 +238,6 @@ export function processHtml(
       children: cleanChildren(node, inBlock || isBlock || isHeading),
     };
 
-    // The text comes from the copy, so a tag left out adds nothing to an id or a record.
     const text = isHeading || isBlock ? toText(element) : "";
     const content = (node.tagName === "pre" ? text : collapseSpaces(text)).trim();
     if (content.length === 0) return element;
@@ -296,8 +255,6 @@ export function processHtml(
       element.properties.id = heading;
     }
 
-    // The title of the heading: its text, or its parts when it has inline formatting, like code. As for a heading of
-    // Markdown, a link in it is text there.
     const nodes = toTitleNodes(element.children);
     let title: TOCEntry["title"];
     if (nodes.every((node) => typeof node === "string")) {

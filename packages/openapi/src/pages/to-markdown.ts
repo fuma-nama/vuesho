@@ -12,10 +12,6 @@ import { resolveOperation, type OperationSecurity } from "../document/operation"
 import type { Document, HttpMethods, PathItemObject } from "../types";
 import type { OpenAPIPageProps } from "./builder";
 
-/**
- * Writes the operations and webhooks of a page in Markdown, for LLMs: what the body of the page shows, with the request
- * and response bodies as TypeScript types. The title and the description of the page go above it.
- */
 export function toMarkdown(page: OpenAPIPageProps, document: Document): string {
   const doc = dereferenceBundledDocument(document);
   const { dereferenced } = doc;
@@ -32,8 +28,6 @@ export function toMarkdown(page: OpenAPIPageProps, document: Document): string {
 
     const info = resolveOperation(doc, { type, path, method, operation, pathItem });
 
-    // The operation or the webhook: its method and path, its servers, its authorization, its parameters and its bodies.
-    // Operations have their own headings when the page shows titles.
     const heading = page.showTitle ? "###" : "##";
     const name = toTypeName(operation.operationId ?? info.title);
     const parts: string[] = [];
@@ -59,8 +53,6 @@ export function toMarkdown(page: OpenAPIPageProps, document: Document): string {
       if (lines.length > 0) parts.push(`${heading} Servers`, lines.join("\n"));
     }
 
-    // The alternative requirements of the operation. The schemes of a requirement that has several are a list of their
-    // own, so the description of one doesn't run into the next.
     if (info.security.length > 0) {
       const renderSchemes = (schemes: OperationSecurity[], indent = "") =>
         schemes
@@ -68,13 +60,14 @@ export function toMarkdown(page: OpenAPIPageProps, document: Document): string {
             let line = `${indent}- ${md.code(key)}`;
             if (scheme) {
               let type = String(scheme.type);
-              if (scheme.type === "apiKey")
+              if (scheme.type === "apiKey") {
                 type += ` in ${scheme.in} ${md.code(String(scheme.name))}`;
-              else if (scheme.type === "http") type += ` ${scheme.scheme}`;
-              else if (scheme.type === "oauth2")
+              } else if (scheme.type === "http") type += ` ${scheme.scheme}`;
+              else if (scheme.type === "oauth2") {
                 type += ` (${Object.keys(scheme.flows ?? {}).join(", ")})`;
-              else if (scheme.type === "openIdConnect")
+              } else if (scheme.type === "openIdConnect") {
                 type += ` ${md.code(String(scheme.openIdConnectUrl))}`;
+              }
               line += ` (${type})`;
             }
             if (scopes.length > 0) {
@@ -144,7 +137,6 @@ export function toMarkdown(page: OpenAPIPageProps, document: Document): string {
       if (required) parts.push("Required.");
       parts.push(lines.join("\n"));
 
-      // Readers send the body, so its read-only properties are left out.
       const code = renderTypesBlock(`${name}RequestBody`, types, {
         readOnly: false,
         writeOnly: true,
@@ -176,7 +168,6 @@ export function toMarkdown(page: OpenAPIPageProps, document: Document): string {
         if (lines.length > 0) parts.push(lines.join("\n"));
       }
 
-      // Readers receive the bodies, so their write-only properties are left out.
       const code = renderTypesBlock(`${name}Response`, types, {
         readOnly: true,
         writeOnly: false,
@@ -188,7 +179,6 @@ export function toMarkdown(page: OpenAPIPageProps, document: Document): string {
     if (info.callbacks.length > 0) {
       parts.push(`${heading} Callbacks`);
       for (const callback of info.callbacks) {
-        // Its method and path, its title and its description.
         parts.push(
           `${heading}# ${callback.name}`,
           md.code(`${callback.method.toUpperCase()} ${callback.path}`),
@@ -213,10 +203,6 @@ export function toMarkdown(page: OpenAPIPageProps, document: Document): string {
   return out.join("\n\n");
 }
 
-/**
- * Writes the types of the bodies of an operation in one code block, so the types they share are declared once. One
- * body is the root type, and several are the members of a union.
- */
 function renderTypesBlock(
   name: string,
   types: Record<string, JsonSchema>,
@@ -242,14 +228,12 @@ function renderTypesBlock(
   if (code) return md.fence(code.trimEnd(), "ts").trim();
 }
 
-/** Gives `CreatePet` for `createPet` or `Create a pet`. */
 function toTypeName(id: string): string {
   return id
     .replace(/(?:^|[^a-zA-Z0-9]+)([a-zA-Z0-9])/g, (_, c: string) => c.toUpperCase())
     .replace(/\W/g, "");
 }
 
-/** Gives `Xml` for `application/xml`. */
 function toMediaSuffix(mediaType: string): string {
   return toTypeName(
     mediaType

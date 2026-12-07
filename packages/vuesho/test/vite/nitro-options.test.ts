@@ -37,7 +37,6 @@ test("an option that the site sets keeps its value, a list included, and an obje
         },
       },
     ],
-    // The `nitro` key of the Vite config, then `nitro.config.ts`.
     [
       { traceDeps: ["own"] },
       { vercel: { config: { images: { sizes: [100], domains: ["example.com"] } } } },

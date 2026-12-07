@@ -10,14 +10,16 @@ export {
   useAuthRedirect,
   useOpenIdConnectFlows,
   usePlaygroundAuth,
-  type AuthField,
-  type AuthPanelProps,
-  type AuthProvider,
-  type AuthRenderProps,
-  type AuthRequirement,
   type DeviceUserCode,
   type OAuthFlowType,
 } from "./auth";
+export type {
+  AuthField,
+  AuthPanelProps,
+  AuthProvider,
+  AuthRenderProps,
+  AuthRequirement,
+} from "./auth-fields";
 export {
   createBrowserFetcher,
   type BrowserFetcherOptions,
@@ -25,7 +27,7 @@ export {
   type Fetcher,
   type FetchResponseResult,
   type FetchResult,
-} from "fumadocs-openapi/playground";
+} from "./fetcher";
 export type { ParameterFieldContext, PlaygroundClientOptions, ResultDisplayProps } from "./options";
 export {
   usePlayground,

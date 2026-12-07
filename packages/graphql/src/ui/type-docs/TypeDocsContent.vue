@@ -22,13 +22,10 @@ import DefaultTypeLayout from "./DefaultTypeLayout.vue";
 import EnumValues from "./EnumValues.vue";
 import Usages from "./Usages.vue";
 
-// With the titles of several items, the ids of the sections are unique on the page. The anchor of the type itself is
-// its heading.
 const props = defineProps<{ showTitle: boolean; showDescription: boolean }>();
 const t = useTranslations({ note: "type page" });
 const ctx = useRenderContext();
 const info = useNamedType();
-// The page documents the type, and the Schema UI lists its fields.
 const root = computed<SchemaViewRoot>(() => ({ type: info.value.type, description: "" }));
 const sdl = computed(() => printDefinition(info.value.type));
 const headingLevel = computed(() => (props.showTitle ? 3 : 2));

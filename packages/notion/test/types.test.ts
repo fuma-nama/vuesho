@@ -13,8 +13,6 @@ import {
 import type { NotionBlock } from "@vuesho/notion/ui";
 import notionTheme, { NotionBody } from "@vuesho/notion/theme";
 
-// These are the types a site reads, from the declarations of the build.
-
 test("the plugin of Notion brings a theme with its body, which a site's theme can replace", () => {
   const notion = createNotion({ client: {} as never, dataSourceId: "id" });
   const site = createSite({
@@ -23,10 +21,8 @@ test("the plugin of Notion brings a theme with its body, which a site's theme ca
     .plugins(notionPlugin())
     .config({});
   expectTypeOf<PageOf<typeof site, "notion">["data"]["edited"]>().toEqualTypeOf<string>();
-  // The browser doesn't receive the Notion page.
   expectTypeOf<Extract<keyof PageOf<typeof site, "notion">["data"], symbol>>().toBeNever();
 
-  // The site's own body, which renders the renderer with its options.
   const OwnNotion = defineComponent({
     props: {
       blocks: { type: Array as PropType<NotionBlock[]>, required: true },

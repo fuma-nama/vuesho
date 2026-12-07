@@ -1,7 +1,7 @@
 import { Globe, Podcast } from "@lucide/vue";
 import { h, type VNode } from "vue";
 
-/** The brand icons of `footer.socials` and of the navbar, with path data from Simple Icons (https://simpleicons.org, CC0-1.0). */
+// Path data from Simple Icons (https://simpleicons.org, CC0-1.0).
 const BRAND_PATHS: Record<string, string> = {
   x: "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z",
   github:
@@ -32,13 +32,11 @@ const BRAND_PATHS: Record<string, string> = {
     "M0 24V0h24v24H0zM6.951 5.896l4.112 7.708v5.064h1.583v-4.972l4.148-7.799h-1.749l-2.457 4.875c-.372.745-.688 1.434-.688 1.434s-.297-.708-.651-1.434L8.831 5.896h-1.88z",
 };
 
-/** The other names of the platforms, like `twitter` of `x`. */
 const PLATFORM_ALIASES: Record<string, string> = {
   twitter: "x",
   "x-twitter": "x",
 };
 
-/** The icon of a platform of `footer.socials`, like `github`, or of a link of the navbar with that `type`. */
 export function renderSocialIcon(platform: string): VNode {
   const name = PLATFORM_ALIASES[platform] ?? platform;
   if (name === "podcast") return h(Podcast, { size: 16 });

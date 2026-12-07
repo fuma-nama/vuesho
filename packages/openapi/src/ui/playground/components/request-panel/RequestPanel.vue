@@ -44,7 +44,6 @@ const onNavigate = fields.openNested([]);
 function close() {
   authorizing.value = null;
 }
-// Auth panels are outside the request form.
 </script>
 
 <template>

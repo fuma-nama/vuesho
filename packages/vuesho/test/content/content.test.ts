@@ -3,7 +3,6 @@ import { expect, test } from "vitest";
 import { listenDev, startDev, writeProject } from "@vuesho/testing/project";
 
 test('a collection is a source of its pages and meta files, and one of `type: "meta"` of its data files, validated', async () => {
-  // A route of a plugin returns the files of the sources, as the server of the site evaluates them.
   const root = await writeProject({
     "vuesho.config.ts": `import { createSite } from "vuesho/config";
 import { defineCollections, defineDocs } from "vuesho/content";
@@ -30,7 +29,6 @@ export default createSite(docs.toSource({ baseDir: "docs" })).plugins({
   });
   const origin = await listenDev(await startDev(root));
   const response = await fetch(`${origin}/api/files`);
-  // The built-in schema of meta files leaves out the fields it doesn't list, like `url`.
   expect(await response.json()).toEqual({
     baseDir: "docs",
     docs: [

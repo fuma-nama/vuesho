@@ -1,20 +1,13 @@
-/**
- * A region of the docs layout, drawn by `SlotMap`: a slot, a note on what the layout renders there, or a box that holds
- * others. A box with a `slot` is the part that the slot replaces, or wraps when `wrap` is set.
- */
 export interface Box {
   slot?: string;
   label?: string;
   note?: string;
   wrap?: boolean;
-  /** Lays out the children in a row. */
   row?: boolean;
-  /** Lays out the children as the columns of the layout on a wide screen. */
   columns?: boolean;
   children?: Box[];
 }
 
-/** Where each slot renders, for the Markdown of the map. */
 export const descriptions: Record<string, string> = {
   "layout-top": "Above every page",
   "layout-bottom": "Below every page",
@@ -42,7 +35,6 @@ export const descriptions: Record<string, string> = {
   "sidebar-trigger": "The button that opens the sidebar",
 };
 
-/** The slots that add to a place, and `page-content`, which wraps the content. */
 export const adding: Box = {
   children: [
     { row: true, children: [{ slot: "layout-top" }, { note: "Above every page" }] },
@@ -82,7 +74,6 @@ const page: Box = {
   children: [{ slot: "breadcrumb" }, { note: "Title and content" }, { slot: "footer" }],
 };
 
-/** The parts that a slot replaces, on a wide screen. */
 export const replacingDesktop: Box = {
   slot: "layout-container",
   children: [
@@ -106,7 +97,6 @@ export const replacingDesktop: Box = {
   ],
 };
 
-/** The parts that a slot replaces, on a small screen. */
 export const replacingMobile: Box = {
   slot: "layout-container",
   children: [
@@ -120,7 +110,6 @@ export const replacingMobile: Box = {
   ],
 };
 
-/** The slots of the boxes in the order they are drawn, each once. */
 export function slotsOf(...boxes: Box[]): string[] {
   const out = new Set<string>();
   const visit = (box: Box) => {

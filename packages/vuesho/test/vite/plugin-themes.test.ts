@@ -60,8 +60,6 @@ export default app.config({}).plugins === undefined ? app.config({ site: { name:
   ]);
 });
 
-// The default config of a site with only its pages lists the recommended preset, whose search brings its dialog,
-// which `vite-config.test.ts` reads in the theme module.
 test("a config has the themes of the plugins it lists only, and the recommended preset without search none", async () => {
   const root = await writeProject({
     "vuesho.config.ts": `import { createSite } from "vuesho/config";\nexport default createSite({ files: [] }).config({});\n`,
@@ -106,7 +104,6 @@ test("a plugin the build can't create fails, naming where it is written and the 
       "[Vuesho] vuesho.config.ts:5:52: running it for the build failed: no key",
     ),
   );
-  // A plugin can't read the pages of a collection or use the runtime of Nitro when it is created, but its hooks can.
   const pages = await config(
     `const openapi = (source) => ({ name: "openapi", theme: String(source.files().length) });\nexport default createSite(docs.toSource()).plugins(openapi(docs.toSource()));\n`,
   );
@@ -131,7 +128,6 @@ test("a plugin the build can't create fails, naming where it is written and the 
       ),
     ),
   ).toEqual([{ plugin: "hooks", module: "acme/theme" }]);
-  // A relative module has no file to be relative to.
   await expect(
     themesOf(
       await config(
@@ -218,7 +214,6 @@ const docs = defineDocs({ dir: same("content") });
 export default createSite(docs.toSource())
   .plugins({ name: "acme", theme: same("acme/theme") });
 `,
-    // This module logs each run, so the test can count the evaluations.
     "same.ts": `import { appendFileSync } from "node:fs";\nappendFileSync(new URL("./runs.log", import.meta.url), "run\\n");\nexport const same = (value) => value;\n`,
     "content/index.md": "# Home\n",
   });
@@ -273,7 +268,6 @@ test("the build compiles a package built on Vuesho that the config imports, link
   const files = {
     "package.json":
       '{ "name": "acme", "type": "module", "exports": "./index.js", "peerDependencies": { "vuesho": "*" } }',
-    // Vite's compile defines `import.meta.env` and Node's import of the file doesn't, so the theme tells which one ran.
     "index.js":
       'export const acme = () => ({ name: "acme", theme: typeof import.meta.env === "object" ? "acme/compiled" : "acme/as-is" });\n',
   };
@@ -292,7 +286,6 @@ export default createSite({ files: [] }).plugins(acme());
       .then(({ themes }) => themes.map(({ module }) => module));
   expect(await read(["acme"])).toEqual(["acme/compiled"]);
   expect(await read([])).toEqual(["acme/as-is"]);
-  // A package of a workspace has its real folder outside the root, which reaches it through a link.
   const linked = await realpath(await mkdtemp(path.join(tmpdir(), "vuesho-acme-")));
   onTestFinished(() => rm(linked, { recursive: true }));
   writeFiles(linked, files);
@@ -322,7 +315,6 @@ export const acme = () => {
 };
 `,
   });
-  // The site doesn't list the package, so the build doesn't bundle it.
   expect(await themesOf(root)).toEqual([{ plugin: "acme", module: "acme/function/unread" }]);
 
   const node = spawnSync(
@@ -345,7 +337,6 @@ test("the theme of the site builds on the themes of its plugins, and a plugin th
   );
   const entry = (plugin: string, theme: object) => ({ plugin, module: `${plugin}/theme`, theme });
 
-  // These tests use any component as a view, so the casts skip the types of views.
   const [a, b, c] = [A, B, C] as [never, never, never];
   const resolved = resolveTheme({ extends: { views: { a, b: a } }, views: { b: c } }, [
     entry("releases", { views: { a: b, b } }),
@@ -358,7 +349,6 @@ test("the theme of the site builds on the themes of its plugins, and a plugin th
   expect(() => resolveTheme({}, [entry("feedback", { Root: A })])).toThrow(
     '[Vuesho] The theme "feedback/theme" of the plugin "feedback" sets `Root`: the theme of a plugin adds to the theme of the site, without `Root`, `NotFound`, `ServerError` or `extends`.',
   );
-  // A later plugin's layout, view or body wins.
   const later = resolveTheme({}, [
     entry("blog", { layouts: { post: A! }, views: { feed: A! }, bodies: { rich: A! } }),
     entry("news", { layouts: { post: B! }, views: { feed: B! }, bodies: { rich: B! } }),
@@ -387,9 +377,7 @@ test("the composable that renders a slot gives its kind: one that adds renders a
     entry("zbsearch", { slots: { "search-dialog": B!, "page-bottom": B! } }),
   ]);
   expect(getSlotComponents(twoPlugins, "page-bottom")).toEqual([A, B]);
-  // A later plugin wins.
   expect(resolveReplacingSlot(twoPlugins, "search-dialog")).toBe(B);
-  // The theme of the site wins, while the themes of `extends` come before the plugins.
   const own = resolveTheme(
     { extends: { slots: { "search-dialog": C! } }, slots: { "search-dialog": C! } },
     [
@@ -405,7 +393,6 @@ test("the composable that renders a slot gives its kind: one that adds renders a
   expect(resolveReplacingSlot(one, "nav-title")).toBeUndefined();
 });
 
-/** Serves the home page of a site whose app has `theme` and the themes of `plugins`, and gives the HTML of its app. */
 async function appHtml(
   theme: Theme,
   plugins: readonly PluginThemeEntry[] = [],
@@ -423,7 +410,6 @@ test("a slot that wraps a part nests the components of the themes, the theme of 
         () =>
           h("div", { id: name }, slots.default?.()),
     );
-  // The layout wraps its content in the slot, as the layouts of Vuesho do.
   const Layout = defineComponent({
     props: { page: { type: Object, required: true } },
     setup() {
@@ -476,7 +462,6 @@ test("the root has search when its theme has a dialog, with the options of `root
     name: "keys",
     rootProps: () => ({ search: { hotKey: [{ key: "/", display: "/" }] } }),
   });
-  // The root renders fragments and the dialog around the page, which leave comments.
   const render = async (slots: Theme["slots"]) =>
     (await appHtml({ extends: baseTheme, layouts: { default: Probe }, slots }, [], site)).replace(
       /<!--[^>]*-->/g,
@@ -530,7 +515,6 @@ export default createSite({ authors: authors.toSource() }).plugins({ name: "acme
     "authors/fuma.yaml": "name: Fuma Nama\n",
     "authors/team/meta.ts": 'export default { name: "Team" };\n',
   };
-  // The server runs a data file in code, so a config that reads the collection only there builds.
   expect(await themesOf(await config(inCode, sync, "[]"))).toEqual([
     { plugin: "acme", module: "acme/0" },
   ]);

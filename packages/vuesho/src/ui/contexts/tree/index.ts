@@ -52,7 +52,6 @@ export function useTabsGroups<T extends Tab>(
     const out: TabsGroup<T>[] = [];
     const last = path.value[path.value.length - 1];
     const page = last?.type === "page" ? last : undefined;
-    // The fallback tree shares its scope with the main tree.
     let scope = tree.fallback ? [...tree.children, ...tree.fallback.children] : tree.children;
 
     for (const node of path.value) {

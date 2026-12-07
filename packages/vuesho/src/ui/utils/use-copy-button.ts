@@ -18,7 +18,6 @@ export function useCopyButton(
     });
   };
 
-  // Avoid updates after the component unmounts.
   onBeforeUnmount(() => {
     if (timeout) window.clearTimeout(timeout);
   });

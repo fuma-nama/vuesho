@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 ਆਈਟਮ",
+  "Add Item(story arguments form)": "ਆਈਟਮ ਜੋੜੋ",
+  "Back(story controls)": "ਪਿੱਛੇ",
+  "Breadcrumb(story controls)": "ਨੈਵੀਗੇਸ਼ਨ ਮਾਰਗ",
+  "Encountered error when rendering the component.(story error boundary)": "ਕੰਪੋਨੈਂਟ ਨੂੰ ਰੈਂਡਰ ਕਰਦੇ ਸਮੇਂ ਗਲਤੀ ਆਈ।",
+  "Enter value(story arguments form)": "ਮੁੱਲ ਦਰਜ ਕਰੋ",
+  "Fullscreen(story controls)": "ਪੂਰੀ ਸਕ੍ਰੀਨ",
+  "Not set(story arguments form)": "ਸੈੱਟ ਨਹੀਂ ਕੀਤਾ",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "ਆਈਟਮ ਹਟਾਓ",
+  "Remove(story arguments form)": "ਹਟਾਓ",
+  "Reset(story controls)": "ਰੀਸੈੱਟ ਕਰੋ",
+  "Reset(story error boundary)": "ਰੀਸੈੱਟ ਕਰੋ",
+  "Select(story arguments form)": "ਚੁਣੋ",
+  "Show Property(story arguments form)": "Property ਦਿਖਾਓ",
+  "Switch Field(story controls)": "ਖੇਤਰ ਬਦਲੋ",
+  "Type(story arguments form)": "ਕਿਸਮ",
+  "Unset(story arguments form)": "ਸੈੱਟ ਕੀਤਾ ਮੁੱਲ ਹਟਾਓ",
+  "Variant(story controls)": "ਰੂਪ",
+  "{count} items(story arguments form)": "{count} ਆਈਟਮਾਂ"
+}

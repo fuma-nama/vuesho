@@ -14,10 +14,6 @@ import { ExampleSelect, useCodeUsageId } from "@vuesho/api-docs/ui/components/ex
 import { SchemaUI } from "@vuesho/api-docs/ui/components/schema";
 import { useServerStore } from "@vuesho/api-docs/ui/utils/use-server-store";
 
-// The types come from the declarations of the build, and those of the UI from its sources, which ship as written, as a
-// site reads them. A type error fails `types:check`. The composables aren't called, since they run in the setup of a
-// component.
-
 test("the schemas are typed, without installing the packages that type them", () => {
   expectTypeOf<JsonSchema>().not.toBeAny();
   expectTypeOf(bundle<{ openapi: string }>).returns.resolves.toEqualTypeOf<{ openapi: string }>();

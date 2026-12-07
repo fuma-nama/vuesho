@@ -23,11 +23,12 @@ export function resolveField(schema: JsonSchema, value: unknown, depth = 0): Sch
     return resolveField(union[idx === -1 ? 0 : idx]!, value, depth + 1);
   }
 
-  if (Array.isArray(field.type))
+  if (Array.isArray(field.type)) {
     return {
       ...field,
       type: field.type.find((item) => matchesType(value, item)) ?? field.type[0],
     };
+  }
   return field;
 }
 

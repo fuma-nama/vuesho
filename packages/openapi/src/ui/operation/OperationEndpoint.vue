@@ -2,7 +2,7 @@
 import { useOperation } from "@vuesho/openapi/client";
 import { EndpointBar } from "../components/endpoint";
 
-/** The endpoint bar of the operation, shown while its playground loads, without the options of the playground. */
+/** The endpoint bar of the operation, shown while its playground loads. */
 defineOptions({ inheritAttrs: false });
 const info = useOperation();
 </script>

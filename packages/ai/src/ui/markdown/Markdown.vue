@@ -9,6 +9,7 @@ import { splitBlocks } from "./parse";
  */
 const props = defineProps<{ text: string; live: boolean }>();
 const blocks = computed(() => splitBlocks(props.text));
+const isStreamingBlock = (i: number) => props.live && i === blocks.value.length - 1;
 </script>
 
 <template>
@@ -16,8 +17,8 @@ const blocks = computed(() => splitBlocks(props.text));
     <Block
       v-for="(block, i) in blocks"
       :key="i"
-      :text="live && i === blocks.length - 1 ? remend(block, { linkMode: 'text-only' }) : block"
-      :live="live && i === blocks.length - 1"
+      :text="isStreamingBlock(i) ? remend(block, { linkMode: 'text-only' }) : block"
+      :live="isStreamingBlock(i)"
     />
   </div>
 </template>

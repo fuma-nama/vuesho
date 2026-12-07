@@ -36,7 +36,6 @@ export interface RenderOutput {
   redirect?: string;
 }
 
-/** Creates the app of the site at a URL, like `createSiteApp()`. */
 export type CreateApp = (
   url: string,
   base: string,
@@ -45,7 +44,6 @@ export type CreateApp = (
   start?: AppStart,
 ) => Promise<{ app: App; router: AppRouter }>;
 
-// A router hook that sent the first page elsewhere redirects the response there.
 export async function renderPage(createApp: CreateApp, env: PageRenderEnv): Promise<RenderOutput> {
   const { ctx, url, lang, load, fallback, root } = env;
   const { app, router } = await createApp(url, ctx.base, lang, load, { fallback, root });
@@ -59,13 +57,8 @@ export async function renderPage(createApp: CreateApp, env: PageRenderEnv): Prom
   return renderApp(app);
 }
 
-/** Whether the HTML of a teleport target has more than comments, the markers a disabled teleport leaves. */
 const hasContent = (html: string) => html.replace(/<!--[\s\S]*?-->/g, "") !== "";
 
-/**
- * Renders a component or a VNode alone to HTML, failing as a page fails. It has no document, so a teleport fails, to
- * `body` too.
- */
 export async function renderComponent(node: Component | VNode, props?: object): Promise<string> {
   const app = createSSRApp(isVNode(node) ? { render: () => node } : node, props as never);
   const { html, teleports } = await renderApp(app);
@@ -78,13 +71,8 @@ export async function renderComponent(node: Component | VNode, props?: object): 
   return html;
 }
 
-// Each SFC and page adds itself to `modules` of the SSR context, as `@vitejs/plugin-vue` does
-// (https://vite.dev/guide/ssr#generating-preload-directives), and `useBuildError()` the errors that fail the build of the page.
-//
-// An error no component handles fails the render, where Vue in production would only log it: its option
-// `throwUnhandledErrorInProduction` misses the rejection of an `onServerPrefetch` hook, which the server renderer
-// swallows, so an error handler collects them. A teleport to another target than `body` fails too, since the document
-// has no other element outside the app, and the browser would miss its HTML when it hydrates.
+// Vue's `throwUnhandledErrorInProduction` misses the rejection of an `onServerPrefetch` hook, which the server
+// renderer swallows.
 export async function renderApp(
   app: App,
 ): Promise<Pick<RenderOutput, "html" | "teleports" | "modules" | "buildErrors">> {
@@ -102,7 +90,6 @@ export async function renderApp(
 
   const { body, ...others } = context.teleports ?? {};
 
-  // A disabled teleport renders in place and leaves only comments at its target.
   const targets = Object.keys(others).filter((to) => hasContent(others[to]!));
   if (targets.length > 0) {
     throw new VueshoError(

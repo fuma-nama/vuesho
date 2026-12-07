@@ -14,7 +14,6 @@ test("the table of contents of a page links to the ids its headings render", asy
   const html = await (await get("/museum")).text();
   const content = await fetchContent(get, "/museum");
 
-  // On the page of a document, the title of each operation is a heading of the table of contents.
   const ids = [...html.matchAll(/<h2[^>]* id="([^"]+)"/g)].map((match) => `#${match[1]}`);
   expect(content.toc.map((item) => item.url)).toEqual(ids);
   expect(content.toc).toEqual(

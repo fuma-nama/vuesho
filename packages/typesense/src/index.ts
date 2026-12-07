@@ -29,6 +29,10 @@ export interface TypesensePluginOptions<C extends AppShape = AppShape> extends O
   writeApiKey?: string;
 }
 
+function languageCodeOf(lang: string): string {
+  return lang.split("-")[0]!.toLowerCase();
+}
+
 /**
  * Search with Typesense, an open-source search engine that you host or run on Typesense Cloud: the dialog searches the
  * collection of its language with the search key, and a build with `writeApiKey` fills it with the pages, in the shape
@@ -58,8 +62,7 @@ export function typesensePlugin<C extends AppShape = AppShape>(
       for (const lang of this.languages) {
         await replaceCollection(client, {
           name: getCollectionName(this.languages, lang),
-          // Typesense splits the words of a field by the language of its code, like `zh` for `zh-CN`.
-          locale: this.getSite(lang).lang.split("-")[0]!.toLowerCase(),
+          locale: languageCodeOf(this.getSite(lang).lang),
           records: (await indexesOf(lang)).flatMap(toRecords),
         });
       }

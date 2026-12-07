@@ -1,14 +1,10 @@
 import { h, type VNodeChild } from "vue";
 import { Link } from "vuesho/client";
 
-/** A link, bold or italic text, or code, each in a group of its own. */
 const INLINE_MARKDOWN =
   /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|__([^_]+)__|\*([^*]+)\*|_([^_]+)_|`([^`]+)`/g;
 
-/**
- * The inline Markdown that Mintlify takes in `banner.content` and `errors.404.description`: links, bold, italic and
- * code, from `@fumapress/mintlify`.
- */
+// Ported from `@fumapress/mintlify`.
 export function renderInlineMarkdown(content: string): VNodeChild[] {
   const nodes: VNodeChild[] = [];
   let last = 0;

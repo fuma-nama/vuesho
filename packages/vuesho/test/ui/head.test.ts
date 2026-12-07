@@ -14,7 +14,6 @@ import { createTestState } from "@vuesho/testing/state";
 
 stubBrowser();
 
-// The tests share the document and the storage of jsdom.
 afterEach(() => {
   document.head.innerHTML = "";
   for (const element of [document.documentElement, document.body]) {
@@ -39,7 +38,6 @@ test("swaps the tags of `<head>` of one page for those of another", () => {
     { tag: "link", attrs: { rel: "canonical", href: "https://example.com/second" } },
     shared,
   ];
-  // The icon link is a tag of the theme, which neither page lists, so the swap must keep it.
   document.head.innerHTML =
     '<link rel="icon" href="/icon.svg"><title>First</title><meta property="og:title" content="First"><meta name="only-first" content="x"><script>window.ran = (window.ran ?? 0) + 1</script>';
   document.documentElement.setAttribute("lang", "en");
@@ -54,7 +52,6 @@ test("swaps the tags of `<head>` of one page for those of another", () => {
   expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(
     "https://example.com/second",
   );
-  // A tag that both pages have stays, so its script doesn't run again.
   expect(document.querySelectorAll("script")).toHaveLength(1);
   expect(document.querySelector('link[rel="icon"]')).not.toBeNull();
   expect(document.documentElement.getAttribute("class")).toBeNull();
@@ -74,7 +71,6 @@ test("the attributes of `html` and `body` that the head didn't set stay, like th
     },
     { tag: "body", attrs: { class: "blog-body" } },
   ];
-  // The color mode script sets these before the head is swapped.
   document.documentElement.className = "dark";
   document.documentElement.style.colorScheme = "dark";
   document.body.className = "reader";
@@ -92,13 +88,11 @@ test("the attributes of `html` and `body` that the head didn't set stay, like th
   swapHead(blog, []);
   expect(document.documentElement.className).toBe("light");
   expect(document.documentElement.style.cssText).toBe("color-scheme: light;");
-  // Other code changed this attribute after the head set it, so the head doesn't remove it.
   expect(document.documentElement.dataset.section).toBe("changed");
   expect(document.body.className).toBe("reader");
 });
 
 test("the color mode applies before the first paint, from the reader's choice or the fixed mode", async () => {
-  // The script reads its options from its own attributes, as the browser runs it in the head.
   const run = (options: ColorModeOptions = {}) => {
     const { attrs, content } = createColorModeScript(resolveColorMode(options));
     const element = document.createElement("script");
@@ -123,7 +117,6 @@ test("the color mode applies before the first paint, from the reader's choice or
   localStorage.removeItem("vuesho-color-mode");
   run({ default: "dark" });
   expect(mode()).toBe("dark");
-  // Without a choice, the mode of the system applies, which is `light` in jsdom.
   run({});
   expect(mode()).toBe("light");
   localStorage.setItem("vuesho-color-mode", "dark");
@@ -133,7 +126,6 @@ test("the color mode applies before the first paint, from the reader's choice or
   run({ default: "dark", fixed: true });
   expect(document.documentElement.style.colorScheme).toBe("dark");
 
-  // The pick under another key, applied as a `data-*` attribute.
   localStorage.setItem("acme-theme", "dark");
   run({ storageKey: "acme-theme", attribute: "data-theme" });
   expect(document.documentElement.dataset.theme).toBe("dark");
@@ -191,7 +183,6 @@ test("the hot key of `ui.colorMode` switches between light and dark, unless it i
   expect(await after("d", "d")).toBe("dark");
   expect(await after("t", "T")).toBe("dark");
   expect(await after("t", "d")).toBe("light");
-  // A key pressed with a modifier is a shortcut of the browser, so it switches nothing.
   expect(await after("d", "d", { ctrlKey: true })).toBe("light");
   expect(await after(false, "d")).toBe("light");
 });
@@ -228,13 +219,11 @@ test("a page with its own color mode applies it, hides nothing the reader stored
     await nextTick();
     expect([preference.value, fixed.value]).toEqual(["dark", true]);
     expect(document.documentElement.className).toBe("dark");
-    // A choice set while the page fixes its color mode is kept for the next page.
     preference.value = "light";
     expect(preference.value).toBe("dark");
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "d" }));
     await nextTick();
     expect(preference.value).toBe("dark");
-    // The next page has the reader's choice again.
     show();
     await nextTick();
     expect(preference.value).toBe("light");

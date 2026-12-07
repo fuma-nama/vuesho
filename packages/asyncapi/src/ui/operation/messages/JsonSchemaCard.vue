@@ -16,7 +16,6 @@ const props = defineProps<{
 }>();
 const { generateTypeScriptDefinitions } = useRenderContext();
 const asyncapi = useAsyncAPI();
-// Like `PlanetCreatedPayload`.
 const typeName = computed(
   () =>
     idToTitle(props.item.id).replace(/\W/g, "") +

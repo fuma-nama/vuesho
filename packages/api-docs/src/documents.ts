@@ -1,5 +1,3 @@
-// The documents of an integration, by their IDs, and their pages as content sources, from one descriptor of the
-// integration: its entries and the page of each entry.
 import {
   createCache,
   type MetaData,
@@ -97,20 +95,16 @@ export interface APIDocumentsConfig<Input, Doc, Options, Entry extends PageEntry
   page: (entry: Exclude<Entry, { type: "group" }>, ctx: { id: string }) => EntryPage<Props, Meta>;
 }
 
-/** The data of a page of the sources, which the browser receives as JSON. */
 type DocumentPageData = { title: string; description?: string; full: true };
 
 type Config = { pageData: DocumentPageData & SourceConfig["pageData"]; metaData: MetaData };
 type StaticSource = Extract<Source<Config>, { render: "static" }>;
 type DynamicSource = Exclude<Source<Config>, { render: "static" } | { files: unknown[] }>;
 
-/** What the plugin reads of a page of the sources of the documents. */
 interface DocumentPage<Doc, Props, Meta> extends EntryPage<Props, Meta> {
-  /** The name of the integration. */
   name: string;
   id: string;
   document: Doc;
-  /** The local files that the documents of the integration were read from, which a built server reads again. */
   files: ReadonlySet<string>;
 }
 
@@ -134,10 +128,9 @@ export interface APIDocuments<Doc, Options> {
   dynamicSource(options?: Options & DynamicSourceOptions): DynamicSource;
 }
 
-/** The key on `page.data` of what the plugin reads of a page, which a symbol keeps out of the JSON the browser gets. */
+// The `data` of a page is sent to the browser as JSON, which leaves out a symbol key.
 const pageKey = Symbol.for("vuesho:api-docs");
 
-/** What the plugin of the integration `name` reads of a page of its sources, or `undefined` for another page. */
 export function getDocumentPage<Doc, Props, Meta>(
   name: string,
   data: object,
@@ -146,7 +139,6 @@ export function getDocumentPage<Doc, Props, Meta>(
   if (ref?.name === name) return ref;
 }
 
-/** An ID has only the characters that a segment of a URL keeps unescaped. */
 const isUrlSafe = (id: string) => /^[\w.~-]+$/.test(id) && id !== "." && id !== "..";
 
 /**
@@ -163,7 +155,6 @@ export function createAPIDocuments<
   Meta extends object = object,
 >(config: APIDocumentsConfig<Input, Doc, Options, Entry, Props, Meta>): APIDocuments<Doc, Options> {
   const { name, kind, load, all, key = (doc) => JSON.stringify(doc) } = config;
-  /** The local files that the documents were read from, which the plugin names in `serverFiles`. */
   const localFiles = new Set<string>();
   const addLocalFile = (file: string) => void localFiles.add(file);
 
@@ -172,7 +163,6 @@ export function createAPIDocuments<
 
   if (Array.isArray(input)) {
     for (const entry of input) {
-      // The ID of a document is the name of its file, or of the path of its URL, without the extension.
       const url = URL.parse(entry);
       const file = url && /^https?:$/.test(url.protocol) ? url.pathname : entry;
       const id = (file.split(/[/\\]/).filter(Boolean).at(-1) ?? "").replace(/(.)\.[^.]*$/, "$1");
@@ -203,12 +193,7 @@ export function createAPIDocuments<
   }
 
   const ids = [...entries.keys()];
-  // Development reads an edited document again, so a `get()` after the edit gives it.
   const cacheOptions = { enabled: process.env.NODE_ENV !== "development" };
-  /**
-   * The documents loaded so far, by ID, and all of them when `all` completes them, as `docCache` of Fumadocs'
-   * `createOpenAPI()`. A dynamic source makes new caches each time it reads its files again.
-   */
   let loaded = createCache<Promise<Doc>>(cacheOptions);
   let loadedAll = createCache<Promise<Record<string, Doc>>>(cacheOptions);
 
@@ -227,7 +212,6 @@ export function createAPIDocuments<
     return all ? all(docs, addLocalFile) : docs;
   }
 
-  /** The documents loaded once, together when `all` completes them. A failed load is tried again on the next call. */
   function getAll(): Promise<Record<string, Doc>> {
     if (!all) {
       return Promise.all(ids.map(async (id) => [id, await get(id)] as const)).then(
@@ -251,17 +235,14 @@ export function createAPIDocuments<
     return loaded([id], () => readDocument(id));
   }
 
-  /** The files of the pages of a document, each folder with its meta file after its pages. */
-  function createFiles(id: string, document: Doc, options: Options): SourceFile<Config>[] {
-    const { meta = false } = options;
-    const { folderStyle = "folder" } = typeof meta === "object" ? meta : {};
+  function createPageFiles(id: string, document: Doc, list: PageEntry[]): SourceFile<Config>[] {
     const files: SourceFile<Config>[] = [];
 
     // A generated page has no translations, so every language shares the files, with the locale `$`.
-    (function scan(list: PageEntry[], parent?: PageEntry) {
+    (function scan(list: PageEntry[]) {
       for (const entry of list) {
         if ("entries" in entry) {
-          scan(entry.entries, entry);
+          scan(entry.entries);
           continue;
         }
 
@@ -280,25 +261,52 @@ export function createAPIDocuments<
         const pageData = { ...data, [pageKey]: ref };
         files.push({ type: "page", path: entry.path, data: pageData, locale: "$" });
       }
-      if (!meta) return;
+    })(list);
 
-      // The `pages` of the meta file in the folder of `parent`.
-      const pages: string[] = [];
+    return files;
+  }
+
+  function createMetaFiles(documents: PageEntry[][], options: Options): SourceFile<Config>[] {
+    const { meta = false } = options;
+    if (!meta) return [];
+
+    const { folderStyle = "folder" } = typeof meta === "object" ? meta : {};
+    const folders = new Map<string, { group?: PageEntry; entries: Map<string, PageEntry> }>();
+
+    function scan(list: PageEntry[], group?: PageEntry) {
+      const dir = group?.path ?? "";
+      let folder = folders.get(dir);
+      if (!folder) {
+        folder = { group, entries: new Map() };
+        folders.set(dir, folder);
+      }
+
       for (const entry of list) {
-        const relativePath = parent ? entry.path.slice(parent.path.length + 1) : entry.path;
+        if (!folder.entries.has(entry.path)) folder.entries.set(entry.path, entry);
+        if ("entries" in entry) scan(entry.entries, entry);
+      }
+    }
+
+    for (const list of documents) scan(list);
+
+    const files: SourceFile<Config>[] = [];
+    for (const [dir, { group, entries }] of folders) {
+      const pages: string[] = [];
+      for (const entry of entries.values()) {
+        const relativePath = dir ? entry.path.slice(dir.length + 1) : entry.path;
         if (entry.type !== "group") pages.push(relativePath.replace(/\.[^./]*$/, ""));
         else if (folderStyle === "folder") pages.push(relativePath);
         else pages.push(`---${entry.info.title}---`, `...${relativePath}`);
       }
-      if (pages.length === 0) return;
+      if (pages.length === 0) continue;
 
       files.push({
         type: "meta",
-        path: parent ? `${parent.path}/meta.json` : "meta.json",
-        data: { title: parent?.info.title, description: parent?.info.description, pages },
+        path: dir ? `${dir}/meta.json` : "meta.json",
+        data: { title: group?.info.title, description: group?.info.description, pages },
         locale: "$",
       });
-    })(config.entries(id, document, options));
+    }
 
     return files;
   }
@@ -312,34 +320,47 @@ export function createAPIDocuments<
         baseDir: options.baseDir,
         render: "static",
         async files() {
-          const docs = Object.entries(await getAll());
-          return docs.flatMap(([id, document]) => createFiles(id, document, options));
+          const documents: PageEntry[][] = [];
+          const files: SourceFile<Config>[] = [];
+          for (const [id, document] of Object.entries(await getAll())) {
+            const list = config.entries(id, document, options);
+            documents.push(list);
+            files.push(...createPageFiles(id, document, list));
+          }
+
+          files.push(...createMetaFiles(documents, options));
+          return files;
         },
       };
     },
     dynamicSource({ staleTime, ...rest } = {} as Options) {
       const options = rest as Options;
-      /** The files of the last read of each document, which it keeps while the document is the same. */
-      const last = new Map<string, { key: string; files: SourceFile<Config>[] }>();
+      const last = new Map<
+        string,
+        { key: string; entries: PageEntry[]; files: SourceFile<Config>[] }
+      >();
 
       return {
         baseDir: options.baseDir,
         staleTime,
-        // Each read, after `staleTime` or `revalidateLoader()`, loads the documents again, which `get()` gives too.
         async files() {
           loaded = createCache(cacheOptions);
           loadedAll = createCache(cacheOptions);
+          const documents: PageEntry[][] = [];
           const files: SourceFile<Config>[] = [];
           for (const [id, doc] of Object.entries(await getAll())) {
             const text = key(doc);
             let read = last.get(id);
             if (read?.key !== text) {
-              read = { key: text, files: createFiles(id, doc, options) };
+              const list = config.entries(id, doc, options);
+              read = { key: text, entries: list, files: createPageFiles(id, doc, list) };
               last.set(id, read);
             }
+            documents.push(read.entries);
             files.push(...read.files);
           }
 
+          files.push(...createMetaFiles(documents, options));
           return files;
         },
       };

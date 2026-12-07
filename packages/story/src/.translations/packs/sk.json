@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 položka",
+  "Add Item(story arguments form)": "Pridať položku",
+  "Back(story controls)": "Späť",
+  "Breadcrumb(story controls)": "Drobčeková navigácia",
+  "Encountered error when rendering the component.(story error boundary)": "Pri vykresľovaní komponentu sa vyskytla chyba.",
+  "Enter value(story arguments form)": "Zadajte hodnotu",
+  "Fullscreen(story controls)": "Celá obrazovka",
+  "Not set(story arguments form)": "Nenastavené",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Odstrániť položku",
+  "Remove(story arguments form)": "Odstrániť",
+  "Reset(story controls)": "Obnoviť",
+  "Reset(story error boundary)": "Obnoviť",
+  "Select(story arguments form)": "Vybrať",
+  "Show Property(story arguments form)": "Zobraziť vlastnosť",
+  "Switch Field(story controls)": "Prepnúť pole",
+  "Type(story arguments form)": "Typ",
+  "Unset(story arguments form)": "Zrušiť nastavenie",
+  "Variant(story controls)": "Variant",
+  "{count} items(story arguments form)": "Počet položiek: {count}"
+}

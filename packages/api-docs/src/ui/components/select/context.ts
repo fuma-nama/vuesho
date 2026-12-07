@@ -6,7 +6,6 @@ export interface SelectItemData {
   label: string | Component;
 }
 
-/** `items` and the value of the root, which `SelectValue` reads as `<Select.Value />` of Base UI does. */
 export interface SelectContextType {
   items: Readonly<Ref<readonly SelectItemData[] | undefined>>;
   value: Readonly<Ref<unknown>>;

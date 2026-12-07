@@ -3,16 +3,10 @@ import type { TOCEntry, TOCTitleNode } from "../site/types";
 
 type ComponentNode = Extract<TOCTitleNode, { type: "component" }>;
 
-/** A name without a component renders its content, as Fumadocs renders a missing component. */
 const Content: Component = (_, { slots }) => slots.default?.();
 
-/** The components of the tables of contents of pages, by the nodes that name them. */
 const ofPages = new WeakMap<ComponentNode, Component>();
 
-/**
- * Gives the components of the table of contents of a page those of `components`, which the module of a compiled page
- * exports: its own imports and the components of the pages of its collection.
- */
 export function setTocComponents(
   toc: readonly TOCEntry[],
   components: Readonly<Record<string, unknown>>,
@@ -22,11 +16,11 @@ export function setTocComponents(
       if (typeof node === "string") continue;
 
       if (node.type === "component") {
-        // A name like `Tabs.Tab` is a member of an export.
         let component: unknown = components;
 
-        for (const part of node.name.split("."))
+        for (const part of node.name.split(".")) {
           component = (component as Record<string, unknown> | undefined)?.[part];
+        }
 
         ofPages.set(node, (component as Component | undefined) ?? Content);
       }

@@ -5,7 +5,6 @@ import { buttonVariants } from "../../../components/ui/button";
 import { useTranslations } from "../../../translate";
 import { cn } from "cn";
 
-// The other attributes reach the `<a>`.
 const props = defineProps<
   { class?: HTMLAttributes["class"] } & /* @vue-ignore */ AnchorHTMLAttributes
 >();

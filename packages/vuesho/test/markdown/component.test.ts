@@ -7,10 +7,6 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { compileComponent } from "../../src/markdown/vite/component";
 
-// A generated component compiles with `compileScript` and `compileTemplate`, and renders as Vue renders an SFC. A build
-// inlines its template into `setup()`, and development keeps a separate render function.
-
-// Each test writes its modules into a folder of its own under the temporary folder.
 let dir: string;
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), "vuesho-component-"));
@@ -50,7 +46,6 @@ for (const isProd of [true, false]) {
   test(`the browser's module renders the component in ${mode}`, async () => {
     const { code } = compileComponent(page, { ...options, isProd, ssr: false });
     const mod = await load(code, `client-${isProd}.mjs`);
-    // The server renders a component without a server render function from its virtual DOM.
     expect(await renderToString(createSSRApp({ render: () => h(mod.default) }))).toBe(html);
   });
 
@@ -79,7 +74,6 @@ test("a scoped style among its scripts scopes the template, and `v-bind()` of a 
   };
   const mod = await load(compileComponent(scoped, { ...options, ssr: true }).code, "scoped.mjs");
   const html = await renderToString(createSSRApp({ render: () => h(mod.default) }));
-  // In production, `compileStyle` names the variable with a hash.
   expect(html).toMatch(/^<p style="--v\w+:red;" data-v-abcd1234>Red<\/p>$/);
   const { code } = compileComponent(scoped, { ...options, ssr: false });
   expect(code).toContain("__scopeId");

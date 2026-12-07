@@ -1,28 +1,32 @@
-// Ported from `packages/openapi/src/playground/auth.tsx` of Fumadocs at `fumadocs-openapi@12.6.7`.
+// Ported from `packages/openapi/src/playground/auth.tsx` of Fumadocs.
 
 import {
   computed,
-  h,
   onMounted,
   shallowRef,
   toRaw,
   toValue,
   watch,
-  type Component,
-  type FunctionalComponent,
   type MaybeRefOrGetter,
   type Ref,
 } from "vue";
-import type { JsonSchema } from "@vuesho/api-docs/json-schema";
-import { DataEngine, objectGet, useListener, type FieldKey, type Stf } from "@vuesho/stf";
+import { DataEngine, objectGet, useListener, type Stf } from "@vuesho/stf";
 import { useOpenAPI, type OpenAPIRuntime } from "../client/create-page";
 import { useOperation } from "../client/operation";
 import { useServer } from "../client/use-server";
 import type { RawRequestData } from "../requests";
 import { oauthPageKey, oauthReturnedKey } from "../route";
-import type { OAuthFlows, OperationObject, SecuritySchemeObject } from "../types";
+import type { OAuthFlows, SecuritySchemeObject } from "../types";
+import {
+  createAuthFields,
+  getRequirements,
+  mask,
+  selectInitialRequirement,
+  type AuthField,
+  type AuthFieldsOptions,
+  type AuthRequirement,
+} from "./auth-fields";
 
-/** The URL that requests `url` through the proxy at `proxyUrl`, as `createBrowserFetcher()` does. */
 function proxied(url: string, proxyUrl?: string): string {
   if (!proxyUrl) return url;
   const out = new URL(proxyUrl, document.baseURI);
@@ -36,24 +40,17 @@ interface OAuthClient {
   client_auth: NonNullable<OAuthFlowInput["clientAuth"]>;
 }
 
-/** The data of an `implicit` or `authorizationCode` flow that left the page. */
 interface OAuthFlowData extends OAuthClient {
   state: string;
   redirect_uri: string;
   token_url?: string;
-  /** The PKCE code verifier of `authorizationCode`. */
   code_verifier?: string;
 }
 
-/** A flow that left the page, kept in `sessionStorage` until it returns. */
 interface PendingFlow {
-  /** The name of the security scheme. */
   scheme: string;
-  /** Where the flow started, like an operation. */
   origin?: string;
-  /** The data the flow left the page with. */
   data: unknown;
-  /** An OAuth flow started without `redirect`, which the page finishes. */
   oauth?: true;
 }
 
@@ -61,7 +58,6 @@ const pendingFlowKey = "vuesho-openapi-flow";
 
 function leavePage(url: string | URL, flow: PendingFlow, redirectUrl?: string) {
   sessionStorage.setItem(pendingFlowKey, JSON.stringify(flow));
-  // The OAuth page of the site sends users back to this path.
   if (redirectUrl) sessionStorage.setItem(oauthPageKey, window.location.pathname);
   window.location.replace(url);
 }
@@ -169,12 +165,10 @@ export async function requestOAuthToken(
     const data: OAuthFlowData = {
       ...client,
       state: crypto.getRandomValues(new Uint32Array(4)).join(""),
-      // A redirect URI can't have a fragment.
       redirect_uri: new URL(redirectUrl ?? window.location.pathname, window.location.origin).href,
       token_url: "tokenUrl" in flow ? endpoint(flow.tokenUrl!) : undefined,
     };
 
-    // The params of `authorizationUrl`, like `audience`, are kept.
     const url = new URL(flow.authorizationUrl!, serverUrl);
     url.searchParams.set("response_type", type === "implicit" ? "token" : "code");
     url.searchParams.set("client_id", clientId);
@@ -182,7 +176,6 @@ export async function requestOAuthToken(
     url.searchParams.set("scope", scope);
     url.searchParams.set("state", data.state);
     if (type === "authorizationCode") {
-      // PKCE, as RFC 7636 describes.
       data.code_verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
       const challenge = await crypto.subtle.digest(
         "SHA-256",
@@ -214,7 +207,6 @@ export async function requestOAuthToken(
       verificationUriComplete: device.verification_uri_complete,
     });
 
-    // Poll until users finish, as section 3.5 of RFC 8628 describes.
     const body = new URLSearchParams({
       grant_type: "urn:ietf:params:oauth:grant-type:device_code",
       device_code: device.device_code,
@@ -222,7 +214,6 @@ export async function requestOAuthToken(
     const expiresAt = Date.now() + device.expires_in * 1000;
     let interval = (device.interval ?? 5) * 1000;
     while (Date.now() < expiresAt) {
-      // The wait ends early when the flow is cancelled, and the request then rejects right away.
       await new Promise((resolve) => {
         setTimeout(resolve, interval);
         signal?.addEventListener("abort", resolve);
@@ -258,7 +249,6 @@ export async function requestOAuthToken(
 export function finishOAuthFlow(url: URL, data: unknown): Promise<string> | string | undefined {
   const flow = data as OAuthFlowData;
   const hash = new URLSearchParams(url.hash.slice(1));
-  // Only the flow started in this tab is accepted, and `implicit` returns in the hash.
   let params: URLSearchParams;
   if (url.searchParams.get("state") === flow.state) params = url.searchParams;
   else if (hash.get("state") === flow.state) params = hash;
@@ -282,7 +272,6 @@ export function finishOAuthFlow(url: URL, data: unknown): Promise<string> | stri
   if (token) return `${params.get("token_type") ?? "Bearer"} ${token}`;
 }
 
-/** The `error` code of an OAuth 2.0 endpoint becomes the cause. */
 function oauthError(error: string, description?: string | null): Error {
   return new Error(description ? `${error}: ${description}` : error, { cause: error });
 }
@@ -341,9 +330,6 @@ export type OpenIdConnectFlows =
 
 const discovered = new Map<string, Promise<OpenIdConnectFlows>>();
 
-/**
- * Discovers the OAuth 2.0 flows of an OpenID Connect configuration, once per configuration.
- */
 function discoverOAuthFlows(configUrl: string, serverUrl: string): Promise<OpenIdConnectFlows> {
   const url = new URL(configUrl, serverUrl).href;
   let result = discovered.get(url);
@@ -363,24 +349,26 @@ function discoverOAuthFlows(configUrl: string, serverUrl: string): Promise<OpenI
     const authorizationUrl = resolve(config.authorization_endpoint);
     const tokenUrl = resolve(config.token_endpoint);
     const deviceAuthorizationUrl = resolve(config.device_authorization_endpoint);
-    // This is the default of OpenID Connect Discovery.
     const grants = new Set(config.grant_types_supported ?? ["authorization_code", "implicit"]);
     const scopes: Record<string, string> = {};
     for (const scope of config.scopes_supported ?? []) scopes[scope] = "";
 
     const flows: OAuthFlows = {};
-    if (authorizationUrl && tokenUrl && grants.has("authorization_code"))
+    if (authorizationUrl && tokenUrl && grants.has("authorization_code")) {
       flows.authorizationCode = { authorizationUrl, tokenUrl, scopes };
+    }
     if (authorizationUrl && grants.has("implicit")) flows.implicit = { authorizationUrl, scopes };
     if (tokenUrl && grants.has("password")) flows.password = { tokenUrl, scopes };
-    if (tokenUrl && grants.has("client_credentials"))
+    if (tokenUrl && grants.has("client_credentials")) {
       flows.clientCredentials = { tokenUrl, scopes };
+    }
     if (
       deviceAuthorizationUrl &&
       tokenUrl &&
       grants.has("urn:ietf:params:oauth:grant-type:device_code")
-    )
+    ) {
       flows.deviceAuthorization = { deviceAuthorizationUrl, tokenUrl, scopes };
+    }
     return { flows };
   });
   result = result.catch((error: unknown) => ({ error }));
@@ -430,7 +418,6 @@ export function useAuthRedirect(
   const { returned } = usePlaygroundAuth();
   const origin = () => `${operation.value.method} ${operation.value.path}`;
 
-  // `onReturn` gets the flow once, which ends it.
   watch(
     returned,
     (flow) => {
@@ -469,27 +456,29 @@ interface ReturnedFlow extends PendingFlow {
   url: URL;
 }
 
-/** The flow that returned to the page, until it is handled. It is taken out of `sessionStorage` once read. */
 let returnedFlow: ReturnedFlow | null | undefined;
 
 function getReturnedFlow(): ReturnedFlow | undefined {
   if (returnedFlow === undefined) {
-    const stored = sessionStorage.getItem(pendingFlowKey);
-    // A flow through the OAuth page of the site returned to the URL it stored; any other returned to this page.
-    const returnedUrl = sessionStorage.getItem(oauthReturnedKey);
-    sessionStorage.removeItem(pendingFlowKey);
-    sessionStorage.removeItem(oauthReturnedKey);
-    returnedFlow = stored
-      ? {
-          ...(JSON.parse(stored) as PendingFlow),
-          url: new URL(returnedUrl ?? window.location.href),
-        }
-      : null;
+    try {
+      const stored = sessionStorage.getItem(pendingFlowKey);
+      const returnedUrl = sessionStorage.getItem(oauthReturnedKey);
+      sessionStorage.removeItem(pendingFlowKey);
+      sessionStorage.removeItem(oauthReturnedKey);
+      returnedFlow = stored
+        ? {
+            ...(JSON.parse(stored) as PendingFlow),
+            url: new URL(returnedUrl ?? window.location.href),
+          }
+        : null;
+    } catch {
+      // With blocked storage, no flow could leave the page.
+      returnedFlow = null;
+    }
   }
   return returnedFlow ?? undefined;
 }
 
-/** Marks the returned flow as handled, and gives `false` when it already was. */
 function endReturnedFlow(flow: ReturnedFlow): boolean {
   if (returnedFlow !== flow) return false;
   returnedFlow = null;
@@ -523,12 +512,10 @@ export interface PlaygroundAuthState {
   origin: Readonly<Ref<string | undefined>>;
 }
 
-/** The first playground of a page creates its auth, which the others share. */
 class PageAuth {
   readonly stf: Stf = { dataEngine: new DataEngine({ auth: {} }) };
   readonly state = shallowRef<OAuthFlowState>({ isLoading: false, store: {} });
 
-  /** Once a playground is mounted, the page finishes the OAuth flows started without `redirect`. */
   start() {
     const returned = getReturnedFlow();
     if (returned?.oauth && !finishing.has(returned)) {
@@ -542,7 +529,6 @@ class PageAuth {
     try {
       const result = finishOAuthFlow(flow.url, flow.data);
       if (result !== undefined) window.history.replaceState(null, "", window.location.pathname);
-      // Users may come back without finishing the flow.
       const token = await result;
       const store: OAuthFlowState["store"] = {};
       if (token !== undefined) {
@@ -575,7 +561,6 @@ export function usePlaygroundAuth(): PlaygroundAuthState {
     pages.set(runtime, page);
   }
   const { state } = page;
-  // The server and hydration render without the returned flow.
   const returned = shallowRef<ReturnedFlow>();
   onMounted(() => {
     returned.value = getReturnedFlow();
@@ -590,146 +575,6 @@ export function usePlaygroundAuth(): PlaygroundAuthState {
     returned,
     origin: computed(() => returned.value?.origin),
   };
-}
-
-export interface AuthRequirement {
-  /** The ID of the security scheme. */
-  id: string;
-  scopes: string[];
-  scheme: SecuritySchemeObject;
-}
-
-/**
- * How the playground handles a security scheme: its rows, and how its value authorizes requests. An option left out
- * comes from the next provider of the scheme, and then from the built-in one.
- */
-export interface AuthProvider {
-  /** The ID of the security schemes it handles, or a function. Without it, the provider handles every scheme. */
-  on?: string | ((item: AuthRequirement) => boolean);
-  /** The component of the rows of the field. */
-  render?: Component<AuthRenderProps>;
-  /** Writes the value into the request data, for sending and for code usages. */
-  onRequest?: (data: RawRequestData, value: unknown, field: AuthField) => void;
-}
-
-export interface AuthRenderProps {
-  field: AuthField;
-  /**
-   * A row that edits the value, or its property at `path`. `start` is also a slot of the same name, and the slot `end`
-   * goes after the input, like a button that fills the value.
-   */
-  Value: Component<{
-    name: string;
-    type?: string;
-    description?: string;
-    /** A secret string by default, entered in a password input. */
-    schema?: Exclude<JsonSchema, boolean>;
-    path?: string;
-    /** A fixed text before the input, like the scheme of a token. */
-    start?: string;
-  }>;
-  /** A row that opens `component` in a panel. `title` is also a slot of the same name. */
-  Panel: Component<{ title?: string; component: Component<AuthPanelProps> }>;
-}
-
-export interface AuthPanelProps {
-  field: AuthField;
-  /** Goes back to the request. */
-  close: () => void;
-}
-
-export interface AuthField {
-  schemeId: string;
-  scheme: SecuritySchemeObject;
-  scopes: string[];
-  /** The field that holds its value, in the auth values of the page. */
-  fieldName: FieldKey;
-  /** The `sessionStorage` key of its value, which is kept while the tab is open. */
-  storageKey: string;
-  defaultValue: unknown;
-  provider: AuthProvider;
-}
-
-const BasicRows: FunctionalComponent<AuthRenderProps> = ({ field, Value }) => [
-  h(Value, {
-    name: "username",
-    type: "basic",
-    description: field.scheme.description,
-    path: "username",
-    schema: { type: "string" },
-  }),
-  h(Value, { name: "password", path: "password" }),
-];
-
-const ApiKeyRow: FunctionalComponent<AuthRenderProps> = ({ field: { scheme }, Value }) =>
-  scheme.type === "apiKey"
-    ? h(Value, { name: scheme.name!, type: scheme.in, description: scheme.description })
-    : null;
-
-const BearerRow: FunctionalComponent<AuthRenderProps> = ({ field: { scheme }, Value }) =>
-  h(Value, {
-    name: "Authorization",
-    type: "header",
-    start: getAuthScheme(scheme),
-    description: scheme.description,
-  });
-
-const builtinProviders: AuthProvider[] = [
-  {
-    on: ({ scheme }) => scheme.type === "http" && scheme.scheme?.toLowerCase() === "basic",
-    render: BasicRows,
-    onRequest(data, value) {
-      const { username, password } = value as Record<string, string>;
-      data.header.Authorization = `Basic ${btoa(`${username}:${password}`)}`;
-    },
-  },
-  {
-    on: ({ scheme }) => scheme.type === "apiKey",
-    render: ApiKeyRow,
-    onRequest(data, value, { scheme }) {
-      if (scheme.type === "apiKey") data[scheme.in as "header"][scheme.name!] = value;
-    },
-  },
-  {
-    // The browser presents its client certificate instead.
-    on: ({ scheme }) => scheme.type === "mutualTLS",
-    render: () => null,
-    onRequest() {},
-  },
-  {
-    render: BearerRow,
-    onRequest(data, value, { scheme }) {
-      const token = value as string;
-      // Readers paste whole header values too, like `Bearer <token>`.
-      data.header.Authorization = token.includes(" ") ? token : `${getAuthScheme(scheme)} ${token}`;
-    },
-  },
-];
-
-function findProvider(providers: AuthProvider[] = [], item: AuthRequirement): AuthProvider {
-  const match = ({ on }: AuthProvider) => {
-    if (on === undefined) return true;
-    return typeof on === "string" ? on === item.id : on(item);
-  };
-  let provider = builtinProviders.find(match)!;
-
-  for (let i = providers.length - 1; i >= 0; i--) {
-    if (match(providers[i])) provider = { ...provider, ...providers[i] };
-  }
-  return provider;
-}
-
-function getDefaultValue(scheme: SecuritySchemeObject): unknown {
-  if (scheme.type === "mutualTLS") return null;
-  if (scheme.type === "http" && scheme.scheme?.toLowerCase() === "basic")
-    return { username: "", password: "" };
-  return "";
-}
-
-/** Gives the scheme of the `Authorization` header, like `Bearer`. */
-function getAuthScheme(scheme: SecuritySchemeObject): string {
-  if (scheme.type !== "http" || !scheme.scheme) return "Bearer";
-  return `${scheme.scheme[0].toUpperCase()}${scheme.scheme.slice(1)}`;
 }
 
 export interface AuthFields {
@@ -750,17 +595,6 @@ export interface AuthFields {
   init: () => () => void;
 }
 
-export interface AuthFieldsOptions {
-  /** The operation to authorize. Defaults to the security of the document. */
-  operation?: OperationObject;
-
-  /** Providers that handle security schemes, before the built-in providers. */
-  providers?: AuthProvider[];
-
-  /** Changes the generated fields, like their default values. */
-  transform?: (fields: AuthField[]) => AuthField[];
-}
-
 /**
  * Gives the auth fields of an API playground: the values it stores, and the request data they encode into.
  */
@@ -771,54 +605,24 @@ export function useAuthFields(
   const page = usePlaygroundAuth().stf.dataEngine;
   const runtime = useOpenAPI();
 
-  const requirements = computed<AuthRequirement[][]>(() => {
-    const { dereferenced, resolve } = runtime.value.doc;
-    const schemes = dereferenced.components?.securitySchemes;
-    const out: AuthRequirement[][] = [];
-    if (!schemes) return out;
-
-    for (const map of toValue(options).operation?.security ?? dereferenced.security ?? []) {
-      const list: AuthRequirement[] = [];
-
-      for (const [id, scopes] of Object.entries(map)) {
-        const scheme = resolve(schemes[id]);
-        if (scheme) list.push({ id, scopes, scheme });
-      }
-
-      if (list.length > 0) out.push(list);
-    }
-
-    return out;
-  });
+  const requirements = computed(() =>
+    getRequirements(runtime.value.doc, toValue(options).operation),
+  );
 
   const selected = shallowRef(selectInitialRequirement(requirements.value));
-  // A new list of requirements selects again.
   watch(requirements, (list) => {
     selected.value = selectInitialRequirement(list);
   });
 
-  const fields = computed<AuthField[]>(() => {
-    const requirement = selected.value === -1 ? null : requirements.value[selected.value];
-    if (!requirement) return [];
-    const { providers, transform } = toValue(options);
-    const { storageKeyPrefix } = runtime.value;
+  const fields = computed(() =>
+    createAuthFields(
+      requirements.value[selected.value],
+      runtime.value.storageKeyPrefix,
+      toValue(options),
+    ),
+  );
 
-    const out = requirement.map((item): AuthField => ({
-      schemeId: item.id,
-      scheme: item.scheme,
-      scopes: item.scopes,
-      fieldName: ["auth", item.id],
-      storageKey: `${storageKeyPrefix}auth-${item.id}`,
-      defaultValue: getDefaultValue(item.scheme),
-      provider: findProvider(providers, item),
-    }));
-
-    return transform ? transform(out) : out;
-  });
-
-  // The values of the fields are kept for the session. The source writes only the fields under the key that changed,
-  // which `useListener` of `@vuesho/stf` doesn't give, so a change of an auth field writes every selected field again.
-  // The other fields of the form, like the body, don't.
+  // The source writes only the fields under the key that changed, which `useListener` of `@vuesho/stf` doesn't give.
   useListener({
     stf: page,
     field: ["auth"],
@@ -826,7 +630,11 @@ export function useAuthFields(
       for (const field of fields.value) {
         const value = page.get(field.fieldName);
 
-        if (value != null) sessionStorage.setItem(field.storageKey, JSON.stringify(value));
+        try {
+          if (value != null) sessionStorage.setItem(field.storageKey, JSON.stringify(value));
+        } catch {
+          // With blocked storage, the value lasts until the page reloads.
+        }
       }
     },
   });
@@ -843,15 +651,12 @@ export function useAuthFields(
       const auth = toRaw(page.get(["auth"])) ?? {};
       const cloned = structuredClone({
         ...values,
-        auth: masked
-          ? JSON.parse(JSON.stringify(auth), (_, v) =>
-              typeof v === "string" && v ? "********" : v,
-            )
-          : auth,
+        auth: masked ? mask(auth) : auth,
       });
       const data = cloned as unknown as RawRequestData & { auth?: unknown };
-      for (const field of fields.value)
+      for (const field of fields.value) {
         field.provider.onRequest!(data, objectGet(data, field.fieldName), field);
+      }
 
       delete data.auth;
       return cloned;
@@ -859,21 +664,18 @@ export function useAuthFields(
     init() {
       for (const field of fields.value) {
         page.init(field.fieldName, () => {
-          const stored = sessionStorage.getItem(field.storageKey);
-          const parsed: unknown = stored ? JSON.parse(stored) : undefined;
-          return typeof parsed === typeof field.defaultValue ? parsed : field.defaultValue;
+          try {
+            const stored = sessionStorage.getItem(field.storageKey);
+            const parsed: unknown = stored ? JSON.parse(stored) : undefined;
+            if (typeof parsed === typeof field.defaultValue) return parsed;
+          } catch {
+            // Blocked storage or a malformed value.
+          }
+          return field.defaultValue;
         });
       }
 
       return () => {};
     },
   };
-}
-
-/** Selects the first requirement without deprecated schemes, or `-1` without requirements. */
-function selectInitialRequirement(requirements: AuthRequirement[][]): number {
-  if (requirements.length === 0) return -1;
-  const idx = requirements.findIndex((req) => req.every((item) => !item.scheme.deprecated));
-
-  return idx !== -1 ? idx : 0;
 }

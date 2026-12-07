@@ -193,7 +193,6 @@ describe("messages", () => {
     const headers = applyTraits(doc.message).headers as {
       properties: { child: unknown };
     };
-    // It stops at the schema being merged.
     expect(headers.properties.child).toBe(doc.components.schemas.B);
   });
 });

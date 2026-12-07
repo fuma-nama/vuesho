@@ -1,4 +1,4 @@
-// Ported from `packages/graphql/src/type-docs.tsx` of Fumadocs at `@fumadocs/graphql@0.5.3`.
+// Ported from `packages/graphql/src/type-docs.tsx` of Fumadocs.
 
 import {
   computed,
@@ -100,10 +100,11 @@ export const TypeProvider = defineComponent({
 /** Gives the named type of the `<TypeProvider>` it is called under. */
 export function useNamedType(): Readonly<Ref<NamedTypeInfo>> {
   const ctx = inject(TypeKey, null);
-  if (!ctx)
+  if (!ctx) {
     throw new Error(
       "[Vuesho] `useNamedType()` is called outside `<TypeProvider>`: call it in a component under it.",
     );
+  }
 
   return ctx;
 }

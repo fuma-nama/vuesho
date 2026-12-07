@@ -1,20 +1,3 @@
-// Builds each site of the benchmark with its tool, one build at a time, and records each run as a line of JSON. See
-// README.md for how to run it.
-//
-//   node scripts/bench/run.ts --sites <sites> [--runs 5] [--only <site>,…] [--label <name>] [--max-busy 6]
-//
-// `--only` takes the names of folders of `<sites>`, so a copy of a site with a change, whose name ends with the name of
-// its tool like `vitest-nolinks-vuesho`, runs beside the others.
-//   node scripts/bench/run.ts --sites <sites> --summary [--label <name>]
-//   node scripts/bench/run.ts --sites <sites> --weights [--only <site>,…]
-//
-// The series of one site, named by the start of their folders' names like `vitest`, run in rounds: each series builds
-// once to warm the caches of the system, and that run is discarded, then each round builds every series once, so the
-// runs of the two tools alternate and a change of the machine during a session falls on both. Every run waits until
-// the other processes of the machine use at most `--max-busy` cores, and a run during which they used more is recorded
-// as contended, left out of the summary, and redone. Each run removes the output and the caches of the build first,
-// then records the wall time, the CPU time of the build and its child processes, the peak resident memory of its largest
-// process, the peak of each Node process and thread, the size of the output, and the cores the other processes used.
 import { spawnSync } from "node:child_process";
 import {
   appendFileSync,
@@ -52,15 +35,10 @@ if (!args.sites) {
 const SITES = path.resolve(args.sites);
 const RESULTS = path.resolve(args.results ?? path.join(SITES, "results.jsonl"));
 
-/** How a tool builds a site, from the folder of the site. */
 interface Tool {
-  /** The script that `node` runs, relative to the site's folder, and its arguments. */
   command: [script: string, ...args: string[]];
-  /** The folder the command runs in, relative to the site's folder. */
   cwd?: string;
-  /** The folders of the output and of the caches of the build, removed before each run. */
   clean: string[];
-  /** The folder of the built site. */
   output: string;
 }
 
@@ -81,25 +59,22 @@ const TOOLS: Record<string, Tool> = {
     // Run from `docs`, as the Vitest and tsdown docs' own scripts do: the Twoslash and UnoCSS configs of the tsdown
     // docs read files relative to it.
     cwd: "docs",
-    // A VitePress site's `node_modules` is its docs' install, which every run shares, so only the docs' cache and
-    // output are removed.
     clean: ["docs/.vitepress/cache", "docs/.vitepress/dist"],
     output: "docs/.vitepress/dist",
   },
 };
 const SERIES = ["vitest-vitepress", "vitest-vuesho", "fumadocs-vitepress", "fumadocs-vuesho"];
 const toolOf = (series: string) => series.split("-").at(-1)!;
+const siteOf = (series: string) => series.slice(0, series.lastIndexOf("-"));
+const docsOf = (series: string) => series.split("-")[0]!;
 
-/** What `time` of the system reports of a process. */
 interface Usage {
   userS: number;
   sysS: number;
   maxRssMB: number;
-  /** Only on macOS. */
   footprintMB?: number;
 }
 
-/** The resources a process used, as `time` of the system prints them on macOS (`-l`) or Linux (`-v`). */
 const TIME: { args: string[]; read: (text: string) => Usage } =
   process.platform === "darwin"
     ? {
@@ -121,7 +96,6 @@ const TIME: { args: string[]; read: (text: string) => Usage } =
       };
 const number = (text: string, pattern: RegExp) => Number(pattern.exec(text)?.[1] ?? Number.NaN);
 
-/** The size of the files of a folder, and the number of its HTML files. */
 function sizeOf(dir: string): { bytes: number; html: number } {
   let bytes = 0;
   let html = 0;
@@ -140,11 +114,9 @@ function sizeOf(dir: string): { bytes: number; html: number } {
   return { bytes, html };
 }
 
-/** The CPU time that every core of the machine has spent busy since it started, in ms. */
 const busyMs = () =>
   os.cpus().reduce((sum, { times }) => sum + times.user + times.nice + times.sys + times.irq, 0);
 
-/** Waits until the machine's cores, with nothing of the benchmark running, are busy at most `--max-busy` on average over a second. */
 async function waitForQuiet(): Promise<number> {
   const until = Date.now() + Number(args["wait-minutes"]) * 60_000;
   while (true) {
@@ -165,7 +137,6 @@ async function waitForQuiet(): Promise<number> {
   }
 }
 
-/** The peaks of a Node process or thread of a build, as `heapwatch.ts` writes them: the memory in MB. */
 interface Peak {
   pid: number;
   threadId: number;
@@ -174,7 +145,6 @@ interface Peak {
   rss: number;
 }
 
-/** A run, as a line of the results. */
 interface Row extends Usage {
   label: string;
   series: string;
@@ -192,11 +162,9 @@ interface Row extends Usage {
   contended: boolean;
   node: string;
   at: string;
-  /** The first lines of the output of a failed build that name an error. */
   error?: string;
 }
 
-/** One full build of a site, measured. */
 function build(series: string, run: number, warmup: boolean, quiet: number): Row {
   const site = path.join(SITES, series);
   const tool = TOOLS[toolOf(series)]!;
@@ -229,14 +197,14 @@ function build(series: string, run: number, warmup: boolean, quiet: number): Row
   );
   rmSync(watch, { recursive: true, force: true });
   const processes = new Map<number, number>();
-  for (const peak of peaks)
+  for (const peak of peaks) {
     processes.set(peak.pid, Math.max(processes.get(peak.pid) ?? 0, peak.rss));
+  }
   const main = peaks.find(
     (peak) => peak.threadId === 0 && peak.argv?.[0]?.endsWith(tool.command[0]),
   );
   const output = sizeOf(path.join(site, tool.output));
   const time = TIME.read(stderr);
-  // What the other processes of the machine used while the build ran, in cores: its CPU time is the build's own.
   const otherCores = (busyS - time.userS - time.sysS) / wallS;
   const row: Row = {
     label: args.label,
@@ -246,7 +214,6 @@ function build(series: string, run: number, warmup: boolean, quiet: number): Row
     exit: result.status,
     wallS,
     ...time,
-    // The peaks of the processes add up to more than the build had at once, so this bounds its total.
     processes: processes.size,
     rssSumMB: [...processes.values()].reduce((sum, rss) => sum + rss, 0),
     mainHeapMB: main?.heapUsed,
@@ -279,7 +246,6 @@ const median = (values: (number | undefined)[]) => {
   return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
 };
 
-/** The measures of a run that the summary takes the medians of. */
 type Measure =
   | "wallS"
   | "userS"
@@ -291,7 +257,6 @@ type Measure =
   | "outputMB"
   | "pages";
 
-/** The medians of the runs of a series, and the range of their wall times. */
 interface Stats {
   runs: string;
   wall: number;
@@ -309,7 +274,6 @@ interface Stats {
   maxOther: number;
 }
 
-/** The medians of the measured runs of each series of a label, and the verdict of each site against the rule. */
 function summary() {
   const rows = existsSync(RESULTS)
     ? readFileSync(RESULTS, "utf8")
@@ -322,7 +286,6 @@ function summary() {
   const fixed = (value: number, digits = 1) =>
     Number.isFinite(value) ? value.toFixed(digits) : "–";
   const stats: Record<string, Stats> = {};
-  // The sites of the benchmark, then any other site that has runs of the label, like a copy with a change.
   const names = [...new Set([...SERIES, ...rows.map((row) => row.series)])];
   for (const series of names) {
     const list = rows.filter((row) => row.series === series);
@@ -358,9 +321,8 @@ function summary() {
     );
   }
   lines.push("");
-  // A verdict for each site that ran with both tools. A series is named `<site>-<tool>`.
   const sites = new Set<string>();
-  for (const series of Object.keys(stats)) sites.add(series.slice(0, series.lastIndexOf("-")));
+  for (const series of Object.keys(stats)) sites.add(siteOf(series));
   for (const site of sites) {
     const vuesho = stats[`${site}-vuesho`];
     const vitepress = stats[`${site}-vitepress`];
@@ -375,11 +337,6 @@ function summary() {
   console.log(lines.join("\n"));
 }
 
-/**
- * What the first load of each page of the output of the last build downloads, gzip: its HTML, the scripts and the data
- * it links (`<script src>`, `modulepreload` and `preload`), and its stylesheets, without fonts and images. The medians
- * over the pages.
- */
 function weights() {
   const lines = [
     "| series | pages | HTML KB | JavaScript and data KB | CSS KB | total KB |",
@@ -412,7 +369,6 @@ function weights() {
       for (const [tag] of html.matchAll(/<(?:link|script)\b[^>]*>/g)) {
         const url = /\b(?:href|src)="(\/[^"#?]*)/.exec(tag)?.[1];
         if (!url) continue;
-        // A preload is counted by what it loads, like `as="style"`, and a font or an image isn't counted.
         const rel = (/\brel="([^"]*)"/.exec(tag)?.[1] ?? "").split(/\s+/);
         const as = /\bas="([^"]*)"/.exec(tag)?.[1];
         if (rel.includes("stylesheet") || (rel.includes("preload") && as === "style")) {
@@ -443,20 +399,19 @@ if (args.weights) {
 } else if (args.summary) {
   summary();
 } else {
-  // The series of each site, by the start of their names.
-  const sites = new Map<string, string[]>();
+  const seriesByDocs = new Map<string, string[]>();
   for (const series of args.only?.split(",") ?? SERIES) {
     if (!existsSync(path.join(SITES, series))) {
       console.log(`${series}: no site, run the port scripts first`);
       continue;
     }
-    const site = series.split("-")[0]!;
-    const list = sites.get(site);
+    const docs = docsOf(series);
+    const list = seriesByDocs.get(docs);
     if (list) list.push(series);
-    else sites.set(site, [series]);
+    else seriesByDocs.set(docs, [series]);
   }
   const warmups = Number(args.warmup);
-  for (const list of sites.values()) {
+  for (const list of seriesByDocs.values()) {
     for (let run = 0; run < warmups + Number(args.runs); run++) {
       const warmup = run < warmups;
       for (const series of list) {

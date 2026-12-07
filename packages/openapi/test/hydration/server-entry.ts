@@ -1,12 +1,9 @@
-// The global setup loads this with `ssrLoadModule()`. The server of a site with the museum sends the page of a tag and
-// the value of the data route of the document, and its app renders the page without `window` and `document`.
 import { createSite } from "vuesho/config";
 import { fetchSentPage, serve } from "@vuesho/testing/serve";
 import { createContentApp, renderApps } from "@vuesho/testing/app";
 import { createOpenAPI, openapiPlugin } from "../../src";
 import { museum, openapiEntry } from "../render";
 
-/** What the server sends for the page: its content, and the values of the data routes it reads. */
 async function readPage() {
   const openapi = createOpenAPI({ input: { museum } });
   const source = await openapi.staticSource({ per: "tag" });

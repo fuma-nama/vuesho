@@ -79,7 +79,6 @@ export interface CollectionFiles {
   meta?: Record<string, unknown>;
 }
 
-/** The key of the data of a file of a dynamic path at each of its params, by their JSON. */
 export const DATA_AT = "~at";
 
 export function createCollection(read: () => CollectionFiles): Collection<SourceConfig> {
@@ -92,14 +91,20 @@ export function createCollection(read: () => CollectionFiles): Collection<Source
         if (sourceFiles) return sourceFiles;
         const { dir, absoluteDir, query, pages = { data: {}, load: {} }, meta = {} } = read();
 
-        // A key of `import.meta.glob` is `./` and the path from the folder.
         const readEntry = (key: string, value: unknown) => {
           const { [DATA_AT]: table, ...own } = value as { [DATA_AT]?: Record<string, object> };
+          const path = key.slice(2);
           const at = table
-            ? (params: Record<string, string>) => table[JSON.stringify(params)] ?? own
+            ? (params: Record<string, string>) => {
+                const found = table[JSON.stringify(params)];
+                if (found) return found;
+                throw new VueshoError(
+                  `${dir ? `${dir}/${path}` : path} has no data at the params ${JSON.stringify(params)}, which a file of another source fills: give the files of its folder to its collection.`,
+                );
+              }
             : undefined;
 
-          return { path: key.slice(2), absolutePath: `${absoluteDir}/${key.slice(2)}`, own, at };
+          return { path, absolutePath: `${absoluteDir}/${path}`, own, at };
         };
 
         const files: SourceFile[] = [];
@@ -113,7 +118,6 @@ export function createCollection(read: () => CollectionFiles): Collection<Source
             load: pages.load[key]!,
           };
 
-          // The build validated the frontmatter fields of the plugins with the collection's schema.
           const attachRef = (data: object) => {
             const attached = {
               ...data,
@@ -160,10 +164,6 @@ type PageOutput<
 > = StandardSchemaV1.InferOutput<Schema> &
   (LastModified extends true ? { lastModified?: Date } : unknown);
 
-/**
- * Creates a collection with the files that the build read for it, which `#vuesho/collections` gives by what tells it
- * from the others, the same in the build and on the server: its folder, its type and its patterns.
- */
 function defineCollection(kind: CollectionKind, options: unknown): Collection<SourceConfig> {
   const own = (options ?? {}) as DocsOptions<StandardSchemaV1, StandardSchemaV1, boolean> & {
     type?: string;
@@ -179,7 +179,6 @@ function defineCollection(kind: CollectionKind, options: unknown): Collection<So
     );
   }
 
-  // In the build's run of the config, the source of pages reads no files, while the config can still pass them on.
   if (typeof read === "string") {
     return {
       toSource: ({ baseDir } = {}) => ({
@@ -220,7 +219,6 @@ export function defineCollections<
     dir: string;
   },
 ): Collection<{ pageData: PageOutput<Page, LastModified>; metaData: MetaData }>;
-// A data file can be any object, like an author, while the source gives it as a meta file.
 export function defineCollections<
   Meta extends StandardSchemaV1<unknown, object> = StandardSchemaV1<unknown, MetaData>,
 >(

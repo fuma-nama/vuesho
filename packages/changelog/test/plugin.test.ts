@@ -4,15 +4,12 @@ import { defineI18n } from "vuesho/i18n";
 import { changelogPlugin } from "../src";
 import { serve } from "@vuesho/testing/serve";
 
-// The page of the changelog as its route answers, with the entries of the pages of its sources.
-
 const page = (path: string, data: Record<string, unknown> = {}) => ({
   type: "page" as const,
   path,
   data: { title: path.replace(/\.md$/, ""), ...data },
 });
 
-/** The pages of the sources of these tests have their content and their date in their data. */
 const content: Plugin = {
   name: "content",
   getPageBody: () => ({ html: "<p>Notes.</p>" }),
@@ -56,7 +53,6 @@ test("the page of the changelog lists the entries of its sources newest first, w
     pageData: { title: "Changelog" },
   });
   const entries = own?.kind === "view" ? (own.props.entries as { date: string }[]) : [];
-  // An entry without a date comes first, at the time of the render.
   expect(Date.parse(entries[0]!.date)).toBeGreaterThanOrEqual(before);
   expect(entries).toEqual([
     { id: "/changelog/c", title: "c", date: entries[0]!.date, versions: [], url: "/changelog/c" },
@@ -79,7 +75,6 @@ test("the page of the changelog lists the entries of its sources newest first, w
       url: "/changelog/a",
     },
   ]);
-  // The content of each entry comes with the page, by the `id` of the entry.
   const notes = { params: {}, body: { html: "<p>Notes.</p>" } };
   expect(own?.kind === "view" && own.contentOf).toEqual({
     "/changelog/a": { url: "/changelog/a", ...notes },
@@ -125,13 +120,11 @@ test("each language has its page, with the entries of that language", async () =
       : [];
   };
   expect(await urls("/en/changelog")).toEqual(["/en/changelog/a"]);
-  // A page without a translation shows the page of the default language.
   expect(await urls("/cn/changelog")).toEqual(["/cn/changelog/b", "/cn/changelog/a"]);
 });
 
 test("a page whose source gives `packages` of another shape fails, naming it", async () => {
   const get = site({}, { changelog: [page("bad.md", { packages: { vuesho: "1.0.0" } })] });
-  // The site validates the fields of the plugins in the pages of every source.
   await expect(get.content("/changelog")).rejects.toThrow(
     "bad.md doesn't match the frontmatter fields of the plugins:\n  - packages: expected an object of the versions of packages",
   );

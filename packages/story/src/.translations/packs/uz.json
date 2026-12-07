@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 ta element",
+  "Add Item(story arguments form)": "Element qo‘shish",
+  "Back(story controls)": "Orqaga",
+  "Breadcrumb(story controls)": "Navigatsiya yo‘li",
+  "Encountered error when rendering the component.(story error boundary)": "Komponentni aks ettirishda xato yuz berdi.",
+  "Enter value(story arguments form)": "Qiymat kiriting",
+  "Fullscreen(story controls)": "To‘liq ekran",
+  "Not set(story arguments form)": "Belgilanmagan",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Elementni olib tashlash",
+  "Remove(story arguments form)": "Olib tashlash",
+  "Reset(story controls)": "Asliga qaytarish",
+  "Reset(story error boundary)": "Asliga qaytarish",
+  "Select(story arguments form)": "Tanlash",
+  "Show Property(story arguments form)": "Propertyni ko‘rsatish",
+  "Switch Field(story controls)": "Maydonni almashtirish",
+  "Type(story arguments form)": "Tur",
+  "Unset(story arguments form)": "Qiymatni bekor qilish",
+  "Variant(story controls)": "Variant",
+  "{count} items(story arguments form)": "{count} ta element"
+}

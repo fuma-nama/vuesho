@@ -27,7 +27,6 @@ const cases: [RemotePattern, string, boolean][] = [
   [{ hostname: "example.com", pathname: "/avatars/*" }, "https://example.com/avatars/b.png", true],
   [{ hostname: "example.com", search: "" }, "https://example.com/a.png?v=1", false],
   [{ hostname: "example.com", search: "?v=1" }, "https://example.com/a.png?v=1", true],
-  // A label of the host ends at the host, so it can't take a path or a port.
   [
     { hostname: "example.*", pathname: "/allowed/**" },
     "https://example.com/evil/allowed/x.png",

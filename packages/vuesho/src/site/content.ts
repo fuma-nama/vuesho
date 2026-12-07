@@ -1,11 +1,14 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { createGetUrl } from "fumadocs-core/source";
 import { dynamicLoader } from "fumadocs-core/source/dynamic";
 import { parseCookies } from "h3";
 import type { I18nConfig } from "../i18n/index";
 import { serializePageTree } from "../pages/serialize";
+import { escapeSitePath } from "../routes/paths";
 import type { Context } from "./context";
 import { validatePageFields, type FrontmatterFields } from "../content/schema";
 import { VueshoError } from "./error";
+import { resolveFolderData } from "./folder-data";
 import type { AnyPlugin } from "./plugin";
 import type {
   DynamicLoader,
@@ -23,9 +26,6 @@ import type {
 // of a site's readers fit, while an audience per reader reads its sources again on most requests within the limit.
 export const AUDIENCES = 16;
 
-// The site of a request, which reads one version of the content from its start to its end, or the site whose sources
-// are being read, so a source reads it with `getSiteContext()` like its plugins. A source read during a request keeps
-// the request's fields.
 const scopes = new AsyncLocalStorage<{
   ctx: Context;
   content?: Content;
@@ -38,7 +38,6 @@ const runWithContext = <T>(ctx: Context, read: () => T) =>
 
 export const getRequestContext = (): Context | undefined => scopes.getStore()?.ctx;
 
-// The request the server is answering, with the fields of its platform, or none in the build.
 export const getCurrentRequest = () => scopes.getStore()?.request;
 
 export type LoaderInput = Partial<LoaderOptions> & {
@@ -52,7 +51,6 @@ function resolveStaleTime(source: Source, audience: string | undefined): number 
   return typeof staleTime === "function" ? staleTime({ audience }) : staleTime;
 }
 
-// The loader of one audience of each source, with its last output and the files each source gave it.
 interface Reader {
   loader: DynamicLoader;
   latest?: LoaderOutput;
@@ -61,11 +59,9 @@ interface Reader {
 
 export type Content = ReturnType<typeof createContent>;
 
-/** Whether a source reads its files again once they are stale, and its pages render on demand. */
 const isDynamic = (source: Source): source is DynamicSource =>
   typeof source.files === "function" && source.render !== "static";
 
-/** The sources of the content of `createSite()` by their keys, where one source has the key `undefined`. */
 export function listSources(input: Source | Record<string, Source>) {
   const single = Array.isArray(input.files) || typeof input.files === "function";
   return (single ? [[undefined, input]] : Object.entries(input)) as [string | undefined, Source][];
@@ -81,7 +77,6 @@ export function createContent(
   ctxOf: () => Context,
 ) {
   const sources = listSources(input);
-  // One source, which the loader takes alone.
   const single = sources[0] !== undefined && sources[0][0] === undefined;
 
   const dynamicKeys = new Set<string | undefined>();
@@ -109,16 +104,12 @@ export function createContent(
     for (const cookie of cookies) audienceCookies.add(cookie);
   }
 
-  // The reader of no audience, which is never dropped.
   const NONE = JSON.stringify(audienceKeys.map(() => null));
   const readers = new Map<string, Reader>();
   let options: LoaderInput | undefined;
-  /** The frontmatter fields of the plugins, which the pages of every source take. */
   let fields: FrontmatterFields = new Map();
-  /** The files of each static source, with the fields of the plugins validated when the site starts. */
   const staticFiles = new Map<string | undefined, SourceFile[]>();
 
-  /** The files with the frontmatter fields of the plugins of their pages validated. */
   async function validateFileFields(files: SourceFile[]): Promise<SourceFile[]> {
     if (fields.size === 0) return files;
     return Promise.all(
@@ -145,17 +136,14 @@ export function createContent(
       }),
     );
 
-    // The reader of these audiences.
     const id = JSON.stringify(audiences.map((audience) => audience ?? null));
     const known = readers.get(id);
     const reader = known ?? ({ read: new Map() } as Reader);
 
     if (known) {
-      // A map keeps the order its keys were set in, so the reader read last moves to the end.
       readers.delete(id);
       readers.set(id, known);
     } else {
-      // A loader takes a source object of its own, so each audience gets one, which records the files it reads.
       const own = sources.map(([key, source]) => {
         const at = audienceKeys.indexOf(key);
         const audience = at < 0 ? undefined : audiences[at];
@@ -179,29 +167,32 @@ export function createContent(
           staleTime: resolveStaleTime(source, audience),
           files: async () => {
             const read = await runWithContext(ctxOf(), () => files({ audience }));
-            return record(await validateFileFields(read));
+            return record(await validateFileFields(await resolveFolderData(read)));
           },
         } as DynamicSource;
 
         return [key, wrapped] as const;
       });
 
-      const { slugs } = options ?? {};
+      const { slugs, url } = options ?? {};
+      // With `hideLocale: "always"`, the path of a page keeps its prefix and only its URL drops it (`toPageUrl()`).
+      const loaderI18n =
+        i18n?.hideLocale === "always" ? { ...i18n, hideLocale: "never" as const } : i18n;
+      const getUrl = url ?? createGetUrl("/", loaderI18n);
 
       reader.loader = dynamicLoader(
         // The loader types an icon as text and passes any other icon on, so the sources are cast here.
         (single ? own[0]![1] : Object.fromEntries(own)) as never,
         {
-          baseUrl: "/",
           ...options,
-          // `getSlugs()` of Fumadocs encodes the names of files with `encodeURI()`, while the paths of the site are
-          // decoded, so the slugs are too, and with them the URLs and the page trees.
+          // `getSlugs()` of Fumadocs encodes each name of a file, while the slugs of a page are its names, decoded like
+          // the params of a route, and its URL is a path of the site.
           slugs: (file: Page, next: () => string[]) => {
-            const decodeSlugs = () => next().map((slug) => decodeURI(slug));
+            const decodeSlugs = () => next().map((slug) => decodeURIComponent(slug));
             return slugs?.(file as never, decodeSlugs) ?? decodeSlugs();
           },
-          // With `hideLocale: "always"`, the path of a page keeps its prefix and only its URL drops it (`toPageUrl()`).
-          i18n: i18n?.hideLocale === "always" ? { ...i18n, hideLocale: "never" } : i18n,
+          url: (names: string[], locale?: string) => getUrl(names.map(escapeSitePath), locale),
+          i18n: loaderI18n,
         } as never,
       ) as DynamicLoader;
 
@@ -290,23 +281,19 @@ export function createContent(
       options = input;
       fields = own;
 
-      // A static source whose `files` is a function reads them now, once, like the pages of a document it loads.
       for (const [key, source] of sources) {
         if (isDynamic(source)) continue;
         const { files } = source;
         const read = typeof files === "function" ? await runWithContext(ctxOf(), files) : files;
-        staticFiles.set(key, await validateFileFields(read));
+        staticFiles.set(key, await validateFileFields(await resolveFolderData(read)));
       }
 
       await refreshLoader();
     },
-    /** The content of the request that is running, or else of no audience. */
     getLoader(): LoaderOutput {
       const scope = scopes.getStore();
       return scope?.content === content ? scope.loader! : getLatest();
     },
-    // A request made inside another one of the site, like each request of the build, reads the outer one's content. The
-    // build reads the content the site started with, and the server reads it again once it is stale.
     async run<T>(
       { refresh, request }: { refresh: boolean; request?: Request },
       handle: () => Promise<T>,
@@ -320,7 +307,6 @@ export function createContent(
     async revalidate(source: string | undefined) {
       if (!options) return;
 
-      // The content of no audience is read now, and the others when a request reads them next.
       for (const [id, reader] of readers) {
         if (id !== NONE) reader.loader.invalidate(source);
       }

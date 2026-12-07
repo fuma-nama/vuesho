@@ -18,10 +18,11 @@ export const LayoutKey: InjectionKey<LayoutContext> = Symbol.for("fd-spacious-la
 
 export function useSpaciousLayout(): LayoutContext {
   const context = inject(LayoutKey, null);
-  if (!context)
+  if (!context) {
     throw new Error(
       "Please use Spacious layout components under <DocsLayout /> (`vuesho/ui/layouts/spacious`).",
     );
+  }
   return context;
 }
 

@@ -2,7 +2,6 @@
 // uses. Don't edit it: import an icon in the UI and run the script.
 import { h, mergeProps, type FunctionalComponent, type SVGAttributes } from "vue";
 
-/** The elements of an icon, each a tag and its attributes. */
 type IconNode = [tag: string, attrs: Record<string, string | number>][];
 
 interface IconProps extends SVGAttributes {
@@ -10,7 +9,6 @@ interface IconProps extends SVGAttributes {
   strokeWidth?: number | string;
 }
 
-/** Whether the attributes name the icon to assistive technology, which then doesn't hide it. */
 const isLabelled = (attrs: Record<string, unknown>) =>
   Object.keys(attrs).some((key) => key.startsWith("aria-") || key === "role");
 
@@ -37,7 +35,6 @@ function createIcon(name: string, node: IconNode): FunctionalComponent<IconProps
       node.map(([tag, props]) => h(tag, props)),
     );
   Icon.props = ["strokeWidth"];
-  // With the attributes merged above, none falls through again.
   Icon.inheritAttrs = false;
   return Icon;
 }

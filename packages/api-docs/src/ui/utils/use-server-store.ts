@@ -39,21 +39,21 @@ export function useServerStore<T extends { variables: Record<string, string> }>(
     defaultKey !== undefined ? resolve(defaultKey) : null,
   );
 
-  // Read once mounted, since the server has no `localStorage` and hydration renders what the server rendered. A new
-  // `storageKey` reads its own value.
+  // Read once mounted, since hydration renders what the server rendered.
   function restore(key: string) {
-    const cached = localStorage.getItem(key);
-    if (!cached) return;
-
     try {
+      const cached = localStorage.getItem(key);
+      if (!cached) return;
+
       const value: unknown = JSON.parse(cached);
       if (!isPlainObject(value) || !isPlainObject(value.variables)) return;
 
       const restored = resolve(keyOf(value as T));
-      if (restored)
+      if (restored) {
         server.value = { ...restored, variables: value.variables as Record<string, string> };
+      }
     } catch {
-      // A malformed value is ignored.
+      // Blocked storage and a malformed value are ignored.
     }
   }
   onMounted(() => {
@@ -66,7 +66,7 @@ export function useServerStore<T extends { variables: Record<string, string> }>(
       const next = resolve(key);
       if (!next) return;
 
-      localStorage.setItem(toValue(storageKey), JSON.stringify(next));
+      store(toValue(storageKey), next);
       server.value = next;
     },
     setServerVariables(variables) {
@@ -74,8 +74,16 @@ export function useServerStore<T extends { variables: Record<string, string> }>(
       if (!prev) return;
 
       const next = { ...prev, variables };
-      localStorage.setItem(toValue(storageKey), JSON.stringify(next));
+      store(toValue(storageKey), next);
       server.value = next;
     },
   };
+}
+
+function store(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // With blocked storage, the selection lasts until the page reloads.
+  }
 }

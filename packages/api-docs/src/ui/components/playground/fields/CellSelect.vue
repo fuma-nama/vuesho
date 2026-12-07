@@ -12,7 +12,6 @@ defineProps<{
   placeholder?: string;
 }>();
 const emit = defineEmits<{ "update:value": [value: string] }>();
-// The whole cell opens it, and the arrow ends the cell, so the arrows line up across rows.
 </script>
 
 <template>

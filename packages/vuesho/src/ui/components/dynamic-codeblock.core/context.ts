@@ -19,7 +19,7 @@ export const SlotsKey: InjectionKey<Readonly<CodeBlockSlots>> = Symbol.for(
 );
 
 const languages = new WeakMap<Highlighter, Map<string, Promise<void>>>();
-/** The promises of `languages` that have resolved. React's `use()` reads this from the promise itself. */
+// React's `use()` reads this from the promise itself.
 const loaded = new WeakSet<Promise<void>>();
 
 export function loadLanguage(

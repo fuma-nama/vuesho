@@ -1,8 +1,3 @@
-// The optimizer reads an image of the site where a reader reads it: at `site.baseUrl` once deployed, whatever serves
-// the file, a host or the server, and at the origin of the request in development, whose host Vite checks against
-// `server.allowedHosts` (https://vite.dev/config/server-options#server-allowedhosts). Fumapress's optimizer reads them the
-// same way (`packages/fumapress/src/plugins/image/self-hosted.tsx`). What it makes stays in the cache storage of Nitro
-// (https://nitro.build/docs/cache), which a site configures with `cache` of its Nitro config.
 import type { Sharp } from "sharp";
 import { withPath } from "../routes/paths";
 import { VueshoError } from "../site/error";
@@ -58,9 +53,7 @@ const SAFE_TYPES = new Set([
   "image/tiff",
 ]);
 
-/** The header of the requests of the optimizer, so an image at the path of the route itself fails. */
-const MARK = "X-Vuesho-Image";
-/** As many redirects as Fumapress's optimizer follows, while Next.js follows `images.maximumRedirects`, 3. */
+const OPTIMIZER_REQUEST_HEADER = "X-Vuesho-Image";
 const MAX_REDIRECTS = 5;
 
 interface Failure {
@@ -68,11 +61,6 @@ interface Failure {
   reason: string;
 }
 
-/**
- * What the server keeps of an optimized image. It is JSON, since a cache driver of Nitro other than memory serializes
- * it: the image in base64, its type, how long it is kept and, when the response of its source varies with `Accept`, the
- * `Accept` it was made for.
- */
 interface Optimized {
   type: string;
   maxAge: number;
@@ -80,7 +68,6 @@ interface Optimized {
   image: string;
 }
 
-/** An image in its own format, or in WebP for one that `sharp` doesn't write. */
 function encodeImage(image: Sharp, type: string, quality: number): { type: string; image: Sharp } {
   switch (type) {
     case "image/avif":
@@ -94,10 +81,6 @@ function encodeImage(image: Sharp, type: string, quality: number): { type: strin
   }
 }
 
-/**
- * Why the optimizer refuses `src`: a URL that no pattern of `remotePatterns` names, or a path with `.` or `..`
- * segments.
- */
 function findRefusal(remotePatterns: readonly RegExp[], src: string): string | undefined {
   const url = /^https?:\/\//.test(src) ? URL.parse(src) : null;
   if (url) {
@@ -151,7 +134,6 @@ export function selfHostedImage<C extends AppShape = AppShape>(
         );
       }
 
-      /** Optimizes an image of the site, or a remote one, read where `origin` serves the site. */
       const optimize = async (
         src: string,
         width: number,
@@ -159,16 +141,13 @@ export function selfHostedImage<C extends AppShape = AppShape>(
         origin: string,
         accept: string | null,
       ): Promise<Optimized | Failure> => {
-        // Read the image and follow its redirects, each checked as `src` is: a URL of the site stays a path, read with
-        // `redirect: "manual"`, since `fetch()` would follow a redirect of the site to any other host. Fumapress's
-        // optimizer reads the images of the site the same way. A path of the site needs no pattern, like that of the
-        // site's own redirect to the URL of a page, with a query or a trailing slash that `src` couldn't have.
+        // `fetch()` would follow a redirect of the site to any other host, so each redirect is checked as `src` is.
         let url = src;
         let response: Response;
 
         for (let redirects = 0; ; redirects++) {
           const init: RequestInit = {
-            headers: { [MARK]: "1", ...(accept && { Accept: accept }) },
+            headers: { [OPTIMIZER_REQUEST_HEADER]: "1", ...(accept && { Accept: accept }) },
             signal: AbortSignal.timeout(config.fetchTimeout),
             redirect: "manual",
           };
@@ -212,7 +191,6 @@ export function selfHostedImage<C extends AppShape = AppShape>(
           return { status: 400, reason: "The resource is not an image that the optimizer reads." };
         }
 
-        // The body, which stops once it passes `maximumResponseBody`.
         const tooLarge = { status: 413, reason: "The image is too large." };
         const max = config.maximumResponseBody;
         if (Number(response.headers.get("Content-Length")) > max) return tooLarge;
@@ -228,7 +206,6 @@ export function selfHostedImage<C extends AppShape = AppShape>(
 
         const body = Buffer.concat(chunks, total);
         const vary = response.headers.get("Vary")?.toLowerCase() ?? "";
-        // The `s-maxage` or `max-age` of the response, which `getMaxAge()` of `next/image` reads.
         const directives = new Map(
           (response.headers.get("Cache-Control") ?? "").split(",").map((directive) => {
             const [key, value] = directive.trim().toLowerCase().split("=", 2);
@@ -239,7 +216,6 @@ export function selfHostedImage<C extends AppShape = AppShape>(
         const maxAge = Math.max(config.minimumCacheTTL, Number.parseInt(age, 10) || 0);
 
         try {
-          // The image at `width`.
           const { default: sharp } = await import("sharp");
           const resized = sharp(body).resize(width, undefined, {
             fit: "inside",
@@ -250,7 +226,6 @@ export function selfHostedImage<C extends AppShape = AppShape>(
 
           const image = (await out.image.toBuffer()).toString("base64");
 
-          // A response that varies with every header can't be kept.
           return {
             type: out.type,
             maxAge: vary.includes("*") ? 0 : maxAge,
@@ -263,8 +238,7 @@ export function selfHostedImage<C extends AppShape = AppShape>(
         }
       };
 
-      // Made on the first request, since only a running server has the cache of Nitro. Development reads the image on
-      // each request, so an edited image shows.
+      // Only a running server has the cache of Nitro.
       let optimizer: Promise<typeof optimize> | undefined;
 
       createApi({
@@ -282,7 +256,7 @@ export function selfHostedImage<C extends AppShape = AppShape>(
             !widths.has(width) ||
             !(quality >= 1 && quality <= 100) ||
             (config.qualities && !config.qualities.includes(quality)) ||
-            request.headers.has(MARK)
+            request.headers.has(OPTIMIZER_REQUEST_HEADER)
           ) {
             return new Response("Bad Request", { status: 400 });
           }
@@ -290,16 +264,12 @@ export function selfHostedImage<C extends AppShape = AppShape>(
           const reason = findRefusal(remotePatterns, src);
           if (reason) return new Response(reason, { status: 403 });
 
-          // The optimizer, kept with `defineCachedFunction()` of Nitro by source, width and quality for
-          // `minimumCacheTTL`, or the `max-age` of the source when it is longer, as `next/image` keeps an image.
           optimizer ??= import.meta.env.DEV
             ? Promise.resolve(optimize)
             : import("nitro/cache").then(({ defineCachedFunction }) =>
                 defineCachedFunction(optimize, {
                   name: "vuesho:image",
                   getKey: (src, width, quality) => `${width}:${quality}:${src}`,
-                  // A refusal or a failure isn't kept, nor is an image used for another `Accept` than the one it was
-                  // made for.
                   validate: ({ value }, { args }) =>
                     !!value &&
                     "image" in value &&
@@ -312,8 +282,7 @@ export function selfHostedImage<C extends AppShape = AppShape>(
           const run = await optimizer;
           let result = await run(src, width, quality, origin, accept);
 
-          // A request that came while another one made the image shares its result, which Nitro's cache settles by its
-          // key, without \`Accept\`, so an image made for another \`Accept\` is made again for this one.
+          // Nitro's cache shares the result of a request in flight by its key, which leaves out `Accept`.
           if ("image" in result && result.accept !== undefined && result.accept !== accept) {
             result = await optimize(src, width, quality, origin, accept);
           }
@@ -323,7 +292,6 @@ export function selfHostedImage<C extends AppShape = AppShape>(
           return new Response(Buffer.from(result.image, "base64"), {
             headers: {
               "Content-Type": result.type,
-              // As `next/image` sends it, with no time in development, so an edited image shows on a reload.
               "Cache-Control": `public, max-age=${import.meta.env.DEV ? 0 : result.maxAge}, must-revalidate`,
               "Content-Security-Policy": "script-src 'none'; frame-src 'none'; sandbox;",
               "X-Content-Type-Options": "nosniff",

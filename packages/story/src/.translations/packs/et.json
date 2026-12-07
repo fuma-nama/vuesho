@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 üksus",
+  "Add Item(story arguments form)": "Lisage üksus",
+  "Back(story controls)": "Tagasi",
+  "Breadcrumb(story controls)": "Asukoharada",
+  "Encountered error when rendering the component.(story error boundary)": "Komponendi renderdamisel tekkis viga.",
+  "Enter value(story arguments form)": "Sisestage väärtus",
+  "Fullscreen(story controls)": "Täisekraan",
+  "Not set(story arguments form)": "Määramata",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Eemaldage üksus",
+  "Remove(story arguments form)": "Eemaldage",
+  "Reset(story controls)": "Lähtestage",
+  "Reset(story error boundary)": "Lähtestage",
+  "Select(story arguments form)": "Valige",
+  "Show Property(story arguments form)": "Kuvage property",
+  "Switch Field(story controls)": "Vahetage välja",
+  "Type(story arguments form)": "Tüüp",
+  "Unset(story arguments form)": "Eemaldage määrang",
+  "Variant(story controls)": "Variant",
+  "{count} items(story arguments form)": "{count} üksust"
+}

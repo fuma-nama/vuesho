@@ -1,3 +1,12 @@
+## @vuesho/flux@0.3.0
+
+### Animations in CSS
+
+- The layout animates with CSS transitions, without `motion-v`.
+- `NavigationPanel` no longer has an `animate` prop. Style it with `class`.
+- Animations respect `prefers-reduced-motion`.
+- The page fills the layout width.
+
 ## @vuesho/flux@0.2.0
 
 ### Tailwind CSS Built In

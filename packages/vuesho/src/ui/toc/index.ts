@@ -9,7 +9,7 @@ export interface TOCItemType {
   title: string | Component;
   url: string;
   depth: number;
-  /** The step number of a heading marked with `[step]`. */
+  /** The step number of a step heading. */
   _step?: number;
 }
 

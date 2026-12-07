@@ -23,7 +23,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** A highlighter whose language loads when `load()` is called, and which marks each line as highlighted. */
 function fakeHighlighter() {
   let load!: () => void;
   let fail!: (error: Error) => void;
@@ -94,13 +93,11 @@ test("the server renders the highlighted code, and the browser hydrates it once 
   );
   const pre = container.querySelector("pre");
   await flush();
-  // Until the language loads, the HTML of the server stays.
   expect(container.innerHTML).toBe(html);
   browser.load();
   await flush();
   expect(container.innerHTML).toBe(html);
   expect([...warn.mock.calls, ...error.mock.calls].flat().join("\n")).not.toMatch(/hydrat/i);
-  // The app owns the element of the server, so a change of the code updates it.
   code.value = "const b = 2;";
   await flush();
   expect(container.querySelector("pre")).toBe(pre);
@@ -155,7 +152,6 @@ test("`createDynamicCodeBlock()` gives the block with the highlighter, and its s
 });
 
 test("a highlighter from a function is created once, so it keeps the languages it loaded", async () => {
-  // Like a highlighter a site creates: each one has only the languages loaded on it.
   const factory = vi.fn(async (): Promise<Highlighter> => {
     const loaded = new Set<string>();
     return {
@@ -189,10 +185,6 @@ test("a highlighter from a function is created once, so it keeps the languages i
   expect(factory).toHaveBeenCalledOnce();
 });
 
-// Why `Highlighted.vue` renders an async component: a component that renders at once with a ref that fills, on the
-// server with `onServerPrefetch()` and in the browser once it is mounted, as the UI renders the source's Suspense
-// elsewhere. The server renders the highlighted code, but the first render of the browser, before the language loads,
-// gives the plain lines, so hydration replaces the HTML of the server with them until the language loads.
 test("a ref that fills once mounted loses the highlighted HTML of the server when it hydrates", async () => {
   const FillsOnMount = defineComponent({
     props: { highlighter: { type: Object as () => Highlighter, required: true } },
@@ -204,7 +196,6 @@ test("a ref that fills once mounted loses the highlighted HTML of the server whe
       };
       onServerPrefetch(load);
       onMounted(load);
-      // Like `Highlighted` and `Placeholder`, the two give other elements.
       return () =>
         h("pre", [
           loaded.value

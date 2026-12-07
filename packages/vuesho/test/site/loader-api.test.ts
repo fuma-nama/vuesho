@@ -18,7 +18,6 @@ import { serve } from "@vuesho/testing/serve";
 
 const Rocket = () => h("svg", { class: "rocket" });
 
-/** A source whose data holds a component, as the build gives the data of a page or of a meta file in code. */
 const source: Source<{
   pageData: { title: string; status?: string; icon?: string | typeof Rocket };
   metaData: { title?: string; icon?: string | typeof Rocket; pages?: string[] };
@@ -101,7 +100,6 @@ test("a status badge decorates a name, and the fields a plugin's `transformPageT
       folder: (node) => ({ ...node, accent: { color: "red", depth: 1 } }),
     },
   };
-  // The hook reads the data of a page from the storage, typed.
   const titles: string[] = [];
   const { site, server } = await treesOf(
     {},
@@ -128,8 +126,6 @@ test("a status badge decorates a name, and the fields a plugin's `transformPageT
   const install = pageNamed(server.children[1] as PageTree.Folder, "/guide/install")!;
   expect(typeof install.name).toBe("object");
 
-  // In the browser, a name and an icon are a `<span>` holding the HTML, as `deserializePageTree()` of Fumadocs gives
-  // them.
   const tree = deserializePageTree(site.tree);
   const app = createSSRApp(
     defineComponent(() => () => {
@@ -149,11 +145,12 @@ test("the loader's hooks of plugins run in plugin order, each storage changed be
     transformStorage({ storage }) {
       seen.push(`${name}:storage`);
       const file = storage.read("guide/deploy.md");
-      if (file?.format === "page")
+      if (file?.format === "page") {
         storage.write(file.path, {
           ...file,
           data: { ...file.data, title: `${file.data.title}+${name}` },
         });
+      }
     },
     transformPageTree: { root: (node) => (seen.push(`${name}:tree`), node) },
   });
@@ -231,7 +228,6 @@ test("a tab of a root folder links to the page at the same path in it, from the 
       { type: "page", path: "v2/guide/install.md", data: { title: "Install" } },
     ],
   };
-  // The docs layout shows the tabs above the page with `tabMode: "top"`.
   const Layout = defineComponent({
     props: { page: { type: Object as PropType<ContentPage>, required: true } },
     setup: (props) => () => h(Docs, { page: props.page, layoutProps: { tabMode: "top" } }),
@@ -239,8 +235,6 @@ test("a tab of a root folder links to the page at the same path in it, from the 
   const theme: Theme = { extends: baseTheme, layouts: { default: Layout } };
   const get = serve(createSite(versions), { app: { theme } });
   const html = await (await get("/v1/guide/install")).text();
-  // The tabs are links named by their folder, unlike the items of the sidebar without `data-active`, read without
-  // the comments of Vue's fragments.
   const tabs = html
     .replace(/<!--[^>]*-->/g, "")
     .matchAll(
@@ -315,13 +309,11 @@ test("the `icon` of a page crosses as HTML, like an icon of the page tree, and a
 });
 
 test("the page data that a page's Markdown gives is read only when a plugin names one of its fields", async () => {
-  // A page of a collection, whose module the build compiles, with a field that a rule of its Markdown gives.
   const load = vi.fn(async () => ({ pageData: { words: 3 } }) as never);
   const data = { title: "A", [moduleKey]: { file: "a.md", load } };
   const pages: Source<{ pageData: typeof data; metaData: {} }> = {
     files: [{ type: "page", path: "a.md", data }],
   };
-  // The page data alone, as the sitemap reads it.
   const pageDataOf = async (...plugins: Plugin[]) => {
     await serve(createSite(pages).plugins(...plugins))("/missing");
     const ctx = getSiteContext();
@@ -332,4 +324,25 @@ test("the page data that a page's Markdown gives is read only when a plugin name
   const words = { name: "words", pageData: ["words"] } as Plugin;
   expect(await pageDataOf(words)).toMatchObject({ title: "A", words: 3 });
   expect(load).toHaveBeenCalledOnce();
+});
+
+test("a folder without a meta file whose only page is its index is a page, and folders without a title sort by name", async () => {
+  const get = serve(
+    createSite({
+      files: [
+        { type: "page", path: "index.md", data: { title: "Home" } },
+        { type: "page", path: "zeta/one.md", data: { title: "One" } },
+        { type: "page", path: "api/index.md", data: { title: "API" } },
+        { type: "page", path: "beta/two.md", data: { title: "Two" } },
+      ],
+    }),
+  );
+  await get(toSiteDataPath("en"));
+  const tree = getSiteContext().getPageTree();
+  expect(tree.children.map((node) => [node.type, node.name])).toEqual([
+    ["page", "Home"],
+    ["page", "API"],
+    ["folder", "Beta"],
+    ["folder", "Zeta"],
+  ]);
 });

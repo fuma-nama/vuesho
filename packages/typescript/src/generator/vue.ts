@@ -24,14 +24,11 @@ export interface VueProject {
 const MISSING_MODULE = new Set([2307, 2792]);
 
 /**
- * Creates the checker of the components that `owner`, like `createGenerator()`, reads. Its roots are the module each
- * read adds and the declaration files of the config, which declare the modules and globals the site's code reads, like
- * `env.d.ts` of a Vite project. A config that extends another takes its `include` too, so an empty one keeps the other
- * files of the site out. A module names another as Vite reads it, with the extension of a TypeScript file too.
+ * Creates the checker of the components that `owner`, like `createGenerator()`, reads, on the config of the site. Its
+ * roots are the module each read adds and the declaration files of the config.
  */
 export function createVueProject(tsconfigPath: string | undefined, owner: string): VueProject {
   const ts = loadTypeScript();
-  // Loaded on the first component, since a site's type tables may read no `.vue` file.
   const meta = createRequire(import.meta.url)("vue-component-meta") as typeof VueComponentMeta;
 
   const { configPath, json } = readProjectConfig(tsconfigPath);
@@ -41,8 +38,10 @@ export function createVueProject(tsconfigPath: string | undefined, owner: string
     root,
     {
       ...json,
+      // A module names another as Vite reads it, with the extension of a TypeScript file too.
       compilerOptions: { ...json.compilerOptions, allowImportingTsExtensions: true, noEmit: true },
       files: fileNames.filter((file) => /\.d\.[cm]?ts$/.test(file)),
+      // A config that extends another takes its `include` too, which would make every file of the site a root.
       include: [],
     },
     { schema: false, printer: { newLine: ts.NewLineKind.LineFeed } },

@@ -1,8 +1,5 @@
 import { onMounted, shallowRef, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue";
 
-/**
- * @returns `null` on the server, during hydration, or when disabled.
- */
 export function useMediaQuery(
   query: MaybeRefOrGetter<string>,
   disabled: MaybeRefOrGetter<boolean> = false,

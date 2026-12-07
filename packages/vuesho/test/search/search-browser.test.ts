@@ -3,9 +3,6 @@ import { build, cli, listen } from "@vuesho/testing/cli";
 import { writeProject } from "@vuesho/testing/project";
 import { launchBrowser } from "@vuesho/testing/browser";
 
-// The search of a site with only its pages and a static output, in Chrome: the dialog loads the index and the module
-// of the default engine on the first search, and finds a page by a prefix, a typo, a name after a dot and Chinese.
-
 test(
   "the dialog of a static site loads its index on the first search and finds pages, in the browser",
   { timeout: 180_000 },
@@ -31,7 +28,6 @@ export default defineConfig({ plugins: [vuesho()], nitro: { preset: "static" } }
     await page.goto(url.href);
     await page.waitFor(`!!document.getElementById("app").__vue_app__`, "the app to mount");
 
-    // ⌘ K or Ctrl K opens the dialog.
     await page.evaluate(
       `window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, ctrlKey: true }))`,
     );
@@ -57,7 +53,6 @@ export default defineConfig({ plugins: [vuesho()], nitro: { preset: "static" } }
     expect((await search("useFakeTimers", "Fake Timers"))[0]).toBe("Fake Timers");
     expect((await search("静态", "Deploy"))[0]).toBe("Deploy");
 
-    // The index of the language and the module of the engine, loaded once.
     const loaded = await page.evaluate<string[]>(
       `performance.getEntriesByType("resource").map((entry) => new URL(entry.name).pathname)`,
     );

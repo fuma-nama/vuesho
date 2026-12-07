@@ -1,7 +1,6 @@
 import { inject, type InjectionKey } from "vue";
 
 export interface AccordionsContextType {
-  /** Opens an item. In a multiple accordion, the others stay open. */
   open: (item: string) => void;
 }
 

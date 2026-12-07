@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from "vue";
-import { useSite } from "vuesho/client";
 import type { SortedResult } from "vuesho/search";
 import { useOramaCloudSearch } from "../../../search";
 import {
@@ -26,13 +25,11 @@ const props = withDefaults(defineProps<OramaSearchDialogProps>(), {
 });
 const emit = defineEmits<{ "update:open": [open: boolean] }>();
 
-const { lang: locale } = useSite();
 const tag = shallowRef(props.defaultTag);
 const { search, onSearchChange, isLoading, data, error } = useOramaCloudSearch(() => ({
   client: props.client,
   index: props.index,
   params: props.searchOptions,
-  locale: locale.value,
   tag: tag.value,
 }));
 

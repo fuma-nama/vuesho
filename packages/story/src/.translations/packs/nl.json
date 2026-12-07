@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 item",
+  "Add Item(story arguments form)": "Item toevoegen",
+  "Back(story controls)": "Terug",
+  "Breadcrumb(story controls)": "Kruimelpad",
+  "Encountered error when rendering the component.(story error boundary)": "Er is een fout opgetreden bij het renderen van de component.",
+  "Enter value(story arguments form)": "Voer een waarde in",
+  "Fullscreen(story controls)": "Volledig scherm",
+  "Not set(story arguments form)": "Niet ingesteld",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Item verwijderen",
+  "Remove(story arguments form)": "Verwijderen",
+  "Reset(story controls)": "Herstellen",
+  "Reset(story error boundary)": "Herstellen",
+  "Select(story arguments form)": "Selecteren",
+  "Show Property(story arguments form)": "Property tonen",
+  "Switch Field(story controls)": "Van veld wisselen",
+  "Type(story arguments form)": "Type",
+  "Unset(story arguments form)": "Instelling wissen",
+  "Variant(story controls)": "Variant",
+  "{count} items(story arguments form)": "{count} items"
+}

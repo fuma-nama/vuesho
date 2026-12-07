@@ -55,7 +55,6 @@ test("keeps a second source out of the sidebar of the docs with `meta.json`", as
     return getSiteContext().getPageTree();
   };
 
-  // With the docs at the root, their `meta.json` is the root's, and it leaves out the folder of the blog.
   const atRoot = collectionOf({
     "index.mdx": { title: "Home" },
     "meta.json": { pages: ["...", "!blog"] },
@@ -106,8 +105,6 @@ test("the utilities of `vuesho/page-tree` read the tree of the site", async () =
   };
 
   expect(neighbours("/guide/install")).toEqual(["Home", "Deploy"]);
-  // A root folder is a tab of the sidebar, so its pages are neighbours of each other only, unless
-  // `separateRoot: false`.
   expect(neighbours("/api")).toEqual([undefined, "Client"]);
   expect(neighbours("/api", { separateRoot: false })).toEqual(["Deploy", "Client"]);
   expect(nameOf(findParent(tree, "/guide/deploy"))).toBe("Guide");

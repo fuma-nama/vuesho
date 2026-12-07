@@ -14,7 +14,6 @@ import {
 } from "vuesho/internal";
 import { renderNode } from "../../ui/utils/render-node";
 
-/** A node of an option of the layout or page props, like `sidebar.banner`, which only some layouts have. */
 export function readOptionNode(
   props: object | undefined,
   option: string,
@@ -40,9 +39,8 @@ export interface LayoutSlots {
 }
 
 /**
- * Renders the slots that add to a place. Call the returned getter while rendering, since a slot of the template and the
- * props can come and go. It gives the same component each time, or `undefined` when all are empty, so the layout keeps
- * its own content.
+ * Renders the slots that add to a place. Call the returned getter while rendering: it gives `undefined` when all are
+ * empty, so the layout keeps its own content.
  */
 export function useLayoutSlots(): (
   name: Exclude<keyof LayoutSlots, "default">,
@@ -86,11 +84,6 @@ type ReplacingSlot = {
   [K in keyof BuiltInLayoutSlots]: BuiltInLayoutSlots[K] extends "replace" ? K : never;
 }[keyof BuiltInLayoutSlots];
 
-/**
- * Where each part of the layouts of `vuesho/layouts` goes, the layout or its page, by the name a site gives it, with the
- * name of the slot of the UI it fills. Every layout passes on every part, and its UI renders those it has. The type
- * lists every replacing slot of the layouts, so a part that a ported update adds is a type error until it is here.
- */
 const PARTS = {
   "layout-container": ["layout", "container"],
   "nav-title": ["layout", "nav-title"],
@@ -113,7 +106,6 @@ const PARTS = {
   "toc-dropdown": ["page", "toc-dropdown"],
 } satisfies Record<ReplacingSlot, LayoutParts[string]>;
 
-// A layout and its page both have a part `container`, so a site names it after the one it replaces.
 type SiteName<K, Of extends PartsOf> = K extends "theme-switch"
   ? "color-mode-switch"
   : K extends "container"
@@ -125,9 +117,8 @@ export type PartSlots<S, Of extends PartsOf> = {
 };
 
 /**
- * Renders the slots that replace a part of a layout or of its page, as `of` says, by the names of the slots of the UI:
- * those of every layout, and the layout's own `parts`. A slot of the template wins over the components of the themes,
- * which are read only without it. Call the returned getter while rendering, since a slot of the template can come and go.
+ * Renders the slots that replace a part of a layout or of its page, where a slot of the template wins over the themes'.
+ * Call the returned getter while rendering.
  */
 export function useLayoutParts(
   of: PartsOf,

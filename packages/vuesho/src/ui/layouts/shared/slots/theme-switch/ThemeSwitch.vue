@@ -47,7 +47,6 @@ const container = computed(() =>
     props.class,
   ),
 );
-// The color mode is `undefined` on the server and until the app is mounted, as the source's `mounted` check gives.
 const value = computed(() => {
   if (props.mode !== "light-dark") return preference.value;
   return isDark.value === undefined ? undefined : isDark.value ? "dark" : "light";

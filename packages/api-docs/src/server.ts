@@ -15,7 +15,7 @@ import {
   type StructuredData,
   type TOCEntry,
 } from "vuesho/config";
-import packs from "./.translations/packs.json";
+import { packs } from "./.translations";
 import { getDocumentPage } from "./documents";
 import { getDocumentDataPath } from "./data-route";
 
@@ -30,18 +30,15 @@ export {
   type SourceOptions,
 } from "./documents";
 
-/** A text or a VNode is already a child of a VNode, and a component is rendered. */
 const toChild = (node: Renderable): string | VNode =>
   typeof node === "string" || isVNode(node) ? node : h(node);
 
 type Routes<C extends AppShape, T extends PluginTypes> = NonNullable<Plugin<C, T>["routes"]>;
 
 /**
- * The plugin of an integration: it renders the pages of every source of the documents of `createAPIDocuments()` with
- * the same `name`, and serves the document of the pages of each source at the data route
- * `/_<name>/<source>/<id>.json`, or `/_<name>/<id>.json` on a site of one source. The body of a page has the props of
- * its page with `source`, which `defineDocumentPage()` reads. A data route renders like the pages of the sources, on
- * demand for a dynamic source.
+ * The plugin of an integration: it renders the pages of the documents of `createAPIDocuments()` with the same `name`,
+ * and serves each document at the data route `/_<name>/<source>/<id>.json`, or `/_<name>/<id>.json` on a site of one
+ * source.
  */
 export function apiDocumentsPlugin<
   C extends AppShape,
@@ -61,8 +58,8 @@ export function apiDocumentsPlugin<
 }: Pick<Plugin<C, T>, "theme" | "stylesheet"> & {
   /** The name of the integration, as `createAPIDocuments()` has it. */
   name: string;
-  /** The texts of the UI of the integration by language tag, which join those of `@vuesho/api-docs`. */
-  translations: Record<string, Record<string, string>>;
+  /** The packs of the UI of the integration by language tag, whose texts join those of `@vuesho/api-docs`. */
+  translations: Readonly<Record<string, () => Promise<Record<string, string>>>>;
   /**
    * The value of the data route of a document, made once for each document of a source. `pages` are the pages of the
    * document in the source, each with its path in the site without the prefix of a language.
@@ -90,7 +87,6 @@ export function apiDocumentsPlugin<
   ) => ReturnType<Routes<C, T>>;
 }): Plugin<C, T> {
   const getPage = (data: object) => getDocumentPage<Doc, Props, Meta>(name, data);
-  /** The value of the data route of each document of a source, made once. */
   const documentData = createCache<Promise<object>>();
   const staticDataCache = createCache<ReturnType<typeof staticData>>();
   const getPageStaticData = (data: object) => {
@@ -102,9 +98,9 @@ export function apiDocumentsPlugin<
     ...plugin,
     name,
     translations: Object.fromEntries(
-      Object.entries(translations).map(([tag, texts]) => [
+      Object.entries(translations).map(([tag, load]) => [
         tag,
-        { ...(packs as Record<string, object>)[tag], ...texts },
+        async () => ({ ...(await packs[tag]?.()), ...(await load()) }),
       ]),
     ) as Plugin<C, T>["translations"],
     transformPageTree: badge && {
@@ -131,15 +127,11 @@ export function apiDocumentsPlugin<
         if (getPage(page.data)) sources.add(page.type);
       }
 
-      // A dynamic source can have no page of the integration yet when the site starts, so without one the route
-      // renders as every source does.
       const render = this.getContentRender(sources.size > 0 ? [...sources] : undefined);
 
       fns.createDataRoute({
-        // The key of the source of a document, which a site of one source has none of, then the ID of the document.
         path: `/_${name}/[...path].json`,
         render,
-        // The params of the data route of each document of a source, each once.
         staticParams:
           render === "static"
             ? () => {
@@ -153,15 +145,12 @@ export function apiDocumentsPlugin<
                 return [...params.values()];
               }
             : undefined,
-        // Every page that renders it reads one fetch of it.
         shared: true,
-        // The value of the data route of the document of the source, or none when no page of the source has it.
         load: ({ params }) => {
           const path = params.path as string[];
           const source = path.length > 1 ? path.slice(0, -1).join("/") : undefined;
           const id = path.at(-1)!;
 
-          // A page of a source is in every language, at its path behind the prefix of the language.
           let document: Doc | undefined;
           const pages: { path: string; props: Props }[] = [];
 
@@ -179,7 +168,6 @@ export function apiDocumentsPlugin<
         },
       });
 
-      // The documents of the pages, each once.
       const listDocuments = () => {
         const documents = new Set<Doc>();
         for (const page of this.getPages()) {
@@ -191,7 +179,6 @@ export function apiDocumentsPlugin<
       };
       await routes?.call(this, fns, listDocuments);
     },
-    // The local files of the documents, which a built server reads again when its sources load them.
     serverFiles() {
       const files = new Set<string>();
       for (const page of this.getPages()) {

@@ -42,41 +42,26 @@ import {
 } from "./server-files";
 import { BUILD_MODULES, isServerBuild, toValueModule, type State } from "./state";
 
-/** The options of Nitro that the server of a build reads, as `virtual:vuesho/build/nitro-options`. */
 export interface ServerNitroOptions {
-  /** The route rules that set `prerender`. */
   routeRules: RouteRules;
-  /** Whether the output has no server. Development always has one. */
   static: boolean;
-  /** `preset` of Nitro, like `vercel`, or one of development, like `nitro-dev`. */
   preset: string;
-  /**
-   * On a static output whose host reads none of Nitro's rules, the `redirect` rules of an exact path, with their
-   * targets, which the build writes as pages.
-   */
   redirects?: Record<string, string>;
 }
 
-/** What the Nitro module and the plugins of the build share. */
 export interface Build {
   server?: string;
   serverDir?: string;
   externals: Map<string, string>;
-  /** The `nitro` options of the Vite config, which Nitro keeps apart from those of its presets only in a private field. */
+  // Nitro keeps these apart from the options of its presets only in a private field.
   viteNitro?: NitroConfig;
-  /** The `nitro` options of the plugins, with the base path and `trailingSlash` of the site in their redirects. */
   plugins?: BuildPlugins["nitro"];
   varies?: readonly string[];
-  /** The files of the site that import each module of Nitro's runtime, by its specifier. */
   nitroImports: Map<string, Set<string>>;
-  /** The files of `serverFiles` that the built server reads, which its output gets. */
   serverFiles?: ServerFiles;
 }
 
-/**
- * Nitro's options as its Vite plugin loads them, which loads the `.env` files of the site into `process.env`, by the
- * mode of Vite (`setupNitroContext()` of `nitro/vite`).
- */
+// As `setupNitroContext()` of `nitro/vite` loads them, with the `.env` files of the site.
 export async function loadNitroOptions(
   root: string,
   { command, mode }: ConfigEnv,
@@ -91,15 +76,9 @@ export async function loadNitroOptions(
   );
 }
 
-/** A route rule that the host of a static output can keep, without a server. */
 type StaticRule = "redirect" | "headers" | "proxy" | "cors";
 
-/**
- * The route rules that the host of a static output keeps, in the files that Nitro writes for it (`_presets.mjs` of
- * Nitro): the routes of Vercel keep them all, the `_redirects` and `_headers` of Netlify and of Cloudflare Pages keep all
- * but `proxy`, and a Worker of Cloudflare has only `_headers`. Of `cors`, Nitro writes the headers of the public assets,
- * and warns about those it can't. Another host reads none.
- */
+// As `_presets.mjs` of Nitro writes them for each host.
 function listKeptRules(preset: string): ReadonlySet<StaticRule> {
   if (ON_VERCEL.has(preset)) return new Set(["redirect", "headers", "proxy", "cors"]);
   if (ON_CLOUDFLARE_WORKERS.has(preset)) return new Set(["headers", "cors"]);
@@ -109,7 +88,6 @@ function listKeptRules(preset: string): ReadonlySet<StaticRule> {
   return new Set();
 }
 
-/** What the server reads of Nitro's resolved options, in a build and in development. */
 function readServerNitroOptions(options: NitroOptions): ServerNitroOptions {
   const routeRules: Record<string, { prerender: boolean }> = {};
   for (const [pattern, rule] of Object.entries(options.routeRules)) {
@@ -128,11 +106,6 @@ type Options = Record<string, unknown>;
 const isObject = (value: unknown): value is Options =>
   typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype;
 
-/**
- * Merges the `nitro` options of the plugins into the options Nitro resolved, under those of `site`: an option that the
- * site sets keeps its value, a list included, and an object merges one key at a time. The lists of the plugins join
- * those of Nitro's defaults and presets, and a later plugin's other option wins, as Vite merges its plugins' `config`.
- */
 export function mergePluginOptions(
   options: object,
   plugins: BuildPlugins["nitro"],
@@ -145,7 +118,6 @@ export function mergePluginOptions(
 
   const mergeInto = (target: Options, source: Options, own: Options[]) => {
     for (const [key, value] of Object.entries(source)) {
-      // The values that the site sets for the key.
       const set: unknown[] = [];
       for (const each of own) {
         if (each[key] !== undefined) set.push(each[key]);
@@ -161,7 +133,6 @@ export function mergePluginOptions(
       if (set.length > 0) continue;
 
       if (Array.isArray(value)) {
-        // A list of Nitro, like `traceDeps`, names each value once.
         const current = target[key];
         const joined = new Set(Array.isArray(current) ? current : []);
         for (const each of value) joined.add(each);
@@ -175,13 +146,7 @@ export function mergePluginOptions(
   mergeInto(options as Options, joined, site as Options[]);
 }
 
-/**
- * Puts the route rules of the plugins under those that Nitro resolved from the config of the site, its Vite config and
- * `nitro.config.ts`, so a field that the site sets keeps its value and an object merges one key at a time, as Nitro
- * merges two rules of a path. Nitro normalizes the rules while it loads its options, before a module runs, so those of
- * the plugins are normalized as Nitro does it, with `normalizeRouteRules` of h3. The rules are changed in place, since
- * Nitro's `runtimeConfig` holds the same object.
- */
+// Nitro normalizes the rules before a module runs, and its `runtimeConfig` holds the same object.
 function addPluginRules(options: NitroOptions, plugins: BuildPlugins["nitro"]): void {
   const own: BuildPlugins["nitro"] = [];
 
@@ -194,18 +159,12 @@ function addPluginRules(options: NitroOptions, plugins: BuildPlugins["nitro"]): 
   mergePluginOptions(rules, own, [rules]);
 }
 
-/**
- * The files of a build are generated at `vite:compile:before` of Nitro, which exists to add files to the output before
- * Nitro finalizes it (https://nitro.build/docs/modules#hooks).
- */
 export function createBuildModule(build: Build, modules: State["buildModules"]): NitroModule {
   return {
     name: "vuesho:build",
     setup(nitro) {
       const { options } = nitro;
-      // Nitro's prerenderer never runs, so its options would change nothing, except `autoSubfolderIndex`, which names
-      // a page `x/index.html` or `x.html`. The site's options are those of the Vite config, of the layers of its config
-      // (which leave out the presets) and of its plugins.
+      // Nitro's prerenderer never runs, so only `autoSubfolderIndex` of its options counts.
       const sources: [string, NitroConfig][] = [
         ["the `nitro` options of the Vite config", build.viteNitro ?? {}],
         ...options.layers.map((layer): [string, NitroConfig] => [
@@ -233,13 +192,11 @@ export function createBuildModule(build: Build, modules: State["buildModules"]):
         );
       }
 
-      // The route rules of the plugins apply in development too, and their other options shape only a build's output.
       addPluginRules(options, build.plugins ?? []);
 
       const serverOptions = readServerNitroOptions(options);
-      // A static host serves `x.html` at `/x`, while a server preset would serve it at `/x.html` too, since the static
-      // handler of Nitro answers before the site, so only a static output writes it unless the site sets the option.
-      // Nitro's default of `true` is in the resolved options, so the site's own value comes from its config.
+      // Nitro's static handler answers before the site, so a server preset would serve `x.html` at `/x.html` too.
+      // Nitro's default is in the resolved options.
       let subfolderIndex = !serverOptions.static;
 
       for (const [, config] of sources) {
@@ -250,9 +207,6 @@ export function createBuildModule(build: Build, modules: State["buildModules"]):
       }
 
       const rules = options.routeRules as Record<string, NormalizedRouteRules>;
-      // A rule names the URL of a page, so the data the browser loads for the page follows its `cache`, as Next.js keeps
-      // the payload of a page with its HTML, unless a rule of the data sets one. Nitro matches a rule by the path of a
-      // request (https://nitro.build/docs/routing#route-rules).
       for (const [key, rule] of Object.entries(rules)) {
         if (rule?.cache === undefined) continue;
         const method = /^[A-Z]+ (?=\/)/.exec(key)?.[0] ?? "";
@@ -262,9 +216,7 @@ export function createBuildModule(build: Build, modules: State["buildModules"]):
         }
       }
 
-      // Middleware runs on every request, so a cache keeps a copy per value of the headers that the middleware of the
-      // plugins vary a response on, like `Accept` of Markdown for agents: Nitro's cache keeps no response whose `Vary`
-      // names a header outside its key (`hasUnkeyedVary` of ocache).
+      // Nitro's cache keeps no response whose `Vary` names a header outside its key (`hasUnkeyedVary` of ocache).
       const varied = build.varies?.length ? Object.entries(rules) : [];
 
       for (const [key, rule] of varied) {
@@ -278,8 +230,6 @@ export function createBuildModule(build: Build, modules: State["buildModules"]):
       }
 
       if (serverOptions.static) {
-        // The rules of the site and of its plugins that the host of the static output doesn't keep: a redirect of an
-        // exact path is a page, which the build writes, and a warning names the others, which the host must carry.
         const kept = listKeptRules(options.preset);
         const redirects: Record<string, string> = {};
         const lost: string[] = [];
@@ -317,12 +267,9 @@ export function createBuildModule(build: Build, modules: State["buildModules"]):
 
       modules.set("nitro-options", toValueModule(serverOptions));
 
-      // The generation and development read the files of `serverFiles` from the project, and a server on Node from its
-      // output, once the pages are generated.
       modules.set("files", "");
       if (options.dev) return;
 
-      // The chunks of pages have the hash of their code in their names, like the files that Nitro caches for a year.
       const chunksPattern = `/${PAGE_CHUNKS}**`;
       rules[chunksPattern] ??= {};
 
@@ -346,9 +293,7 @@ export function createBuildModule(build: Build, modules: State["buildModules"]):
         ...options.layers.map((layer) => layer.config),
       ]);
 
-      // The handler of the site lists every path to generate itself, so one path answers in the build and on a server,
-      // and the `build` hooks write their files directly, with no second bundle of the server. Nitro's prerenderer
-      // doesn't crawl, and the routes it would prerender, like `/` of `github-pages`, are cleared.
+      // The routes that Nitro's prerenderer would prerender, like `/` of `github-pages`, are cleared.
       options.prerender.crawlLinks = false;
       nitro.hooks.hook("prerender:routes", (routes) => routes.clear());
 
@@ -361,12 +306,12 @@ export function createBuildModule(build: Build, modules: State["buildModules"]):
       }
 
       nitro.hooks.hook("vite:compile:before", async () => {
-        if (!build.server || !build.serverDir)
+        if (!build.server || !build.serverDir) {
           throw new VueshoError("The server of the site was not built.");
+        }
 
         const started = performance.now();
 
-        // No chunk is kept out of the public output until the pages are generated.
         modules.set("private", toValueModule({}));
 
         const result = await generate({
@@ -379,7 +324,6 @@ export function createBuildModule(build: Build, modules: State["buildModules"]):
           modules,
         });
 
-        // The server imports each chunk when it serves it.
         let lazy = "";
 
         for (const [i, { file, code }] of result.modules.entries()) {
@@ -441,8 +385,8 @@ export function createBuildModule(build: Build, modules: State["buildModules"]):
   };
 }
 
-// Vue's runtime. Not every package of `@vue/`, since the `module` field of some, like `@vue/compiler-sfc`, names a build
-// for the browser.
+// Vue's runtime. Not every package of `@vue/`, since the `module` field of some, like `@vue/compiler-sfc`, names a
+// build for the browser.
 const VUE_PACKAGES = [
   "vue",
   "@vue/runtime-dom",
@@ -454,34 +398,18 @@ const VUE_PACKAGES = [
 
 const BARE = /^(?![./\0#~]|[a-z]:[/\\]|virtual:)[\w@]/i;
 
-/** The module that stands for a module of Nitro's runtime in `vuesho run`, and fails with why. */
 const NITRO_UNAVAILABLE = "vuesho:nitro-unavailable";
 
-/**
- * The Nitro module, which Nitro registers from the `nitro` property of a Vite plugin (`nitro/dist/vite.d.mts`), with
- * the `nitro` options of the Vite config and of the plugins of the site, read before Nitro's Vite plugin creates
- * Nitro. The options of the plugins merge once Nitro has resolved those of the site, as a module changes them
- * (https://nitro.build/docs/modules): in the Vite config they would apply over `nitro.config.ts`.
- */
 export function nitroPlugins(state: State): Plugin[] {
   const build: Build = { externals: new Map(), nitroImports: new Map() };
-  // The files that the specifiers of the server's dependencies resolve to, which `vuesho:server-deps` keeps external.
   const externalFiles = new Map<string, string>();
   let bundled: ((name: string) => boolean) | undefined;
-  // The builds for bundlers of Vue's packages, by the files they resolve to.
   const vueBuilds = new Map<string, string | undefined>();
 
   return [
-    // Keeps the server's dependencies external to its environment, so Nitro bundles them for the preset with its
-    // plugins, as it does for a service (https://nitro.build/docs/assets#files-referenced-by-url). Vite leaves a
-    // dependency out of a server environment only when it resolves from the root (`createIsConfiguredAsExternal`),
-    // while pnpm installs the dependencies of a package next to it, so those of Vuesho, like `@pierre/highlights`,
-    // would be bundled without Nitro's plugins, and a `.wasm` would fail.
-    //
-    // A bare import stays external when it resolves from its importer to a script in `node_modules` that the
-    // environment doesn't bundle, and Nitro's environment and the generation of the files (`server/generate.ts`)
-    // resolve it again from that importer. When a specifier resolves to two files, like two versions of a package, the
-    // others are bundled, since the built server names a module by its specifier.
+    // Vite leaves a dependency out of a server environment only when it resolves from the root
+    // (`createIsConfiguredAsExternal`), while pnpm installs those of Vuesho next to it, so they would be bundled
+    // without Nitro's plugins (https://nitro.build/docs/assets#files-referenced-by-url), and a `.wasm` would fail.
     {
       name: "vuesho:server-deps",
       apply: "build",
@@ -507,8 +435,9 @@ export function nitroPlugins(state: State): Plugin[] {
             !resolved ||
             resolved.external ||
             !/[/\\]node_modules[/\\].+\.[cm]?js(?:\?|$)/.test(resolved.id)
-          )
+          ) {
             return resolved;
+          }
 
           const known = externalFiles.get(id);
           if (known !== undefined && known !== resolved.id) return resolved;
@@ -521,8 +450,6 @@ export function nitroPlugins(state: State): Plugin[] {
           return { id, external: true };
         },
       },
-      // The generation fails an import of Nitro's runtime, which Nitro keeps external, naming the files of the site that
-      // import it. Vuesho's own imports of it are dynamic, and run only on a server.
       buildEnd() {
         const own = `${normalizePath(path.dirname(OWN_MANIFEST))}/`;
         for (const id of this.getModuleIds()) {
@@ -561,20 +488,17 @@ export function nitroPlugins(state: State): Plugin[] {
             !importer ||
             !build.serverDir ||
             !importer.startsWith(build.serverDir + path.sep)
-          )
+          ) {
             return;
+          }
 
           return this.resolve(id, from, { ...options, skipSelf: true });
         },
       },
     },
-    // Resolves Vue's packages to their builds for bundlers in Nitro's bundle. Nitro bundles the server's dependencies
-    // with the `node` condition (https://nitro.build/config/build#noexternals), which gives Vue's CommonJS builds,
-    // documented for Node's `require()`, while the `esm-bundler` builds are those for bundlers
-    // (https://github.com/vuejs/core/tree/main/packages/vue#which-dist-file-to-use). Bundled, the CommonJS builds bring
-    // the template compiler and Babel's parser, and make `vue/server-renderer` an `export *` of CommonJS, whose names a
-    // chunk of its own lacks (`test/server/node-server.test.ts`). Nitro defines `process.env.NODE_ENV` and
-    // `@vitejs/plugin-vue` the flags those builds read.
+    // Nitro bundles with the `node` condition (https://nitro.build/config/build#noexternals), which gives Vue's
+    // CommonJS builds (https://github.com/vuejs/core/tree/main/packages/vue#which-dist-file-to-use): they bring the
+    // template compiler, and make `vue/server-renderer` an `export *` of CommonJS.
     {
       name: "vuesho:vue-builds",
       apply: "build",
@@ -614,14 +538,9 @@ export function nitroPlugins(state: State): Plugin[] {
         },
       },
     },
-    // Lets the server of `vuesho dev` load Vuesho, the packages built on it and Nitro when they are installed outside
-    // the folders that Vite allows, like a linked package. Nitro's dev worker fetches the modules of the server through
-    // env-runner's `createViteHotChannel()`, which doesn't set `skipFsCheck`, Vite's flag for a channel that isn't on
-    // the network (`HotChannel` of `vite`), so Vite checks each module against `server.fs.allow` and answers "Failed to
-    // load url" for every page. This is unjs/env-runner#108, still open with env-runner 0.3.11, whose fix,
-    // unjs/env-runner#112, isn't merged. Each of these packages gets what Vite allows for the site
-    // (https://vite.dev/config/server-options#server-fs-allow): its workspace, where the dependencies are. Remove it
-    // with the release of env-runner that sets the flag.
+    // Works around unjs/env-runner#108, open in env-runner 0.3.11: `createViteHotChannel()` doesn't set `skipFsCheck`,
+    // so Vite checks each module of Nitro's dev worker against `server.fs.allow`. Remove it once env-runner sets the
+    // flag.
     {
       name: "vuesho:linked-packages",
       apply: "serve",
@@ -661,7 +580,6 @@ export function nitroPlugins(state: State): Plugin[] {
         return { server: { fs: { allow: [...(fs?.allow ? [] : allowed), ...outside] } } };
       },
     },
-    // `vuesho run` has no runtime of Nitro, whose modules would give their stubs, or fail on the runner of Nitro's worker.
     {
       name: "vuesho:nitro-runtime",
       enforce: "pre",
@@ -699,7 +617,6 @@ export function nitroPlugins(state: State): Plugin[] {
       enforce: "pre",
       nitro: createBuildModule(build, state.buildModules),
       async config(config) {
-        // A config the build can't evaluate fails where the theme loads.
         const plugins = await state
           .getProject()
           .config.getBuildPlugins()
@@ -714,9 +631,6 @@ export function nitroPlugins(state: State): Plugin[] {
           const { routeRules } = options as NitroConfig;
           if (!routeRules) return { plugin, options };
 
-          // The route rules of the plugin with the targets of their redirects in the site. A path of a plugin has no
-          // base path and no trailing slash, which the site adds, also to the target of a redirect. A target ending
-          // with `/**` takes the rest of the request's path, with its own slash.
           const rules: NonNullable<NitroConfig["routeRules"]> = {};
 
           for (const [pattern, rule] of Object.entries(routeRules)) {
@@ -749,8 +663,6 @@ export function nitroPlugins(state: State): Plugin[] {
         build.viteNitro = config.nitro;
 
         if (state.runsScript) {
-          // Without Nitro's plugins, the server's Nitro options come from Nitro's options as its Vite plugin loads them,
-          // so the rules of `nitro.config.ts` apply as in development.
           const options = state.getProject().nitroOptions;
 
           addPluginRules(options, build.plugins);
@@ -758,7 +670,6 @@ export function nitroPlugins(state: State): Plugin[] {
           state.buildModules.set("files", "");
         }
       },
-      // The chunk of `virtual:vuesho/build/files` in Nitro's bundle finds the root in the output from its own URL.
       renderChunk: {
         filter: { code: SERVER_ROOT },
         handler(code, chunk) {
@@ -799,7 +710,8 @@ export function nitroPlugins(state: State): Plugin[] {
         handler: (id) => getBuildModuleCode(state.buildModules, id.slice(1)),
       },
     },
-    // `vuesho run` runs the site in its own module runner, where Nitro's dev worker would import the server entry again.
+    // `vuesho run` runs the site in its own module runner, where Nitro's dev worker would import the server entry
+    // again.
     ...nitroPlugin().map((plugin): Plugin => {
       const { apply } = plugin;
 

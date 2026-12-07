@@ -5,9 +5,6 @@ import { createFetchHandler } from "vuesho/server";
 import { emailFeedbackPlugin } from "../src";
 import { githubFeedbackPlugin } from "../src/github";
 
-// A mock of `fetch` answers for the APIs of GitHub and Resend.
-
-/** Posts to a route of a site with the plugin. */
 function siteOf(plugin: Plugin) {
   const site = createSite({ files: [] }).plugins(plugin);
   const fetch = createFetchHandler({ site });
@@ -48,26 +45,30 @@ describe("GitHub Discussions", () => {
       const auth = new Headers(init?.headers).get("Authorization") ?? "";
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       requests.push({ path, auth, body });
-      // GitHub reads a GraphQL request as JSON only with this content type.
-      if (body && new Headers(init?.headers).get("Content-Type") !== "application/json")
+      if (body && new Headers(init?.headers).get("Content-Type") !== "application/json") {
         return new Response("Problems parsing JSON", { status: 400 });
+      }
       if (path === "/repos/acme/docs/installation") return Response.json({ id: 7 });
-      if (path === "/app/installations/7/access_tokens")
+      if (path === "/app/installations/7/access_tokens") {
         return Response.json({
           token: `token-${++tokens}`,
           expires_at: new Date(Date.now() + 3_600_000).toISOString(),
         });
+      }
       const { query } = body;
-      if (query.includes("repository("))
+      if (query.includes("repository(")) {
         return Response.json({
           data: { repository: { id: "repo", discussionCategories: { nodes: categories } } },
         });
-      if (query.includes("search("))
+      }
+      if (query.includes("search(")) {
         return Response.json({ data: { search: { nodes: discussions } } });
-      if (query.includes("addDiscussionComment"))
+      }
+      if (query.includes("addDiscussionComment")) {
         return Response.json({
           data: { addDiscussionComment: { comment: { id: "c", url: "https://github.com/c" } } },
         });
+      }
       return Response.json({
         data: { createDiscussion: { discussion: { id: "d", url: "https://github.com/d" } } },
       });
@@ -86,7 +87,6 @@ describe("GitHub Discussions", () => {
     const response = await send("/api/feedback/text", block);
     expect(await response.json()).toEqual({ githubUrl: "https://github.com/c" });
 
-    // The app signs a JWT to get the installation token, which the GraphQL requests use.
     expect(requests[0]!.auth).toMatch(/^Bearer ey/);
     const graphql = requests.filter((request) => request.path === "/graphql");
     expect(graphql.every((request) => request.auth === "Bearer token-1")).toBe(true);
@@ -98,7 +98,6 @@ describe("GitHub Discussions", () => {
         body: "> Run it.\n\nWhich folder?\n\n> [Forwarded from user feedback](http://localhost/docs/install#abc).",
       },
     ]);
-    // No value is written into a query: values go in its variables.
     for (const { body } of graphql) expect(body!.query).not.toMatch(/acme|install|Which/);
   });
 

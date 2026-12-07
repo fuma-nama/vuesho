@@ -65,7 +65,7 @@ export function getDialogContainer(): HTMLElement {
   return el;
 }
 
-/** React adds `px` to numbers in a style object, and Vue doesn't. */
+// React adds `px` to numbers in a style object, and Vue doesn't.
 export function toStyle(style: StyleObject): CSSProperties {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(style)) {

@@ -5,11 +5,9 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { readLastCommitDates } from "../../src/content/collections";
-import { clearGitEnv } from "@vuesho/testing/files";
 
 const run = promisify(execFile);
 
-/** A folder of its own under the temporary folder, removed after the test. */
 async function folder() {
   const dir = await mkdtemp(path.join(tmpdir(), "vuesho-git-"));
   onTestFinished(() => rm(dir, { recursive: true, force: true }));
@@ -17,7 +15,6 @@ async function folder() {
 }
 
 test("reads when each file last changed from one git log, and the failure of git outside a repository", async () => {
-  clearGitEnv();
   onTestFinished(() => {
     vi.unstubAllEnvs();
   });
@@ -44,7 +41,6 @@ test("reads when each file last changed from one git log, and the failure of git
     dates: new Map([[path.join(content, "guide/install.mdx"), "2026-01-02T03:04:05.000Z"]]),
   });
 
-  // Git stops looking for a repository at the folder above this one, which may be inside a repository.
   const outside = await folder();
   vi.stubEnv("GIT_CEILING_DIRECTORIES", path.dirname(outside));
   const { dates, failure } = await readLastCommitDates(outside);

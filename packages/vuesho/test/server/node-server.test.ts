@@ -7,14 +7,9 @@ import { build, cli, listen } from "@vuesho/testing/cli";
 import { payloadOf } from "../sites";
 import { createProject, writeProject } from "@vuesho/testing/project";
 
-// A site installs Vuesho, not its dependencies. pnpm installs `@pierre/highlights` next to the package, so the server
-// of the site reaches it only through Vuesho, from a route and from the build.
 const files: Record<string, string> = {
   "content/index.md": "---\ntitle: Home\n---\n\nHello.\n",
-  // A page whose URL escapes a character that h3 gives a request unescaped.
   "content/a@b.md": "---\ntitle: At\n---\n\nAt.\n",
-  // A page with params and without `staticParams` renders on demand. The server renders the component of its `icon` to
-  // HTML, as it renders the icons of the page tree.
   "src/pages/greet/[name].vue": `<script setup>
 import { h } from "vue";
 import { definePage, usePage } from "vuesho/client";
@@ -32,7 +27,6 @@ throw new Error("broken");
 
 <template><p>Never</p></template>
 `,
-  // A page rendered on demand whose props differ on every render, which a \`cache\` rule keeps.
   "src/pages/clock/[id].vue": `<script setup>
 import { definePage } from "vuesho/client";
 definePage({ props: () => ({ value: String(Math.random()) }) });
@@ -42,7 +36,6 @@ defineProps({ value: String });
 <template><p class="clock">{{ value }}</p></template>
 `,
   "data/notice.txt": "Read in the build",
-  // A file without an extension, and an HTML file of the site's own, which keep their URLs, unlike a page.
   "public/.well-known/apple-app-site-association": '{"applinks":{}}',
   "public/legacy/index.html": "<p>Legacy</p>",
   "data/cover.bin": "Bytes \u00e9",
@@ -136,8 +129,6 @@ export default defineConfig({
 };
 
 let root: string;
-// A site of images in a process of its own, since the build blocks this one, whose `/a.png` is an image of 3 by 2
-// pixels. A generated page and a page rendered on demand show it, and the site of images stops once the build is done.
 let image: string;
 beforeAll(async () => {
   const png = path.resolve(import.meta.dirname, "../fixtures/image.png");
@@ -202,10 +193,8 @@ test("the server reads the files of `serverFiles` from its output, without the p
 test("a page receives the size of an image of another site that the build read, generated or rendered on demand", async () => {
   const tag = (html: string) =>
     [...html.matchAll(/<img [^>]*>/g)].find(([each]) => each.includes(image))?.[0];
-  // A server preset writes a page as `image/index.html`, since its server would serve `image.html` at a second URL.
   const generated = readFileSync(path.join(root, ".output/public/image/index.html"), "utf8");
   expect(tag(generated)).toMatch(/ width="3" height="2"/);
-  // The site of images is gone, so the server has the size from its bundle.
   const url = await server();
   const html = await (await fetch(new URL("/docs/remote", url))).text();
   expect(tag(html)).toMatch(/ width="3" height="2"/);
@@ -230,7 +219,6 @@ test("the Node server redirects the other spelling of a generated page, and reva
   const home = await get("/docs");
   expect(home.status).toBe(308);
   expect(home.headers.get("Location")).toBe("/docs/");
-  // A request of the URL of a page gets the page, whatever characters h3 unescapes.
   for (const at of ["/docs/a@b", "/docs/a%40b"]) expect((await get(at)).status).toBe(200);
   const file = await get("/docs/.well-known/apple-app-site-association/");
   expect(file.status).toBe(200);
@@ -240,10 +228,8 @@ test("the Node server redirects the other spelling of a generated page, and reva
   expect(page.status).toBe(200);
   expect(page.headers.get("Content-Encoding")).toBe("br");
   expect(page.headers.get("Cache-Control")).toBe("public, max-age=0, must-revalidate");
-  // The data of the page names the entry of the app of its build.
   const data = await (await get("/docs/_vuesho/pages/image.json")).json();
   expect(data.build).toMatch(/^\/docs\/assets\/entry-client-[\w-]+\.js$/);
-  // A chunk keeps its own rule, which a browser caches for a year.
   const chunk = await get(data.build);
   expect(chunk.headers.get("Cache-Control")).toContain("immutable");
 });
@@ -299,7 +285,6 @@ test("the Node server answers a reader whose page fails to render with the page 
   const html = await response.text();
   expect(html).toContain("Internal Server Error");
   expect(payloadOf(html)).toMatchObject({ fallback: "error" });
-  // Another request, like one of a script, keeps Nitro's answer.
   const other = await fetch(new URL("/docs/broken/1", url), { headers: { Accept: "*/*" } });
   expect(other.status).toBe(500);
   expect(other.headers.get("Content-Type")).toContain("application/json");

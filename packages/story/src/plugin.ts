@@ -1,6 +1,5 @@
 import type { AppShape, Plugin } from "vuesho/config";
-import type { Translations } from "./.translations";
-import packs from "./.translations/packs.json";
+import { packs, type Translations } from "./.translations";
 
 export interface StoryPluginOptions {
   /**
@@ -12,7 +11,6 @@ export interface StoryPluginOptions {
   tsconfigPath?: string;
 }
 
-/** Declares the keys of the texts of the panel, which `ui.translations` of the site translates. */
 type StoryPluginTypes = { translations: keyof Translations };
 
 /**

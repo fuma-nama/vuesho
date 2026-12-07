@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// The renderer of Sanity renders on the server and hydrates in the browser without a warning, with what the server sent
-// for the page. `hydration/server-entry.ts` does the server half.
 import { expect, test } from "vitest";
 import { createContentSite } from "@vuesho/testing/app";
 import { hydrate, setupHydration } from "@vuesho/testing/hydrate";
@@ -12,7 +10,6 @@ test("a page of Sanity renders its Portable Text on the server and hydrates", as
   const { container } = await hydrate("page", createContentSite(entry));
   const main = container.querySelector("main")!;
   expect(main.querySelector("h2#h-overview")?.textContent).toContain("Overview");
-  // The reference to a document of the site and the link of the text are links, and a reference to no page is text.
   expect([...main.querySelectorAll("p a")].map((link) => link.getAttribute("href"))).toEqual([
     "/install",
     "https://vuejs.org",
@@ -25,7 +22,6 @@ test("a page of Sanity renders its Portable Text on the server and hydrates", as
   );
   expect(main.textContent).toContain("Careful");
   expect(main.textContent).toContain("theme.ts");
-  // The tabs of the UI render with the first one selected.
   const tabs = [...main.querySelectorAll("[role=tab]")];
   expect(tabs.map((tab) => tab.textContent)).toEqual(["npm", "pnpm"]);
   expect(tabs[0]!.getAttribute("aria-selected")).toBe("true");

@@ -20,18 +20,15 @@ export function useAnchorLink(
   onLink: () => void,
 ): (element: unknown) => void {
   const id = useAnchorId(segments);
-  // The hash is read once mounted and on each change, so the server and hydration render without it.
   const hash = shallowRef<string | null>(null);
-  // The hash, when it links into the section, so each link into it reveals the section again.
   const linked = computed(() => {
     const value = hash.value;
-    return value !== null &&
-      id.value !== null &&
-      (value === id.value || value.startsWith(`${id.value}.`))
-      ? value
-      : null;
+    if (value === null || id.value === null) return null;
+
+    const linksIntoSection = value === id.value || value.startsWith(`${id.value}.`);
+    return linksIntoSection ? value : null;
   });
-  let scroll = false;
+  let scrollOnRender = false;
 
   const onHashChange = () => {
     hash.value = getHash();
@@ -44,18 +41,17 @@ export function useAnchorLink(
 
   watch(linked, (value) => {
     if (!value) return;
-    scroll = !document.getElementById(value);
+    scrollOnRender = !document.getElementById(value);
     onLink();
   });
 
   return (element) => {
-    if (!(element instanceof HTMLElement) || !scroll) return;
-    scroll = false;
+    if (!(element instanceof HTMLElement) || !scrollOnRender) return;
+    scrollOnRender = false;
     (document.getElementById(getHash()) ?? element).scrollIntoView();
   };
 }
 
-/** The URL hash, decoded as the browser decodes it to find its target. */
 function getHash(): string {
   const hash = window.location.hash.slice(1);
   try {

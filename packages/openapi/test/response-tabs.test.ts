@@ -1,4 +1,3 @@
-// The card of the example responses of an operation, as the server renders a page.
 import { expect, test } from "vitest";
 import type { Document } from "../src";
 import { createOpenAPIPage } from "../src/ui";

@@ -6,7 +6,6 @@ defineProps<{ page: ContentPage }>();
 </script>
 
 <template>
-  <!-- The spacious layout shows the `block` table of contents unless a style is given. -->
   <SpaciousLayout
     :page="page"
     :page-props="{

@@ -12,7 +12,6 @@ import { cn } from "cn";
 import { getHash } from "../../utils/urls";
 import { Accordion as Root } from "../ui/accordion";
 
-// Like in Base UI, the value is a list of open items, with at most one item unless `multiple` is set.
 const props = withDefaults(
   defineProps<
     {

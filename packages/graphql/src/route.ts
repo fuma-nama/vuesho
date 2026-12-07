@@ -1,15 +1,9 @@
-// What the server gives the app: the data route of a schema.
 import type { OperationExample } from "./examples/generate";
 
-/** The value of the data route of a schema. */
 export interface GraphQLSchemaData {
-  /** The SDL of the schema, which the app builds the schema from. */
   sdl: string;
-  /** The examples of the operations of the schema, from `examples` of `createGraphQL()`, by `${kind}:${name}`. */
   examples: Record<string, OperationExample[]>;
-  /** The pages of the schema, each at its path without the prefix of a language. */
   links: GraphQLLinks;
-  /** The playground of the operations of the schema, from `playground` of `createGraphQL()`. */
   playground?: PlaygroundOptions;
 }
 

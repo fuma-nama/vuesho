@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-// Every layout renders on the server and hydrates in the browser without a warning. A mismatch makes Vue throw away
-// the DOM of the server, so a warning is a bug of the port. The server half is `hydration/server-entry.ts`, and
-// `ui/render.ts` explains why it runs apart from this file.
 import { expect, inject, test } from "vitest";
 import { nextTick } from "vue";
 import { PAGE_URL, chatOpen, filled, siteOf, type CaseName } from "./ui/layouts";
@@ -10,11 +7,9 @@ import type { ServerRender } from "@vuesho/testing/render";
 import { plainApp } from "./hydration/plain";
 
 setupHydration();
-// The pages the server rendered, by the name of their case.
 const rendered = inject("rendered") as Record<CaseName | "view", ServerRender>;
 const layouts = ["docs", "notebook", "glass", "spacious"] as const;
 
-/** Hydrates the page of a case. Hydration keeps the elements of the server instead of rendering them again. */
 const hydrate = (name: CaseName) => hydrateApp(name, siteOf(name), "h1");
 
 test.each(layouts)(
@@ -26,7 +21,6 @@ test.each(layouts)(
     expect(html).toContain("Change the colors of the site.");
     expect(html).toContain("Dark mode");
     expect(html.split("The <code>accent</code> color").length - 1).toBe(2);
-    // The glass layout has a table of contents of its own without numbers, as in Fumadocs UI.
     if (name !== "glass") expect(html).toMatch(/>\s*7\s*<\/(text|span)>/);
     expect(html).toContain(
       '<span class="fd-page-tree-item-name"><!--[-->Install<span data-status="new">new</span><!--]--></span>',
@@ -39,8 +33,6 @@ test.each(layouts)(
     expect(html).toMatch(/Open(<!--]-->)?<svg[^>]*lucide-chevron-down/);
     expect(html).not.toContain("Edit on GitHub");
 
-    // The theme imports only its own layout, which renders the component the docs family shares, so the server renders
-    // no other one.
     const wrappers = modules.filter((id) => id.startsWith("src/theme/layouts/"));
     expect(wrappers).toEqual(["src/theme/layouts/DocsFamilyLayout.vue"]);
     expect(modules.some((id) => id.startsWith(`src/ui/layouts/${name}/`))).toBe(true);
@@ -99,8 +91,6 @@ test("a navigation from a view shows the content page in its layout at once", as
   expect(warnings).toEqual([]);
   const { container, router } = await hydrateApp("view", siteOf("spacious"), "h1");
   expect(container.querySelector("h1")?.textContent).toBe("Vuesho");
-  // The home layout of the view takes only the base options, so the tabs of the docs layouts don't fall through as an
-  // attribute.
   expect(html).not.toContain("tabs=");
   expect(container.querySelector("[tabs]")).toBeNull();
 
@@ -151,7 +141,6 @@ test("a slot of a layout filled after the page rendered shows, like a node of it
   expect(error).toBeUndefined();
   expect(html).not.toContain("Action that came later");
   const { container } = await hydrate("later");
-  // The content of the page reaches a replaced container, which follows it as it changes.
   expect(container.querySelector('[data-part="Page of the theme"]')).not.toBeNull();
 
   filled.value = true;
@@ -179,12 +168,10 @@ test("a component of `slots` of the theme replaces a part, and receives its prop
   ]) {
     expect(html).toContain(text);
   }
-  // The slot replaces only the table of contents of large screens, so the one of small screens stays.
   expect(html).not.toContain('id="nd-toc"');
   expect(html).toContain("data-toc-popover");
   expect(html).toContain('id="nd-docs-layout"');
   expect(html).toContain("Change the colors of the site.");
-  // The container of the page receives the content, with the parts around it.
   expect(html).not.toContain('id="nd-page"');
 
   const { container } = await hydrate("parts");
@@ -192,7 +179,6 @@ test("a component of `slots` of the theme replaces a part, and receives its prop
   expect(page.querySelector('[data-part="Footer of the theme"]')).not.toBeNull();
   expect(page.querySelector("h1")).not.toBeNull();
   expect(page.textContent).toContain("Change the colors of the site.");
-  // The header of the table of contents reaches its replacement.
   const contents = container.querySelector('[data-part="Contents of the theme"]')!;
   expect(contents.querySelector('[data-slot="Header of the contents"]')).not.toBeNull();
 });
@@ -204,7 +190,6 @@ test("the layout props of the themes show the chat of the docs layout, a later t
   expect(html).toContain("Panel of the chat");
   expect(html).not.toContain("Panel of an earlier theme");
   expect(html).toContain("Ask AI");
-  // Lists join, so the link of the theme comes after those the server sent.
   expect(html).toContain('href="/app"');
   expect(html.indexOf('href="/blog"')).toBeLessThan(html.indexOf('href="/app"'));
   expect(html).not.toMatch(/aichat|ai-chat="/i);

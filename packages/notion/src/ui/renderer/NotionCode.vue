@@ -9,7 +9,6 @@ const props = defineProps({
 });
 const context = useRenderContext();
 const code = computed(() => richTextToPlainText(props.block.code.rich_text));
-// `title` renders as a figure caption, which is text-only
 const title = computed(() => richTextToPlainText(props.block.code.caption) || undefined);
 const Highlighted: FunctionalComponent = () =>
   context.highlightCode ? context.highlightCode(code.value, props.block.code.language) : code.value;

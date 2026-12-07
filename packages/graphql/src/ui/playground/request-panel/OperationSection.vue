@@ -23,7 +23,6 @@ const emit = defineEmits<{
 const t = useTranslations({ note: "graphql playground" });
 const graphql = useGraphQL();
 const operation = useOperation();
-/** The errors listed under the editor. The others are counted. */
 const maxErrors = 3;
 
 function validateQuery(
@@ -40,8 +39,6 @@ function validateQuery(
   }
 }
 
-// Validating is costly, so the errors trail the editor by a frame instead of blocking keystrokes, as the deferred
-// value of the source does.
 const deferredQuery = shallowRef(props.query);
 onMounted(() => {
   watch(
@@ -60,9 +57,7 @@ const errorsId = useId();
 function format() {
   try {
     emit("update:query", print(parse(props.query)));
-  } catch {
-    // It was edited into an invalid document since it was validated.
-  }
+  } catch {}
 }
 </script>
 

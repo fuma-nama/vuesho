@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/local-html",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Local HTML files as a content source of Vuesho, read at runtime",
   "keywords": [
     "Docs",
@@ -36,7 +36,8 @@
   "dependencies": {
     "@vuesho/local-content": "workspace:*",
     "github-slugger": "^2.0.0",
-    "hast-util-from-html": "^2.1.0"
+    "hast-util-from-parse5": "^8.0.4",
+    "parse5": "^8.1.1"
   },
   "devDependencies": {
     "@types/hast": "^3.0.5",

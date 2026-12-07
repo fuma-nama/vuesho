@@ -1,9 +1,6 @@
 import type { App, Plugin } from "vue";
 
-// A component in Vapor mode renders in an app of the virtual DOM once the app has `vaporInteropPlugin` of Vue 3.6
-// (https://github.com/vuejs/core/releases/tag/v3.6.0-beta.1). Each Vapor component of the site imports a module that
-// hands the plugin here (`vite/vapor.ts`), so only a site with one loads the runtime of Vapor. The server needs no
-// interop, since it renders a Vapor component with Vue's server renderer, and Vue's build for Node lacks the plugin.
+// Vue's build for Node lacks `vaporInteropPlugin`, and its server renderer renders a Vapor component without it.
 
 let app: App | undefined;
 let interop: Plugin | undefined;
@@ -17,7 +14,6 @@ export function installVaporInterop(plugin: Plugin): void {
   app?.use(plugin);
 }
 
-/** Gives the app of the browser the interop that a component handed before the app was created. */
 export function setVaporApp(created: App): void {
   app = created;
   if (interop) created.use(interop);

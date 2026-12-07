@@ -5,13 +5,8 @@ import { cn } from "cn";
 import { defaultFormatter, fetchRepositoryInfo, formatterOptions, promises } from "./context";
 import type { FetchRepositoryInfoOptions, GithubInfoProps, RepositoryInfo } from "./index";
 
-/**
- * The source is an async Server Component that fetches before it renders, and its props never reach the browser. This
- * component hydrates, so it renders at once and fetches in the browser once it is mounted, without a token. It doesn't
- * fetch on the server: the first render of the browser, still without the numbers, would replace those of the server
- * when it hydrates, and a token would reach the browser as a prop. The server's numbers come instead as `info`, the
- * value of a data route, which the page sends to the browser.
- */
+// The source is an async Server Component. Fetched on the server, the numbers would be replaced by the browser's first
+// render when it hydrates, and a token would reach the browser as a prop, so the server's numbers come as `info`.
 const props = defineProps<GithubInfoProps>();
 const fetched = shallowRef<RepositoryInfo>();
 const info = computed(() => props.info ?? fetched.value);
@@ -36,7 +31,6 @@ onMounted(() => {
           if (current) fetched.value = value;
         },
         (error: unknown) => {
-          // Forget a failed request, so that the next component makes it again.
           delete promises[JSON.stringify(options)];
           console.error(error);
         },

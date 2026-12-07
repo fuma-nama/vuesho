@@ -3,10 +3,6 @@ import type { ViteDevServer } from "vite";
 import { beforeAll, expect, test } from "vitest";
 import { groupCleanup, listenDev, startDev, writeProject } from "@vuesho/testing/project";
 
-// The tests share one site, whose page has a scoped style and a module style, and includes a file with a scoped style. The first page of a dev server compiles
-// every module that renders it: with the default theme, about a hundred components of the UI, in 1.05 s on an idle
-// machine, which passed the 5 s of a test under load. The site renders the page in a layout of its own, which leaves
-// the styles of the page as they are, in 0.7 s, and it renders once, while the site starts, so a test reads its HTML.
 let root: string;
 let server: ViteDevServer;
 let html: string;
@@ -76,7 +72,6 @@ test("a scoped style scopes the page's elements and its CSS, and a module style 
   expect(await style("vuesho-style&index=1&lang.module.css")).toContain(
     JSON.stringify(`\n.${note} { color: blue\n}\n`),
   );
-  // A stylesheet the browser loads with a `<link>` has `&direct` after the query, and is the CSS alone.
   expect(await style("vuesho-style&index=0&scoped&lang.css&direct")).toBe(
     `\np[data-v-${scope}] { color: red\n}\n`,
   );
@@ -90,8 +85,6 @@ test("a style of a page that has none fails, naming it", async () => {
 });
 
 test("a style maps to no line of its page, which it doesn't follow line by line", async () => {
-  // Vite's CSS makes a map of its own from the compiled style, so the plugin's map is read alone. Rollup reads
-  // `map: null` as code that didn't move, which maps each line to the line of the same number in the page.
   const { client } = server.environments;
   const plugin = client.plugins.find((each) => each.name === "vuesho:page-sub-modules")!;
   const transform = plugin.transform as {
@@ -104,7 +97,6 @@ test("a style maps to no line of its page, which it doesn't follow line by line"
 
 test("a style of an included file is a module at its path, so its URLs resolve from it, scoped to the include's component", async () => {
   const page = /<p data-v-(\w+)>Scoped text\.<\/p>/.exec(html)?.[1];
-  // Vue gives the root of a child component the scope of its parent too, after its own.
   const own = new RegExp(`<div class="box" data-v-(\\w+) data-v-${page}>Box</div>`).exec(html)?.[1];
   expect(own).toBeDefined();
   expect(own).not.toBe(page);

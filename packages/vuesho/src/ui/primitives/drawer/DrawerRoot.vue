@@ -53,8 +53,6 @@ const store: DrawerStore = {
 };
 provide(DrawerRootKey, store);
 
-// This is `useTransitionStatus` and `useUnmountAfterClose` of Base UI: the popup is mounted with
-// `[data-starting-style]` for a frame, and stays mounted with `[data-ending-style]` until its animations finish.
 let startingFrame: number | undefined;
 let unmountController: AbortController | undefined;
 watch(
@@ -105,7 +103,6 @@ onBeforeUnmount(() => {
   if (startingFrame !== undefined) cancelAnimationFrame(startingFrame);
 });
 
-// A press outside is one on the backdrop, or on an element around the popup like the viewport.
 function isOutsidePressTarget(target: EventTarget | null) {
   if (!isElement(target)) return false;
   if (target === backdropElement.value) return true;
@@ -114,7 +111,6 @@ function isOutsidePressTarget(target: EventTarget | null) {
 }
 
 onMounted(() => {
-  // Detached triggers read the store from the handle, in the browser only.
   watch(
     () => props.handle,
     (handle, _, onCleanup) => {
@@ -127,13 +123,10 @@ onMounted(() => {
     { immediate: true },
   );
 
-  // This is the outside press of `useDismiss` and `useScrollLock` of the dialog root. Escape is the popup's, so that a
-  // layer opened inside the drawer, like a popover, closes first.
   watch(
     open,
     (value, _, onCleanup) => {
       if (!value) return;
-      // A press counts when it starts and ends outside: one that ends in the popup clicks their common ancestor.
       let pressStartedOutside = false;
       let pressEndedOutside = false;
 
@@ -163,7 +156,6 @@ onMounted(() => {
     { immediate: true },
   );
 
-  // a modal popup hides the elements outside of it from assistive technologies
   watch(
     [open, popupElement],
     ([value, popup], _, onCleanup) => {
@@ -175,13 +167,15 @@ onMounted(() => {
           child === portal ||
           child.contains(portal) ||
           child.getAttribute("aria-hidden") === "true"
-        )
+        ) {
           continue;
+        }
         if (
           ["SCRIPT", "STYLE", "TEMPLATE"].includes(child.tagName) ||
           child.hasAttribute("aria-live")
-        )
+        ) {
           continue;
+        }
         child.setAttribute("aria-hidden", "true");
         hidden.push(child);
       }

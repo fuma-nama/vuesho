@@ -48,7 +48,7 @@ createSite(docs.toSource()).plugins(
 
 <auto-type-table name="SiteConfig" type='NonNullable<Parameters<ReturnType<typeof import("vuesho/config").createSite>["config"]>[0]["site"]>' />
 
-`site.baseUrl` is your deployed site's origin, without a base path. The sitemap, the RSS feed, canonical links and Open Graph images need it, as [SEO](/seo#site-url) shows. `site.languages` names each language on a site with [i18n](/i18n#name-the-languages-step).
+`site.baseUrl` is your deployed site's origin, without a base path. The sitemap, the RSS feed, canonical links and Open Graph images need it, as [SEO](/seo#site-url) shows. `site.languages` names each language on a site with [i18n](/i18n#name-the-languages).
 
 ### `head`
 

@@ -11,14 +11,11 @@ import {
 } from "@vuesho/testing/pages";
 import { ts2jsPlugin, type Ts2jsPluginOptions } from "../src";
 
-// A code block of TypeScript with `ts2js` is the tabs `TypeScript` and `JavaScript`.
-
 const fixtures = path.join(import.meta.dirname, "fixtures", "pages");
 const dir = mkdtempSync(path.join(tmpdir(), "vuesho-ts2js-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const syntaxes = new Map<string, Promise<MarkdownOptions>>();
-/** The syntax of a site with `ts2jsPlugin(options)`, beside the tabs of the code blocks that the site writes. */
 function syntaxOf(options: Ts2jsPluginOptions = {}) {
   const key = JSON.stringify(options);
   if (!syntaxes.has(key)) {
@@ -33,7 +30,6 @@ function syntaxOf(options: Ts2jsPluginOptions = {}) {
   return syntaxes.get(key)!;
 }
 
-/** The HTML and the Markdown of a page as the server renders it, with each code block and the text of its lines. */
 async function render(source: string, options?: Ts2jsPluginOptions) {
   const result = await buildPage({
     source,
@@ -76,7 +72,6 @@ test("the tabs, in the order and the group of the options, with the meta of the 
   expect(html).toMatch(
     /^<div data-c="CodeBlockTabs" defaultvalue="TypeScript"><div data-c="CodeBlockTabsList"><div data-c="CodeBlockTabsTrigger" value="TypeScript">TypeScript<\/div><div data-c="CodeBlockTabsTrigger" value="JavaScript">JavaScript<\/div>/,
   );
-  // the title of both blocks, and the notation of the source in the JavaScript
   expect(blocks.map((pre) => / title="([^"]*)"/.exec(pre)?.[1])).toEqual(["add.ts", "add.ts"]);
   expect(code[1]).toEqual(["// adds two numbers", "export const add = (a, b) => a + b; "]);
   expect(blocks[1]!.split("\n").map((line) => /<span class="([^"]*)"/.exec(line)?.[1])).toEqual([
@@ -123,38 +118,54 @@ test("`disableTrigger` converts every block of TypeScript, and a block of anothe
   expect((await render(block("ts2js", "const a = 1;", "js"))).html).not.toContain(tabs);
 });
 
-test("tsx, enums, and the indent of the source", async () => {
+test("tsx keeps the source as written: its indent, its blank lines and its comments", async () => {
   const { code } = await render(
-    [
-      block(
-        "ts2js",
-        [
-          "export enum Color {",
-          "    Red,",
-          "    Green,",
-          "}",
-          "function f(c: Color) {",
-          "    if (c) {",
-          "        return <div>{c}</div>;",
-          "    }",
-          "}",
-        ].join("\n"),
-        "tsx",
-      ),
-    ].join(""),
+    block(
+      "ts2js",
+      [
+        'import type { ReactNode } from "react";',
+        'import { type Props, render } from "./render";',
+        "",
+        "// a component",
+        "function f(c: Props, children: ReactNode) {",
+        "    if (c) {",
+        "",
+        "        return <div>{children as string}</div>;",
+        "    }",
+        "}",
+      ].join("\n"),
+      "tsx",
+    ),
   );
   expect(code[1]).toMatchInlineSnapshot(`
     [
-      "export var Color;",
-      "(function(Color) {",
-      "    Color[Color["Red"] = 0] = "Red";",
-      "    Color[Color["Green"] = 1] = "Green";",
-      "})(Color || (Color = {}));",
-      "function f(c) {",
+      "import { render } from "./render";",
+      "",
+      "// a component",
+      "function f(c, children) {",
       "    if (c) {",
-      "        return <div>{c}</div>;",
+      "",
+      "        return <div>{children}</div>;",
       "    }",
       "}",
+    ]
+  `);
+});
+
+test("an enum, which has no JavaScript without its types, fails a block marked `ts2js`, and leaves one that only `disableTrigger` converts", async () => {
+  const source = block("", "const a = 1;\nenum Color {\n  Red,\n}");
+  const { html, code } = await render(source, { disableTrigger: true });
+  expect(html).not.toContain('data-c="CodeBlockTabs"');
+  expect(code).toEqual([["const a = 1;", "enum Color {", "  Red,", "}"]]);
+
+  const error = await compilePage({
+    source: `# Page\n\n${block("ts2js", "const a = 1;\nenum Color {\n  Red,\n}")}`,
+    dir,
+    options: await syntaxOf({ disableTrigger: true }),
+  }).catch((caught: unknown) => caught);
+  expect((error as MarkdownError).diagnostics.map((item) => item.message)).toMatchInlineSnapshot(`
+    [
+      "The code block can't be converted to JavaScript, at its line 2: Cannot strip an enum, which has runtime semantics",
     ]
   `);
 });
@@ -185,8 +196,8 @@ test("a block of an included file, and a syntax error at its line", async () => 
     ),
   ).toMatchInlineSnapshot(`
     [
-      "page.md:3: The code block can't be converted to JavaScript, at its line 1: Expression expected. (E-TS2JS)",
-      "included.md:3: The code block can't be converted to JavaScript, at its line 1: Type expected. (E-TS2JS)",
+      "page.md:3: The code block can't be converted to JavaScript, at its line 1: Unexpected token (E-TS2JS)",
+      "included.md:3: The code block can't be converted to JavaScript, at its line 1: Unexpected token (E-TS2JS)",
     ]
   `);
 });

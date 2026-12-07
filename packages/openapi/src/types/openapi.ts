@@ -1,4 +1,4 @@
-// Copied from `packages/openapi/src/types/openapi.ts` of Fumadocs at `fumadocs-openapi@12.6.7`. That module copies
+// Copied from `packages/openapi/src/types/openapi.ts` of Fumadocs. That module copies
 // https://github.com/scalar/scalar/blob/main/packages/openapi-types/src/openapi-types.ts without its
 // `Record<string, unknown>` fallbacks. A document is upgraded to OpenAPI 3.2 when it loads, so the types of OpenAPI 2.0
 // and the union of the versions are left out.

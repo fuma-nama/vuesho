@@ -20,7 +20,7 @@ import { getDocumentDataPath } from "./data-route";
 
 export type { Translations } from "./.translations";
 
-// The types of the code usages of an integration. Each integration's registry is the one of its Fumadocs package.
+/** The registry of the code usages of an integration, the one of its Fumadocs package. */
 export interface CodeUsageGeneratorRegistry<Data = unknown, Context = unknown> {
   add: (id: string, generator: CodeUsageGenerator<Data, Context>) => void;
   get: (id: string) => CodeUsageGenerator<Data, Context> | undefined;
@@ -80,7 +80,6 @@ export function defineDocumentPage<Props extends { source?: string }, Data exten
    */
   setup: (props: Props, data: Readonly<Ref<Data>>) => () => VNodeChild;
 }): DefineComponent<Props> {
-  // The page renders it once the data has loaded, so `setup` reads the data as soon as it runs.
   const Loaded = defineComponent({
     name: `${label}Document`,
     props: {
@@ -97,13 +96,10 @@ export function defineDocumentPage<Props extends { source?: string }, Data exten
     props: { ...props, source: String } as ComponentPropsOptions,
     setup(raw) {
       const props = raw as Props;
-      // The pages of a document in a source share one fetch of it.
       const id = () => (props as Record<string, string>)[prop]!;
       const path = () => getDocumentDataPath(name, props.source, id());
       const data = useDataRoute<Data>(path);
 
-      // A page of the sources preloads its document, which the plugin serves, and the browser renders it once loaded.
-      // The server renders once the data has loaded, so there a missing value is a document that no source serves.
       return () => {
         if (data.value) return h(Loaded, { page: props, data: data.value });
         if (import.meta.env.SSR) {
@@ -117,17 +113,16 @@ export function defineDocumentPage<Props extends { source?: string }, Data exten
   }) as unknown as DefineComponent<Props>;
 }
 
+const lowercaseBeforeCapital = /([a-z0-9])(?=[A-Z][A-Za-z0-9])/g;
+const acronymBeforeWord = /([A-Z]{2,})([A-Z][a-z])/g;
+
 /** The title of an ID, like `Get User` of `getUser`. */
 export function idToTitle(id: string): string {
   const title = id
-    // Only the part after the last `.` counts, so `migrations.dev` gives `dev`.
     .slice(id.lastIndexOf(".") + 1)
     .replaceAll("-", " ")
-    // A word starts at a capital after a lowercase letter or a digit, unless the capital ends the ID: `getUser` and
-    // `userAPI`, but `KSeF`.
-    .replace(/([a-z0-9])(?=[A-Z][A-Za-z0-9])/g, "$1 ")
-    // And at the last capital of an acronym, like `HTTPServer`.
-    .replace(/([A-Z]{2,})([A-Z][a-z])/g, "$1 $2");
+    .replace(lowercaseBeforeCapital, "$1 ")
+    .replace(acronymBeforeWord, "$1 $2");
 
   return title.charAt(0).toLocaleUpperCase() + title.slice(1);
 }

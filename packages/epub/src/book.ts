@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Element, ElementContent, Root } from "hast";
-import { fromHtml } from "hast-util-from-html";
+import { fromParse5 } from "hast-util-from-parse5";
 import markdownIt from "markdown-it";
+import { parseFragment } from "parse5";
 import { find, html, svg } from "property-information";
 import type { AppShape, Context, Plugin } from "vuesho/config";
 import { pageMarkdownSyntax } from "vuesho/markdown";
@@ -13,11 +14,7 @@ import { defaultEpubStyles } from "./styles";
 import { getChapterFile, escapeXml, getImageExtension, writeBook, type BookFile } from "./writer";
 import { VueshoError } from "vuesho/config";
 
-/**
- * The attributes a chapter keeps, which EPUB's XHTML accepts: those that `epub-gen-memory` keeps for `fumadocs-epub`,
- * without the event handlers, which a book runs only when it declares scripts. A component of a page, like
- * `<Tabs :items="…">`, loses the attributes of Vue's template syntax.
- */
+// The attributes that `epub-gen-memory` keeps for `fumadocs-epub`, without the event handlers.
 const ALLOWED_ATTRIBUTES = new Set([
   "about",
   "accesskey",
@@ -66,16 +63,10 @@ const ALLOWED_ATTRIBUTES = new Set([
 
 let md: ReturnType<typeof markdownIt> | undefined;
 
-/** The void elements of HTML, which XHTML closes as `<br/>`. */
 const VOID_ELEMENTS = new Set(
   "area base br col embed hr img input link meta param source track wbr".split(" "),
 );
 
-/**
- * Writes a tree as XHTML, the markup of a book, with its text in UTF-8, and only the attributes of `ALLOWED_ATTRIBUTES` and
- * `aria-*`. An attribute without a value is written with its name as its value, and comments are left out, since XML
- * needs both.
- */
 function toXhtml(nodes: readonly ElementContent[], schema = html): string {
   let out = "";
   for (const node of nodes) {
@@ -105,7 +96,6 @@ function toXhtml(nodes: readonly ElementContent[], schema = html): string {
   return out;
 }
 
-/** The media type of an image by the extension of its file. */
 const IMAGE_TYPES: Record<string, string> = {
   png: "image/png",
   jpg: "image/jpeg",
@@ -116,14 +106,8 @@ const IMAGE_TYPES: Record<string, string> = {
   svg: "image/svg+xml",
 };
 
-/** The files of the build, which a `build` hook reads. */
 type BuildFiles = Parameters<NonNullable<Plugin["build"]>>[0]["files"];
 
-/**
- * Reads an image at `at`, or gives why it can't, for which the book leaves the image out: a file of the build by its
- * path with the base path, a `data:` URL, or a URL of HTTP, which the build fetches. The book is a public file, so it
- * holds no other file, like one of the disk that a `file:` URL names.
- */
 async function readImage(
   at: string,
   findFile: (at: string) => BuildFiles[number] | undefined,
@@ -139,8 +123,6 @@ async function readImage(
     return { bytes, type };
   }
 
-  // Another site's response is an image only by its type, so a URL that the content names puts no other response in
-  // the book.
   if (/^https?:/i.test(at)) {
     let response: Response;
     try {
@@ -169,10 +151,8 @@ async function readImage(
   return { bytes: await file.bytes(), type };
 }
 
-/** The namespace of the identifiers of books, a UUID of this package. */
 const BOOK_NAMESPACE = "77d8c21e-e252-466e-879b-07b9ec5665e0";
 
-/** A UUID of version 5 (RFC 9562, section 5.5), the SHA-1 hash of a name in a namespace, so a name has one UUID. */
 function createNameUuid(namespace: string, name: string): string {
   const hash = createHash("sha1")
     .update(Buffer.from(namespace.replaceAll("-", ""), "hex"))
@@ -185,11 +165,6 @@ function createNameUuid(namespace: string, name: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
-/**
- * When the book last changed: `SOURCE_DATE_EPOCH`, the time that a reproducible build gives its tools
- * (https://reproducible-builds.org/specs/source-date-epoch/), or else the last change of its pages, or else the time
- * of the build, since a book of EPUB has a date.
- */
 function getBookDate(pageDates: (string | undefined)[]): Date {
   const epoch = process.env.SOURCE_DATE_EPOCH;
   if (epoch !== undefined) {
@@ -211,18 +186,13 @@ function getBookDate(pageDates: (string | undefined)[]): Date {
   return new Date(latest ?? Date.now());
 }
 
-/**
- * The book of the default language, as `fumadocs-epub` makes it: each page with text and without `noindex` is a chapter,
- * in the order of the page tree, then of `fallback` of the tree, which holds the pages that the meta files leave out.
- */
 export async function makeBook<C extends AppShape>(
   ctx: Context<C>,
   options: EpubPluginOptions<C>,
   files: BuildFiles,
   place: string,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  // A file of the build by its URL's path with the base path, without the query, as a host serves it.
-  const byPath = new Map(files.map((file) => [`/${file.file}`, file]));
+  const byPath = new Map(files.map((file) => [decodeURIComponent(`/${file.file}`), file]));
   const findFile = (at: string) => {
     const pathname = at.split(/[?#]/, 1)[0]!;
     if (!pathname.startsWith(ctx.base)) return;
@@ -230,7 +200,6 @@ export async function makeBook<C extends AppShape>(
     try {
       return byPath.get(decodeURIComponent(pathname.slice(ctx.base.length - 1)));
     } catch {
-      // A malformed escape names no file.
       return;
     }
   };
@@ -262,15 +231,10 @@ export async function makeBook<C extends AppShape>(
       const markdown = await ctx.getPageText(page);
       if (!markdown) return;
 
-      // The tree of the chapter, as `fumadocs-epub` makes it: the HTML of the Markdown, with the tags it has, like those
-      // of components, which keep their content. The HTML is parsed as a browser parses it. The book replaces the `src`
-      // of its images with its own files, and its links lead to the chapters of the pages they name.
-      const root = fromHtml(
-        (md ??= markdownIt({ html: true, linkify: true }).use(pageMarkdownSyntax)).render(markdown),
-        {
-          fragment: true,
-        },
-      );
+      md ??= markdownIt({ html: true, linkify: true }).use(pageMarkdownSyntax);
+      const root = fromParse5(
+        parseFragment(md.render(markdown), { scriptingEnabled: false }),
+      ) as Root;
       const found: { image: Element; parent: Element | Root }[] = [];
       const links: Element[] = [];
       const visit = (parent: Element | Root) => {
@@ -285,7 +249,6 @@ export async function makeBook<C extends AppShape>(
 
       const images = found.map(({ image, parent }) => {
         const src = String(image.properties.src ?? "");
-        // Where the image is: its URL, or a path of the site, where a relative one starts from the URL of the page.
         if (src.startsWith("//")) return { image, parent, src, at: `https:${src}` };
         if (/^[a-z][a-z\d+.-]*:/i.test(src)) return { image, parent, src, at: src };
 
@@ -305,8 +268,6 @@ export async function makeBook<C extends AppShape>(
   );
   const chapters = read.filter((chapter) => chapter !== undefined);
 
-  // A link to a page of the book leads to its chapter, so the reader stays in the book. The Markdown of a page links a
-  // page by its path with the base path, with a slash at its end when `trailingSlash` adds one.
   const trimTrailingSlash = (url: string) => (url.length > 1 ? url.replace(/\/$/, "") : url);
   const chapterAt = new Map(
     chapters.map(({ page }, i) => [
@@ -328,7 +289,6 @@ export async function makeBook<C extends AppShape>(
     }
   }
 
-  // Each image is read once, and all of them at once, while the book names them in the order of the chapters.
   const locations = new Set<string>();
   for (const { images } of chapters) {
     for (const { at } of images) locations.add(at);
@@ -362,8 +322,6 @@ export async function makeBook<C extends AppShape>(
     }
   }
 
-  // The cover, which fails the book when it can't be read or isn't an image: a file of the build, a URL, or a file of
-  // the project, which the site's own option names.
   let cover: BookFile | undefined;
   if (options.cover !== undefined) {
     const own = options.cover;
@@ -389,8 +347,6 @@ export async function makeBook<C extends AppShape>(
 
   const author = options.author ?? "anonymous";
   return writeBook({
-    // The site, the place of the book and its title name the book, so its builds share the identifier, which e-readers
-    // tell books apart by.
     id: `urn:uuid:${createNameUuid(BOOK_NAMESPACE, [ctx.site.baseUrl ?? "", place, title].join("\n"))}`,
     modified: getBookDate(chapters.map((chapter) => chapter.lastModified)),
     title,

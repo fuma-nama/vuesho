@@ -1,4 +1,3 @@
-// The OAuth flows of the playground, in the browser. `oauth.test.ts` tests the OAuth page of the server.
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { finishOAuthFlow, requestOAuthToken } from "@vuesho/openapi/playground";
 import { createSite, type Site } from "vuesho/config";
@@ -6,7 +5,6 @@ import { createFetchHandler } from "vuesho/server";
 import { openapiPlugin } from "../src";
 import type { SecuritySchemeObject } from "../src/types";
 
-/** The server of a site, which a test requests as a browser does. */
 function serve(site: Site) {
   const fetch = createFetchHandler({ site });
   return (path: string, init?: RequestInit) => fetch(new Request(`http://localhost${path}`, init));
@@ -142,7 +140,6 @@ test("a flow through the OAuth page of the site comes back to the page that star
   };
   await requestOAuthToken(scheme, "implicit", { ...input, redirectUrl: "/_openapi/oauth.html" });
 
-  // The provider redirects to the OAuth page, whose script the site serves.
   const get = serve(createSite({ files: [] }).plugins(openapiPlugin({ oauth: true })));
   const script = new Function(
     "sessionStorage",
@@ -186,7 +183,6 @@ test("device authorization polls until users finish", async () => {
   const result = requestOAuthToken(scheme, "deviceAuthorization", { ...input, onUserCode });
   await vi.advanceTimersByTimeAsync(2000);
   expect(requests).toHaveLength(3);
-  // `slow_down` adds 5 seconds to the interval.
   await vi.advanceTimersByTimeAsync(5000);
   expect(requests).toHaveLength(3);
   await vi.advanceTimersByTimeAsync(1000);
@@ -229,7 +225,6 @@ test("device authorization stops polling when aborted", async () => {
   const rejected = expect(result).rejects.toHaveProperty("name", "AbortError");
   await vi.advanceTimersByTimeAsync(1000);
   controller.abort();
-  // It rejects without waiting for the interval.
   await rejected;
   expect(requests).toHaveLength(1);
 });
@@ -256,10 +251,8 @@ test("OpenID Connect schemes run the flows of their configuration", async () => 
     clientSecret: "secret",
   });
   expect(token).toBe("Bearer abc");
-  // Relative endpoints resolve against the configuration.
   expect(requests[1].url).toBe("https://id.example.com/oauth/token");
   expect(requests[1].headers.Authorization).toBe(`Basic ${btoa("client:secret")}`);
-  // These are flows the configuration doesn't support.
   expect(await requestOAuthToken(scheme, "password", input)).toBeUndefined();
 });
 

@@ -47,18 +47,13 @@ export interface CreateOptions {
   log?: (message: string) => void;
 }
 
-/** What `scaffold()` did, for the next steps that the command prints. */
 interface Scaffolded {
-  /** The commands to run next, from the current folder. */
   steps: string[];
   notes: string[];
-  /** The script that starts the dev server, run in `cwd`, like `docs:dev` in a project. */
   dev: { script: string; cwd: string };
-  /** Why the install failed, when it did: the site is written, and the steps install it. */
   installError?: Error;
 }
 
-/** Writes each file, keeping those that exist unless `force` is set, and returns the paths of the kept ones. */
 async function writeFiles(root: string, files: Record<string, string>, force: boolean) {
   const kept: string[] = [];
   for (const [name, content] of Object.entries(files)) {
@@ -74,7 +69,6 @@ async function writeFiles(root: string, files: Record<string, string>, force: bo
   return kept;
 }
 
-/** Writes the site, then installs it and creates its repository when asked. */
 export async function scaffold(options: CreateOptions): Promise<Scaffolded> {
   const { force = false } = options;
   const target = resolveTarget(options.dir);
@@ -108,7 +102,6 @@ export async function scaffold(options: CreateOptions): Promise<Scaffolded> {
   if (target.kind === "existing") {
     kept = await writeFiles(target.root, site, force);
 
-    // The scripts and the dependencies of the site join those of the project, which keeps what it has.
     const own = target.manifest;
     const scripts = { ...own.scripts };
     for (const command of ["dev", "build", "preview"]) {
@@ -117,7 +110,6 @@ export async function scaffold(options: CreateOptions): Promise<Scaffolded> {
       else scripts[name] = `vuesho ${command} ${SITE_DIR}`;
     }
 
-    /** A field of dependencies with the ranges of the packages the project depends on in neither field. */
     const addMissingRanges = (
       field: Record<string, string> | undefined,
       ranges: Record<string, string>,
@@ -141,7 +133,6 @@ export async function scaffold(options: CreateOptions): Promise<Scaffolded> {
       `${JSON.stringify(manifest, null, 2)}\n`,
     );
 
-    // The entries of `.gitignore` that it lacks.
     const ignored = keys.length > 0 ? [".output", ".env.local"] : [".output"];
     const gitignore = path.join(target.project, ".gitignore");
     const current = existsSync(gitignore) ? await readFile(gitignore, "utf8") : "";
@@ -152,7 +143,6 @@ export async function scaffold(options: CreateOptions): Promise<Scaffolded> {
       await writeFile(gitignore, `${current}${separator}${missing.join("\n")}\n`);
     }
   } else {
-    // A new project has a name of npm from the name of its folder.
     let packageName = SITE_DIR;
     if (target.kind !== "package") {
       const name = target.name.trim().toLowerCase();
@@ -203,7 +193,6 @@ export async function scaffold(options: CreateOptions): Promise<Scaffolded> {
   if (!options.install || installError) steps.push(`${packageManager} install`);
   steps.push(getRunCommand(packageManager, dev.script));
 
-  // The notes of what the site still needs from its author.
   const formatPath = (file: string) => path.relative(process.cwd(), path.join(target.root, file));
   notes.push(
     `Write your pages in ${formatPath("content")}, and set the URL and the repository of the site in ${formatPath("vuesho.config.ts")}.`,

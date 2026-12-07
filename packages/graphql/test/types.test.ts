@@ -19,19 +19,14 @@ import {
 import type { Playground } from "@vuesho/graphql/playground";
 import { createGraphQLPage } from "@vuesho/graphql/ui";
 
-// These are the types a site reads, from the declarations of the build.
-
 test("the pages of the sources have their data, and the body its props, which the theme renders", () => {
   const graphql = createGraphQL({ input: { store: "./store.graphql" } });
-  // The static source reads nothing until the site starts.
   const api = graphql.staticSource();
   const site = createSite({ api, live: graphql.dynamicSource({ staleTime: 60_000 }) })
     .plugins(graphqlPlugin())
     .config({});
   expectTypeOf<PageOf<typeof site, "api">["data"]["title"]>().toEqualTypeOf<string>();
-  // The browser doesn't receive the schema of a page.
   expectTypeOf<Extract<keyof PageOf<typeof site, "api">["data"], symbol>>().toBeNever();
-  // A page of the source has no field of the plugin.
   expectTypeOf<PageOf<typeof site, "api">["data"]>().not.toHaveProperty("_graphql");
 
   const OwnPage = defineComponent({
@@ -49,7 +44,6 @@ test("the pages of the sources have their data, and the body its props, which th
   createSite(api)
     .plugins(graphqlPlugin())
     .config({
-      // The texts of the UI of GraphQL are keys of `ui.translations`.
       ui: { translations: { "Returns(operation page)": "Returns" } },
     });
 });

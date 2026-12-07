@@ -1,3 +1,16 @@
+## @vuesho/typescript@0.3.0
+
+### Type Tables
+
+- A `@param` tag without a hyphen, like `@param value The new value`, gives the parameter its description. A hyphen inside the description stays.
+- A property of type `boolean`, optional or not, shows `boolean` as its short type instead of `union`.
+
+### JavaScript Tabs as Written
+
+- The JavaScript tab preserves the original formatting: blank lines, quotes and comments stay. A type-only import block no longer ends with `export {};`.
+- A block that `disableTrigger` converts but that can't be converted stays TypeScript instead of failing.
+- An `enum`, a namespace with values or a parameter property in a `ts2js` block fails the build, since it needs types to run. Before, an `enum` compiled to a function.
+
 ## @vuesho/typescript@0.1.2
 
 ### Faster Type Tables

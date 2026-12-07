@@ -3,21 +3,16 @@ import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { buildPage, type PageCase } from "@vuesho/testing/pages";
 
-// The outputs of a page match what it renders, for any template: the table of contents and the search data list the
-// headings of the HTML with their ids and texts, and the Markdown has their texts, whatever gives them their values.
-
 const components = path.join(import.meta.dirname, "../fixtures/outputs-components.ts");
 
 interface Rendered {
   html: string;
-  /** The HTML of the page that the browser renders, without the server. */
   browserHtml: string;
   toc: { title: unknown; url: string; depth: number }[];
   structuredData: { headings: { id: string; content: string }[]; contents: { content: string }[] };
   markdown: string;
 }
 
-/** The text of a title of the table of contents: a string, or nodes whose texts are joined. */
 const titleText = (title: unknown): string =>
   typeof title === "string"
     ? title
@@ -25,7 +20,6 @@ const titleText = (title: unknown): string =>
       ? title.map(titleText).join("")
       : titleText((title as { children: unknown }).children);
 
-/** The headings of the HTML, by id and text, in order. */
 const headingsOf = (html: string) =>
   [...html.matchAll(/<h([1-6]) id="([^"]*)"[^>]*>([\s\S]*?)<\/h\1>/g)].map(
     ([, depth, id, inner]) => ({
@@ -35,7 +29,6 @@ const headingsOf = (html: string) =>
     }),
   );
 
-/** Builds a page, and checks that each value of its props has outputs that match its HTML. */
 async function consistent(page: PageCase): Promise<Rendered[]> {
   const result = await buildPage({ components, browser: true, ...page });
   expect(result).toHaveProperty("pages");
@@ -55,8 +48,9 @@ async function consistent(page: PageCase): Promise<Rendered[]> {
     expect(rendered.structuredData.headings).toEqual(
       headings.map(({ id, text }) => ({ id, content: text })),
     );
-    for (const { depth, text } of headings)
+    for (const { depth, text } of headings) {
       expect(rendered.markdown).toContain(`${"#".repeat(depth)} ${text}`);
+    }
     expect(rendered.markdown).not.toContain("{{");
     for (const { content } of rendered.structuredData.contents) expect(content).not.toContain("{{");
   }
@@ -143,17 +137,13 @@ describe("the outputs of a page match what it renders", () => {
     ].join("\n");
     const result = await buildPage({ components, source });
     const [page] = (result as { pages: Rendered[] }).pages;
-    // The value of a ref, as the page renders it, and data as JSON, while a handler and a value longer than 1,024
-    // characters are left out, as `jsx()` of Fumadocs leaves them out.
     expect(page!.markdown).toBe("<Card title=\"Vuesho\" :items='[1,2]' open />\n");
-    // Search has the texts of its props, cut at 100 characters, as `toHtmlTag()` of Fumadocs writes them.
     expect(page!.structuredData.contents).toEqual([
       { content: `<Card title="Vuesho" open data="${"a".repeat(100)}…" />` },
     ]);
   });
 
   test("identical headings in sibling components that render once their data arrives, in `v-for`", async () => {
-    // On the server, the second box renders first, since its data arrives first, while the browser renders both at once.
     const [page] = await consistent({
       source:
         '<template v-for="d in [30, 1]">\n<Deferred :delay="d">\n\n### Same\n\nAfter {{ d }}.\n\n</Deferred>\n</template>\n\n### Same\n',

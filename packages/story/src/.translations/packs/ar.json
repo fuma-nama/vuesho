@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "عنصر واحد",
+  "Add Item(story arguments form)": "إضافة عنصر",
+  "Back(story controls)": "رجوع",
+  "Breadcrumb(story controls)": "مسار التنقل",
+  "Encountered error when rendering the component.(story error boundary)": "حدث خطأ أثناء عرض المكوّن.",
+  "Enter value(story arguments form)": "أدخل القيمة",
+  "Fullscreen(story controls)": "ملء الشاشة",
+  "Not set(story arguments form)": "غير مُعيَّن",
+  "Props(story controls)": "الخصائص",
+  "Remove Item(story arguments form)(aria-label)": "إزالة العنصر",
+  "Remove(story arguments form)": "إزالة",
+  "Reset(story controls)": "إعادة التعيين",
+  "Reset(story error boundary)": "إعادة التعيين",
+  "Select(story arguments form)": "تحديد",
+  "Show Property(story arguments form)": "إظهار الخاصية",
+  "Switch Field(story controls)": "تبديل الحقل",
+  "Type(story arguments form)": "النوع",
+  "Unset(story arguments form)": "إلغاء التعيين",
+  "Variant(story controls)": "المتغير",
+  "{count} items(story arguments form)": "عدد العناصر: {count}"
+}

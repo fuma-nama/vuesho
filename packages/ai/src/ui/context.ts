@@ -38,7 +38,6 @@ interface ChatState {
   inputRef: ShallowRef<HTMLTextAreaElement | null>;
 }
 
-// separate from the chat, so layouts reading `open` skip the updates of a streaming answer
 export const OpenKey: InjectionKey<AIChatOpen> = Symbol.for("fd-ai-chat-open");
 export const ChatKey: InjectionKey<ChatState> = Symbol.for("fd-ai-chat");
 
@@ -66,10 +65,12 @@ export function textOf(message: UIMessage) {
   return text;
 }
 
-/** nothing shows yet, or the model reads what a tool returned */
 export function isPending(message: UIMessage | undefined) {
   const part = message?.role === "assistant" ? message.parts.at(-1) : undefined;
   if (part?.type === "text") return part.text.length === 0;
-  if (part && "toolCallId" in part) return part.state.startsWith("output-");
+  if (part && "toolCallId" in part) {
+    const modelReadsToolOutput = part.state.startsWith("output-");
+    return modelReadsToolOutput;
+  }
   return true;
 }

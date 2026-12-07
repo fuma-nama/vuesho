@@ -1,4 +1,3 @@
-// These tests build and serve sites with the builds of the packages, so run `pnpm build` first.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, expect, test } from "vitest";
@@ -15,10 +14,6 @@ beforeAll(() => {
   );
 });
 
-/**
- * A site with the plugins `plugins`, whose page `/map` shows `SiteGraph` with a slot that writes the titles of the
- * pages of the graph it receives, and the files `files`.
- */
 const writeSite = (plugins: string, files: Record<string, string> = {}) =>
   writeProject(
     {
@@ -51,8 +46,6 @@ const graph: Graph = {
   links: [{ source: "/", target: "/map" }],
 };
 
-// The tag of `SiteGraph`, which has no Markdown form, around what its slot rendered on the server, with no graph, as the
-// browser loads the graph once the page is mounted.
 const markdown = "# Map\n\n<SiteGraph>\nPages: .\n</SiteGraph>\n";
 
 test(
@@ -76,7 +69,6 @@ test(
   async () => {
     const root = await writeSite("recommendedPreset(), graphViewPlugin()");
     const graphPath = getGraphPath("en");
-    // Each order on a server of its own, which renders the page and the graph on its first request of them.
     const orders = [
       ["/map.md", graphPath],
       [graphPath, "/map.md"],
@@ -87,7 +79,6 @@ test(
       const origin = await listenDev(await startDev(root));
       const responses = new Map<string, Response>();
       const get = async (url: string) => void responses.set(url, await fetch(origin + url));
-      // The last order requests every path at once, so the graph is read while the page renders.
       if (i === orders.length - 1) await Promise.all(order.map(get));
       else for (const url of order) await get(url);
 
@@ -104,7 +95,6 @@ test(
   "a site that renders `SiteGraph` without `graphViewPlugin()` fails to build, and names the plugin to add",
   { timeout: 180_000 },
   async () => {
-    // The site gives its pages the component itself, which the plugin otherwise gives them.
     const root = await writeSite("recommendedPreset()", {
       "src/components/content/SiteGraph.ts":
         'export { SiteGraph as default } from "@vuesho/graph-view/client";\n',

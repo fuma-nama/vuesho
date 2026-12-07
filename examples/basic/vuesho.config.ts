@@ -61,11 +61,9 @@ export default createSite(
       getPageBody(page) {
         if (page.type === "changelog") return { html: page.data.html };
       },
-      // HTML is valid Markdown, so the HTML of a release is also its text in the Markdown of the page.
       getPageText(page) {
         if (page.type === "changelog") return page.data.html;
       },
-      // The page of the changelog lists the releases by these dates.
       getPageCreatedAt(page) {
         if (page.type === "changelog") return new Date(page.data.date);
       },

@@ -7,8 +7,7 @@ import {
   type BlockFeedback,
   type PageFeedback,
 } from "./ui/components/feedback/schema";
-import type { Translations } from "./.translations";
-import packs from "./.translations/packs.json";
+import { packs, type Translations } from "./.translations";
 
 /** The page data that `feedbackPlugin()` adds to a content page. */
 export interface FeedbackPageData {
@@ -26,7 +25,6 @@ export interface FeedbackPluginOptions {
   onTextFeedbackAction?: (feedback: BlockFeedback) => Promise<ActionResponse>;
 }
 
-/** The API route of a form: it parses the feedback, and answers with what the action of the site returns. */
 function createFeedbackRoute<T>(
   path: string,
   parse: (value: unknown) => T | undefined,
@@ -48,10 +46,6 @@ function createFeedbackRoute<T>(
   };
 }
 
-/**
- * Declares the keys of the texts of the forms, which `ui.translations` of the site translates, and the page data that
- * tells the forms where to send.
- */
 export type FeedbackPluginTypes = { translations: keyof Translations; pageData: FeedbackPageData };
 
 /**
@@ -68,7 +62,6 @@ export function feedbackPlugin<C extends AppShape>(
     theme: onTextFeedbackAction ? "@vuesho/feedback/theme/text" : "@vuesho/feedback/theme",
     stylesheet: "@vuesho/feedback/css/feedback.css",
     translations: packs,
-    // The popup of text feedback opens in a block with an id and `data-block="feedback"`.
     markdown: onTextFeedbackAction
       ? () => ({ markdownItPlugins: [[blockId, { addDataAttribute: "feedback" }]] })
       : undefined,

@@ -22,15 +22,21 @@ import {
   useOperation,
   type PageOperationProps,
 } from "@vuesho/openapi/client";
-import type { AuthProvider, PlaygroundClientOptions } from "@vuesho/openapi/playground";
+import type {
+  AuthProvider,
+  BrowserFetcherOptions,
+  FetchResult,
+  PlaygroundClientOptions,
+} from "@vuesho/openapi/playground";
+import type {
+  BrowserFetcherOptions as FumadocsBrowserFetcherOptions,
+  FetchResult as FumadocsFetchResult,
+} from "fumadocs-openapi/playground";
 import { useQuery } from "../src/ui/utils/use-query";
 import { createOpenAPIPage } from "@vuesho/openapi/ui";
 
-// These are the types a site reads, from the declarations of the build.
-
 test("the pages of the sources have their data, and the body their props, which the theme renders", () => {
   const openapi = createOpenAPI({ input: { museum: "./museum.yaml" } });
-  // The static source reads nothing until the site starts.
   const api = openapi.staticSource();
   const site = createSite({
     api,
@@ -39,7 +45,6 @@ test("the pages of the sources have their data, and the body their props, which 
     .plugins(openapiPlugin({ proxy: { allowedOrigins: "public" }, oauth: true }))
     .config({});
   expectTypeOf<PageOf<typeof site, "api">["data"]["title"]>().toEqualTypeOf<string>();
-  // The browser doesn't receive the document of a page.
   expectTypeOf<Extract<keyof PageOf<typeof site, "api">["data"], symbol>>().toBeNever();
 
   const OwnPage = defineComponent({
@@ -94,7 +99,6 @@ test("a page made with the client options is the body of the theme, and the opti
     AuthProvider[] | undefined
   >();
   void provider;
-  // The components of a page of your own receive the props of their part.
   const SchemaUI = (props: SchemaUIOptions) => props.client.name;
   const Operation = (props: PageOperationProps) => props.path;
   createOpenAPIRenderer({ components: { SchemaUI, Operation } });
@@ -112,4 +116,9 @@ test("the state of an async call, like a request of the playground, is typed", (
     .returns.toHaveProperty("data")
     .toEqualTypeOf<Readonly<Ref<{ id: number } | undefined>>>();
   expectTypeOf(query).returns.toHaveProperty("start").parameters.toEqualTypeOf<[id: number]>();
+});
+
+test("the types of the fetcher are those of Fumadocs, whose `createBrowserFetcher()` the build bundles", () => {
+  expectTypeOf<FumadocsFetchResult>().toEqualTypeOf<FetchResult>();
+  expectTypeOf<FumadocsBrowserFetcherOptions>().toEqualTypeOf<BrowserFetcherOptions>();
 });

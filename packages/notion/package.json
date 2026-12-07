@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/notion",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Notion as a content source of Vuesho",
   "keywords": [
     "Docs",
@@ -47,7 +47,7 @@
     "reka-ui": "^2.11.0"
   },
   "devDependencies": {
-    "@fumadocs/notion": "0.3.3",
+    "@fumadocs/notion": "0.3.4",
     "@notionhq/client": "^5.31.1",
     "@types/node": "^26.6.6",
     "@vuesho/testing": "workspace:*",
@@ -67,6 +67,6 @@
     "node": ">=24"
   },
   "inlinedDependencies": {
-    "@fumadocs/notion": "0.3.3"
+    "@fumadocs/notion": "0.3.4"
   }
 }

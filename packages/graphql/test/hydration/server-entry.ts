@@ -1,6 +1,3 @@
-// The global setup loads this with `ssrLoadModule()`. The server of a site with the store schema sends the pages of an
-// operation, a subscription and a type, with the values of the data routes they read, and its app renders each page
-// without `window` and `document`.
 import { createSite } from "vuesho/config";
 import { fetchSentPage, serve } from "@vuesho/testing/serve";
 import { createContentApp, renderApps } from "@vuesho/testing/app";
@@ -9,7 +6,6 @@ import { graphqlEntry } from "../entry";
 import { examplesFile, storeFile } from "../render";
 import { Page, playground } from "./page";
 
-/** What the server sends for each page: its content, and the values of the data routes it reads. */
 async function readPages(urls: string[]) {
   const graphql = createGraphQL({
     input: { store: storeFile },

@@ -54,7 +54,7 @@ export interface OramaCloudPluginOptions<C extends AppShape = AppShape> extends 
 
 /**
  * Search with Orama Cloud, a hosted search service: the dialog searches the datasource of its language with the
- * public key, and a build with `writeApiKey` fills it with the pages, as `sync()` of Fumadocs does.
+ * public key, and a build with `writeApiKey` fills it with the pages.
  */
 export function oramaCloudPlugin<C extends AppShape = AppShape>(
   input: OramaCloudPluginOptions<NoInfer<C>>,
@@ -86,7 +86,6 @@ export function oramaCloudPlugin<C extends AppShape = AppShape>(
             ...document,
             id,
             tag: document.tag as string | undefined,
-            // The other fields `buildIndex` returns, which `sync()` adds to each record of the page.
             extra_data: extra,
           };
         });

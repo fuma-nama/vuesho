@@ -1,9 +1,3 @@
-// Writes `dotenv.json`, the JSON of python-dotenv that the example Python pages of the docs read, with `fumapy-generate`
-// of `@vuesho/python`. It runs `fumapy` in an environment of uv (https://docs.astral.sh/uv/), with the Python that
-// `fumapy` needs, and writes the path of each module from the folder of the package, not of this machine, formatted as
-// the repository's files are.
-//
-//   node apps/docs/python/generate.ts
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -42,9 +36,9 @@ try {
   );
 
   const root: Module = JSON.parse(readFileSync(path.join(dir, `${PACKAGE}.json`), "utf8"));
-  const packageDir = path.dirname(path.dirname(root.filepath));
+  const sitePackagesDir = path.dirname(path.dirname(root.filepath));
   const relativize = (mod: Module) => {
-    mod.filepath = path.relative(packageDir, mod.filepath).split(path.sep).join("/");
+    mod.filepath = path.relative(sitePackagesDir, mod.filepath).split(path.sep).join("/");
     for (const child of Object.values(mod.modules)) relativize(child);
   };
   relativize(root);

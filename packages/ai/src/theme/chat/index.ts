@@ -18,8 +18,6 @@ import { AppChatKey } from "./context";
  */
 export const AIChat: typeof AIChatPanel = defineAsyncComponent(() => import("./AIChat.vue"));
 
-// The shortcuts of `AIChatProvider`, `Ctrl + /` and `Escape`, on every page, from a slot of the root, since the chat
-// itself loads on the first open.
 const ChatShortcuts = defineComponent({
   name: "AIChatShortcuts",
   setup() {
@@ -52,8 +50,6 @@ const theme: PluginTheme = {
     const open = shallowRef(false);
     const scope = effectScope(true);
 
-    // The theme provides the contexts of `@vuesho/ai/ui` itself rather than with `AIChatProvider`: the layouts read
-    // whether the chat is open on every page, so the open state is the app's, while the chat loads on the first open.
     app.provide(OpenKey, { open, setOpen: (value) => void (open.value = value) });
     app.provide(AppChatKey, { scope });
     app.onUnmount(() => scope.stop());

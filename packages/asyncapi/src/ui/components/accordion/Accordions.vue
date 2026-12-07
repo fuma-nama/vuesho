@@ -3,7 +3,6 @@ import { provide, shallowRef, type HTMLAttributes } from "vue";
 import { AccordionRoot as Root } from "reka-ui";
 import { AccordionsKey } from "./context";
 
-// `collapsible`, since an open item of Base UI can always be closed. The value of a single accordion is its open item.
 const props = withDefaults(
   defineProps<
     {

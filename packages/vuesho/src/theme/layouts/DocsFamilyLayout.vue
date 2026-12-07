@@ -27,9 +27,7 @@ const props = defineProps<{
   /** The parts of the layout that the layouts of `vuesho/layouts` don't have. */
   parts?: LayoutParts;
 }>();
-// The content of the page, inside the components of the slot `page-content`.
 const PageContent = useWrappingSlot("page-content");
-// A theme can pass another tree in `layoutProps`, like `selectTreeRoot(usePageTree().value, "docs")`.
 const tree = usePageTree();
 const layoutProps = useLayoutProps(props.ui.DocsLayout, () => props.layoutProps);
 const toc = computed(() => toTocItems(props.page.toc));
@@ -46,7 +44,6 @@ const tocHeader = slot("toc-header", () =>
 const tocFooter = slot("toc-footer", () =>
   readOptionNode(props.pageProps, "tableOfContent", "footer"),
 );
-// The page actions go under the description, where Fumapress places them.
 const pageActions = slot("page-actions");
 const pageBottom = slot("page-bottom");
 const layoutParts = useLayoutParts("layout", props.parts);

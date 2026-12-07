@@ -255,8 +255,9 @@ The second argument also has the page, its page data and `text`, which is the Ma
 
 `defineDocs()` compiles Markdown when the site builds. Markdown that the server receives, like a CMS's posts, renders with your own [markdown-it](https://github.com/markdown-it/markdown-it) and these exports of `vuesho/markdown`:
 
-- `pageMarkdownSyntax` adds GFM, footnotes and the pages' heading IDs, with `[#id]` and `[!toc]`.
-- `buildToc()` and `extractStructuredData()` return the table of contents and the search data of the parsed tokens.
+- `pageMarkdownSyntax` adds GFM, footnotes and heading IDs with `[#id]` and `[!toc]`.
+- `highlightCodeBlocks()` highlights code blocks in the parsed tokens with the site's code themes, respecting meta like `title="app.ts"`, and returns markdown-it's `highlight` option.
+- `buildToc()` and `extractStructuredData()` return the table of contents and search data from the parsed tokens.
 
 ```npm
 npm i markdown-it
@@ -267,31 +268,23 @@ This site renders each post's Markdown to HTML, and reads the table of contents 
 ```ts title="vuesho.config.ts"
 import markdownIt from "markdown-it";
 import { createSite } from "vuesho/config";
-import { highlightCode } from "vuesho/highlight";
-import { pageMarkdownSyntax, extractStructuredData, buildToc } from "vuesho/markdown";
+import {
+  pageMarkdownSyntax,
+  highlightCodeBlocks,
+  extractStructuredData,
+  buildToc,
+} from "vuesho/markdown";
 
 // A symbol key keeps the Markdown on the server.
 const body = Symbol("body");
 // HTML stays off, so HTML tags in the Markdown render as text.
 const md = markdownIt({ linkify: true }).use(pageMarkdownSyntax);
 
-// markdown-it highlights synchronously, so the code blocks are highlighted with your code themes before it renders.
+// markdown-it highlights synchronously, so the code blocks are highlighted before it renders.
 async function render(text: string) {
   const tokens = md.parse(text, {});
-  const blocks = new Map<string, string>();
-  for (const { type, info, content } of tokens) {
-    if (type !== "fence") continue;
-    const { pre, html } = await highlightCode(content, { lang: info.split(" ")[0] || "text" });
-    const attributes = Object.entries(pre).map(
-      ([name, value]) => ` ${name}="${md.utils.escapeHtml(value)}"`,
-    );
-    blocks.set(content, `<pre${attributes.join("")}><code>${html}</code></pre>`);
-  }
-  return md.renderer.render(
-    tokens,
-    { ...md.options, highlight: (code) => blocks.get(code) ?? "" },
-    {},
-  );
+  const highlight = await highlightCodeBlocks(md, tokens);
+  return md.renderer.render(tokens, { ...md.options, highlight }, {});
 }
 
 async function listPosts() {
@@ -322,4 +315,4 @@ export default createSite({ posts: { files: listPosts, staleTime: 60_000 } }).pl
 });
 ```
 
-Your markdown-it instance uses only the `highlight` option of the config's `markdown`, through `highlightCode()`, so add markdown-it plugins to it with `use()`. To render components, like `<Callout>`, return a body component instead, as [Page Bodies](#page-bodies) shows.
+Your markdown-it instance uses only `highlight` from the config's `markdown`, through `highlightCodeBlocks()`. Add other markdown-it plugins with `use()`. To render components like `<Callout>`, return a body component instead, as [Page Bodies](#page-bodies) shows.

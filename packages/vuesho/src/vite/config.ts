@@ -46,7 +46,6 @@ export default createSite(defineDocs().toSource()).plugins(
 
 export interface RunOptions {
   root: string;
-  /** The `resolve` option of the site's Vite config, so its aliases apply. */
   resolve?: UserConfig["resolve"];
   noExternal?: string[];
 }
@@ -60,7 +59,6 @@ export async function runModule<T = Record<string, unknown>>(
 
   const { module, dependencies } = await runnerImport<T>(id, {
     root,
-    // The top-level `resolve` is the default of the environment that the runner creates.
     resolve: { ...resolve, noExternal: bundled },
     logLevel: "error",
     plugins: plugin && [plugin],
@@ -72,10 +70,6 @@ export async function runModule<T = Record<string, unknown>>(
   };
 }
 
-/**
- * The run holds its inputs, so a change can tell whether it read the file, and a run started before a change never
- * overwrites the one after it.
- */
 export function createRunCache<T extends { inputs: readonly string[] }>(run: () => Promise<T>) {
   type Run = { result: Promise<T>; inputs?: ReadonlySet<string> };
   let current: Run | undefined;
@@ -90,7 +84,6 @@ export function createRunCache<T extends { inputs: readonly string[] }>(run: () 
         (done) => {
           own.inputs = new Set(done.inputs);
         },
-        // A failed run, like one of a syntax error, runs again on the next read.
         () => {
           if (current === own) current = undefined;
         },
@@ -127,9 +120,7 @@ export interface PluginModule {
 export interface BuildPlugins {
   built: BuiltPlugin[];
   themes: PluginModule[];
-  /** Each stylesheet once, since the plugins of a package can name the same one. */
   stylesheets: PluginModule[];
-  /** The components of the plugins by name, where a later plugin's wins, over those of `core:markdown`. */
   components: Map<string, PluginModule>;
   joinMarkdownExtensions(): Promise<JoinedExtension>;
   vite: { plugins: string[]; create(): VitePluginOption[] };
@@ -141,13 +132,8 @@ export interface BuildPlugins {
 }
 
 const EVALUATE_ID = "virtual:vuesho/evaluate";
-/** A module of Nitro's runtime, which only the server that Nitro builds has, so the run gets `undefined` from it. */
 const SERVER_ONLY = "\0vuesho:server-only";
 
-/**
- * The run sets the collector before the config runs, since code can't hold it: it reads the files with the schema of
- * the collection, an object that only the run has.
- */
 const COLLECTOR_MODULE = `let collect;
 export const setCollector = (own) => {
   collect = own;
@@ -155,7 +141,6 @@ export const setCollector = (own) => {
 export const getCollectionFiles = (...args) => collect(...args);
 `;
 
-// The files of Vuesho, which the run bundles but aren't the site's.
 const OWN_FILES = `${normalizePath(path.dirname(OWN_MANIFEST))}/`;
 
 const settle = async (run: () => unknown): Promise<Settled> => {
@@ -172,8 +157,6 @@ export function evaluateConfig(options: RunOptions & { config?: string; isDev: b
   // Vite names the config by its real path, and the default config by its virtual id.
   const id = config ? normalizePath(realpathSync(config)) : `\0${CONFIG_ID}`;
 
-  // The config runs as written in Vite's module runner. It bundles `vuesho`, whose `vuesho/content` gives the
-  // collections their files from `#vuesho/collections`, which the run serves.
   const evaluation = createRunCache(async (): Promise<Evaluation> => {
     const collector = createCollector();
     const serverOnly = new Set<string>();
@@ -199,13 +182,13 @@ export function evaluateConfig(options: RunOptions & { config?: string; isDev: b
           if (source === RESOLVED_COLLECTIONS_ID) return COLLECTOR_MODULE;
           if (source === id && !config) return DEFAULT_CONFIG;
           if (source.startsWith(`${SERVER_ONLY}?`)) return "export default undefined;\n";
-          // A component, like one of `nav.title`, renders only on the server, which compiles it.
-          if (source.endsWith(".vue"))
+          if (source.endsWith(".vue")) {
             return `export default { name: ${JSON.stringify(path.basename(source, ".vue"))} };\n`;
+          }
           if (source !== `\0${EVALUATE_ID}`) return;
 
-          // `runnerImport()` runs the entry in a runnable environment, whose runner stays open while the entry loads, so
-          // the plugins can import modules when the run calls their `markdown` and `vitePlugins`.
+          // `runnerImport()` runs the entry in a runnable environment, whose runner stays open while the entry loads,
+          // so the plugins can import modules when the run calls their `markdown` and `vitePlugins`.
           const { runner } = this.environment as RunnableDevEnvironment;
           try {
             const collections = await runner.import<{ setCollector(collect: unknown): void }>(
@@ -220,7 +203,6 @@ export function evaluateConfig(options: RunOptions & { config?: string; isDev: b
               );
             }
 
-            // The plugins, flattened as the server flattens them (`createContext()` of `site/context.ts`).
             let sources: ReadonlyMap<string | undefined, Source> | undefined;
             const plugins = flatten(input.plugins, {
               getSources: () => (sources ??= new Map(listSources(input.content))),
@@ -234,9 +216,7 @@ export function evaluateConfig(options: RunOptions & { config?: string; isDev: b
               }
             }
           } catch (error) {
-            // The runner maps a stack to the config when it is first read, only while it is open, since closing it
-            // turns off Node's source maps (`enableSourceMapSupport()` of Vite's module runner). The outermost frame
-            // in the config is where it ran what threw.
+            // Closing the runner turns off Node's source maps (`enableSourceMapSupport()` of Vite's module runner).
             const stack = error instanceof Error ? (error.stack ?? "") : "";
             const frame = [
               ...stack.matchAll(new RegExp(`${escapeRegExp(id)}:(\\d+):(\\d+)`, "g")),
@@ -257,14 +237,12 @@ export function evaluateConfig(options: RunOptions & { config?: string; isDev: b
     if (failure) {
       const { error, line, column } = failure;
       const at = { file: name, line, column, cause: error };
-      // An error of Vuesho, like one of a collection, names the problem, and lacks only where the config is.
       if (error instanceof VueshoError) {
         throw error.file === undefined
           ? new VueshoError(error.reason, { ...at, code: error.code })
           : error;
       }
 
-      // A value of Nitro's runtime is `undefined` in the build, which fails as a `TypeError` where it is used.
       const imported = [...serverOnly];
       const nitro =
         error instanceof TypeError && imported.length > 0
@@ -299,7 +277,6 @@ export function evaluateConfig(options: RunOptions & { config?: string; isDev: b
 
     const { plugins } = evaluated;
 
-    // The build resolves a module from the root, where a relative path would name another file.
     const checkModule = (plugin: AnyPlugin, key: string, module: unknown, example: string) => {
       if (typeof module !== "string" || /^\.\.?\//.test(module)) {
         throw new VueshoError(
@@ -312,8 +289,9 @@ export function evaluateConfig(options: RunOptions & { config?: string; isDev: b
 
     const components = new Map<string, PluginModule>();
     const addComponents = (plugin: AnyPlugin) => {
-      for (const [name, module] of Object.entries(plugin.components ?? {}))
+      for (const [name, module] of Object.entries(plugin.components ?? {})) {
         components.set(name, checkModule(plugin, `components.${name}`, module, "acme/components"));
+      }
     };
 
     const themes: PluginModule[] = [];
@@ -351,9 +329,7 @@ export function evaluateConfig(options: RunOptions & { config?: string; isDev: b
       built: plugins.map(toBuiltPlugin),
       themes,
       stylesheets: [...stylesheets.values()],
-      // The built-ins of `core:markdown` are the base of the site's plugins.
       components,
-      // What `markdown` of each plugin gave, joined once, and failing only where a page compiles with it.
       joinMarkdownExtensions() {
         markdown ??= (async () => {
           const each: (MarkdownExtension | undefined)[] = [];
@@ -371,11 +347,12 @@ export function evaluateConfig(options: RunOptions & { config?: string; isDev: b
         plugins: evaluated.vite.map(({ plugin }) => plugin),
         create: () =>
           evaluated.vite.map(({ plugin, settled }) => {
-            if ("error" in settled)
+            if ("error" in settled) {
               throw new VueshoError(
                 `\`vitePlugins\` of the plugin "${plugin}" failed: ${getErrorDetail(settled.error)}.`,
                 { cause: settled.error },
               );
+            }
             return settled.value as VitePluginOption;
           }),
       },

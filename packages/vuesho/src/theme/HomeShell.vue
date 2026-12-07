@@ -1,6 +1,5 @@
 <script setup lang="ts">
-// The home layout around a page that isn't a content page, like a view of a plugin or the not found page, as
-// `HomeShell` of `@fumapress/core/ui/home` renders them.
+// Ported from `HomeShell` of `@fumapress/core/ui/home`.
 import HomeLayout from "./layouts/Home.vue";
 </script>
 

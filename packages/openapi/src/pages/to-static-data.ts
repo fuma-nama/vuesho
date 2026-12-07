@@ -1,11 +1,11 @@
-// Copied from `packages/openapi/src/utils/pages/to-static-data.ts` of Fumadocs at `fumadocs-openapi@12.6.7`.
+// Copied from `packages/openapi/src/utils/pages/to-static-data.ts` of Fumadocs.
 
-import type { Document, OperationObject } from "../types";
+import type { Document, OperationObject, PathItemObject } from "../types";
 import Slugger from "github-slugger";
 import type { StructuredData, TOCEntry } from "vuesho/config";
 import type { OpenAPIPageProps } from "./builder";
-import { idToTitle } from "@vuesho/api-docs";
 import { dereference, dereferenceBundledDocument } from "@vuesho/api-docs/json-schema";
+import { getOperationTitle } from "../document/schema";
 
 export function toStaticData(
   page: OpenAPIPageProps,
@@ -19,9 +19,9 @@ export function toStaticData(
   const toc: TOCEntry[] = [];
   const structuredData: StructuredData = { headings: [], contents: [] };
 
-  function pathItem(item: OperationObject, defaultTitle: string) {
-    if (page.showTitle && item.operationId) {
-      const title = item.summary || (item.operationId ? idToTitle(item.operationId) : defaultTitle);
+  function addOperation(item: OperationObject, pathItem: PathItemObject, path: string) {
+    if (page.showTitle) {
+      const title = getOperationTitle(item, pathItem, path);
       const id = slugger.slug(title);
 
       toc.push({
@@ -35,25 +35,28 @@ export function toStaticData(
       });
     }
 
-    if (item.description)
+    if (item.description) {
       structuredData.contents.push({
         content: item.description,
         heading: structuredData.headings.at(-1)?.id,
       });
+    }
   }
 
   for (const item of page.operations ?? []) {
-    const operation = dereference(proxied.paths?.[item.path])?.[item.method];
-    if (!operation) continue;
+    const pathItem = dereference(proxied.paths?.[item.path]);
+    const operation = pathItem?.[item.method];
+    if (!pathItem || !operation) continue;
 
-    pathItem(operation, item.path);
+    addOperation(operation, pathItem, item.path);
   }
 
   for (const item of page.webhooks ?? []) {
-    const webhook = dereference(proxied.webhooks?.[item.name])?.[item.method];
-    if (!webhook) continue;
+    const pathItem = dereference(proxied.webhooks?.[item.name]);
+    const operation = pathItem?.[item.method];
+    if (!pathItem || !operation) continue;
 
-    pathItem(webhook, item.name);
+    addOperation(operation, pathItem, `/${item.name}`);
   }
 
   return { toc, structuredData };

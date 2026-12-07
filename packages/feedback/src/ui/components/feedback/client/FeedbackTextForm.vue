@@ -9,7 +9,7 @@ import type { BlockFeedback } from "../schema";
 import { parseBlockFeedbackResult, send, type FeedbackAction } from "./send";
 import { useSubmissionStorage } from "./use-submission-storage";
 
-// The `container` prop of Fumapress is the fallthrough attributes of the root here.
+/** The `container` prop of Fumapress is the attributes of the root here. */
 const props = defineProps<{
   action: FeedbackAction<BlockFeedback>;
   blockId: string;

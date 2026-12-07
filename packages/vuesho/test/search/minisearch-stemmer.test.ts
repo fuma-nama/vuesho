@@ -7,8 +7,6 @@ import { listenDev, startDev, writeProject } from "@vuesho/testing/project";
 import minisearch from "../../src/search/minisearch/engine";
 import { setIndexModules } from "./minisearch-modules";
 
-// The stemmer that `stemmer` of `minisearchPlugin()` names, which its Vite plugin gives the server and the browser.
-
 const config = (options: string) => `import { createSite, recommendedPreset } from "vuesho/config";
 import { defineDocs } from "vuesho/content";
 
@@ -17,7 +15,6 @@ const docs = defineDocs();
 export default createSite(docs.toSource()).plugins(recommendedPreset({ search: ${options} }));
 `;
 
-// A stemmer of its own, which gives a word another one, so only an index made with it finds the page by either.
 const stemmerCode = '(word) => (word === "deploying" ? "ship" : word)';
 const stemmer = (word: string) => (word === "deploying" ? "ship" : word);
 
@@ -43,13 +40,11 @@ test(
     const server = await startDev(root);
     const origin = await listenDev(server);
 
-    // The index has the word the stemmer gave, which an index with the same stemmer finds by either word.
     const index = await (await fetch(`${origin}/_vuesho/search/en.json`)).json();
     setIndexModules({ stemmer });
     expect(pagesOf(await minisearch(index)("ship", {}))).toEqual(["/deploy"]);
     expect(pagesOf(await minisearch(index)("deploying", {}))).toEqual(["/deploy"]);
 
-    // The browser's index imports the same module.
     const { client } = server.environments;
     const file = createRequire(import.meta.url).resolve("#vuesho/minisearch-modules");
     const loaded = await client.pluginContainer.load(file);
@@ -72,7 +67,6 @@ test(
     const scripts = listFiles(path.join(root, ".output/public")).filter((file) =>
       file.endsWith(".js"),
     );
-    // The stemmer, as the minifier writes it.
     expect(
       scripts.some((file) => /deploying.{1,3}\?.{1,3}ship/.test(readFileSync(file, "utf8"))),
     ).toBe(true);

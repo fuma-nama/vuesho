@@ -24,10 +24,9 @@ import {
 import { cn } from "cn";
 
 /**
- * Renders the Portable Text of a Sanity page with the components of the Sanity registry of Fumadocs, and what the
- * plugin prepared on the server. The server highlights the code, an image comes from the Sanity CDN, and a mark of
- * `links`, like a reference to another document of the site, becomes a link of the app to its page unless its type has
- * a component. `components` replace those components of Portable Text.
+ * Renders the Portable Text of a Sanity page with the components of the Sanity registry of Fumadocs. A mark that
+ * references a page of the site becomes a link to it, unless `components` has a mark of its type. `components` replace
+ * those components of Portable Text.
  */
 const props = defineProps({
   value: { type: Array as PropType<PortableTextBlock[]>, required: true },
@@ -39,7 +38,6 @@ const props = defineProps({
 
 type TypeProps<V> = PortableTextComponentProps<V>;
 
-/** Renders the code that the server highlighted in a code block of the UI, or its plain lines. */
 const code: FunctionalComponent<TypeProps<{ _key?: string; code?: string }>> = ({ value }) => {
   const highlighted = value._key ? props.code[value._key] : undefined;
   if (!highlighted) {
@@ -66,7 +64,6 @@ const image: FunctionalComponent<TypeProps<{ _key?: string; alt?: string }>> = (
   });
 };
 
-/** A mark that references a page of the site becomes a link to the page, or stays text when the server found none. */
 const pageLink = ((markProps: { markKey?: string }, { slots }) => {
   const href = markProps.markKey === undefined ? undefined : props.links[markProps.markKey];
   return href ? h(Link, { href }, slots.default) : slots.default?.();
@@ -91,8 +88,7 @@ function Body() {
     ? mergeComponents(defaults as never, props.components)
     : defaults;
 
-  // The types of the marks of `links` that have no component of their own.
-  const known: Record<string, unknown> = components.marks ?? {};
+  const knownMarks: Record<string, unknown> = components.marks ?? {};
   const pageLinks: Record<string, PortableTextMarkComponent> = {};
   const visit = (node: unknown): void => {
     if (Array.isArray(node)) return node.forEach(visit);
@@ -105,7 +101,7 @@ function Body() {
         typeof def._key === "string" &&
         props.links[def._key] &&
         typeof type === "string" &&
-        !known[type]
+        !knownMarks[type]
       ) {
         pageLinks[type] = pageLink;
       }

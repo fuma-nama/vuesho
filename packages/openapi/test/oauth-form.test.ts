@@ -46,7 +46,6 @@ test("the OAuth form shows the client ID of the last flow and the redirect URI o
   provide(app);
   mount(app);
 
-  // The trigger is in the chunk of the playground, which the page imports once it renders.
   await vi.dynamicImportSettled();
   await vi.waitFor(() => expect(button("Try in Playground")).toBeDefined());
   button("Try in Playground")!.click();
@@ -69,4 +68,35 @@ test("the OAuth form shows the client ID of the last flow and the redirect URI o
   expect(document.body.textContent).toContain(
     `redirect_uri${window.location.origin}${window.location.pathname}`,
   );
+});
+
+test("the playground works where storage is blocked", async () => {
+  for (const method of ["getItem", "setItem", "removeItem"] as const) {
+    vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+      throw new DOMException("The operation is insecure.", "SecurityError");
+    });
+  }
+  const errors: unknown[] = [];
+  const props = { document: "notes", operations: [{ path: "/notes", method: "get" as const }] };
+  const { provide } = await createTestState({
+    data: { [documentDataPath("notes")]: await documentData(document_) },
+  });
+  const app = createApp({ render: () => h(OpenAPIPage, props) });
+  app.config.errorHandler = (error) => void errors.push(error);
+  provide(app);
+  mount(app);
+
+  await vi.dynamicImportSettled();
+  await vi.waitFor(() => expect(button("Try in Playground")).toBeDefined());
+  button("Try in Playground")!.click();
+  await vi.dynamicImportSettled();
+  await vi.waitFor(() => expect(button("Authorize")).toBeDefined());
+  button("Authorize")!.click();
+  const labels = () =>
+    [...document.querySelectorAll("input")].map(
+      (input) => input.labels?.[0]?.textContent ?? input.name,
+    );
+  await vi.waitFor(() => expect(labels()).toEqual(["Authorization", "client_id", "client_secret"]));
+
+  expect(errors).toEqual([]);
 });

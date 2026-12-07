@@ -42,12 +42,9 @@ const stateAttributes = computed(() => ({
   "data-swiping": swiping.value ? "" : undefined,
 }));
 
-// Arrow keys, `Home` and `End` don't propagate out of the popup.
 const COMPOSITE_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"]);
 function onKeyDown(event: KeyboardEvent) {
   if (COMPOSITE_KEYS.has(event.key)) event.stopPropagation();
-  // The focus is in the popup while it is open. A popup opened inside the drawer is portaled out of it, so its Escape
-  // never reaches here.
   if (event.key === "Escape" && !event.isComposing) {
     event.stopPropagation();
     setOpen(false);

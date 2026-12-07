@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/flux",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The flux layout of Vuesho: a centered column, with the navigation in a floating dock",
   "keywords": [
     "Docs",
@@ -50,8 +50,7 @@
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
-    "cn": "^0.5.2",
-    "motion-v": "^2.13.0"
+    "cn": "^0.5.2"
   },
   "devDependencies": {
     "@lucide/vue": "^1.83.0",

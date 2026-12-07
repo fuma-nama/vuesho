@@ -32,9 +32,10 @@ const route = useRoute();
 const pathname = toRef(() => route.path);
 const t = useTranslations({ note: "page actions" });
 const items = computed(() => {
-  // Reading the pathname makes this follow navigation, since the URL of the window changes with it.
   const path = pathname.value;
-  const pageUrl = props.pageUrl ?? (typeof window === "undefined" ? path : window.location.href);
+  const pageUrl =
+    props.pageUrl ??
+    (typeof window === "undefined" ? path : window.location.origin + window.location.pathname);
   const q = t("Read {url}, I want to ask questions about it.", {
     variables: { url: pageUrl },
   });

@@ -21,9 +21,7 @@ import { createPythonComponents, PyAttributes, PySourceCode, Tab, Tabs } from ".
 
 /**
  * Renders a page of the API reference with the Markdown elements of `vuesho/components` and the components of
- * `ui/components`, as the renderer of `fumadocs-python` renders its tree with Fumadocs UI's MDX components and its own.
- * The tree has the tags of HTML, in lowercase, and the types that the components highlight, the render of the page
- * highlighted on the server.
+ * `ui/components`.
  */
 const props = defineProps<{ tree: Root; highlighted: Record<string, Root> }>();
 

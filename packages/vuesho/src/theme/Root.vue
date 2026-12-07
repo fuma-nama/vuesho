@@ -22,8 +22,6 @@ const renderContent = (name: "layout-top" | "layout-bottom") => [
   slots[name]?.(),
 ];
 
-// The options of the search come from the `rootProps` of the plugins. `refresh()` of the router gives the app new data
-// of the site, with them.
 const SearchDialog = resolveReplacingSlot(state.theme, "search-dialog");
 const search = computed<RootProviderProps["search"]>(() => {
   if (!SearchDialog) return { enabled: false };
@@ -62,8 +60,6 @@ const i18n = computed(() => {
   };
 });
 
-// The UI calls the color mode `theme`. Its hot key comes from the color mode of the site, and is `false` when the color
-// mode is fixed, for the site or for the shown page.
 const theme = computed<RootProviderProps["theme"]>(() => ({
   hotKey: state.colorMode.fixed.value ? false : state.site.colorMode.hotKey,
 }));

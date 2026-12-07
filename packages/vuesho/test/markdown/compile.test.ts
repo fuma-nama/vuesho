@@ -66,18 +66,13 @@ import { parseFileScripts } from "../../src/vite/macro";
 import { listenDev, startDev, writeProject } from "@vuesho/testing/project";
 import { markdownPlugin } from "../../src/markdown/site";
 
-// A page as the build compiles it: what a site sees of it, its HTML and its outputs for each value of its props, and its
-// module: the data the server reads, like the keys of its links, and the files the page depends on in development.
-
 const fixtures = fileURLToPath(new URL("../fixtures/", import.meta.url));
-// Each test writes the files its pages read into a folder of its own.
 let out: string;
 beforeEach(() => {
   out = mkdtempSync(path.join(tmpdir(), "vuesho-compile-"));
   return () => rmSync(out, { recursive: true, force: true });
 });
 
-/** What the build's compiler gives for a page of the fixtures, or of the folder of `filePath`. */
 const compile = (
   source: string,
   options?: MarkdownOptions,
@@ -101,11 +96,9 @@ async function problems(
 
 let count = 0;
 
-/** The exports of the module of a page, whose data the server reads, like the keys of its links. */
 const dataOf = async (out: Awaited<ReturnType<typeof compile>>) =>
   (await importPage(out, out.file)) as CompiledPage & Record<string, unknown>;
 
-/** An output of the module of a compiled page for `props`, as the server renders it. */
 function outputOf(
   mod: CompiledPage,
   target: "toc",
@@ -134,17 +127,12 @@ async function outputOf(
       : outputs.markdown;
 }
 
-/** What a site sees of a page as the build compiles it, for each value of its props: its HTML and its outputs. */
 async function renderAll(page: PageCase) {
   const result = await buildPage({ highlightedCode: true, ...page });
   if (!("pages" in result)) throw new Error(JSON.stringify(result));
   return result.pages;
 }
 
-/**
- * What a site sees of a page of the fixtures, or of the folder of `filePath`, rendered for `props` with the texts of
- * the UI of `translations`.
- */
 async function render(
   source: string,
   options?: MarkdownOptions,
@@ -221,7 +209,6 @@ describe("syntax", () => {
 const go = () => {};
 </script>
 `);
-    // The directives apply, and a slot's template has Markdown too.
     expect(html).toContain(
       '<aside data-c="Callout" type="warn" title="Careful"><p>Do <strong>not</strong> do this.</p><ul><li>one</li><li>two</li></ul></aside>',
     );
@@ -246,7 +233,6 @@ Count: {{ count }}, {{ extra }}.
 p { color: red; }
 </style>
 `);
-    // The value of the script renders in the scope of the style.
     expect(html).toMatch(/<p data-v-\w+>Count: 1, 2.<\/p>/);
   });
 
@@ -283,7 +269,7 @@ npm i vuesho
     );
     expect(toc).toEqual([
       { title: "Install", depth: 2, url: "#setup" },
-      { title: "Only in the table", depth: 2, url: "#only-in-the-table-toc" },
+      { title: "Only in the table", depth: 2, url: "#only-in-the-table" },
     ]);
     expect(html).toContain('<h2 id="setup">Install</h2>');
     expect(html).toContain("Only here</h2>");
@@ -357,8 +343,9 @@ npm i vuesho
     const shortcodes = (md: any) => {
       md.inline.ruler.push("shortcode", (state: any, silent: boolean) => {
         if (!state.src.startsWith(":tada:", state.pos)) return false;
-        if (!silent)
+        if (!silent) {
           Object.assign(state.push("shortcode", "", 0), { markup: "tada", content: "🎉" });
+        }
         state.pos += ":tada:".length;
         return true;
       });
@@ -370,7 +357,6 @@ npm i vuesho
     expect(html).toBe(
       '<h2 id="release-">Release 🎉</h2><h2 id="new--bold"><strong>New</strong> 🎉 <b>bold</b></h2>',
     );
-    // The text of a tag of HTML stays out, while the text between tags stays in.
     expect(toc).toEqual([
       { title: "Release 🎉", depth: 2, url: "#release-" },
       { title: [{ type: "strong", children: ["New"] }, " 🎉 bold"], depth: 2, url: "#new--bold" },
@@ -378,7 +364,6 @@ npm i vuesho
   });
 
   test("a tag of a heading stays in its id, unless a rule before the include removes it, as in Fumadocs", async () => {
-    /** A rule that removes ` [tag]` from the end of headings, keeping a custom id after it. */
     const removes = (tag: string) => (state: StateCore) => {
       for (const [i, token] of state.tokens.entries()) {
         const text = token.type === "heading_open" && state.tokens[i + 1]!.children?.at(-1);
@@ -409,13 +394,11 @@ npm i vuesho
       "#install",
       "#run-beta",
     ]);
-    // The Markdown has the title that renders, without the tags the rules remove.
     expect(markdown).toContain("## Deploy [#deploy]");
     expect(markdown).toContain("## Build [#build-beta]");
   });
 
   test("a plugin numbers headings in the table of contents among those of a list that render", async () => {
-    // Each heading that ends with `[figure]` is numbered among the figures of the page.
     const figures = (md: MarkdownIt) => {
       md.core.ruler.after("inline", "figures", (state: StateCore) => {
         for (const [i, token] of state.tokens.entries()) {
@@ -466,7 +449,6 @@ npm i vuesho
   });
 
   test("a component a rule of a plugin writes comes from the components of the pages, or is an error at its line", async () => {
-    // The plugin turns `::: badge text` into a `<Badge>` block, and `::: missing` into `<Missing>`.
     const blocks = (md: any) => {
       md.block.ruler.before(
         "paragraph",
@@ -491,7 +473,6 @@ npm i vuesho
       };
     };
     const options = { markdownItPlugins: [blocks] };
-    // `Badge` of the components of the pages renders it.
     const { html } = await render("Text.\n\n::: badge new\n", options);
     expect(html).toBe('<p>Text.</p><span data-c="Badge" class="x">new</span>');
     expect(await problems("# Title\n\nText.\n\n::: missing old\n", undefined, options)).toEqual([
@@ -500,7 +481,6 @@ npm i vuesho
   });
 
   test("a plugin emits elements with `createVueElement`, which the Markdown of the page leaves out, and an include", async () => {
-    // A core rule puts each quote in a `<Card>`, and a block rule makes `@include file` an include.
     const plugin = (md: MarkdownIt) => {
       md.core.ruler.push("cards", (state) => {
         const tokens = state.tokens;
@@ -510,8 +490,9 @@ npm i vuesho
           while (
             tokens[end]!.type !== "blockquote_close" ||
             tokens[end]!.level !== tokens[i]!.level
-          )
+          ) {
             end++;
+          }
           tokens.splice(end + 1, 0, createVueElement(state, "Card", {}, -1, tokens[i]!));
           tokens.splice(i, 0, createVueElement(state, "Card", { title: "Quote" }, 1, tokens[i]!));
         }
@@ -542,7 +523,6 @@ npm i vuesho
   });
 
   test("a plugin gives an element an export of a module with `importBinding`, read from the file of its token", async () => {
-    // A rule after the include renders each `<demo src export label />` with the export of `src`.
     const plugin = (md: MarkdownIt) => {
       md.core.ruler.push("demos", (state) => {
         state.tokens = state.tokens.flatMap((token) => {
@@ -575,7 +555,6 @@ npm i vuesho
       undefined,
       { filePath: path.join(out, "page.md") },
     );
-    // The page and the file it includes name the same export.
     expect(html).toBe("<span>page</span><b>named</b><span>inner</span>");
   });
 
@@ -587,10 +566,10 @@ npm i vuesho
           if (
             /^(vue_open|vue_tag|html_inline)$/.test(token.type) &&
             !token.content.startsWith("</")
-          )
+          ) {
             read.push([token.type, readTagAttributes(token)]);
+          }
         }
-        // An element the plugin writes has the attributes it was given.
         read.push([
           "generated",
           readTagAttributes(createVueElement(state, "Card", { title: "a &amp; b" }, 1)),
@@ -621,7 +600,6 @@ npm i vuesho
   });
 
   test("an attribute keeps its value, character references included, in a tag and in an element a plugin writes", async () => {
-    // The rule writes a `<Card>` with the value that `readTagAttributes()` gives for the `<Badge>` before it.
     const plugin = (md: MarkdownIt) => {
       md.core.ruler.push("copy_title", (state) => {
         const at = state.tokens.findIndex((token) => token.type === "vue_tag");
@@ -694,7 +672,6 @@ npm i vuesho
       undefined,
       { filePath: path.join(out, "page.md") },
     );
-    // The Markdown numbers the notes as the page does, in its one list.
     expect(markdown).toBe("Start[^1].\n\nMiddle[^2] and again[^1].\n\n[^1]: Ex.\n\n[^2]: Why.\n");
   });
 
@@ -714,17 +691,13 @@ npm i vuesho
     const { html } = await render(
       '![Next](./image.png)\n\n![Wide](/wide.png "A title")\n\n![Logo](/logo.svg)\n\n![Space](</my image.svg>)\n\n<Card src="/data.json" />\n\n<Card src="data.json" />\n',
     );
-    // The URL of the file is the one the bundler serves.
     expect(html).toMatch(/<img alt="Next" src="[^"]*\/image\.png" width="3" height="2">/);
     expect(html).toContain(
       '<img alt="Wide" src="/docs/wide.png" title="A title" width="8" height="4">',
     );
-    // An SVG whose size can't be read gets no size, as in Fumadocs. This one doesn't exist.
     expect(html).toContain('<img alt="Logo" src="/docs/logo.svg">');
     expect(html).toContain('<div data-c="Card" src="/docs/data.json"></div>');
-    // markdown-it percent-encodes the path, and the base path goes before it unchanged.
     expect(html).toContain('<img alt="Space" src="/docs/my%20image.svg">');
-    // A relative `src` of a component stays as written. Vue imports the ones of `img`, `video` and `source` itself.
     expect(html).toContain('<div data-c="Card" src="data.json"></div>');
   });
 
@@ -751,7 +724,6 @@ npm i vuesho
     expect(markdown).toBe("![Logo](/docs/logo.svg)\n");
   });
 
-  /** A server of images, whose `/a.png` is an image of 3 by 2 pixels, and whose other paths answer 404. */
   async function imageServer() {
     const png = readFileSync(path.join(fixtures, "image.png"));
     const requests: string[] = [];
@@ -769,13 +741,10 @@ npm i vuesho
     const { origin, requests } = await imageServer();
     const options: MarkdownOptions = { imageSize: { external: { timeout: 5000 } } };
     const url = `${origin}/a.png`;
-    // The compile lists the images, whose sizes the server's module of the page holds, with where each is.
     const image = (await compile(`![A](${url})\n`, options)).remoteImages[0]!;
     expect(image).toMatchObject({ url, onError: "error", timeout: 5000, line: 1, column: 1 });
-    // The compile started the read, which the server's transform of the page waits for.
     const imageSizes = await imageSizeReads.readAll([image]);
     expect(imageSizes).toEqual({ [url]: [3, 2] });
-    // The page renders with the size the server sends.
     const page = { source: `![A](${url})\n`, dir: fixtures, imageSizes };
     expect((await renderAll({ ...page, options }))[0]!.html).toBe(
       `<p><img src="${url}" alt="A" width="3" height="2"></p>`,
@@ -796,13 +765,11 @@ npm i vuesho
     const page = `# Title\n\n![B](${missing})\n`;
     const image = (await compile(page)).remoteImages[0]!;
     expect(image).toMatchObject({ url: missing, onError: "error", line: 3, column: 1 });
-    // The error names the file and the line of the image.
     await expect(imageSizeReads.readAll([image])).rejects.toThrow(
       new RegExp(
         `${image.file}:3:1: The size of the image \`${missing}\` can't be read: .*\\(E-IMAGE-SIZE\\)$`,
       ),
     );
-    // A hidden image leaves the page, and an ignored one renders without a size.
     const hidden = await imageSizeReads.readAll([{ ...image, onError: "hide" }]);
     expect(hidden).toEqual({ [missing]: null });
     const [shown] = await renderAll({
@@ -848,18 +815,17 @@ npm i vuesho
     const source = [
       "[Guide](./guide.md#start) and [same](./guide.md) and [away](https://example.com) and [up](/x)",
       "",
-      '<a href="../readme.md">Read</a>',
+      '<a href="../readme.md">Read</a> <a href="./c%23.md#intro">C#</a>',
       "",
       "<include>./shared/linked.md</include>",
       "",
     ].join("\n");
-    // The keys are paths from the root, here the folder of the page, so the same `href` in another folder is another
-    // key.
     expect((await dataOf(await compile(source))).links).toEqual([
-      "guide.md#start",
-      "guide.md",
-      "../readme.md",
-      "shared/guide.md#start",
+      { file: "guide.md", suffix: "#start" },
+      { file: "guide.md", suffix: "" },
+      { file: "../readme.md", suffix: "" },
+      { file: "c#.md", suffix: "#intro" },
+      { file: "shared/guide.md", suffix: "#start" },
     ]);
     const [shown] = await renderAll({
       source,
@@ -868,13 +834,13 @@ npm i vuesho
         "guide.md#start": "/guide#start",
         "guide.md": "/guide",
         "../readme.md": "/readme",
+        "c#.md#intro": "/c%23#intro",
         "shared/guide.md#start": "/shared/guide#start",
       },
     });
     expect(shown!.html).toBe(
-      '<p><a data-c="a" href="/guide#start">Guide</a> and <a data-c="a" href="/guide">same</a> and <a data-c="a" href="https://example.com">away</a> and <a data-c="a" href="/x">up</a></p><a href="/readme">Read</a><p>See <a data-c="a" href="/shared/guide#start">the guide</a>.</p>',
+      '<p><a data-c="a" href="/guide#start">Guide</a> and <a data-c="a" href="/guide">same</a> and <a data-c="a" href="https://example.com">away</a> and <a data-c="a" href="/x">up</a></p><a href="/readme">Read</a> <a href="/c%23#intro">C#</a><p>See <a data-c="a" href="/shared/guide#start">the guide</a>.</p>',
     );
-    // Without URLs from the server, a link stays as written.
     expect((await render(source)).html).toContain(
       '<a data-c="a" href="./guide.md#start">Guide</a>',
     );
@@ -886,7 +852,6 @@ npm i vuesho
     const { html } = await render(
       '<a href="/about#team">About</a> <a href="#top">Top</a> <a href="mailto:a@b.c">Mail</a> <a href="https://x.dev">X</a> <a href="guide">Guide</a> [Up](/x)\n',
     );
-    // The base path is left out of the link of Markdown, since the component `a` adds it itself.
     expect(html).toBe(
       '<p><a href="/docs/about#team">About</a> <a href="#top">Top</a> <a href="mailto:a@b.c">Mail</a> <a href="https://x.dev">X</a> <a href="guide">Guide</a> <a data-c="a" href="/x">Up</a></p>',
     );
@@ -933,8 +898,6 @@ npm i vuesho
   ])(
     "the compile of a page is linear in its length, with an element and a value on each line, in %s",
     async (_, between) => {
-      // As the test of a long line of tags: four times the lines take about four times as long when the compile is
-      // linear, and sixteen times when it is quadratic.
       const sources = [2_000, 8_000].map((count) =>
         `<b>a</b> {{ framework }}${between}`.repeat(count),
       );
@@ -953,11 +916,6 @@ npm i vuesho
   );
 
   test("a long line of tags that never close is linear", async () => {
-    // The time of four times the tags is compared with the time of the tags, so the speed of the machine cancels out:
-    // a linear scan takes about 4 times as long, and a quadratic one 16 times. Each run counts the CPU time of the
-    // thread, which leaves out the waits of a busy machine for a core. After a run that warms the engine up, the runs of
-    // the two sizes alternate, and each size keeps its fastest run, so a pause of the collector or code that the engine
-    // hasn't optimized yet doesn't skew one size against the other.
     const sources = [10_000, 40_000].map((count) => `${"<a ".repeat(count)}\n`);
     const fastest = sources.map(() => Infinity);
     expect(await problems(sources[0]!)).toEqual([]);
@@ -980,7 +938,6 @@ describe("coded errors at the line and column of the author", () => {
     ["E-ELEMENT-UNCLOSED", "*a <b>b* c</b>\n", "1:4"],
     ["E-CLOSE-UNMATCHED", "<Callout>\nText.\n</Tab>\n</Callout>\n", "3:1"],
     ["E-UNKNOWN-COMPONENT", "<Calout>\nText.\n</Calout>\n", "1:1"],
-    // The content of an ATX heading starts after its `#`s, and markdown-it trims the last line of a setext heading.
     ["E-UNKNOWN-COMPONENT", "> ##  Title <Calout />\n", "1:13"],
     ["E-UNKNOWN-COMPONENT", "Title\n<Calout />  \n===\n", "2:1"],
   ])("%s", async (code, source, at) => {
@@ -1116,7 +1073,8 @@ describe("the search data, against the remark line of Fumadocs", () => {
 describe("the ids of headings, against `remarkHeading` of Fumadocs", () => {
   /** The ids that `remarkHeading` of the installed `fumadocs-core` gives the headings of a tree of mdast. */
   function idsOf(tree: any): string[] {
-    remarkHeading()(tree, { data: {} } as never, () => {});
+    // `remarkHeading` reads the heading hooks of its processor, of which there are none here.
+    remarkHeading.call({ data: () => ({}) } as never)(tree, { data: {} } as never, () => {});
     const ids: string[] = [];
     const walk = (node: any) => {
       if (node.type === "heading") ids.push(node.data.hProperties.id);
@@ -1471,10 +1429,10 @@ describe("the plugins of the pipeline", () => {
       [
         "<p>Before.</p>",
         '<ol data-c="Steps">',
-        '<div data-c="Step"><h2 id="install-step">Install</h2><p>Run it.</p><h3 id="detail">Detail</h3></div>',
+        '<div data-c="Step"><h2 id="install">Install</h2><p>Run it.</p><h3 id="detail">Detail</h3></div>',
         '<div data-c="Step"><h2 id="config">Configure</h2><ol data-c="Steps">',
-        '<div data-c="Step"><h3 id="part-one-step">Part one</h3></div>',
-        '<div data-c="Step"><h3 id="part-two-step">Part two</h3></div>',
+        '<div data-c="Step"><h3 id="part-one">Part one</h3></div>',
+        '<div data-c="Step"><h3 id="part-two">Part two</h3></div>',
         "</ol></div></ol>",
         '<h2 id="after">After</h2><p>The end.</p>',
       ].join(""),
@@ -1491,12 +1449,23 @@ describe("the plugins of the pipeline", () => {
     expect(items[1]).not.toHaveProperty("_step");
     const data = structuredData as { headings: { id: string; content: string }[] };
     expect(data.headings.slice(0, 2)).toEqual([
-      { id: "install-step", content: "Install" },
+      { id: "install", content: "Install" },
       { id: "detail", content: "Detail" },
     ]);
-    // The id keeps the tag of the step, as Fumadocs slugs a heading before `remarkSteps`, and the Markdown has the title
-    // that renders.
-    expect(markdown).toContain("## Install [#install-step]");
+    // The id and the Markdown leave out the syntax of the step, as the heading hooks of Fumadocs run before the ids.
+    expect(markdown).toContain("## Install [#install]");
+  });
+
+  test("steps: a heading that starts with a number is a step, its title without the number", async () => {
+    const { html, toc } = await render(
+      "## 1. Install\n\nRun it.\n\n## 2. `npm install`\n\nMore.\n\n## 3.Not a step\n",
+      fumadocs,
+    );
+    expect(html).toBe(
+      '<ol data-c="Steps"><div data-c="Step"><h2 id="install">Install</h2><p>Run it.</p></div><div data-c="Step"><h2 id="npm-install"><code>npm install</code></h2><p>More.</p></div></ol><h2 id="3not-a-step">3.Not a step</h2>',
+    );
+    const items = toc as { title: unknown; _step?: number }[];
+    expect(items.map((item) => item._step)).toEqual([1, 2, undefined]);
   });
 
   test("steps: the steps of a page and of a file it includes are one list, numbered across both", async () => {
@@ -1527,7 +1496,7 @@ describe("the plugins of the pipeline", () => {
       fumadocs,
     );
     expect(html).toBe(
-      '<aside data-c="Callout"><ol data-c="Steps"><div data-c="Step"><h2 id="one-step">One</h2><p>A.</p></div><div data-c="Step"><h2 id="two-step">Two</h2></div></ol></aside><h2 id="not-a-step">Not a step</h2>',
+      '<aside data-c="Callout"><ol data-c="Steps"><div data-c="Step"><h2 id="one">One</h2><p>A.</p></div><div data-c="Step"><h2 id="two">Two</h2></div></ol></aside><h2 id="not-a-step">Not a step</h2>',
     );
   });
 
@@ -1747,22 +1716,31 @@ const Local = defineComponent((_, { slots }) => () => h("i", slots.default?.()))
     expect(files).toEqual(["page.md", "included.md"]);
   });
 
-  test("include: the section under a step heading is by the id the heading has, with the tag of the step", async () => {
+  test("include: the section under a step heading is by the id the heading has, without the syntax of the step", async () => {
     writeFileSync(
       path.join(out, "steps.md"),
       "## Install [step]\n\nRun it.\n\n## Next [step]\n\nMore.\n",
     );
-    const { html } = await render(
-      "<include>./steps.md#install-step</include>\n",
+    const { html } = await render("<include>./steps.md#install</include>\n", fumadocs, undefined, {
+      filePath: path.join(out, "page.md"),
+    });
+    expect(html).toContain('<h2 id="install">Install</h2>');
+    expect(html).toContain("Run it.");
+    expect(html).not.toContain("More.");
+  });
+
+  test("include: the section under a heading with `[!toc]` is by the id the heading has", async () => {
+    writeFileSync(path.join(out, "log.md"), "## Changelog [!toc]\n\nFixed.\n\n## Next\n\nMore.\n");
+    const { html, toc } = await render(
+      "<include>./log.md#changelog</include>\n",
       fumadocs,
       undefined,
       {
         filePath: path.join(out, "page.md"),
       },
     );
-    expect(html).toContain('<h2 id="install-step">Install</h2>');
-    expect(html).toContain("Run it.");
-    expect(html).not.toContain("More.");
+    expect(html).toBe('<h2 id="changelog">Changelog</h2><p>Fixed.</p>');
+    expect(toc).toEqual([]);
   });
 
   test("include: a relative URL that Vue imports, of an element of an included file, is from that file", async () => {
@@ -2725,7 +2703,7 @@ describe("the headings, the table of contents and the search data of a page for 
     });
   });
 
-  test("a heading has the same id whether the ids of its page are static or dynamic, its tags read as text", async () => {
+  test("a heading has the same id whether the ids of its page are static or dynamic, without `[!toc]`", async () => {
     const heading = "## Setup `npm` [!toc]\n\n## Usage {{ note }}\n";
     const plain = await render(heading);
     const branched = await render(
@@ -2735,7 +2713,7 @@ describe("the headings, the table of contents and the search data of a page for 
       { params: ["framework"], props: { framework: "a" } },
     );
     for (const { html } of [plain, branched]) {
-      expect(html).toContain('id="setup-npm-toc"');
+      expect(html).toContain('id="setup-npm"');
       // A value that renders nothing leaves the text before it, trimmed.
       expect(html).toContain('id="usage"');
     }
@@ -2957,10 +2935,12 @@ describe("the Markdown forms of components", () => {
     const records = (md: MarkdownIt) =>
       md.core.ruler.push("records", (state) => {
         for (const token of state.tokens) {
-          if (token.type === "fence")
+          if (token.type === "fence") {
             getStructuredData(token).push({ content: `Code: ${token.info}` });
-          if (token.type === "blockquote_open")
+          }
+          if (token.type === "blockquote_open") {
             getStructuredData(token).push({ heading: "quotes", content: "A quote." });
+          }
         }
       });
     const shown = await render(
@@ -3102,7 +3082,7 @@ test("`buildToc` gives the table of contents of the tokens of another markdown-i
     { title: "Install", url: "#setup", depth: 2 },
     { title: ["Use ", { type: "code", children: ["vuesho"] }], url: "#use-vuesho", depth: 3 },
     // The id keeps the text of `[toc]`, as a page of the build has it.
-    { title: "Listed", url: "#listed-toc", depth: 2 },
+    { title: "Listed", url: "#listed", depth: 2 },
   ]);
 });
 
@@ -3117,7 +3097,7 @@ test("`extractStructuredData` gives the headings and the text of each paragraph 
     contents: [
       { content: "Intro text." },
       { heading: "setup", content: "Run it." },
-      { heading: "listed-toc", content: "More." },
+      { heading: "listed", content: "More." },
     ],
   });
 });

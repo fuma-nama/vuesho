@@ -23,13 +23,8 @@ import { toPosixPath } from "../site/file-path";
 
 export interface PageOptions {
   root: string;
-  /**
-   * The id of the page's module from the root, which its sub-modules name it by: the id of its file, with the
-   * query of its collection when it has one, like `content/index.md?collection=docs`.
-   */
   module?: string;
   params?: readonly string[];
-  /** The components of the pages by name, which a page imports those it uses from. */
   components: ComponentMap;
 }
 
@@ -48,7 +43,6 @@ function groupBlocks(found: FoundBlock[]) {
   for (const each of found) {
     const { block } = each;
 
-    // Vue reports a second `<script setup>` or `<script>`, which stays among the others.
     if (block.kind === "setup" && !setup) {
       setup = each;
     } else if (block.kind === "script" && !script) {
@@ -80,7 +74,6 @@ function isDefinePropsCall(node: Node | null | undefined): boolean {
 export interface PageComponent {
   file: string;
   source: Source;
-  /** The name errors give its file. */
   display: string;
   blocks: Blocks;
   scripts: { declared: Set<string>; moduleNames: Set<string>; ownProps: boolean; failed: boolean };
@@ -94,10 +87,6 @@ export interface PageSfc {
   params: string[];
   page: PageComponent;
   includes: PageComponent[];
-  /**
-   * The components of the pages that the components of the page import, by their local names: a component's name, or
-   * `Md_<tag>` for an element. The components of the page share them, and the server's module of the page reads them too.
-   */
   imports: Map<string, ComponentSource>;
   findComponent: (source: Source) => PageComponent;
 }
@@ -109,7 +98,6 @@ export function readPageSfc(tokens: readonly Token[], env: PageEnv, options: Pag
     blocks: Blocks,
     display: string,
   ): PageComponent => {
-    // Sets, since the template checks each component it names against them.
     const declared = new Set<string>();
     const moduleNames = new Set<string>();
     let ownProps = false;
@@ -138,8 +126,9 @@ export function readPageSfc(tokens: readonly Token[], env: PageEnv, options: Pag
       for (const statement of read.body as Node[]) {
         for (const each of listDeclaredNames(statement)) {
           declared.add(each);
-          if (own === blocks.script || statement.type === "ImportDeclaration")
+          if (own === blocks.script || statement.type === "ImportDeclaration") {
             moduleNames.add(each);
+          }
         }
 
         const from = statement.source?.value;
@@ -160,15 +149,17 @@ export function readPageSfc(tokens: readonly Token[], env: PageEnv, options: Pag
         }
 
         if (own !== blocks.setup) continue;
-        if (statement.type === "ExpressionStatement" && isDefinePropsCall(statement.expression))
+        if (statement.type === "ExpressionStatement" && isDefinePropsCall(statement.expression)) {
           ownProps = true;
+        }
         if (
           statement.type === "VariableDeclaration" &&
           (statement.declarations as Node[]).some((declarator) =>
             isDefinePropsCall(declarator.init),
           )
-        )
+        ) {
           ownProps = true;
+        }
       }
     }
 
@@ -181,8 +172,6 @@ export function readPageSfc(tokens: readonly Token[], env: PageEnv, options: Pag
     };
   };
 
-  // The blocks of the page, whose frontmatter in code is data of the build, which the component leaves out. Their
-  // tokens are hidden, since the template leaves them out.
   const pageSource = env.source!;
   const pageBlocks: FoundBlock[] = [];
 
@@ -206,8 +195,9 @@ export function readPageSfc(tokens: readonly Token[], env: PageEnv, options: Pag
       env.file,
     );
 
-    if (content !== block.content)
+    if (content !== block.content) {
       script.block = { ...block, content, raw: `<script${block.attrs}>${content}</script>` };
+    }
   }
 
   const page = readComponent(env.file, pageSource, groupBlocks(pageBlocks), "the page");
@@ -248,10 +238,6 @@ export function readPageSfc(tokens: readonly Token[], env: PageEnv, options: Pag
   return sfc;
 }
 
-/**
- * The imports of a component are relative to its file: the page's, or the included file's, so the imports of an
- * included file's scripts resolve from it.
- */
 export function generateComponentCode(
   component: PageComponent,
   { env, options, params, page, includes, imports }: PageSfc,
@@ -296,12 +282,9 @@ export function generateComponentCode(
     for (const [index, style] of blocks.styles.entries()) {
       const { attrs } = style;
 
-      // `<style module>` is `$style`, and `<style module="name">` is `name`.
       const module = /\bmodule\b(?:=["']([^"']*)["'])?/.exec(attrs);
       const query = formatStyleQuery({
         index,
-        // The style of an included file is compiled with the page that includes it, and the style of a page with the
-        // module of its collection.
         page: component === page && pageId === fileId ? undefined : pageId,
         scoped: /\bscoped\b/.test(attrs),
         module: module !== null,
@@ -322,32 +305,35 @@ export function generateComponentCode(
 
   if (written.runtime.size > 0) {
     const runtime: Record<string, string> = {};
-    for (const name of written.runtime)
+    for (const name of written.runtime) {
       runtime[name] = name === "computeHeadingKey" ? "_md_key" : name;
+    }
     head.push(generateAppImport(runtime));
   }
 
   if (written.base) head.push("const _md_base = import.meta.env.BASE_URL;");
 
-  if (written.uiTexts)
+  if (written.uiTexts) {
     head.push(
       generateAppImport({ useUiTexts: "_md_useUiTexts" }),
       "const _md_uiTexts = _md_useUiTexts();",
     );
+  }
 
-  if (written.links.length > 0)
+  if (written.links.length > 0) {
     head.push(generateAppImport({ useLinks: "_md_useLinks" }), "const _md_link = _md_useLinks();");
+  }
 
-  if (written.remoteImages.length > 0)
+  if (written.remoteImages.length > 0) {
     head.push(
       generateAppImport({ useImageSizes: "_md_useImageSizes" }),
       "const _md_imageSize = _md_useImageSizes();",
     );
+  }
 
   for (const [value, name] of written.constants) head.push(`const ${name} = ${toCode(value)};`);
 
   const { lang } = blocks;
-  // A component always has `<script setup>`, so its template reads the bindings of its scripts.
   head.push(blocks.setup?.block.content ?? "");
   const body = head.join("\n").trim() || "// the page";
   const parts: string[] = [];

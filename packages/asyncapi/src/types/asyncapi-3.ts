@@ -1,4 +1,4 @@
-// Copied from `packages/asyncapi/src/types/asyncapi-3.ts` of Fumadocs at `@fumadocs/asyncapi@0.6.3`.
+// Copied from `packages/asyncapi/src/types/asyncapi-3.ts` of Fumadocs.
 
 /** From https://github.com/asyncapi/parser-js/blob/master/packages/parser/src/spec-types/v3.ts
  * - Switched from `json-schema` to `json-schema-typed`

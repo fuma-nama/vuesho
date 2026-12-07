@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 అంశం",
+  "Add Item(story arguments form)": "అంశాన్ని జోడించండి",
+  "Back(story controls)": "వెనుకకు",
+  "Breadcrumb(story controls)": "నావిగేషన్ మార్గం",
+  "Encountered error when rendering the component.(story error boundary)": "కాంపోనెంట్‌ను రెండర్ చేస్తున్నప్పుడు లోపం ఎదురైంది.",
+  "Enter value(story arguments form)": "విలువను నమోదు చేయండి",
+  "Fullscreen(story controls)": "పూర్తి తెర",
+  "Not set(story arguments form)": "సెట్ చేయలేదు",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "అంశాన్ని తీసివేయండి",
+  "Remove(story arguments form)": "తీసివేయండి",
+  "Reset(story controls)": "రీసెట్ చేయండి",
+  "Reset(story error boundary)": "రీసెట్ చేయండి",
+  "Select(story arguments form)": "ఎంచుకోండి",
+  "Show Property(story arguments form)": "Propertyని చూపించండి",
+  "Switch Field(story controls)": "ఫీల్డ్‌ను మార్చండి",
+  "Type(story arguments form)": "రకం",
+  "Unset(story arguments form)": "సెట్ చేసిన విలువను తొలగించండి",
+  "Variant(story controls)": "వైవిధ్యం",
+  "{count} items(story arguments form)": "{count} అంశాలు"
+}

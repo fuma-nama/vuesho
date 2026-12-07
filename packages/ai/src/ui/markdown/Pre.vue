@@ -5,5 +5,5 @@ defineProps<{ lang: string; code: string }>();
 </script>
 
 <template>
-  <DynamicCodeBlock :lang="lang === 'mdx' ? 'md' : lang" :code="code.trimEnd()" />
+  <DynamicCodeBlock :lang="lang" :code="code.trimEnd()" />
 </template>

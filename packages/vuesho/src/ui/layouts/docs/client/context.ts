@@ -25,10 +25,11 @@ export function useIsDocsLayout() {
 
 export function useDocsLayout() {
   const context = inject(LayoutKey, null);
-  if (!context)
+  if (!context) {
     throw new Error(
       "Please use <DocsPage /> (`vuesho/ui/layouts/docs/page`) under <DocsLayout /> (`vuesho/ui/layouts/docs`).",
     );
+  }
   return context;
 }
 

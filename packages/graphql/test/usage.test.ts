@@ -12,7 +12,6 @@ const Page = createGraphQLPage({
 });
 const data = await schemaData();
 
-/** The card of the usages on the page of a named type. */
 async function renderUsages(name: string, schema = sdl): Promise<{ html: string; text: string }> {
   const html = withoutComments(
     await renderPage(
@@ -30,14 +29,12 @@ async function renderUsages(name: string, schema = sdl): Promise<{ html: string;
 describe("the usages of a type", () => {
   test("their card", async () => {
     const order = await renderUsages("Order");
-    // The operations by kind and name, and the fields by parent and name.
     expect(order.text).toBe(
       "Member ofSearchResultReturned byQUERYordersMUTATIONcreateOrderMUTATIONlegacyCreateOrderSUBSCRIPTIONorderUpdatedField ofCustomer.orders",
     );
     expect(order.html).toContain('href="/docs/types/SearchResult"');
     expect(order.html).toContain('href="/docs/subscription/orderUpdated"');
     expect(order.html).toContain('href="/docs/types/Customer"');
-    // A deprecated operation is struck through.
     expect(order.html).toMatch(
       /<code class="line-through"><a [^>]*href="\/docs\/mutation\/legacyCreateOrder"/,
     );
@@ -47,11 +44,9 @@ describe("the usages of a type", () => {
       "Implemented byCustomerOrderReturned byQUERYnode",
     );
     expect((await renderUsages("OrderFilter")).text).toBe("Input forQUERYorders");
-    // The fields of outputs and inputs.
     expect((await renderUsages("OrderStatus")).text).toBe(
       "Field ofOrder.statusOrderFilter.statusArgument ofCustomer.orders",
     );
-    // `Role` is only referenced by the arguments of a directive.
     expect((await renderUsages("Role")).text).toBe("");
   });
 

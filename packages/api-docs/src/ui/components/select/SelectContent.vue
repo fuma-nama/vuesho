@@ -5,8 +5,7 @@ import { SelectContent as Content, SelectPortal, SelectViewport } from "reka-ui"
 import SelectScrollDownButton from "./SelectScrollDownButton.vue";
 import SelectScrollUpButton from "./SelectScrollUpButton.vue";
 
-// The popup aligns its selected item with the trigger, as `alignItemWithTrigger` of Base UI does by default. `side`,
-// `align` and `sideOffset` place it where that doesn't apply.
+/** Aligns its selected item with the trigger. `side`, `align` and `sideOffset` place it where that doesn't apply. */
 const props = withDefaults(
   defineProps<
     {

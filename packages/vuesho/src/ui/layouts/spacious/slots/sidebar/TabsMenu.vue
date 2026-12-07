@@ -32,12 +32,9 @@ const triggerClass = computed(() =>
 const titleClass = computed(() =>
   cn("flex-1 truncate", !selected.value && "text-fd-muted-foreground"),
 );
-// The class of Base UI's positioner (`z-50`) is on the content, because Reka UI gives its wrapper the z-index of the
-// content. Base UI transitions the popup from `data-starting-style` to `data-ending-style`, while Reka UI waits for a
-// CSS animation before it unmounts the content. So the start is `@starting-style`, and the end is an animation of the
-// closed state.
+// Reka UI gives its wrapper the z-index of the content, and waits for a CSS animation before it unmounts the content,
+// where Base UI transitions from `data-starting-style` to `data-ending-style`.
 
-// The link is the item, so it has the class of Base UI's `Menu.LinkItem`.
 const linkProps = (tab: LayoutTab) => ({
   href: tab.url,
   ...tab.props,

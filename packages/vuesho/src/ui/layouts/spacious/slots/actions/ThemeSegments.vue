@@ -7,7 +7,6 @@ import { useTranslations } from "../../../../translate";
 import { cn } from "cn";
 
 const themes = [
-  // The angle that each icon turns in from when it is picked.
   ["system", MonitorIcon, "0deg"],
   ["light", SunIcon, "-90deg"],
   ["dark", MoonIcon, "40deg"],
@@ -36,12 +35,12 @@ function onPick(e: MouseEvent, turn: string) {
 function onValueChange(value: unknown) {
   const v = value as ColorModePreference;
 
-  if (document.startViewTransition)
+  if (document.startViewTransition) {
     document.startViewTransition(() => {
       theme.value = v;
       return nextTick();
     });
-  else theme.value = v;
+  } else theme.value = v;
 }
 
 // Base UI keeps the menu open when a radio item is picked, while Reka UI closes it unless the selection is prevented.

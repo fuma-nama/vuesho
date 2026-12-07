@@ -10,7 +10,6 @@ export function formatSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-/** The description and the color of a status. `t` has the note "playground status info". */
 export function getStatusInfo(
   status: number,
   t: TranslateFunction,
@@ -36,10 +35,12 @@ export function getStatusInfo(
     503: t("Service Unavailable"),
   };
 
-  if (status >= 200 && status < 300)
+  if (status >= 200 && status < 300) {
     return { color: "bg-green-500", description: descriptions[status] ?? t("Successful") };
-  if (status >= 300 && status < 400)
+  }
+  if (status >= 300 && status < 400) {
     return { color: "bg-blue-500", description: descriptions[status] ?? t("Redirect") };
+  }
   return {
     color: status >= 400 && status < 500 ? "bg-amber-500" : "bg-red-500",
     description: descriptions[status] ?? t("Error"),

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// The UI of the chat in the browser, around a chat of the AI SDK's shape, and on the server.
 import { afterEach, expect, test, vi } from "vitest";
 import { createApp, createSSRApp, defineComponent, h, nextTick, shallowRef } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -19,7 +18,6 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** a chat of the shape `useChat()` of `@ai-sdk/vue` returns, which answers each question with `answer` */
 function fakeChat(answer = "**Yes.**") {
   const messages = shallowRef<UIMessage[]>([]);
   const status = shallowRef<"ready" | "submitted" | "streaming" | "error">("ready");
@@ -81,7 +79,6 @@ test("a suggestion asks with the page as client data, and the answer renders as 
   await vi.waitFor(() =>
     expect(container.querySelector(".prose strong")?.textContent).toBe("Yes."),
   );
-  // the title is the first question, and a new chat clears the messages
   expect(container.querySelector("p.truncate")?.textContent?.trim()).toBe("Summarize this page");
   const reset = container.querySelector('button[aria-label="New chat"]') as HTMLButtonElement;
   reset.click();
@@ -101,7 +98,6 @@ test("the input sends on Enter, but not on Shift + Enter or while composing, and
   const press = (init: KeyboardEventInit) =>
     textarea.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ...init }));
   press({ isComposing: true });
-  // Safari ends the composition before this keydown, which only its keyCode tells
   press({ keyCode: 229 });
   press({ shiftKey: true });
   expect(chat.sendMessage).not.toHaveBeenCalled();
@@ -119,7 +115,6 @@ test("the input sends on Enter, but not on Shift + Enter or while composing, and
   expect(textarea.placeholder).toBe("Ask a follow-up");
 });
 
-// `Ctrl + /` and Escape are in `hydration.test.ts`, in the docs layout.
 test("the trigger toggles the chat", async () => {
   const { container, open } = mount({ chat: fakeChat() });
   expect(open().open.value).toBe(false);

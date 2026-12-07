@@ -2,7 +2,7 @@ import type { ShikiTransformer } from "@shikijs/types";
 import type { NitroConfig } from "nitro/types";
 import type { PluginOption as VitePluginOption } from "vite";
 import type { StandardSchemaV1 } from "../content/schema";
-import type { Texts } from "../i18n/i18n";
+import type { Pack } from "../i18n/i18n";
 import type { LocalPattern, RemotePattern } from "../image/patterns";
 import type { MarkdownItPlugin } from "../markdown/compile";
 import type {
@@ -73,7 +73,6 @@ export type PluginTypes = {
   pageData?: object;
 };
 
-// Distributes over a union of plugin types, so a union of plugins gives the union of their declarations.
 export type Declared<T, K extends keyof PluginTypes> = T extends unknown
   ? K extends keyof T
     ? Exclude<T[K], undefined>
@@ -133,7 +132,6 @@ export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | 
 /** `static` generates at build time, and `dynamic` renders on demand. */
 export type RenderMode = "static" | "dynamic";
 
-// The values of the params of each page by name, as the route reads them.
 type StaticParams<P extends string> = RouteParams<P>[] | (() => Awaitable<RouteParams<P>[]>);
 
 interface RouteOptions<P extends string> {
@@ -307,7 +305,6 @@ export interface ContentHooks<C extends AppShape = AppShape, B = any> {
 /** The files the loader reads, typed by the pages and meta files of a site. */
 export type StorageOf<C extends AppShape> = ContentStorage<C["page"], C["meta"]>;
 
-// The layout props of the UI as they reach the browser as JSON: an icon, which the server renders to HTML, and a text.
 type AsJson<T> = {
   [K in keyof T]: K extends "icon"
     ? Renderable
@@ -439,8 +436,11 @@ export interface Plugin<
    * options of the Vercel and Netlify presets.
    */
   nitro?: Pick<NitroConfig, "traceDeps" | "routeRules" | "vercel" | "netlify">;
-  /** The texts of the plugin's UI by language tag, or `"*"` for every language. */
-  translations?: Readonly<Record<string, Texts<KeysOf<T>>> & { "*"?: Texts<KeysOf<T>> }>;
+  /**
+   * The texts of the plugin's UI by language tag, or `"*"` for every language: the texts, or a function that loads them,
+   * which runs only for the languages of the site.
+   */
+  translations?: Readonly<Record<string, Pack<KeysOf<T>>>>;
   /** The Markdown syntax and code transformers of every page of Markdown, called once. */
   markdown?: () => Awaitable<MarkdownExtension>;
   /**
@@ -541,14 +541,12 @@ export interface Plugin<
   serverFiles?: (this: Context<C>) => Awaitable<readonly string[]>;
 }
 
-// What a plugin declares under `K`, or nothing, also for a plugin of any types.
 type Own<T, K extends "frontmatter" | "pageData"> = [Declared<T, K>] extends [never]
   ? {}
   : 0 extends 1 & Declared<T, K>
     ? {}
     : Declared<T, K>;
 
-// A plugin that declares its frontmatter fields gives a schema of each, and another plugin any fields.
 type FrontmatterSchemas<T> = [Declared<T, "frontmatter">] extends [never]
   ? Readonly<Record<string, StandardSchemaV1>>
   : {
@@ -558,12 +556,10 @@ type FrontmatterSchemas<T> = [Declared<T, "frontmatter">] extends [never]
       >;
     };
 
-// A plugin that declares no keys of texts may still give texts, which then type none of the site's texts.
 type KeysOf<T extends PluginTypes> = [Declared<T, "translations">] extends [never]
   ? string
   : Declared<T, "translations">;
 
-// A plugin that declares its page data names fields of it, and another plugin any fields.
 type PageDataKeys<T> = [Declared<T, "pageData">] extends [never]
   ? string
   : keyof Declared<T, "pageData"> & string;
@@ -582,7 +578,6 @@ export type PluginOption<P extends Pick<Plugin, "name"> = Plugin, C extends AppS
 
 export type AnyPlugin = Plugin<AppShape, any>;
 
-/** The plugins of `.plugins()`, with those that its functions create from `site`. */
 export function flatten(
   options: readonly PluginOption<AnyPlugin>[],
   site: Pick<Context, "getSources">,
@@ -596,18 +591,13 @@ export function flatten(
   return out;
 }
 
-/** A plugin as the build read it for the app, which the plugin of the server must match. */
 export interface BuiltPlugin {
   plugin: string;
-  /** The module of its theme. */
   module?: string;
-  /** The fields of the page data it names, which the build compiles pages of Markdown with. */
   pageData?: readonly string[];
-  /** The keys of its frontmatter fields, which the build validates the pages of collections with. */
   frontmatter?: readonly string[];
 }
 
-/** What the build reads of a plugin for the app, which the server compares with its own plugins. */
 export function toBuiltPlugin({
   name,
   theme,

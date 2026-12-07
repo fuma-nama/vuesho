@@ -1,4 +1,4 @@
-// Copied from `packages/graphql/src/utils/examples.ts` of Fumadocs at `@fumadocs/graphql@0.5.3`.
+// Copied from `packages/graphql/src/utils/examples.ts` of Fumadocs.
 
 import {
   GraphQLError,
@@ -19,20 +19,13 @@ import { idToTitle } from "@vuesho/api-docs";
 import { readGraphQL } from "../schema/load";
 import { collectFields, createOperationExample, type OperationExample } from "./generate";
 
-/** The examples by the `${kind}:${name}` of the root fields they select. */
 export type OperationExamples = Record<string, OperationExample[]>;
 
 interface ExampleDocument {
-  /** The file path or the URL, which names the document in errors. */
   name: string;
   document: DocumentNode;
 }
 
-/**
- * Loads the named operations of GraphQL documents as the examples of the root fields they select, by the ID of a schema.
- * A record maps the IDs of schemas to their documents, and a list applies to every schema: an operation belongs to the
- * schemas it is valid in, and fails, naming its document, when it is valid in none.
- */
 export async function loadExamples(
   input: string[] | Record<string, string[]>,
   schemas: Record<string, { schema: GraphQLSchema }>,
@@ -48,7 +41,6 @@ export async function loadExamples(
       if (operation.kind !== Kind.OPERATION_DEFINITION) continue;
       if (!operation.name) fail(name, "Example operations must be named.", operation);
 
-      // The operation with its fragments. The last operation of a name is kept.
       const executable = executables[operation.name.value];
       if (!executable.definitions.includes(operation)) {
         fail(name, `There can be only one operation named "${operation.name.value}".`, operation);
@@ -62,7 +54,6 @@ export async function loadExamples(
       let errors = "";
       let matched = false;
 
-      // An example belongs to the schemas it is valid in.
       for (const id of ids) {
         const { schema } = schemas[id];
         const validation = validate(schema, executable);
@@ -97,13 +88,15 @@ export async function loadExamples(
 
   if (Array.isArray(input)) {
     const ids = Object.keys(schemas);
-    for (const document of await Promise.all(input.map((each) => loadDocument(each, onRead))))
+    for (const document of await Promise.all(input.map((each) => loadDocument(each, onRead)))) {
       add(document, ids);
+    }
   } else {
     await Promise.all(
       Object.entries(input).map(async ([id, items]) => {
-        for (const document of await Promise.all(items.map((each) => loadDocument(each, onRead))))
+        for (const document of await Promise.all(items.map((each) => loadDocument(each, onRead)))) {
           add(document, [id]);
+        }
       }),
     );
   }
@@ -116,7 +109,6 @@ async function loadDocument(
   onRead?: (file: string) => void,
 ): Promise<ExampleDocument> {
   const text = await readGraphQL(input, onRead);
-  // A document read from a file or a URL is named by it.
   const name = text === input ? "GraphQL text" : input;
 
   try {
@@ -126,10 +118,6 @@ async function loadDocument(
   }
 }
 
-/**
- * The `${kind}:${name}` of the root fields a valid operation selects, and the errors of their arguments that aren't
- * the variables of their names, which the playground edits them as.
- */
 function getRootFields(
   schema: GraphQLSchema,
   operation: OperationDefinitionNode,
@@ -164,7 +152,6 @@ function getRootFields(
   return { keys, errors };
 }
 
-/** The description of an operation, or else the `#` comment lines right above it, in Markdown. */
 function getDescription(operation: OperationDefinitionNode): string | undefined {
   if (operation.description) return operation.description.value || undefined;
 
@@ -172,7 +159,6 @@ function getDescription(operation: OperationDefinitionNode): string | undefined 
   let token = below.prev;
   let description = "";
 
-  // A comment after code belongs to the code of its line.
   while (
     token?.kind === TokenKind.COMMENT &&
     token.line === below.line - 1 &&

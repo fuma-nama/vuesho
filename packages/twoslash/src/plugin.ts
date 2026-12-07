@@ -2,9 +2,8 @@ import type { AppShape, Plugin } from "vuesho/config";
 import type { TransformerTwoslashOptions } from "./transformer";
 
 /**
- * Shows the types of the TypeScript and Vue code blocks of every page in popups, with the styles of `css/twoslash.css`.
- * The plugin gives the pages `TwoslashPopups` of `@vuesho/twoslash/popups`, which renders them. Twoslash
- * loads only when a page compiles, so a server that renders no Markdown never loads it.
+ * Shows the types of the TypeScript and Vue code blocks of every page in popups. Twoslash loads only when a page
+ * compiles.
  */
 export function twoslashPlugin<C extends AppShape>(
   options: TransformerTwoslashOptions = {},

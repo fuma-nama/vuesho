@@ -12,12 +12,6 @@ import { sortAscending, DEVICE_SIZES, IMAGE_SIZES } from "./sizes";
 /**
  * The options of Vercel's image optimizer (https://vercel.com/docs/build-output-api/configuration#images), with the
  * names of `next/image`.
- *
- * Left out of the options of Fumapress's `vercelImage`:
- * - `domains`, since `remotePatterns` with a `hostname` does the same, and Next.js deprecates `domains` for it;
- * - the formats `image/jpeg` and `image/png` of `formats`, which Vercel's config doesn't take: its formats are AVIF
- *   and WebP, and a browser that accepts neither gets the format of the image (`ImageFormat` of
- *   https://vercel.com/docs/build-output-api/configuration#images).
  */
 export interface VercelImageOptions {
   /** The screen widths an image fills. @defaultValue those of Next.js, from 640 to 3840 */
@@ -64,7 +58,6 @@ export function vercelImage<C extends AppShape = AppShape>(
   const devices = sortAscending(deviceSizes);
   const images: Record<string, unknown> = {
     ...rest,
-    // Vercel's config names every width it serves `sizes`.
     sizes: sortAscending([...imageSizes, ...deviceSizes]),
     // Vercel's config requires `domains`.
     domains: [],

@@ -14,7 +14,6 @@ test("a project without a `vite.config` runs with the plugin and its defaults, f
   const root = project();
   const config = resolveSiteConfig(root, { base: "/docs/" });
   expect(config).toMatchObject({ root, base: "/docs/", configLoader: "native" });
-  // The config is a file, so Vite loads it again when the server restarts and creates new plugins.
   const { default: own } = await import(config.configFile as string);
   const { default: again } = await import(`${config.configFile}?again`);
   const names = [own.plugins].flat(3).map((plugin) => (plugin as { name?: string })?.name);
@@ -47,7 +46,6 @@ test("`--host` without a value listens on every address, as with Vite's own comm
 test("a `vite.config` without the plugin, an unknown command and a bad port fail with the fix", async () => {
   const root = project();
   writeFileSync(path.join(root, "vite.config.mjs"), "export default {};\n");
-  // The command makes the root of the site the working folder of the process, so the test restores it.
   const cwd = process.cwd();
   try {
     await expect(run(["build", root])).rejects.toThrow(

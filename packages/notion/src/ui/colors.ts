@@ -2,10 +2,6 @@ import type { NotionColor } from "./blocks";
 import type { CalloutType } from "vuesho/ui/components/callout";
 import { cn } from "cn";
 
-/**
- * Notion's palette is mapped onto Fumadocs UI's semantic tokens rather than a Notion-specific theme, so content
- * inherits the site's colors. `data-notion-color` keeps the original value for sites that restyle it.
- */
 export function getNotionColorClassName(color: NotionColor, inline = false): string | undefined {
   const background = inline ? "rounded-sm px-0.5" : "rounded-sm";
 
@@ -48,7 +44,6 @@ export function getNotionColorClassName(color: NotionColor, inline = false): str
   }
 }
 
-/** Notion callouts carry a color rather than a semantic type, so the color picks the callout style. */
 export function getCalloutType(color: NotionColor): CalloutType | undefined {
   switch (color) {
     case "blue":

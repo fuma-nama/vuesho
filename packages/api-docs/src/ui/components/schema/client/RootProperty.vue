@@ -9,7 +9,6 @@ import SchemaCard from "./SchemaCard.vue";
 defineProps<{ id: string; name: string; type: string; required: boolean }>();
 defineSlots<{ actions?: () => unknown }>();
 const { refs, path, open, back } = useSchemaUI();
-// `path` is kept while the card collapses.
 const collapsed = shallowRef(false);
 
 function isExpanded(name: string, $ref: string) {
@@ -34,7 +33,6 @@ provide(TypeKey, {
   <ObjectProperty :id="id" :name="name" :type="type" :required="required" :parent-index="0">
     <template #actions><slot name="actions" /></template>
     <Collapsible v-if="refs[type]!.type !== 'primitive'" :open="!collapsed && path.length > 1">
-      <!-- A scroll container would drop the scroll margin of the card header, and `flow-root` keeps the card margin inside. -->
       <CollapsibleContent class="flow-root overflow-clip">
         <SchemaCard :from="1" class="mt-2.5" />
       </CollapsibleContent>

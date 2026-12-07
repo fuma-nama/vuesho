@@ -16,6 +16,5 @@ test("names every select of an operation page", async () => {
   const triggers = html.match(/<button[^>]*role="combobox"[^>]*>/g) ?? [];
   const labels = triggers.map((trigger) => /aria-label="([^"]*)"/.exec(trigger)?.[1]);
 
-  // The selects of the example request, the code language and the response status.
   expect(labels).toEqual(["Example request", "Code language", "Response status"]);
 });

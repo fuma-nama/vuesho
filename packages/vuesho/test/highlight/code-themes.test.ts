@@ -17,7 +17,6 @@ export default createSite(docs.toSource()).config({
       "content/index.md": '---\ntitle: Home\n---\n\n<Code lang="ts" code="const a = 1;" />\n',
       "src/components/content/Code.ts":
         'export { DynamicCodeBlock as default } from "vuesho/ui/components/dynamic-codeblock";\n',
-      // A layout of the site's own, so the dev server compiles the page and the block, not the whole UI.
       "src/theme.ts": `import { defineTheme } from "vuesho/theme";
 import Page from "./Page.vue";
 
@@ -35,7 +34,6 @@ defineProps(["page"]);
   );
   const server = await startDev(root);
   const html = await (await fetch(`${await listenDev(server)}/`)).text();
-  // Dracula's background, which GitHub's code themes don't have.
   expect(html).toContain("#282a36");
   const browser = await server.environments.client.transformRequest("virtual:vuesho/code-themes");
   expect(browser?.code).toContain('"name":"Dracula Theme"');

@@ -10,7 +10,6 @@ import TOCList from "./TOCList.vue";
 import TOCProgress from "./TOCProgress.vue";
 
 /** The TOC dropdown in the header of the page. */
-// `inheritAttrs` is off, so the other options (like `container` of `TOCPopoverProps`) are ignored.
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<TOCDropdownProps>();
@@ -28,10 +27,8 @@ const triggerClass = computed(() =>
 const chevronClass = computed(() =>
   cn("size-3.5 shrink-0 transition-transform", open.value && "rotate-180"),
 );
-// The class of Base UI's positioner (`z-50`) is on the content, because Reka UI gives its wrapper the z-index of the
-// content. Base UI transitions the popup from `data-starting-style` to `data-ending-style`, while Reka UI waits for a
-// CSS animation before it unmounts the content. So the start is `@starting-style`, and the end is an animation of the
-// closed state.
+// Reka UI gives its wrapper the z-index of the content, and waits for a CSS animation before it unmounts the content,
+// where Base UI transitions from `data-starting-style` to `data-ending-style`.
 const contentClass = computed(() =>
   cn(
     "z-50 flex flex-col w-88 max-w-(--reka-popover-content-available-width) max-h-[min(28rem,var(--reka-popover-content-available-height))] p-3 rounded-2xl border bg-fd-popover text-fd-popover-foreground shadow-xl outline-hidden origin-(--reka-popover-content-transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] starting:opacity-0 starting:scale-95 data-[state=closed]:animate-fd-popover-out motion-reduce:transition-none",

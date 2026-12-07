@@ -1,8 +1,6 @@
 <script setup lang="ts">
 /** The default layout of an operation, whose parts are its slots. */
 defineOptions({ inheritAttrs: false });
-// The column of the code samples is empty when no code sample supports the server, and the messages lay out their
-// examples beside them.
 </script>
 
 <template>

@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 ഇനം",
+  "Add Item(story arguments form)": "ഇനം ചേർക്കുക",
+  "Back(story controls)": "പിന്നിലേക്ക്",
+  "Breadcrumb(story controls)": "ബ്രെഡ്ക്രംബ്",
+  "Encountered error when rendering the component.(story error boundary)": "കംപോണന്റ് റെൻഡർ ചെയ്യുമ്പോൾ പിശക് സംഭവിച്ചു.",
+  "Enter value(story arguments form)": "മൂല്യം നൽകുക",
+  "Fullscreen(story controls)": "പൂർണ്ണസ്ക്രീൻ",
+  "Not set(story arguments form)": "സജ്ജമാക്കിയിട്ടില്ല",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "ഇനം നീക്കം ചെയ്യുക",
+  "Remove(story arguments form)": "നീക്കം ചെയ്യുക",
+  "Reset(story controls)": "പുനഃസജ്ജമാക്കുക",
+  "Reset(story error boundary)": "പുനഃസജ്ജമാക്കുക",
+  "Select(story arguments form)": "തിരഞ്ഞെടുക്കുക",
+  "Show Property(story arguments form)": "Property കാണിക്കുക",
+  "Switch Field(story controls)": "ഫീൽഡ് മാറ്റുക",
+  "Type(story arguments form)": "തരം",
+  "Unset(story arguments form)": "സജ്ജീകരണം നീക്കുക",
+  "Variant(story controls)": "വകഭേദം",
+  "{count} items(story arguments form)": "{count} ഇനങ്ങൾ"
+}

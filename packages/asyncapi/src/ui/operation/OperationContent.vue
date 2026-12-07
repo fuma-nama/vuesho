@@ -15,7 +15,6 @@ import { ExternalDocs, SectionHeader } from "./section";
 import { CodeUsages } from "./usage";
 import DefaultOperationLayout from "./DefaultOperationLayout.vue";
 
-// The playground loads lazily, and the connection bar shows meanwhile.
 const PlaygroundClient = defineAsyncComponent({
   loader: () => import("../playground").then((mod) => mod.PlaygroundClient),
   loadingComponent: ConnectionBar,
@@ -26,7 +25,6 @@ const props = defineProps<{ showTitle?: boolean; showDescription?: boolean; anch
 const t = useTranslations({ note: "operation page" });
 const ctx = useRenderContext();
 const info = useOperation();
-// The channel describes what its operations share, unless the operation repeats it.
 const channelDescription = computed(() =>
   info.value.channel.description !== info.value.description
     ? info.value.channel.description
@@ -37,8 +35,6 @@ const hasText = computed(
 );
 const headingLevel = computed(() => (props.showTitle ? 3 : 2));
 const layout = computed(() => ctx.components.OperationLayout ?? DefaultOperationLayout);
-// The segments are unique when a page has several operations, and the heading of an operation is the anchor of the
-// operation itself.
 const segments = computed(() => [props.anchor ?? info.value.title]);
 </script>
 

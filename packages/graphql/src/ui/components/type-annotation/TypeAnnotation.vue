@@ -3,7 +3,7 @@ import { computed } from "vue";
 import { getNamedType, type GraphQLType } from "graphql";
 import { linkClassName } from "./classes";
 
-/** A type annotation like `[User!]!`, whose named type links to `href`, where the type is explained. */
+/** A type annotation like `[User!]!`, whose named type links to `href`. */
 const props = defineProps<{ type: GraphQLType; href: string }>();
 const parts = computed(() => {
   const { name } = getNamedType(props.type);

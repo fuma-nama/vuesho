@@ -41,6 +41,8 @@ export const frontmatter = { description: `Built with Vue ${version}.` };
 </script>
 ```
 
+A field can also hold a value that isn't data, like a component.
+
 ## Headings
 
 Vuesho generates each heading's ID from its text. Add a tag at the end of a heading to set its ID, or to change how the table of contents shows it:
@@ -262,7 +264,7 @@ On Vue 3.6, opt a page into Vapor mode with `<script setup vapor>`.
 
 <include>./_install.md</include>
 
-<!-- A heading with its content, or a <section id="options"> -->
+<!-- A heading with its content and sub-headings, or a <section> by ID -->
 
 <include>./api.md#options</include>
 

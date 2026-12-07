@@ -14,7 +14,6 @@ import VariantSelect from "./VariantSelect.vue";
 const t = useTranslations({ note: "story controls" });
 const { presets, displayName, frame, preset, variant, setVariant } = useStory();
 const framePreview = useTemplateRef<InstanceType<typeof FramePreview>>("framePreview");
-// Fullscreen support never changes, so it is read once mounted.
 const fullscreenEnabled = shallowRef(false);
 onMounted(() => {
   fullscreenEnabled.value = document.fullscreenEnabled;

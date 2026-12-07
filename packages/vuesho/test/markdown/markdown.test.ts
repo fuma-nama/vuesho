@@ -39,12 +39,24 @@ test("the Markdown of a page has the title of its page data, and a page without 
       recommendedPreset(),
     ),
   );
-  // No source gives text here, yet a page has its title and description, so its Markdown is never empty.
   expect(await (await site("/card.md")).text()).toBe("# The card\n\nA card\n");
   expect(await (await site("/index.md")).text()).toBe("# Home\n");
   const card: PageContent = await (await site(toPageDataPath("/card"))).json();
   expect(card.pageData.markdownUrl).toBe("/card.md");
   expect(await (await site("/llms-full.txt")).text()).toBe("# Home\n\n# The card\n\nA card");
+});
+
+test("`llms-full.txt` has the pages in the order of the page tree", async () => {
+  const site = serveWithTheme(
+    createSite({
+      files: [
+        { type: "page", path: "a.md", data: { title: "A" } },
+        { type: "page", path: "b.md", data: { title: "B" } },
+        { type: "meta", path: "meta.json", data: { pages: ["b", "a"] } },
+      ],
+    }).plugins(recommendedPreset()),
+  );
+  expect(await (await site("/llms-full.txt")).text()).toBe("# B\n\n# A");
 });
 
 test("`llmsPlugin()` answers a request for a page that prefers Markdown with its Markdown, unless `negotiate` is off", async () => {
@@ -80,7 +92,6 @@ test("a host answers a page the build generates with its Markdown for a value of
     "text/html, text/markdown",
     " text/x-markdown",
     "text/plain",
-    // The default of axios, which `isMarkdownPreferred()` answers with Markdown too.
     "application/json, text/plain, */*",
     "text/markdown;charset=utf-8",
     "text/markdown ; q=1.0",
@@ -102,7 +113,6 @@ test("a host answers a page the build generates with its Markdown for a value of
     expect(prefers(accept), accept).toBe(false);
     expect(matches(accept), accept).toBe(false);
   }
-  // Only a comparison of the qualities tells that this one prefers Markdown, so a host gives it the HTML.
   expect(prefers("text/markdown;q=0.9, text/html;q=0.8")).toBe(true);
   expect(matches("text/markdown;q=0.9, text/html;q=0.8")).toBe(false);
 });
@@ -122,7 +132,6 @@ test("the build negotiates each page it generates with the Markdown it generates
     header: "Accept",
     value: `^(?:${MARKDOWN_ACCEPT})$`,
   });
-  // The custom page `/about` has no Markdown, so it keeps its HTML.
   expect(negotiated).toEqual([
     negotiation("/docs/guide/install/", "/docs/guide/install.md"),
     negotiation("/docs/", "/docs/index.md"),
@@ -251,7 +260,6 @@ test("a page has `markdownUrl` when the route of the Markdown serves it, not a v
       name: "later",
       routes: ({ createView }) =>
         createView({ path: "/early", view: () => ({ type: "x", props: {} }), markdown }),
-      // This view is made from the final routes, after the route of the Markdown.
       deriveRoutes: ({ createView }) =>
         createView({ path: "/late", view: () => ({ type: "x", props: {} }), markdown }),
     }),
@@ -279,7 +287,6 @@ test("a page route with a `markdown` function has its Markdown at `<page>.md`, r
             view: () => ({ type: "changelog", props: {} }),
             markdown: () => (calls.push("/changelog"), "The changes."),
           });
-          // A page rendered on demand, at a rest param, where a content page could have the URL.
           createView({
             path: "/releases/[...version]",
             render: "dynamic",
@@ -359,7 +366,6 @@ test("a catch-all page route has the Markdown of its pages beside the content pa
     ),
   );
   expect(await (await site("/wiki/a/b.md")).text()).toBe("# a/b\n\nOf a/b.\n");
-  // The static route answers only the pages it lists, so another path falls to the catch-all.
   expect((await site("/wiki/c.md")).status).toBe(404);
   expect(await (await site("/x/y.md")).text()).toBe("# X\n\nAnywhere.\n");
   expect(await (await site("/guide/install.md")).text()).toContain("# Install");
@@ -403,7 +409,6 @@ test("a Markdown form reads the request of its page and the data routes of the s
       {
         name: "routes",
         routes({ createDataRoute }) {
-          // A static route never receives the request.
           createDataRoute({
             path: "/api/static.json",
             load: ({ request }) => ({ static: true, request: request !== undefined }),
@@ -428,7 +433,6 @@ test("a Markdown form reads the request of its page and the data routes of the s
 test("a data route made from the Markdown of every page and the Markdown of a page are the same in any order of the requests", async () => {
   const files = filesOf({ "a.md": { title: "A" }, "b.md": { title: "B" } });
   const texts = ["## Intro [#intro]\n\nText of a.md\n", "## Intro [#intro]\n\nText of b.md\n"];
-  // A site of its own for each order, whose first request renders the outputs of the pages.
   const serveTexts = () =>
     serve(
       createSite(collectionFrom(files).toSource()).plugins(llmsPlugin(), {
@@ -463,13 +467,11 @@ test("the outputs of a page render once per start of the site, unless a data rou
     "version.md": { title: "Version" },
   });
   const renders = { plain: 0, reader: 0, version: 0 };
-  // A component whose Markdown has the reader of the request, from a data route that renders on demand.
   const Reader = {
     render: () => null,
     markdown: async ({ dataRoute }: MarkdownContext) =>
       `Read by ${((await dataRoute("/api/reader.json")) as { reader: string }).reader}`,
   };
-  // A module of a page is one object, as an import gives it.
   const plain = {
     default: () => null,
     outputs: () => {
@@ -484,7 +486,6 @@ test("the outputs of a page render once per start of the site, unless a data rou
       return h(MdRoot, null, () => [h(MdComponent, { _md: Reader, _r: {}, _name: "Reader" })]);
     },
   };
-  // A component whose Markdown reads a data route that renders on demand without reading the request.
   const Version = {
     render: () => null,
     markdown: async ({ dataRoute }: MarkdownContext) =>
@@ -536,7 +537,6 @@ test("the Markdown of each language is at its prefix, and `llms.txt` of a langua
   expect(await (await site("/cn.md")).text()).toContain("# 主页");
   const content: PageContent = await (await site(toPageDataPath("/cn"))).json();
   expect(content.pageData.markdownUrl).toBe("/cn.md");
-  // A page shown in the fallback language has `noindex`, so it has its Markdown but no line in `llms.txt`.
   expect(await (await site("/cn/guide/english-only.md")).text()).toContain("# English only");
   const llms = await (await site("/cn/llms.txt")).text();
   expect(llms).toContain("[安装](https://example.com/cn/guide/install.md)");
@@ -572,7 +572,6 @@ test("the Markdown of the pages with a base path: the links have it, the page da
 
 test("the Markdown of a page follows how the page renders: a static output generates it", async () => {
   const files = noteFiles();
-  // A static output reads a dynamic source once, so every page is a file and nothing renders on demand.
   const output = serve(
     createSite({ files: () => files }).plugins(notesPlugin, recommendedPreset()),
     {

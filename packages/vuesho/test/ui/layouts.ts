@@ -1,6 +1,3 @@
-// The site of `hydration.test.ts`, whose content pages use one of the layouts of the UI. The same module runs on the
-// server (`hydration/server-entry.ts`) and in the browser (`hydration.test.ts`), so both render the same data. A layout
-// of another package tests with its exports, the data and the parts of its cases.
 import { defineComponent, Fragment, h, shallowRef, type Component, type VNode } from "vue";
 import type { ContentPage, Theme } from "vuesho/client";
 import type { PageContent, PageTree } from "../../src/site/types";
@@ -25,7 +22,6 @@ declare module "../../src/site/types" {
   }
 }
 
-/** A nested page, so that the sidebar opens folders and the breadcrumb has items. */
 export const PAGE_URL = "/docs/configure/theme";
 
 const server = {
@@ -48,7 +44,6 @@ const server = {
     ],
     githubUrl: "https://github.com/fuma-nama/vuesho",
   },
-  // Every node has an `$id`, as in the trees of the loader, because tabs are matched by it.
   tree: {
     $id: "root",
     name: "Docs",
@@ -190,7 +185,6 @@ export const part = (text: string) =>
     },
   });
 
-/** A container that renders the content it receives as `children`. */
 export const frame = (text: string) =>
   defineComponent({
     inheritAttrs: false,
@@ -200,7 +194,6 @@ export const frame = (text: string) =>
     },
   });
 
-/** A table of contents that renders the header it receives. */
 const toc = defineComponent({
   inheritAttrs: false,
   props: { header: { type: Object as () => VNode, default: undefined } },
@@ -344,7 +337,6 @@ export const cases = {
 
 export type CaseName = keyof typeof cases;
 
-/** The search of every case, whose dialog the layouts open. */
 export const searchPlugin: PluginThemeEntry = {
   plugin: "minisearch",
   module: "vuesho/theme/search/minisearch",
@@ -360,13 +352,11 @@ function pluginsOf(name: CaseName): PluginThemeEntry[] {
   ];
 }
 
-/** The site of a case. */
 export const siteOf = (name: CaseName): TestSite => ({
   theme: cases[name],
   plugins: pluginsOf(name),
 });
 
-/** The page at `url`, with the data routes of the site. */
 export async function pageAt(
   url: string,
   layoutProps: Partial<SiteData["layoutProps"]> = {},
@@ -382,7 +372,6 @@ export async function pageAt(
   };
 }
 
-/** The pages the server renders: the content page in each case, and the view in a docs layout with tabs. */
 export const pages: Record<string, { site: TestSite; page: () => Promise<TestPage> }> = {
   ...Object.fromEntries(
     (Object.keys(cases) as CaseName[]).map((name) => [
@@ -390,7 +379,6 @@ export const pages: Record<string, { site: TestSite; page: () => Promise<TestPag
       { site: siteOf(name), page: () => pageAt(PAGE_URL) },
     ]),
   ),
-  // The layout props have tabs, which only the docs layouts take.
   view: {
     site: siteOf("spacious"),
     page: () => pageAt(VIEW_URL, { tabs: [{ title: "Tab of the config", url: "/docs" }] }),

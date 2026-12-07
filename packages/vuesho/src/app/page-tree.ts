@@ -7,15 +7,12 @@ function html(content: string, props: { class?: string } = {}): FunctionalCompon
   return () => h("span", { ...props, innerHTML: content });
 }
 
-// The server renders every page in a new app from the same site data, so each serialized tree is deserialized once
-// and the result is shared. Nothing modifies its nodes.
 const deserializedTrees = new WeakMap<SerializedPageTree, PageTree.Root>();
 
 export function deserializePageTree(serialized: SerializedPageTree): PageTree.Root {
   let tree = deserializedTrees.get(serialized);
   if (tree) return tree;
 
-  // Copy the nodes, because callers may still read the serialized tree.
   tree = visit(serialized.data as PageTree.Root, (item) => {
     item = { ...item };
     if ("children" in item) item.children = [...item.children];

@@ -2,9 +2,6 @@ import { expect, test } from "vitest";
 import { getErrorDetail, getErrorMessage, VueshoError } from "../../src/site/error";
 import { MarkdownError } from "../../src/markdown/compile";
 
-// The build bundles the error type into several entries, like the Vite plugin and the server, so an error made by one
-// copy must count as an error of Vuesho in the others.
-
 test("an error of another copy of the module is an error of Vuesho", async () => {
   // @ts-expect-error: a second copy of the module, by another id
   const other: typeof import("../../src/site/error") = await import("../../src/site/error.ts?copy");

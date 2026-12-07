@@ -10,7 +10,6 @@ import { MethodLabel } from "../../components/method-label";
 import { useApiClient } from "@vuesho/openapi/scalar";
 import "@scalar/api-client/style.css";
 
-// The props of a component of `Playground`. The card shows the path and the method, as in the source.
 const props = defineProps({
   path: { type: String, required: true },
   method: { type: String as PropType<HttpMethods>, required: true },
@@ -23,7 +22,6 @@ const t = useTranslations({ note: "scalar API client" });
 const client = useApiClient(openapi.value.doc.bundled);
 
 onMounted(() => {
-  // `isDark` is set once the app is mounted, after this component.
   watch(
     isDark,
     (dark, _, onCleanup) => {

@@ -36,50 +36,28 @@ import { createCompiler } from "../../vuesho/src/markdown/compile";
 import { createImageSizeReads } from "../../vuesho/src/markdown/remote-sizes";
 import * as components from "./page-components";
 
-// The compiler of the build, for the tests of the packages whose syntax a page writes.
 export { MarkdownError, type MarkdownOptions };
-
-// The behavior of a page of Markdown, as a site sees it: the HTML it renders, its table of contents, its search data and
-// its Markdown for each value of its props, or its problems, each at its line and column. A page compiles in a folder of
-// its own, with the files it includes or imports, or in a folder of fixtures.
 
 // A test in jsdom runs as code of the browser, where Vite rewrites `new URL(path, import.meta.url)` into a URL of its
 // server, so the files of the pages are found through `import.meta.dirname`.
-/** The components of the pages, a module whose exports render their names, props and slots. */
 export const componentsModule = path.join(import.meta.dirname, "page-components.ts");
-/** The folder of `public/` of the pages. */
 export const publicDir = path.join(import.meta.dirname, "../public");
 
-/** The syntax of Fumadocs that `recommendedPreset()` gives a site, code tabs and `npm`, and steps. */
 export const fumadocs: MarkdownOptions = { markdownItPlugins: [codeTabs, npm, steps] };
 
 export interface PageCase {
   source: string;
-  /** The params of the page, which are its props. */
   params?: string[];
-  /** The values of the props to render the page for. @defaultValue one render without props */
   props?: Record<string, unknown>[];
-  /** Other files of the page's folder, by their paths from it. */
   files?: Record<string, string>;
-  /** The folder of the page, whose files it reads, in place of a new folder with `files`. */
   dir?: string;
-  /**
-   * The module of the components of the pages, whose exports are the components a page has by their names.
-   * @defaultValue `componentsModule`, whose components render their names
-   */
   components?: string;
   options?: MarkdownOptions;
-  /** The URLs of the files the page links to, by their keys, as the server resolves them. */
   links?: Record<string, string>;
-  /** The sizes of the images of other sites on the page, by URL, as the server read them, or `null` for one it hides. */
   imageSizes?: Record<string, [number, number] | null>;
-  /** The texts of the UI of the site, in the language of the page, like the heading of footnotes. */
   translations?: Record<string, string>;
-  /** Keeps the HTML of highlighted code in the HTML of the page, which is otherwise the text of the code. */
   highlightedCode?: boolean;
-  /** The fields of the page data that the plugins of the site name. */
   pageData?: string[];
-  /** Also renders the page in the browser, without the server, in a test whose environment has a DOM. */
   browser?: boolean;
 }
 
@@ -87,7 +65,6 @@ export interface PageOutputs {
   toc: unknown;
   structuredData: unknown;
   markdown: string;
-  /** The page data that rules give, when they give any. */
   pageData?: Record<string, unknown>;
 }
 
@@ -96,14 +73,9 @@ export type PageResult =
   | { pages: (PageOutputs & { html: string; browserHtml?: string })[] }
   | { error: string };
 
-/** The components of the pages, by name. */
 const loadComponents = async (page: PageCase): Promise<Record<string, Component>> =>
   page.components ? import(/* @vite-ignore */ page.components) : components;
 
-/**
- * Renders the outputs component of a compiled page for its props, as the server does without an app, and reads its
- * render.
- */
 async function renderOutputs(mod: CompiledPage, props: Record<string, unknown>, page: PageCase) {
   let content: VNode[] = [];
   const app = createSSRApp(
@@ -120,7 +92,6 @@ async function renderOutputs(mod: CompiledPage, props: Record<string, unknown>, 
   return readRender(content, mod.slug);
 }
 
-/** The table of contents, search data and Markdown of a compiled page for its props, as the server renders them. */
 export async function renderPageOutputs(
   mod: PageModule,
   props: Record<string, unknown> = {},
@@ -139,7 +110,6 @@ export async function renderPageOutputs(
   };
 }
 
-/** What a Markdown form reads of a running site, with the components of the page. */
 const createOutputScope = (page: PageCase, props: Record<string, unknown>): OutputScope => ({
   page: { url: "/page", params: props as Record<string, string> },
   runtime: {
@@ -150,14 +120,10 @@ const createOutputScope = (page: PageCase, props: Record<string, unknown>): Outp
 });
 
 const compilers = createCache<ReturnType<typeof createCompiler>>();
-/** The reads of the sizes of images of other sites, which the compiles of the pages start, as in development. */
 export const imageSizeReads = createImageSizeReads({ keepFailed: false });
 let count = 0;
 
-/** Gives an app what a page reads of the site, as the server and the browser give it, with the ids of its headings. */
 function provideSite(app: App, page: PageCase, headingIds?: Record<string, string[]>) {
-  // Footnotes read the texts of the UI from the site, links to files and images of other sites what the server
-  // resolved, and other links the shown page, which is none here.
   const { translations, links, imageSizes } = page;
   app.provide(appStateKey, {
     site: { i18n: translations && { translations } },
@@ -171,12 +137,6 @@ function provideSite(app: App, page: PageCase, headingIds?: Record<string, strin
 
 export type PageModule = Record<string, unknown> & { default: Component };
 
-/**
- * Compiles what the build's compiler gave for the page `file` as the plugin compiles a page for the server, or for the
- * browser, and imports the module from a file beside the page, so the relative imports of the page resolve. The
- * component of each include is a file beside the included file, which the page imports in place of its module. The
- * files are removed once imported.
- */
 export async function importPage(
   out: {
     component: GeneratedComponent;
@@ -205,8 +165,7 @@ export async function importPage(
     module: toSiblingFile(file, "outputs"),
   };
 
-  // The file is TypeScript, which the test runner strips as the plugin does. Vite's CSS pipeline compiles the styles,
-  // which the module imports.
+  // The test runner has no CSS pipeline for the styles that the module imports.
   const compileModule = (component: GeneratedComponent, filename: string) =>
     compileComponent(component, { filename, id: "page", module: "page.md", ssr, isProd: true })
       .code.replace(/^import (?:(\S+) from )?"[^"]*\?vuesho-style[^"]*";$/gm, (_, name: string) =>
@@ -249,12 +208,7 @@ export async function importPage(
   }
 }
 
-/**
- * Compiles a page as the build does, giving what the compiler gave, with the file and the folder of the page. A page
- * with problems throws a `MarkdownError`.
- */
 export async function compilePage(page: PageCase) {
-  // The folder of the page and the path of its file, which is written in a new folder, removed after the test.
   const { source, files = {} } = page;
   let { dir } = page;
   if (dir && Object.keys(files).length > 0) {
@@ -296,7 +250,6 @@ export async function compilePage(page: PageCase) {
   return { ...out, file, dir };
 }
 
-/** A page compiled as the build compiles it, rendered on the server for each value of its props. */
 export async function buildPage(page: PageCase): Promise<PageResult> {
   let out: Awaited<ReturnType<typeof compilePage>>;
   try {
@@ -307,7 +260,6 @@ export async function buildPage(page: PageCase): Promise<PageResult> {
         problems: error.diagnostics.map((item) => `${item.code}@${item.line}:${item.column}`),
       };
     }
-    // A problem found when the page renders, like the size of a remote image.
     if (error instanceof VueshoError && error.code !== undefined) {
       return { problems: [`${error.code}@${error.line}:${error.column}`] };
     }
@@ -345,18 +297,14 @@ export async function buildPage(page: PageCase): Promise<PageResult> {
     const ids = compiled.toc ? undefined : rendered.headingIds;
     const scope = createOutputScope(page, props);
 
-    // The HTML of the page that the server renders. Comments, and the placeholders of fragments and of a branch that
-    // isn't rendered, which hydration doesn't read, are left out, so a test reads what the page shows. Vue writes a
-    // style of the template as it is, and one of a VNode without its last semicolon, so a style is written one way.
     const serverApp = createSSRApp(mod.default, props);
     provideSite(serverApp, page, ids);
     let html = (await renderToString(serverApp))
       .replace(/<!--[\s\S]*?-->/g, "")
+      // Vue writes a style of the template as it is, and one of a VNode without its last semicolon.
       .replace(/ style="([^"]*);"/g, ' style="$1"');
-    // The code of a highlighted block is its text unless kept.
     if (!page.highlightedCode) html = toPlainCode(html);
 
-    // The HTML of the page that the browser renders on its own, once what it renders after it mounts has rendered.
     let browserHtml: string | undefined;
     if (browser) {
       const browserApp = createApp(browser.default, props);
@@ -387,7 +335,6 @@ export async function buildPage(page: PageCase): Promise<PageResult> {
   return { pages };
 }
 
-/** HTML with the code of a highlighted block as its text, so a test reads what the page shows. */
 const toPlainCode = (html: string) =>
   html.replace(
     /<pre[^>]*>([\s\S]*?)<\/pre>/g,

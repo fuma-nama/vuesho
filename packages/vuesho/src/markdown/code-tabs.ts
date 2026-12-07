@@ -14,7 +14,6 @@ import {
   type Node,
 } from "./token-tree";
 
-/** The elements of tabs, as `groupCodeTabs()` of Fumadocs names them. */
 const TABS = {
   CodeBlockTabs: {
     list: "CodeBlockTabsList",
@@ -46,7 +45,6 @@ function buildTabsContent(
 ): Node[] {
   const names = TABS[type];
   const buttons = triggers.map(({ value, label, when }) => {
-    // The label takes the source of its trigger, the token before it, which `createVueElement()` gives the one of `from`.
     const text = Object.assign(new state.Token("inline", "", 0), { content: label, map: from.map });
     text.children = [Object.assign(new state.Token("text", "", 0), { content: label })];
 
@@ -58,7 +56,6 @@ function buildTabsContent(
     ]);
   });
 
-  // The Markdown of a page has the code blocks of the tabs, without the list of their triggers.
   return [createElementNode(state, from, names.list, {}, buttons, { markdown: "" }), ...tabs];
 }
 
@@ -130,8 +127,6 @@ interface CodeTab {
 }
 
 export function codeTabs(md: MarkdownIt): void {
-  // Right after `vue_headings`, so it runs after the include, and the code blocks of included files are tabs too, and
-  // before the rules that plugins push, like Mermaid's, which replace code blocks, whatever the order of the plugins.
   md.core.ruler.after("vue_headings", "vue_code_tabs", (state) => {
     const grouped = groupTree(buildTree(state.tokens), (children, parent) =>
       groupLists(
@@ -150,14 +145,9 @@ export function codeTabs(md: MarkdownIt): void {
             info: `${lang} ${rest}`.trim(),
           };
         },
-        // A list of code blocks with tabs is written as `groupCodeTabs()` of Fumadocs does
-        // (`packages/shared/code-tab.ts`). A tab is where its code blocks are, so the tab of a code block in a branch of
-        // `v-if` renders with its branch, and its trigger has the conditions of the branch. The tabs render again when
-        // the set of tabs that render changes.
         (nodes, items) => {
           const from = items[0]!.node.token;
 
-          // Inside an element of tabs, the code blocks are its tabs, and `Tabs` with `items` renders its triggers.
           const own = parent?.token.type === "vue_open" && parent.token.info in TABS;
           const type: TabsType = own ? (parent.token.info as TabsType) : "CodeBlockTabs";
           const listed =
@@ -182,7 +172,6 @@ export function codeTabs(md: MarkdownIt): void {
               }
 
               const { name, info } = item.data;
-              // The Markdown of the page keeps the info as written, with the tab.
               node.token.meta = { ...node.token.meta, info: node.token.info };
               node.token.info = info;
 
@@ -256,7 +245,6 @@ const convertLines = (command: string, to: "pnpm" | "yarn" | "bun") =>
     .map((line) => convert(line, to))
     .join("\n");
 
-// `remarkNpm` of Fumadocs, which its MDX preset gives every page (`packages/core/src/mdx-plugins/remark-npm.ts`).
 const MANAGERS: PackageManager[] = [
   { name: "npm", command: (command) => command },
   { name: "pnpm", command: (command) => convertLines(command, "pnpm") },
@@ -268,7 +256,6 @@ export function npm(
   md: MarkdownIt,
   { packageManagers = MANAGERS, persist }: NpmOptions = {},
 ): void {
-  // After the include, so the blocks of included files have tabs too, and before the tabs of code blocks are grouped.
   md.core.ruler.after("vue_include", "vue_npm", (state) => {
     state.tokens = state.tokens.flatMap((token) => {
       if (token.type !== "fence") return token;
@@ -297,7 +284,6 @@ export function npm(
       return generateCodeBlockTabs(state, token, {
         tabs,
         persist: typeof group === "string" ? { id: group } : persist,
-        // The Markdown of the page keeps the code block as written.
         markdown: `${token.markup}${token.info}\n${token.content}${token.markup}`,
       });
     });

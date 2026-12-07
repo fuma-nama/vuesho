@@ -20,7 +20,6 @@ watch(active, (active) => emit("activeChange", active));
 
 onMounted(() => {
   watch(
-    // Runs on every change of the items too, since the source scrolls on every change of the observer.
     [() => props.autoScroll, id, () => observer.value.items, () => scroll?.value] as const,
     ([autoScroll, id, , container]) => {
       if (id === null) return;
@@ -35,8 +34,6 @@ onMounted(() => {
           boundary: container,
         });
       }
-      // The scroll container is passed down once its element is mounted, so the first run that has it counts as the
-      // mount.
       if (!scroll || container) isMounted = true;
     },
     { immediate: true },

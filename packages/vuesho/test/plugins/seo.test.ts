@@ -99,7 +99,6 @@ test("the sitemap: default entries, `getEntry` on every page, `filter` and addit
     "  <url><loc>https://example.com/docs/blog/world</loc></url>",
     '  <url><loc>https://example.com/docs/cn/blog/hello</loc><xhtml:link rel="alternate" hreflang="en" href="https://example.com/docs/blog/hello"/><xhtml:link rel="alternate" hreflang="zh-CN" href="https://example.com/docs/cn/blog/hello"/><xhtml:link rel="alternate" hreflang="x-default" href="https://example.com/docs/blog/hello"/></url>',
     "  <url><loc>https://example.com/docs/cn/hello</loc></url>",
-    // The page of a custom page that `filter` leaves out, and its link from its translation.
     "  <url><loc>https://example.com/docs/about</loc><lastmod>2026-01-31</lastmod><changefreq>monthly</changefreq><priority>0.5</priority><image:image><image:loc>https://example.com/docs/og.png</image:loc><image:title>A &amp; B</image:title></image:image></url>",
     "  <url><loc>https://example.com/docs/cn/showcase/acme</loc></url>",
     "  <url><loc>https://acme.dev/</loc></url>",
@@ -193,7 +192,6 @@ test("robots.txt: rules with the base path, the sitemap and additional content",
   );
   const none = serve(siteOf({ sitemap: false }));
   expect(await (await none("/robots.txt")).text()).toBe("User-agent: *\nAllow: /\n");
-  // The sitemap stays, without its link in the file.
   const unlinked = serve(siteOf({ robots: { sitemap: false } }));
   expect(await (await unlinked("/robots.txt")).text()).toBe("User-agent: *\nAllow: /\n");
   expect((await unlinked("/sitemap.xml")).status).toBe(200);
@@ -334,7 +332,6 @@ test("buildRSS writes the content, a guid that is no link, and escapes", () => {
   expect(xml).toContain("<title>A &amp; B</title>");
   expect(xml).toContain("<description>&lt;feed&gt;</description>");
   expect(xml).toContain("<copyright>© Acme</copyright>");
-  // No item has a date, so the feed has none either.
   expect(xml).not.toContain("lastBuildDate");
   expect(xml).toContain(
     '<item><title>Post</title><link>https://example.com/post</link><guid isPermaLink="false">post-1</guid><content:encoded><![CDATA[<p>a ]]]]><![CDATA[> b</p>]]></content:encoded><author>me@example.com (Me)</author></item>',
@@ -386,7 +383,6 @@ test("a page with `noindex` in its frontmatter is in no output, which a `filter`
   }
   expect(await get.search("Shown")).not.toEqual([]);
   expect(await get.search("Hidden")).toEqual([]);
-  // No Open Graph image, in its head or at its URL.
   const image = (path: string) =>
     get
       .content(path)

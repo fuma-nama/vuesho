@@ -13,7 +13,6 @@ import { mount, stubBrowser } from "@vuesho/testing/dom";
 stubBrowser();
 
 test("the drawer hides once its own animation ends, not one of a folder inside it", async () => {
-  // A narrow window, where the sidebar is a drawer.
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: true,
     media: query,
@@ -63,7 +62,6 @@ test("the viewport of the sidebar is a tab stop only when its content overflows 
       disconnect() {}
     },
   );
-  // jsdom has no layout, so the content is as tall as the viewport until this changes.
   const scrollHeight = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(0);
   onTestFinished(() => {
     vi.restoreAllMocks();

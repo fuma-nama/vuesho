@@ -12,9 +12,6 @@ import { createLocalHtml, localHtmlPlugin } from "../src";
 
 type Options = Omit<Parameters<typeof createLocalHtml>[0], "dir">;
 
-// HTML files that a site receives are pages adapted to the docs, as `@fumadocs/local-html` adapts them.
-
-// The real path, since the folder the server runs in is one.
 const root = realpathSync(mkdtempSync(path.join(tmpdir(), "vuesho-local-html-")));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -35,7 +32,6 @@ function folder(files: Record<string, string | Uint8Array>) {
   return dir;
 }
 
-/** The plugin of the pages and of the other files of every folder, with `plugins`. */
 const serve = (source: Source, plugins: Plugin<any, any>[], base?: string) =>
   serveSite(createSite(source).plugins(localHtmlPlugin(), ...plugins), { base });
 
@@ -48,7 +44,6 @@ function siteOf(
   return serve(pages.source(), plugins);
 }
 
-/** An element of the tree of a page, with its tag, its properties and its children. */
 type Node = string | Element;
 type Element = { tag: string; props?: Record<string, unknown>; children?: Node[] };
 
@@ -72,7 +67,6 @@ async function treeOf(get: ReturnType<typeof serve>, url: string): Promise<Node[
   return nodesOf(body.props.tree.children as ElementContent[]);
 }
 
-/** The tree without the white space between its elements, which the browser parses as the server writes it. */
 function trimmed(tree: readonly Node[]): Node[] {
   return tree.flatMap((node): Node[] => {
     if (typeof node === "string") return node.trim() ? [node] : [];
@@ -104,13 +98,11 @@ describe("the pages", () => {
       description: "Kickoff deck for the product team.",
       metadata: { description: "Kickoff deck for the product team.", author: "Docs Team" },
     });
-    // The metas of `@fumadocs/local-html` set them without a document.
     expect((await fetchContent(get, "/fragment")).data).toMatchObject({
       title: "A Fragment Page",
       description: "Content without a document.",
       icon: "FileText",
     });
-    // A page without a title, or with only the title of an SVG image, has the name of its file.
     expect((await fetchContent(get, "/guide/untitled")).pageData.title).toBe("untitled");
     expect((await fetchContent(get, "/guide/chart")).pageData.title).toBe("chart");
   });
@@ -134,14 +126,13 @@ describe("a document", () => {
 
   test("keeps its content, without its scripts, styles, chrome, classes and event handlers", async () => {
     const json = JSON.stringify(await treeOf(get, "/deliverable"));
-    // The content is the `<main>`, so the chrome of the document is left out with its scripts and styles.
     expect(json).not.toContain("wordmark");
     expect(json).not.toContain("inline analytics");
     expect(json).not.toContain("font-family");
     expect(json).not.toContain("onclick");
-    // Only the code block has a class and a style, those of its highlighter.
-    for (const name of ["display", "lede", "evidence", "num", "text-align"])
+    for (const name of ["display", "lede", "evidence", "num", "text-align"]) {
       expect(json).not.toContain(name);
+    }
     expect(json).toContain('{"tag":"strong","children":["March"]}');
   });
 
@@ -153,7 +144,6 @@ describe("a document", () => {
       props: { href: "https://acme.dev/plan" },
       children: ["the plan"],
     });
-    // An image of the folder comes from the route of its files, without a size that the image component can't take.
     expect(find(tree, "img")[0]).toEqual({
       tag: "img",
       props: { src: "/local-html-files/chart.png", alt: "The chart", width: 320 },
@@ -169,7 +159,6 @@ describe("a document", () => {
     const [code] = pre!.children as Element[];
     expect(code!.tag).toBe("code");
     expect(code!.props!.innerHTML).toContain("weeks");
-    // The color of a keyword of JavaScript, which plain text doesn't have.
     expect(code!.props!.innerHTML).toMatch(/--shiki-light:#d73a49/i);
   });
 
@@ -233,7 +222,6 @@ describe("the content", () => {
         "<!doctype html><html><body><header>chrome</header><nav>links</nav><p>content</p><footer>end</footer></body></html>",
     });
     const text = async (url: string) => JSON.stringify(await treeOf(get, url));
-    // Both articles stay, rather than the page being cut to the first.
     expect(await text("/articles")).toContain("two");
     expect(await text("/empty-main")).toContain("real");
     const body = await text("/body");
@@ -246,14 +234,12 @@ describe("the content", () => {
       "a.html":
         '<p ref="x" key="y"><a href="javascript:steal()">click</a></p><iframe src="https://evil.example"></iframe><object data="x"></object><embed src="y"><form action="https://evil.example"><input name="q"></form>',
     });
-    // Without its script URL, the link is an anchor, which the link component doesn't render.
     expect(await treeOf(get, "/a")).toEqual([
       { tag: "p", children: [{ tag: "a", children: ["click"] }] },
     ]);
   });
 
   test("has no URL that runs code in a form a browser reads as one, on any element, the links that the link component doesn't render included", async () => {
-    // A browser removes the controls and spaces around a URL and the tabs and newlines in it before it reads the scheme.
     const forms = [
       "jav&#x09;ascript:steal()",
       "java&#x0A;script:steal()",
@@ -262,8 +248,6 @@ describe("the content", () => {
       "&#x1F; &#x0C;JavaScript:steal()",
       "vb&#x09;script:steal()",
     ];
-    // Each element with the attribute of its URL: a link of HTML, which the link component renders, and the links of an
-    // image map, of SVG and of MathML, which render as they are, a button that submits a form, and the pings of a link.
     const elements = [
       (url: string) => `<p><a href="${url}">link</a></p>`,
       (url: string) => `<map name="m"><area href="${url}" alt="area"></map>`,
@@ -286,10 +270,8 @@ describe("the content", () => {
     for (const tag of ["area", "mtext", "button"]) {
       expect(find(tree, tag), tag).toHaveLength(forms.length);
     }
-    // The scheme of a URL as a browser reads it.
     const runs = (url: string) =>
       ["javascript:", "vbscript:"].includes(URL.parse(url, "https://localhost/")?.protocol ?? "");
-    // A list of pings is split at its white space.
     const urls = all.flatMap((each) =>
       Object.values(each).flatMap((value) => String(value).split(/\s+/)),
     );
@@ -321,7 +303,6 @@ describe("the content", () => {
     expect(props("animate")).toEqual([
       { attributeName: "href", dur: "1s" },
       { attributeName: "xlink:href", values: "/a;/b", from: "/a", to: "/b", dur: "1s" },
-      // Only the values of an animation of a link are URLs.
       { attributeName: "fill", values: "javascript:red;blue", dur: "1s" },
     ]);
   });
@@ -457,9 +438,7 @@ describe("the files of the folder", () => {
       src: "/base/local-html-files/images/a.png",
       srcSet: "/base/local-html-files/images/a.png 1x, /base/local-html-files/images/b.png 2x",
     });
-    // A URL without a protocol gets HTTPS, which the image component takes.
     expect(cdn!.props).toEqual({ src: "https://cdn.example.com/x.png" });
-    // The link component adds the base path, while a link to a page keeps its URL as it is written.
     expect(find(tree, "a").map((a) => a.props?.href)).toEqual([
       "/local-html-files/files/data.csv",
       "other.html",
@@ -476,7 +455,6 @@ describe("the files of the folder", () => {
   });
 });
 
-/** A folder with a page that shows an image of the same path as in another folder. */
 const chartFolder = (text: string) =>
   folder({ "index.html": '<p><img src="chart.png" alt="A chart"></p>', "chart.png": text });
 
@@ -497,7 +475,6 @@ test("one plugin renders the pages of every folder, and serves the files of each
     ]);
     expect(await (await get(`/${name}-files/chart.png`)).text()).toBe(name);
   }
-  // A static build writes the pages and the files of both.
   const { files } = await serveSite(site, { static: true }).build();
   for (const name of ["reports", "decks"]) {
     expect(files.has(`/${name}-files/chart.png`)).toBe(true);

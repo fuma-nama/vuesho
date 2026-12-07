@@ -83,8 +83,8 @@ function updateSelectionPopover() {
   }
 
   const selectionText = selection.toString().trim();
-  // also prevent cross-paragraph selection
-  if (selectionText.length === 0 || selectionText.includes("\n")) {
+  const spansParagraphs = selectionText.includes("\n");
+  if (selectionText.length === 0 || spansParagraphs) {
     closePopup();
     return;
   }

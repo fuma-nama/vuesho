@@ -14,7 +14,6 @@ import { createProject, writeProject } from "@vuesho/testing/project";
 
 const pkg = path.resolve(import.meta.dirname, "../..");
 
-/** The built-in components of the pages, as `vuesho prepare` writes them. */
 const BUILT_INS: Record<string, ComponentSource> = Object.fromEntries(
   Object.keys(markdownPlugin().components!).map((name) => [
     name,
@@ -22,10 +21,8 @@ const BUILT_INS: Record<string, ComponentSource> = Object.fromEntries(
   ]),
 );
 
-/** The file that `vuesho prepare` writes for a site with the built-in components only. */
 const PREPARED = { "node_modules/.vuesho/page-components.json": JSON.stringify(BUILT_INS) };
 
-/** Writes that file for a project, with the components of its pages. */
 const writePrepared = (root: string, components: Record<string, ComponentSource>) =>
   writeFile(
     path.join(root, "node_modules/.vuesho/page-components.json"),
@@ -45,7 +42,6 @@ afterAll(() => rm(readerRoot, { recursive: true, force: true }));
 const [reader] = createPlugin(readerRoot);
 const sfcOf = (text: string) => reader!.parseSFC2!("/site/content/page.md", "markdown", text)!;
 
-/** `text` with only `pieces` kept, each where `text` next has it after the one before, and `{ skip }` passed over. */
 function kept(text: string, pieces: (string | { skip: string })[]) {
   const out = text.replace(/[^\r\n]/g, " ").split("");
   let from = 0;
@@ -122,7 +118,6 @@ test("a cell's `\\|` and an inline note's later line keep their tags at their pl
 Text^[first line
 with <Badge n="2" />]
 `;
-  // markdown-it reads `\|` in a cell as `|`, which the template has, with the rest of the span blank.
   const lines = sfcOf(text).descriptor.template!.content.split("\n");
   expect(lines[2]).toBe('  <Badge title="a | b" n="1" />    {{ a || b }}    ');
   expect(lines[5]).toBe('     <Badge n="2" /> ');
@@ -132,7 +127,6 @@ test("an include of a `.md` file is the file's component, and one of another fil
   const { template } = sfcOf(
     "<include>./a.md</include>\n\n<include>./b.mdx</include>\n",
   ).descriptor;
-  // The text between the tags is blank, as all the text of the page.
   expect(template!.content.trim()).toBe(
     `<Inc0000>${" ".repeat(6)}</Inc0000>\n\n<include>${" ".repeat(7)}</include>`,
   );
@@ -167,7 +161,6 @@ test("the blocks of a page are at their places, with the line endings of the fil
   );
 });
 
-/** The `tsconfig.json` of a site that checks its pages, as the docs give it, with the entry of the plugin. */
 const tsconfig = (options: object = {}, vueOptions: object = {}, include = ["src", "content"]) =>
   JSON.stringify({
     compilerOptions: {
@@ -192,8 +185,6 @@ const tsconfig = (options: object = {}, vueOptions: object = {}, include = ["src
     },
   });
 
-/** The errors of `vue-tsc` on a project, by their places. */
-/** The errors of `vue-tsc` on a project, run from `cwd`, each at its file from the project. */
 function typeErrors(project: string, cwd = project) {
   expect(existsSync(path.join(pkg, "dist/type-check.js")), "build the package first").toBe(true);
   const vueTsc = path.join(pkg, "node_modules/vue-tsc/bin/vue-tsc.js");
@@ -209,7 +200,6 @@ function typeErrors(project: string, cwd = project) {
   return { errors: errors.sort(), log };
 }
 
-/** A page that reads a param it doesn't have. */
 const PAGE = `<script setup lang="ts">
 import { usePage } from "vuesho/client";
 
@@ -218,7 +208,6 @@ const name: unknown = page.value.kind === "custom" ? page.value.params.name : un
 </script>
 `;
 
-/** The site's components: the built-ins, and `Badge` of its folder. */
 const siteComponents = (root: string) => ({
   ...BUILT_INS,
   Badge: { from: path.join(root, "src/components/content/Badge.vue"), export: "default" },
@@ -237,12 +226,10 @@ test(
   async () => {
     const root = await writeProject({
       ...PREPARED,
-      // Unknown components are errors too, so a tag the compiler reads as an element must not be one.
       "tsconfig.json": tsconfig(
         { markdownItPlugins: ["./plugins/math.mjs#math"] },
         { checkUnknownComponents: true },
       ),
-      // A plugin of markdown-it of the site, whose `$…$` holds math, where `{{` isn't Vue.
       "plugins/math.mjs": `export function math(md) {
   md.inline.ruler.before("escape", "math", (state, silent) => {
     const end = state.src.indexOf("$", state.pos + 1);
@@ -254,8 +241,6 @@ test(
 }
 `,
       "src/components/content/Badge.vue": BADGE,
-      // A \`.vue\` file keeps Vue's resolution, where a hyphenated tag is a component, and gets no component of the
-      // pages without an import.
       "src/Widget.vue": `<template><x-widget /><Callout /></template>\n`,
       "content/index.md": `# Callouts
 
@@ -285,7 +270,6 @@ with <Callout tpye="note" />]
 <Callout tpye="a code block" />
 \`\`\`
 `,
-      // The documented forms of a page of a path param.
       "content/[framework]/deploy.md": `## Deploy on {{ framework }}
 
 <template v-if="framework === 'astro'">
@@ -302,7 +286,6 @@ export const frontmatter = ({ framework }) => ({ description: framework.toUpperC
 const upper = framework.toUpperCase();
 </script>
 `,
-      // Params declared by their values, in the props and in the function of `frontmatter`.
       "content/[framework]/typed.md": `<template v-if="framework === 'netlfy'">Netlify</template>
 
 <script lang="ts">
@@ -317,7 +300,6 @@ export const frontmatter = ({ framework }: { framework: keyof typeof names }) =>
 defineProps<{ framework: "vercel" | "netlify" }>();
 </script>
 `,
-      // A component that the components of the pages lack, which the build leaves to the type check.
       "content/unknown.md": '<Calout type="warn">Text.</Calout>\n',
       "content/script.md": `<Callout :type="kind" />
 
@@ -326,7 +308,6 @@ const kind = "danger";
 </script>
 `,
       "content/_part.md": "Part.\n",
-      // An included file reads the props it declares, and only those, and an include gives them with their types.
       "content/_greeting.md": `<script setup lang="ts">
 defineProps<{ name: string }>();
 </script>
@@ -345,8 +326,6 @@ Hello {{ name.toUpperCase() }} and {{ nmae }}.
 `,
     });
     await writePrepared(root, siteComponents(root));
-    // Run from another folder, as an editor opened at the root of a monorepo runs it: an include with `cwd` is still
-    // from the project root.
     const { errors, log } = typeErrors(root, path.dirname(root));
     expect(errors, log).toEqual([
       "content/[framework]/typed.md:1:17 TS2367",
@@ -398,7 +377,6 @@ const route: "/blog/[slug]" = page.value.kind === "custom" ? page.value.route : 
   <h1 v-if="page.kind === 'custom'">{{ page.params.slug }} {{ page.params.tag }} {{ slug }} {{ route }}</h1>
 </template>
 `,
-      // A type argument of the site keeps its place.
       "src/pages/docs/[...path].vue": `<script setup lang="ts">
 import { definePage } from "vuesho/client";
 import type { Site } from "vuesho/config";
@@ -423,7 +401,6 @@ const page = usePage();
   <h1 v-if="page.kind === 'custom'">{{ page.params.pkg }} {{ page.params.vesrion }}</h1>
 </template>
 `,
-      // A file that is no page reads any params.
       "src/pages/_parts/Title.vue": `<script setup lang="ts">
 import { usePage } from "vuesho/client";
 
@@ -437,14 +414,11 @@ const page = usePage();
     });
     const { errors, log } = typeErrors(root);
     expect(errors, log).toEqual([
-      // A JavaScript page: an unknown param, in `definePage()` and in the template.
       "src/pages/[pkg]-v[version].vue:12:74 TS2551",
       "src/pages/[pkg]-v[version].vue:5:72 TS2339",
-      // The template reads an unknown param, `staticParams` gives a list to `[slug]`, and `data` reads a typo.
       "src/pages/blog/[slug].vue:15:75 TS2339",
       "src/pages/blog/[slug].vue:5:35 TS2322",
       "src/pages/blog/[slug].vue:6:70 TS2339",
-      // `[...path]` is a list, in `staticParams` and in `props`.
       "src/pages/docs/[...path].vue:6:34 TS2322",
       "src/pages/docs/[...path].vue:7:77 TS2339",
     ]);
@@ -459,7 +433,6 @@ test(
       ...PREPARED,
       "tsconfig.json": tsconfig({}, {}, ["src", "app"]),
       "src/pages/[id].vue": PAGE,
-      // Not a custom page, so a file with params reads any.
       "app/pages/[id].vue": PAGE,
     });
     const { errors, log } = typeErrors(root);

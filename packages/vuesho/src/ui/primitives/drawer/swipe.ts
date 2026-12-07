@@ -1,9 +1,7 @@
 import type { Ref } from "vue";
 import type { SwipeDirection } from "./context";
 
-// A port of `useSwipeDismiss` of Base UI (`utils/useSwipeDismiss`), with the scroll helpers it relies on, for the
-// one caller it has: a drawer that swipes in one direction, ignores interactive elements only for a mouse, and doesn't
-// start a swipe inside a scrollable element of the popup.
+// A port of `useSwipeDismiss` of Base UI (`utils/useSwipeDismiss`), for its one caller, the drawer.
 
 export type ScrollAxis = "horizontal" | "vertical";
 
@@ -139,8 +137,9 @@ function changePointerCapture(
   try {
     element[method](pointerId);
   } catch (error) {
-    if (error && typeof error === "object" && "name" in error && error.name === "NotFoundError")
+    if (error && typeof error === "object" && "name" in error && error.name === "NotFoundError") {
       return;
+    }
     throw error;
   }
 }
@@ -298,7 +297,6 @@ export function useSwipeDismiss(options: UseSwipeDismissOptions) {
   }
 
   function findGestureScrollableTouchTarget(target: Element | null, root: Element) {
-    // The swiped element is positioned relative to the viewport, so the page scroller must not gate the gesture.
     const scrollTarget = findScrollableTouchTarget(target, root, axes().scrollAxis);
     const doc = scrollTarget?.ownerDocument ?? document;
     return scrollTarget === doc.body || scrollTarget === doc.documentElement ? null : scrollTarget;
@@ -395,7 +393,6 @@ export function useSwipeDismiss(options: UseSwipeDismissOptions) {
     deltaY: number,
   ) {
     const { allowLeft, allowRight, allowUp, allowDown, hasHorizontal, hasVertical } = axes();
-    // Toward the axis start edge (down/right) when scrolled to the start, toward the end edge when scrolled to the end.
     const canSwipeOnAxis = (
       delta: number,
       scrollOffset: number,
@@ -456,7 +453,6 @@ export function useSwipeDismiss(options: UseSwipeDismissOptions) {
 
     if (isFirstPointerMove) {
       isFirstPointerMove = false;
-      // Reset the drag origin to the first move, which absorbs the gap between the press and the first move.
       dragStartPos = position;
       const moveTime = getValidTimeStamp(event.timeStamp);
       if (moveTime !== null) swipeStartTime = moveTime;
@@ -503,7 +499,6 @@ export function useSwipeDismiss(options: UseSwipeDismissOptions) {
       if (currentDisplacement > swipeThreshold) {
         cancelledSwipe = false;
       } else if (maxSwipeDisplacement - currentDisplacement >= REVERSE_CANCEL_THRESHOLD) {
-        // A change of mind cancels the swipe.
         cancelledSwipe = true;
       }
     }
@@ -538,8 +533,9 @@ export function useSwipeDismiss(options: UseSwipeDismissOptions) {
     resetPendingSwipeState();
     sawPrimaryButtonsOnMove = false;
     const element = options.element();
-    if (element && !isTouch(event))
+    if (element && !isTouch(event)) {
       changePointerCapture(element, event.pointerId, "releasePointerCapture");
+    }
 
     const deltaX = dragOffset.x - initialTransform.x;
     const deltaY = dragOffset.y - initialTransform.y;
@@ -626,7 +622,6 @@ export function useSwipeDismiss(options: UseSwipeDismissOptions) {
         });
         if (started) {
           if (pendingStartPos && ignoreScrollableOnStart) {
-            // Keep the displacement from the press to the move that started the swipe, so quick flicks dismiss.
             clearPendingSwipeStartState();
             dragStartPos = pendingStartPos;
             swipeCancelBaseline = pendingStartPos;

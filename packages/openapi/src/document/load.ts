@@ -19,7 +19,6 @@ export async function loadDocument(
           : document,
     });
   } catch (e) {
-    // The document by its ID, with its file or URL.
     const source = typeof input === "string" ? ` "${id}" (${input})` : ` "${id}"`;
     throw new VueshoError(`The OpenAPI document${source} can't be read.`, { cause: e });
   }

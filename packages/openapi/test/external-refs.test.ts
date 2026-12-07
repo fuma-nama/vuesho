@@ -10,7 +10,6 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-/** Writes the files of a test in a new folder, and gives the path of the document `rootName` in it. */
 function writeExternalFixtures(files: Record<string, string>, rootName = "root.yaml") {
   const externalDir = mkdtempSync(path.join(tmpdir(), "vuesho-openapi-refs-"));
   dirs.push(externalDir);
@@ -20,10 +19,6 @@ function writeExternalFixtures(files: Record<string, string>, rootName = "root.y
   return { externalDir, rootFile: path.join(externalDir, rootName) };
 }
 
-/**
- * Loads a document as `createOpenAPI()` does, and reads it as the UI does: through a magic proxy, whose Reference
- * Objects `dereference()` resolves one level at a time.
- */
 async function loadDocument(input: string | Document) {
   return dereferenceBundledDocument(await createOpenAPI({ input: { root: input } }).get("root"));
 }
@@ -68,14 +63,12 @@ paths:
   });
 
   const { bundled, dereferenced, resolve } = await loadDocument(rootFile);
-  // External documents are embedded into `x-ext`.
   expect(bundled).toHaveProperty("x-ext");
 
   const response = resolve(dereferenced.paths?.["/pets"]?.get?.responses?.["200"]);
   const media = resolve(response?.content?.["application/json"]);
   const schemaRef = media?.schema as Record<string, any>;
 
-  // Reference Objects stay in the lazy document.
   expect(schemaRef.$ref).toMatch(/^#\/x-ext\//);
 
   const schema = resolve(schemaRef) as Record<string, any>;
@@ -87,7 +80,6 @@ paths:
     },
   });
 
-  // An external schema resolves through `x-ext`.
   const category = resolve(schema.properties.category) as Record<string, any>;
   expect(category).toMatchObject({
     type: "object",
@@ -96,7 +88,6 @@ paths:
     },
   });
 
-  // Circular references resolve lazily and give the same object each time.
   const parent = resolve(category.properties.parent);
   expect(parent).toBe(category);
   expect(resolve(parent.properties!.parent)).toBe(category);
@@ -145,8 +136,6 @@ paths:
   const media = resolve(body?.content?.["application/json"]);
   const schema = resolve(media?.schema) as Record<string, any>;
 
-  // `example` is upgraded to the array form of JSON Schema, even when the schema is in an external file, embedded
-  // under `x-ext`.
   expect(schema).toEqual({
     type: "string",
     examples: ["noreply@example.com"],
@@ -196,7 +185,6 @@ paths:
   const media = resolve(body?.content?.["application/json"]);
   const schema = resolve(media?.schema) as Record<string, any>;
 
-  // The external document declares its own version, so it is upgraded even when the root document needs no upgrade.
   expect(schema).toEqual({
     type: ["string", "null"],
     examples: ["noreply@example.com"],

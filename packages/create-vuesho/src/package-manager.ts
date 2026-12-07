@@ -12,10 +12,6 @@ const LOCKFILES: [file: string, manager: PackageManager][] = [
   ["package-lock.json", "npm"],
 ];
 
-/**
- * The package manager of the project in a folder, by the lockfile of the folder or of a folder above it, like the root
- * of its workspace, or else the one that runs the command.
- */
 export function detectPackageManager(dir: string): PackageManager {
   for (let at = path.resolve(dir); ; at = path.dirname(at)) {
     const lockfile = LOCKFILES.find(([file]) => existsSync(path.join(at, file)));

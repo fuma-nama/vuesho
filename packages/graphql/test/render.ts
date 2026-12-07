@@ -1,5 +1,3 @@
-// Renders a GraphQL page on the server with the app of a site, whose theme gives the body of the pages of
-// `graphqlPlugin()`. The page reads its schema and its links from the data route of the schema.
 import { readFileSync } from "node:fs";
 import { defineComponent, h, type PropType } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -14,7 +12,6 @@ import { loadSchema } from "../src/schema/load";
 import type { GraphQLLinks, GraphQLSchemaData } from "../src/route";
 import { graphqlEntry } from "./entry";
 
-/** The data route of a schema of `apiDocumentsPlugin()`. */
 const documentDataPath = (id: string) => `/_graphql/${id}.json`;
 
 export { graphqlEntry };
@@ -25,9 +22,6 @@ export const sdl = readFileSync(storeFile, "utf8");
 
 type Page = ReturnType<typeof createGraphQLRenderer>;
 
-/**
- * The value of the data route of a schema, as the plugin makes it and the app receives it.
- */
 export async function schemaData(
   text = sdl,
   examples: OperationExamples = {},
@@ -50,7 +44,6 @@ export async function schemaData(
   return (await get("/schema.json")).json();
 }
 
-/** The content of a page whose body is `<GraphQLPage>` with `props`, as the server sends it. */
 export const graphqlContent = (props: GraphQLPageProps): PageContent => ({
   url: "/",
   kind: "content",
@@ -61,10 +54,6 @@ export const graphqlContent = (props: GraphQLPageProps): PageContent => ({
   body: { type: "graphql", props },
 });
 
-/**
- * Renders `Page` as the body of a page with `props` on the server, with `data` as the value of the data route of its
- * schema. Without `data`, the site has no data route for the schema.
- */
 export async function renderPage(
   Page: Page,
   props: GraphQLPageProps,
@@ -75,7 +64,6 @@ export async function renderPage(
   return renderToString(app);
 }
 
-/** A code block that renders at once, without a highlighter, with its title. */
 export const CodeBlock = defineComponent({
   props: {
     lang: { type: String, required: true },
@@ -91,10 +79,8 @@ export const CodeBlock = defineComponent({
   },
 });
 
-/** The HTML without the comments that Vue renders, like the boundaries of fragments. */
 export const withoutComments = (html: string) => html.replace(/<!--[\s\S]*?-->/g, "");
 
-/** The text content of HTML. */
 export function text(html: string): string {
   return withoutComments(html)
     .replace(/<[^>]+>/g, "")

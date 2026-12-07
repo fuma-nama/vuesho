@@ -5,7 +5,6 @@ import type { LogEntryBase } from "./types";
 /** The entries of a live log, the latest at the bottom. The default slot renders an entry, keyed by its `id`. */
 const props = defineProps<{ label: string; entries: T[] }>();
 defineSlots<{ default?: (props: { entry: T }) => unknown }>();
-// A reversed column keeps the scroll at the bottom as entries arrive, unless readers scroll up.
 const reversed = computed(() => props.entries.toReversed());
 </script>
 

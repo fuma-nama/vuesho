@@ -18,10 +18,11 @@ export const LayoutKey: InjectionKey<LayoutContext> = Symbol.for("fd-glass-layou
 
 export function useGlassLayout(): LayoutContext {
   const context = inject(LayoutKey, null);
-  if (!context)
+  if (!context) {
     throw new Error(
       "Please use Glass layout components under <DocsLayout /> (`vuesho/ui/layouts/glass`).",
     );
+  }
   return context;
 }
 

@@ -4,11 +4,8 @@ import type { ViteDevServer } from "vite";
 import { beforeAll, expect, test, vi } from "vitest";
 import { groupCleanup, startDev, writeProject } from "@vuesho/testing/project";
 
-// A test waits for the dev server to apply each change, so it needs more time.
 vi.setConfig({ testTimeout: 60_000 });
 
-// The banner of every page, whose label the theme also gives the app, where the component of the home page reads it, in
-// the page and in its outputs.
 const banner = (label: string) => `<script>
 export default { label: "${label}" };
 </script>
@@ -89,24 +86,20 @@ beforeAll(async () => {
 const get = async (url: string) =>
   (await fetch(new URL(url, server.resolvedUrls!.local[0]))).text();
 
-/** The lines of the log of the starts of the site. */
 const readLog = () => readFileSync(path.join(root, "starts.log"), "utf8").trim().split("\n");
 
-/** The ids of the starts whose runtime runs. */
 function listRunning() {
   const lines = readLog();
   const ids = lines.filter((line) => line.startsWith("init ")).map((line) => line.slice(5));
   return ids.filter((id) => !lines.includes(`abort ${id}`));
 }
 
-/** Writes a file whole, as an editor saves it, so the watcher reports one change. */
 function save(file: string, content: string) {
   const whole = `${root}.${path.basename(file)}`;
   writeFileSync(whole, content);
   renameSync(whole, path.join(root, file));
 }
 
-/** Requests `url` until its response has `text`, once the dev server applied a change. */
 const untilServed = (url: string, text: string) =>
   vi.waitFor(async () => expect(await get(url)).toContain(text), {
     timeout: 20_000,

@@ -8,8 +8,6 @@ import { MINTLIFY_DATA_ROUTE, type BannerData, type FooterData } from "../src/th
 import Parts from "../src/theme/Parts.vue";
 import Footer from "../src/theme/Footer.vue";
 
-// A switch of the language keeps the components of the layout, which receive the banner and the footer of the new
-// language as props.
 test("the banner and the footer follow the language the reader switches to", async () => {
   const colors: BannerData["colors"] = {
     light: { background: "#16A34A", text: "#ffffff" },
@@ -42,14 +40,12 @@ test("the banner and the footer follow the language the reader switches to", asy
   expect(root.textContent).toContain("资源");
   expect(root.textContent).not.toContain("Resources");
   expect(root.querySelector("a[aria-label='github']")).not.toBeNull();
-  // The banner of another language closes on its own, and has its own colors.
   expect(id()).not.toBe(before);
   const style = root.querySelector<HTMLElement>(".mintlify-banner")!.style;
   expect(style.getPropertyValue("--mintlify-banner-light")).toBe("#d97706");
   expect(style.getPropertyValue("--mintlify-banner-dark-text")).toBe("#0a0a0a");
 });
 
-// The banner and the footer render on every page of a site that configures them, so they load with the theme.
 test("the banner renders in the first render of the layout, with no chunk to load", async () => {
   const { provide } = await createTestState({
     data: {

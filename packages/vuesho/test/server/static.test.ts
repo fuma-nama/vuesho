@@ -32,7 +32,6 @@ export default defineConfig({
     const out = path.join(root, ".output/public");
     const old = readFileSync(path.join(out, "old.html"), "utf8");
     expect(old).toContain('<meta http-equiv="refresh" content="0; url=/guide">');
-    // GitHub Pages reads none of Nitro's rules, so the build says which it can't keep.
     expect(log).toMatch(
       /so no file keeps the .?redirect.? of "\/legacy\/\*\*", the .?headers.? of "\/\*\*"/,
     );
@@ -51,7 +50,6 @@ test(
       "content/index.md": "---\ntitle: Home\n---\n\nHome.\n",
       "content/private.md": "---\ntitle: Private\n---\n\nPrivate.\n",
       "src/pages/greet/[name].vue": "<template><p>Hello</p></template>\n",
-      // The site has no plugin, like the recommended preset, whose routes would render on demand too.
       "vuesho.config.ts": `import { createSite } from "vuesho/config";
 import { defineDocs } from "vuesho/content";
 
@@ -70,7 +68,6 @@ export default defineConfig({
     });
     const { status, log } = runVuesho(["build", root]);
     expect(status, log).toBe(1);
-    // The site data lists the excluded page, so it renders on demand too, while the page data follows each page.
     expect(log)
       .toContain(`[Vuesho] The output is static, so no server renders on demand, and the site needs one:
 - The custom page "src/pages/greet/[name].vue" renders on demand at "/greet/[name]": give it \`render: "static"\`, with \`staticParams\` for its params.

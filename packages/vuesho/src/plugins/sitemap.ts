@@ -127,13 +127,11 @@ export interface SitemapOptions<C extends AppShape = AppShape> {
   additionalEntries?: SitemapEntry[] | ((this: Context<C>) => Awaitable<SitemapEntry[]>);
 }
 
-/** A boolean as the sitemap writes it. */
 function formatYesNo(value: boolean | undefined): string | undefined {
   if (value === undefined) return undefined;
   return value ? "yes" : "no";
 }
 
-// A W3C Datetime. A string is written as it is, once it is checked to be a date.
 function formatDatetime(value: Date | string | undefined, what: string): string | undefined {
   if (value === undefined) return;
 
@@ -267,7 +265,6 @@ export function sitemapPlugin<C extends AppShape = AppShape>({
         path,
         render: this.getContentRender(),
         GET: async () => {
-          // A page with `noindex`, like one shown in the fallback language or a not found page, is left out.
           const listed = await collectListedPages(this, { routes: true, keep: filter });
           const urls = new Set(listed.map(({ env }) => env.path));
 
@@ -281,7 +278,6 @@ export function sitemapPlugin<C extends AppShape = AppShape>({
                 ? this.getPageAlternates(env.route, env.path)
                 : this.getPageAlternates(env.page!);
 
-              // The translations match the links of the page's head, without the pages left out.
               const kept = translations.filter((each) => urls.has(each.url));
               let alternates: SitemapEntry["alternates"];
 
@@ -309,7 +305,6 @@ export function sitemapPlugin<C extends AppShape = AppShape>({
               : additionalEntries;
           entries.push(...additional);
 
-          // With `hideLocale: "always"`, the pages of every language share one URL, which is listed once.
           const byUrl = new Map<string, SitemapEntry>();
 
           const resolveUrl = (value: string) => toFullUrl(this, value);
@@ -318,7 +313,6 @@ export function sitemapPlugin<C extends AppShape = AppShape>({
             const loc = resolveUrl(each.loc);
             if (byUrl.has(loc)) continue;
 
-            // The full URLs of the entry.
             const alternates = each.alternates?.map((own) => ({
               ...own,
               href: resolveUrl(own.href),
@@ -326,7 +320,6 @@ export function sitemapPlugin<C extends AppShape = AppShape>({
             const entry: SitemapEntry = {
               ...each,
               loc,
-              // With `hideLocale: "always"`, the languages share one URL, so a page has no alternate URL.
               alternates:
                 alternates && new Set(alternates.map(({ href }) => href)).size > 1
                   ? alternates

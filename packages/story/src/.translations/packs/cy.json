@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 eitem",
+  "Add Item(story arguments form)": "Ychwanegwch Eitem",
+  "Back(story controls)": "Yn ôl",
+  "Breadcrumb(story controls)": "Llwybr briwsion bara",
+  "Encountered error when rendering the component.(story error boundary)": "Cafwyd gwall wrth rendro'r gydran.",
+  "Enter value(story arguments form)": "Rhowch werth",
+  "Fullscreen(story controls)": "Sgrin lawn",
+  "Not set(story arguments form)": "Heb ei osod",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Tynnwch Eitem",
+  "Remove(story arguments form)": "Tynnwch",
+  "Reset(story controls)": "Ailosodwch",
+  "Reset(story error boundary)": "Ailosodwch",
+  "Select(story arguments form)": "Dewiswch",
+  "Show Property(story arguments form)": "Dangoswch Property",
+  "Switch Field(story controls)": "Newidiwch Faes",
+  "Type(story arguments form)": "Math",
+  "Unset(story arguments form)": "Dadosodwch",
+  "Variant(story controls)": "Amrywiad",
+  "{count} items(story arguments form)": "{count} eitem"
+}

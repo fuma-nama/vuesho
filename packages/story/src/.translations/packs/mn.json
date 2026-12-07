@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 зүйл",
+  "Add Item(story arguments form)": "Зүйл нэмэх",
+  "Back(story controls)": "Буцах",
+  "Breadcrumb(story controls)": "Байршлын зам",
+  "Encountered error when rendering the component.(story error boundary)": "Компонентыг дүрслэх үед алдаа гарлаа.",
+  "Enter value(story arguments form)": "Утга оруулна уу",
+  "Fullscreen(story controls)": "Бүтэн дэлгэц",
+  "Not set(story arguments form)": "Тохируулаагүй",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Элемент хасах",
+  "Remove(story arguments form)": "Хасах",
+  "Reset(story controls)": "Анхны төлөвт оруулах",
+  "Reset(story error boundary)": "Анхны төлөвт оруулах",
+  "Select(story arguments form)": "Сонгох",
+  "Show Property(story arguments form)": "Property-г харуулах",
+  "Switch Field(story controls)": "Талбар солих",
+  "Type(story arguments form)": "Төрөл",
+  "Unset(story arguments form)": "Утгыг арилгах",
+  "Variant(story controls)": "Хувилбар",
+  "{count} items(story arguments form)": "{count} элемент"
+}

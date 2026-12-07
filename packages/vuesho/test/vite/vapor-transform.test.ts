@@ -1,5 +1,3 @@
-// The import that a Vapor component adds for the interop of the app. `vapor.test.ts` runs Vapor components and pages on
-// Vue 3.6; this test needs no Vue of its own.
 import { expect, test } from "vitest";
 import { vaporPlugin } from "../../src/vite/vapor";
 

@@ -138,7 +138,7 @@ content/[framework]
 
 Each value is a separate folder in the sidebar. To give each one a title and an icon, see [Data per Value](#data-per-value).
 
-Without `staticParams`, a folder in brackets is a plain folder with the brackets in its name. A path with several params, like `[framework]/[pkg].md`, needs a value for each.
+Without `staticParams`, a folder in brackets is a plain folder with brackets in its name. A path with several params, like `[framework]/[pkg].md`, needs a value for each. Each param takes its values from the nearest `staticParams` that lists it: the page's own, then its folder's meta file, then the parent folders' meta files.
 
 ### Rendering per Value
 
@@ -166,17 +166,20 @@ const { framework } = defineProps<{ framework: "waku" | "astro" }>();
 </script>
 ```
 
-### Limiting a Page to Some Values
+### Values of a Page
 
-To create a page for some param values only, set `staticParams` in its frontmatter:
+Set `staticParams` in a page's frontmatter to give it different values than its folder. The page's list replaces the folder's, so it can drop a value or add one:
 
 ```md title="content/[framework]/adapters.md"
 ---
 title: Adapters
 staticParams:
   - framework: astro
+  - framework: next
 ---
 ```
+
+`adapters.md` is at `/astro/adapters` and `/next/adapters`. The sidebar gets a `next` folder for it.
 
 ### Overriding a Value's Page
 
@@ -212,7 +215,7 @@ export default ({ framework }: { framework: keyof typeof names }) => ({
 });
 ```
 
-The function runs when the site builds, and its result must match the collection's [meta schema](/markdown/collections#frontmatter-schema). `icon` takes an icon name or a component:
+The function runs at build time, once for each value that the folder's pages have. A value listed only by a page still gets its data. The result must match the collection's [meta schema](/markdown/collections#frontmatter-schema). `icon` takes an icon name or a component:
 
 ```ts title="content/[framework]/meta.ts"
 import { Rocket, Zap } from "@lucide/vue"; // [!code highlight]

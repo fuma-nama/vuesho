@@ -8,14 +8,14 @@ import { buttonVariants } from "../ui/button";
 
 type Types = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 
-// `as` is the heading to render. `motion-v` augments Vue's `HTMLAttributes` with an `as` of its own, which the declaration
-// of the default would then name.
 const props = withDefaults(
   defineProps<
-    { as?: Types; id?: string; class?: HTMLAttributes["class"] } & /* @vue-ignore */ Omit<
-      HTMLAttributes,
-      "as"
-    >
+    {
+      /** The heading to render. */
+      as?: Types;
+      id?: string;
+      class?: HTMLAttributes["class"];
+    } & /* @vue-ignore */ HTMLAttributes
   >(),
   { as: "h1" },
 );

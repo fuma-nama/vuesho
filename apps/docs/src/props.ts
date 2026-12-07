@@ -1,5 +1,3 @@
-// The props of the UI's components and the attributes of the Markdown tags, for `<auto-type-table cwd path="src/props.ts" />`.
-// A component's props include the attributes of its element, which the tables leave out, as Fumadocs' docs do.
 import type { HTMLAttributes, ImgHTMLAttributes, AnchorHTMLAttributes, PublicProps } from "vue";
 import type { Accordion, Accordions } from "vuesho/ui/components/accordion";
 import type { Callout } from "vuesho/ui/components/callout";
@@ -21,7 +19,6 @@ type StoryArgs = Exclude<NonNullable<InstanceType<typeof Story>["$props"]["args"
 
 type VueBuiltins = keyof PublicProps | "class" | "style";
 
-/** Strips Vue built-in props and base DOM attributes while keeping explicitly named keys like `title`, `id`, `href`. */
 export type OwnProps<T, Keep extends keyof any = never, Base = HTMLAttributes> = Omit<
   T,
   Exclude<keyof Base | VueBuiltins, Keep>
@@ -43,10 +40,8 @@ export type ImageZoomProps = OwnProps<
   "src" | "alt" | "width" | "height" | "sizes",
   ImgHTMLAttributes
 >;
-// The props a site passes, with `colorModeSwitch` in place of the UI's `themeSwitch`.
 export type DocsLayoutProps = SiteLayoutProps<RawDocsLayoutProps>;
 export type DocsSidebarProps = OwnProps<NonNullable<RawDocsLayoutProps["sidebar"]>>;
-// A layout passes the table of contents of the page itself.
 export type DocsPageProps = OwnProps<Omit<RawDocsPageProps, "toc">>;
 export type TwoslashPopupsProps = OwnProps<InstanceType<typeof TwoslashPopups>["$props"], "id">;
 

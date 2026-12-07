@@ -6,10 +6,6 @@ import type { MetaData } from "../src/site/types";
 
 type Files = Required<CollectionFiles>;
 
-/**
- * Builds the files of a collection in `content/` in the shape the server gives `defineDocs()`. Each value is the
- * frontmatter of a page or the data of a `meta.json`, as their schemas output them.
- */
 export function filesOf(
   files: Record<string, unknown>,
   lastModified?: Record<string, string>,
@@ -23,7 +19,6 @@ export function filesOf(
       continue;
     }
     pages.data[key] = data;
-    // A page with a heading and a paragraph, whose outputs component renders them as a compiled page's does.
     pages.load[key] = async () => ({
       default: () => null,
       outputs: () =>
@@ -37,7 +32,6 @@ export function filesOf(
   return { dir: "content", absoluteDir: "/site/content", query: "collection=docs", pages, meta };
 }
 
-/** The collection of `defineDocs()` with the validated files that the server gives it. */
 export const collectionFrom = (files: CollectionFiles) =>
   createCollection(() => files) as Collection<{ pageData: DefaultPageData; metaData: MetaData }>;
 

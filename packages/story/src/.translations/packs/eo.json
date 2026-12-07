@@ -1,0 +1,22 @@
+{
+  "1 item(story arguments form)": "1 elemento",
+  "Add Item(story arguments form)": "Aldoni elementon",
+  "Back(story controls)": "Reen",
+  "Breadcrumb(story controls)": "Navigvojo",
+  "Encountered error when rendering the component.(story error boundary)": "Okazis eraro dum la bildigo de la komponanto.",
+  "Enter value(story arguments form)": "Enigu valoron",
+  "Fullscreen(story controls)": "Plenekrane",
+  "Not set(story arguments form)": "Ne agordita",
+  "Props(story controls)": "Props",
+  "Remove Item(story arguments form)(aria-label)": "Forigi eron",
+  "Remove(story arguments form)": "Forigi",
+  "Reset(story controls)": "Restarigi",
+  "Reset(story error boundary)": "Restarigi",
+  "Select(story arguments form)": "Elekti",
+  "Show Property(story arguments form)": "Montri property",
+  "Switch Field(story controls)": "Ŝanĝi kampon",
+  "Type(story arguments form)": "Tipo",
+  "Unset(story arguments form)": "Malagordi",
+  "Variant(story controls)": "Varianto",
+  "{count} items(story arguments form)": "{count} eroj"
+}

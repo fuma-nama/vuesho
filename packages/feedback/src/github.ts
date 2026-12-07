@@ -37,29 +37,22 @@ const toBase64Url = (bytes: Uint8Array) =>
     .replace(/\//g, "_")
     .replace(/=+$/, "");
 
-/** The length of a value of DER: one byte below 128, else the count of its bytes and the bytes. */
 function toDerLength(length: number): number[] {
-  if (length < 0x80) return [length];
+  if (length < DER_LONG_FORM) return [length];
 
   const bytes: number[] = [];
   for (let rest = length; rest > 0; rest >>= 8) bytes.unshift(rest & 0xff);
-  return [0x80 | bytes.length, ...bytes];
+  return [DER_LONG_FORM | bytes.length, ...bytes];
 }
 
-// The DER of the version 0 of a `PrivateKeyInfo`.
-const VERSION_0 = [0x02, 0x01, 0x00];
-// The DER of the algorithm `rsaEncryption` (1.2.840.113549.1.1.1), with no parameters.
-const RSA_ENCRYPTION = [
+const DER_LONG_FORM = 0x80;
+const DER_SEQUENCE = 0x30;
+const DER_OCTET_STRING = 0x04;
+const PRIVATE_KEY_INFO_VERSION_0 = [0x02, 0x01, 0x00];
+const RSA_ENCRYPTION_ALGORITHM = [
   0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00,
 ];
 
-/**
- * The JWT of a GitHub App, signed with RS256, which asks for the token of an installation
- * (https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-json-web-token-jwt-for-a-github-app):
- * issued 30 seconds in the past against a drift of the clock, for the 10 minutes that GitHub allows at most. Web Crypto,
- * on Node.js as on Workers, imports a private key in PKCS#8 only, and GitHub gives it in PKCS#1, so such a key is put in
- * the `PrivateKeyInfo` of PKCS#8 (RFC 5208) as an RSA key.
- */
 async function signAppJwt(appId: string, privateKey: string): Promise<string> {
   // An environment variable can hold the key on one line, with its line breaks written as `\n`.
   const pem = privateKey.replace(/\\n/g, "\n");
@@ -68,17 +61,31 @@ async function signAppJwt(appId: string, privateKey: string): Promise<string> {
   );
 
   let pkcs8 = der;
+  // Web Crypto imports a private key in PKCS#8 only, and GitHub gives it in PKCS#1, so the key goes in the
+  // `PrivateKeyInfo` of PKCS#8 (RFC 5208).
   if (pem.includes("-----BEGIN RSA PRIVATE KEY-----")) {
-    // The version, the algorithm, then the PKCS#1 key as an octet string.
-    const head = [...VERSION_0, ...RSA_ENCRYPTION, 0x04, ...toDerLength(der.length)];
-    pkcs8 = Uint8Array.from([0x30, ...toDerLength(head.length + der.length), ...head, ...der]);
+    const head = [
+      ...PRIVATE_KEY_INFO_VERSION_0,
+      ...RSA_ENCRYPTION_ALGORITHM,
+      DER_OCTET_STRING,
+      ...toDerLength(der.length),
+    ];
+    pkcs8 = Uint8Array.from([
+      DER_SEQUENCE,
+      ...toDerLength(head.length + der.length),
+      ...head,
+      ...der,
+    ]);
   }
 
   const algorithm = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
   const key = await crypto.subtle.importKey("pkcs8", pkcs8, algorithm, false, ["sign"]);
 
-  const issuedAt = Math.floor(Date.now() / 1000) - 30;
-  const payload = { iat: issuedAt, exp: issuedAt + 600, iss: appId };
+  // https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-json-web-token-jwt-for-a-github-app
+  const clockDriftSeconds = 30;
+  const maxLifetimeSeconds = 600;
+  const issuedAt = Math.floor(Date.now() / 1000) - clockDriftSeconds;
+  const payload = { iat: issuedAt, exp: issuedAt + maxLifetimeSeconds, iss: appId };
   const encode = (value: object) => toBase64Url(new TextEncoder().encode(JSON.stringify(value)));
   const content = `${encode({ alg: "RS256", typ: "JWT" })}.${encode(payload)}`;
   const signature = await crypto.subtle.sign(algorithm, key, new TextEncoder().encode(content));
@@ -113,8 +120,8 @@ export function githubFeedbackPlugin<C extends AppShape>(
 
   let installation: { token: string; expiresAt: number } | undefined;
   async function queryGraphql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
-    // The token of the installation of the GitHub App, which it gets again a minute before the token expires.
-    if (!(installation && installation.expiresAt - Date.now() > 60_000)) {
+    const refreshBeforeExpiryMs = 60_000;
+    if (!installation || installation.expiresAt - Date.now() <= refreshBeforeExpiryMs) {
       const { appId, privateKey } = options;
       if (!appId || !privateKey) {
         throw new VueshoError(
@@ -149,7 +156,6 @@ export function githubFeedbackPlugin<C extends AppShape>(
 
   let cachedDestination: RepositoryInfo | undefined;
   async function createDiscussionThread(pageId: string, body: string): Promise<ActionResponse> {
-    // The repository and its categories, read once.
     cachedDestination ??= (
       await queryGraphql<{ repository: RepositoryInfo }>(
         `

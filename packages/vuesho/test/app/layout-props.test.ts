@@ -14,7 +14,6 @@ import Docs from "../../src/theme/layouts/Docs";
 import { serve } from "@vuesho/testing/serve";
 import { createContentPage, createTestApp } from "@vuesho/testing/app";
 
-// What `enhanceApp` provides, which `layoutProps` injects.
 const titleKey: InjectionKey<string> = Symbol("title");
 
 const extended: Theme = {
@@ -32,7 +31,6 @@ const ofPlugin: Theme = {
   }),
 };
 
-/** A theme whose pages render in the docs layout, with the layout props its layout component passes. */
 const themeOf = (
   layoutProps: object,
   own: Theme = {},
@@ -48,7 +46,6 @@ const themeOf = (
   },
 });
 
-/** Renders the home page of a site with the layout props of the config, in the app of the theme. */
 async function render(
   theme: Theme,
   config: LayoutProps = {},
@@ -77,15 +74,12 @@ async function render(
   const html = await response.text();
   return {
     html,
-    /** The content of the link of the navbar title, on wide and small screens. */
     titles: [...html.matchAll(/<a [^>]*href="\/" aria-current="page"[^>]*>(.*?)<\/a>/g)].map(
       ([, title]) => title!.replace(/<!--[^>]*-->/g, ""),
     ),
-    /** The links of the sidebar, then the page tree. */
     links: [...html.matchAll(/<a [^>]*data-active="[^"]*"[^>]*href="([^"]*)"/g)].map(
       ([, url]) => url,
     ),
-    /** The labels of the buttons of the color mode switch. */
     switches: [...html.matchAll(/<button [^>]*aria-label="([^"]*)"[^>]*data-theme-toggle/g)]
       .map(([, label]) => label)
       .concat(
@@ -103,7 +97,6 @@ test("layout props merge the layout's over the themes', a later theme over an ea
       enhanceApp: ({ app }) => void app.provide(titleKey, "Site theme"),
       layoutProps() {
         const title = inject(titleKey)!;
-        // A component is a value, so the site's panel wins whole over the plugin's.
         return () => ({
           nav: { title },
           links: [{ text: "Site", url: "/s" }],
@@ -114,18 +107,13 @@ test("layout props merge the layout's over the themes', a later theme over an ea
   );
   const { html, titles, links, switches } = await render(site);
   expect(titles).toEqual(["Site theme", "Site theme"]);
-  // The chat merges key by key: the panel of the site, and the trigger of the plugin.
   expect(html.match(/<p data-panel>[^<]*<\/p>/g)).toEqual(["<p data-panel>Panel of the site</p>"]);
   expect(html).toMatch(/<\/svg>Ask AI<\/button>/);
-  // The links of the layout replace the shared ones.
   expect(links).toEqual(["/layout", "/"]);
-  // `colorModeSwitch` of a theme is the `themeSwitch` of the layouts of the UI.
   expect(switches).toEqual(["Light", "Dark", "System"]);
 
-  // The theme of a plugin goes after the themes of `extends`.
   const shared = await render(themeOf({}));
   expect(shared.titles).toEqual(["Plugin theme", "Plugin theme"]);
-  // Without links of its own, a layout shows the shared ones: the config's first, then the themes' in their order.
   expect(shared.links).toEqual(["/server", "/p", "/"]);
 });
 
@@ -163,7 +151,6 @@ test("the title of the navbar is a text, or a node the server renders to HTML, l
     "<span><b>Acme</b></span>",
     "<span><b>Acme</b></span>",
   ]);
-  // A text stays a text, which Vue escapes as it renders it.
   const text = await titlesOf({ title: "A & B" });
   expect(text.nav).toEqual({ title: "A & B", url: "/" });
   expect(text.titles).toEqual(["A &amp; B", "A &amp; B"]);
@@ -235,7 +222,6 @@ test("a theme gives part of the chat, which the layout props of another theme co
     return renderToString(app);
   };
 
-  // The place of the chat, open, with the panel of the site.
   const chat = (await renderWith([ofChat])).match(/<aside class="([^"]*)">(.*?)<\/aside>/);
   expect(chat?.[2]).toBe(
     '<div class="flex flex-col size-full xl:w-(--fd-ai-chat-width)"><!--[--><p id="panel">Ask the docs</p><!--]--></div>',

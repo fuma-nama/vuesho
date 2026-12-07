@@ -5,24 +5,14 @@ import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-/**
- * Drives headless Chrome over the DevTools protocol with Node's own WebSocket, so a test can check a built site in a
- * browser. It needs nothing but Chrome or Chromium, at the path `CHROME` names or at the usual install path.
- */
-
 export interface Page {
-  /** The console's warnings and errors and the page's uncaught exceptions, in order. A test may clear them. */
   problems: string[];
   addInitScript(source: string): Promise<void>;
-  /** Loads a URL as a new document and waits for its `load` event. */
   goto(url: string): Promise<void>;
   evaluate<T = unknown>(expression: string): Promise<T>;
-  /** Waits until an expression in the page is truthy, and fails with `what` after 10 seconds. */
   waitFor(expression: string, what: string): Promise<void>;
   text(selector: string): Promise<string | null>;
-  /** Waits until the element a selector matches has this text, or, with `null`, until no element matches. */
   waitForText(selector: string, text: string | null): Promise<void>;
-  /** Clicks the center of the element a selector matches through the browser's input, as a user does. */
   click(selector: string): Promise<void>;
 }
 
@@ -42,17 +32,13 @@ interface Message {
 
 const TIMEOUT = 10_000;
 
-/**
- * The errors of the DevTools protocol for an evaluation whose context went away: the messages of V8's inspector when
- * the page's context was destroyed or replaced, and of Chrome when the page navigated.
- */
+// The messages of V8's inspector and of Chrome for an evaluation whose page context went away.
 const CONTEXT_GONE =
   /Execution context was destroyed|Cannot find context with specified id|Inspected target navigated or closed/;
 
 export async function launchBrowser(): Promise<Browser> {
   const profile = mkdtempSync(path.join(tmpdir(), "vuesho-chrome-"));
 
-  // Chrome or Chromium, at the path `CHROME` names or at the usual install path.
   let chrome = process.env.CHROME;
   if (chrome !== undefined && !existsSync(chrome)) {
     throw new Error(`CHROME is "${chrome}", which doesn't exist.`);
@@ -122,7 +108,6 @@ export async function launchBrowser(): Promise<Browser> {
     ws.addEventListener("error", reject, { once: true });
   });
 
-  // The requests that wait for their answers, by their ids, and the listeners of the events.
   let last = 0;
   const pending = new Map<
     number,

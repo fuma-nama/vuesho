@@ -3,7 +3,6 @@ export function normalize(urlOrPath: string) {
   return urlOrPath;
 }
 
-/** @returns Whether `href` matches the given pathname */
 export function isActive(href: string, pathname: string, nested = false): boolean {
   href = normalize(href);
   pathname = normalize(pathname);
@@ -11,7 +10,6 @@ export function isActive(href: string, pathname: string, nested = false): boolea
   return href === pathname || (nested && pathname.startsWith(`${href}/`));
 }
 
-/** Returns the URL hash without `#`, decoded as the browser decodes it to find its target. */
 export function getHash(): string {
   const hash = window.location.hash.slice(1);
   try {

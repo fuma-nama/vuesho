@@ -6,16 +6,13 @@ import { createSite, getSiteContext, llmsPlugin, type Plugin, type Site } from "
 import { defineI18n } from "vuesho/i18n";
 import { chatPlugin } from "@vuesho/ai/chat";
 import translationKeys from "../src/.translations/keys.json";
-import packs from "../src/.translations/packs.json";
+import { packs } from "../src/.translations";
 import { createFetchHandler } from "vuesho/server";
-
-// The route of the chat, answered by the AI SDK's mock model: no test calls a real model.
 
 const usage = {
   inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
   outputTokens: { total: 1, text: 1, reasoning: undefined },
 };
-/** a part of the stream of a model, `LanguageModelV4StreamPart` of `@ai-sdk/provider` */
 type StreamPart = { type: string } & Record<string, unknown>;
 const finish = (reason: string): StreamPart => ({
   type: "finish",
@@ -33,14 +30,12 @@ const toolCall = (toolName: string, input: object): StreamPart[] => [
   finish("tool-calls"),
 ];
 
-/** a mock model that streams `steps`, one per call, and keeps the calls */
 function mockModel(...steps: StreamPart[][]) {
   return new MockLanguageModelV4({
     doStream: steps.map((chunks) => ({ stream: convertArrayToReadableStream(chunks) as never })),
   });
 }
 
-/** The server of a site, which a test requests as a browser does. */
 function serve(app: Site) {
   const fetch = createFetchHandler({ site: app });
   return (path: string, init?: RequestInit) => fetch(new Request(`http://localhost${path}`, init));
@@ -74,7 +69,6 @@ const question = (text: string, lang?: string) => ({
   ],
 });
 
-/** the chunks of the stream of UI messages the route answers with */
 async function chunks(response: Response) {
   expect(response.status).toBe(200);
   return (await response.text())
@@ -141,7 +135,6 @@ describe("the route", () => {
       { id: "/cn/install", doc: { url: "/cn/install", title: "安装" } },
     ]);
 
-    // a language the site doesn't have is the default one
     const other = mockModel(toolCall("search", { query: "install" }), text("Found it."));
     const results = await chunks(await post(site({ model: other }, true), [question("?", "fr")]));
     expect(results.find((chunk) => chunk.type === "tool-output-available").output).toEqual([
@@ -163,7 +156,6 @@ describe("the route", () => {
       toolCallId: "call",
       errorText: "Error: page not found: /missing",
     });
-    // and the model reads the error in its next step
     expect(missing.doStreamCalls[1]!.prompt.at(-1)).toEqual({
       role: "tool",
       content: [
@@ -250,7 +242,6 @@ describe("the route", () => {
   });
 
   test("a tool without `execute`, which a provider answers on its side, leaves no call the next question fails on", async () => {
-    // Like the `provideLinks` tool of Inkeep, whose model gives the links as the input of the call.
     const provideLinks = tool({ inputSchema: z.object({ links: z.array(z.string()) }) });
     const model = mockModel(text("ok"));
     const get = site({ model, tools: { provideLinks } });
@@ -274,7 +265,6 @@ describe("the route", () => {
   });
 
   test("an aborted request aborts the model and ends the stream", async () => {
-    // a model that streams a first chunk, then waits for its signal
     let signal: AbortSignal | undefined;
     const model = new MockLanguageModelV4({
       async doStream(options) {
@@ -301,7 +291,6 @@ describe("the route", () => {
     expect(signal!.aborted).toBe(false);
     controller.abort();
     expect(signal!.aborted).toBe(true);
-    // the stream ends, rather than waiting for a model that will never answer
     while (!(await reader.read()).done);
   });
 
@@ -328,10 +317,11 @@ describe("the route", () => {
   });
 });
 
-test("every pack has a text for every key of the chat", () => {
-  const packs = chatPlugin({ model: mockModel() }).translations!;
+test("every pack has a text for every key of the chat", async () => {
   const keys = [...translationKeys].toSorted();
-  for (const pack of Object.values(packs)) expect(Object.keys(pack).toSorted()).toEqual(keys);
+  for (const [tag, load] of Object.entries(packs)) {
+    expect(Object.keys(await load()).toSorted(), tag).toEqual(keys);
+  }
 });
 
 test("a site in Japanese gets the texts of the chat in Japanese", async () => {
@@ -340,6 +330,6 @@ test("a site in Japanese gets the texts of the chat in Japanese", async () => {
     .config({ site: { lang: "ja" } });
   await serve(app)("/");
   const { translations } = getSiteContext();
-  expect(translations.ja).toMatchObject(packs.ja);
+  expect(translations.ja).toMatchObject(await packs.ja!());
   expect(translations.ja?.["Ask AI(AI chat)"]).toBe("AI に質問");
 });
