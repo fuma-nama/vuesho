@@ -218,7 +218,7 @@ Vuesho is one framework. Install `vuesho` in place of `fumadocs-mdx`, `fumadocs-
 }
 ```
 
-It includes [collections](/markdown/collections), [Markdown](/markdown) with image sizing, the [UI](/theme#ui-components) with color presets, [search](/search), [i18n](/i18n) with [language packs](/i18n#language-packs), and [code highlighting](/markdown/code-blocks). The [source plugin system](/content-sources) replaces `fumadocs-core/source`, with `lucideIconsPlugin()` and `statusBadgesPlugin()`. `fumadocs-core/highlight` is `vuesho/highlight`, and the link, TOC and breadcrumb components are in `vuesho/client` and `vuesho/ui`. `fumadocs-docgen` becomes `npm` code blocks, `<include>`, `v-if` and `ts2jsPlugin()`. `@fumadocs/mdx-remote` becomes [dynamic sources](/dynamic-rendering).
+It includes [collections](/markdown/collections), [Markdown](/markdown) with image sizing, the [UI](/theme#ui-components) with color presets, [search](/search), [i18n](/i18n) with [language packs](/i18n#language-packs), and [code highlighting](/markdown/code-blocks). The [source plugin system](/content-sources) replaces `fumadocs-core/source`, with `statusBadgesPlugin()` and [icons](/navigation#icons) in code. `fumadocs-core/highlight` is `vuesho/highlight`, and the link, TOC and breadcrumb components are in `vuesho/client` and `vuesho/ui`. `fumadocs-docgen` becomes `npm` code blocks, `<include>`, `v-if` and `ts2jsPlugin()`. `@fumadocs/mdx-remote` becomes [dynamic sources](/dynamic-rendering).
 
 ### Integrations
 

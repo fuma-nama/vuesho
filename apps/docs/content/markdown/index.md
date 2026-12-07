@@ -13,7 +13,6 @@ Frontmatter is the YAML block at the top of a page. Only `title` is required:
 ---
 title: Installation # The page heading, and its name in the sidebar
 description: Install Acme in your project. # Shown under the heading and in search results
-icon: Rocket # A Lucide icon beside the name, with `lucideIconsPlugin()`
 full: true # Use the full width, without the table of contents
 draft: true # Show the page in `vuesho dev` only
 date: 2026-11-25 # When the page was written, for feeds
