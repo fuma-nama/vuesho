@@ -75,7 +75,7 @@ export interface OGImageOptions<C extends AppShape = AppShape> {
    * script other than Latin draws with its Noto font from Google Fonts.
    */
   options?: OGImageRenderOptions | ((env: LangEnv<C>) => Awaitable<OGImageRenderOptions>);
-  /** The image format, which ends the image URL, like `/guide/install.png`. @defaultValue "webp" */
+  /** The image format, which ends the image URL, like `/guide/install.png`. @defaultValue "png" */
   format?: "webp" | "png";
 }
 
@@ -127,7 +127,7 @@ async function readRenderOptions(
 }
 
 /**
- * Generates an Open Graph image for each page with Takumi, at `<page>.webp` or `<page>.png`, except the pages that `filter` leaves out
+ * Generates an Open Graph image for each page with Takumi, at `<page>.png` or `<page>.webp`, except the pages that `filter` leaves out
  * and those with `noindex`. The template is the component `bodies["og-image"]` of the theme, which receives
  * {@link OGImageProps}.
  */
@@ -136,7 +136,7 @@ export function ogImagePlugin<C extends AppShape = AppShape>({
   height = 630,
   filter,
   options,
-  format = "webp",
+  format = "png",
 }: OGImageOptions<NoInfer<C>> = {}): Plugin<C, OGImageTypes> {
   const toImagePath = (url: string) => toPageFile(url, `.${format}`);
 
