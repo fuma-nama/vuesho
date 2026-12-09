@@ -38,7 +38,7 @@ Each page has these tags in its `<head>`, from its title, its description and th
   <link rel="canonical" href="https://docs.acme.dev/guide/install" />
   <meta property="og:url" content="https://docs.acme.dev/guide/install" />
   <!-- With an Open Graph image. -->
-  <meta property="og:image" content="https://docs.acme.dev/guide/install.webp" />
+  <meta property="og:image" content="https://docs.acme.dev/guide/install.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <!-- With translations, on a site with several languages. -->
   <link rel="alternate" hreflang="en" href="https://docs.acme.dev/guide/install" />
@@ -249,7 +249,7 @@ export default createSite(docs.toSource())
 
 ### Open an Image [step]
 
-Run `vuesho dev`, and open a page's URL with `.webp` added, like `/guide/install.webp`, or `/index.webp` for `/`.
+Run `vuesho dev`, and open a page's URL with `.png` added, like `/guide/install.png`, or `/index.png` for `/`.
 
 ### Pages With an Image
 

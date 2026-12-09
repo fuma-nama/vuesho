@@ -405,11 +405,10 @@ export default defineConfig({
       ["takumi-js"],
     );
     build(root);
-    const isWebp = (bytes: Uint8Array) =>
-      new TextDecoder().decode(bytes.subarray(0, 4)) === "RIFF" &&
-      new TextDecoder().decode(bytes.subarray(8, 12)) === "WEBP";
-    expect(isWebp(readFileSync(path.join(root, ".output/public/index.webp")))).toBe(true);
-    expect(existsSync(path.join(root, ".output/public/live.webp"))).toBe(false);
+    const isPng = (bytes: Uint8Array) =>
+      bytes[0] === 0x89 && new TextDecoder().decode(bytes.subarray(1, 4)) === "PNG";
+    expect(isPng(readFileSync(path.join(root, ".output/public/index.png")))).toBe(true);
+    expect(existsSync(path.join(root, ".output/public/live.png"))).toBe(false);
     const server = path.join(root, ".output/server");
     expect(existsSync(path.join(server, "node_modules/@takumi-rs/core/package.json"))).toBe(true);
     expect(
@@ -417,9 +416,9 @@ export default defineConfig({
     ).toEqual([]);
 
     const url = await listen([path.join(server, "index.mjs")]);
-    const response = await fetch(new URL("/live.webp", url));
+    const response = await fetch(new URL("/live.png", url));
     expect(response.status).toBe(200);
-    expect(isWebp(new Uint8Array(await response.arrayBuffer()))).toBe(true);
+    expect(isPng(new Uint8Array(await response.arrayBuffer()))).toBe(true);
   },
 );
 
@@ -452,7 +451,7 @@ export default createSite(docs.toSource())
     build(root, { NITRO_PRESET: "" });
     const info = JSON.parse(readFileSync(path.join(root, ".output/nitro.json"), "utf8"));
     expect(info.preset).toBe("static");
-    expect(existsSync(path.join(root, ".output/public/index.webp"))).toBe(true);
+    expect(existsSync(path.join(root, ".output/public/index.png"))).toBe(true);
     expect(existsSync(path.join(root, ".output/server"))).toBe(false);
     expect(
       listFiles(path.join(root, ".output")).filter((file) => /takumi|\.wasm$/.test(file)),

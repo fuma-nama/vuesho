@@ -48,7 +48,7 @@ function expectBuilds(root: string) {
   expect(build.status, build.log).toBe(0);
   expect(existsSync(path.join(root, ".output/public/index.html"))).toBe(true);
   expect(
-    readdirSync(path.join(root, ".output/public")).filter((file) => file.endsWith(".webp")),
+    readdirSync(path.join(root, ".output/public")).filter((file) => file.endsWith(".png")),
   ).not.toEqual([]);
   expectTypes(root);
 }

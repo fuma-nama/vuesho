@@ -39,12 +39,25 @@ export const findParent = core.findParent as (
   url: string,
 ) => Root | Folder | undefined;
 
+const pagesByFile = new WeakMap<Folder, Map<string, Item>>();
+
 /** The page in root folder `to` at the same file path that `page` has in root folder `from`. */
-export const findProjection = core.findProjection as (
-  from: Folder,
-  to: Folder,
-  page: Item,
-) => Item | undefined;
+export function findProjection(from: Folder, to: Folder, page: Item): Item | undefined {
+  const prefix = from.$ref && `${from.$ref.folder}/`;
+  if (!prefix || !to.$ref || !page.$ref?.startsWith(prefix)) return;
+
+  let pages = pagesByFile.get(to);
+  if (!pages) {
+    pages = new Map();
+    for (const item of flattenTree([to])) {
+      if (item.$ref && !pages.has(item.$ref)) pages.set(item.$ref, item);
+    }
+
+    pagesByFile.set(to, pages);
+  }
+
+  return pages.get(`${to.$ref.folder}/${page.$ref.slice(prefix.length)}`);
+}
 
 /** Visits every node depth first. The visitor returns `skip`, `break`, or a node that replaces the current one. */
 export const visit = core.visit as <R extends Node | Root>(
