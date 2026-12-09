@@ -1,6 +1,6 @@
 // A port of `fumadocs-core/breadcrumb`.
 import type { Renderable } from "vuesho/client";
-import { findPath, type Folder, type Node, type Root } from "vuesho/page-tree";
+import type { Folder, Node, Root } from "vuesho/page-tree";
 
 export interface BreadcrumbItem {
   name: Renderable;
@@ -94,6 +94,8 @@ export function getBreadcrumbItemsFromPath(
   return items;
 }
 
+const pathsOf = new WeakMap<Node[], Map<string, Node[]>>();
+
 /**
  * Searches the path to a node in the tree by its URL. It returns `null` when the page doesn't exist.
  *
@@ -101,9 +103,30 @@ export function getBreadcrumbItemsFromPath(
  * @internal The sidebar's tree context uses it.
  */
 export function searchPath(nodes: Node[], url: string): Node[] | null {
-  const normalizedUrl = normalizeUrl(url);
+  let paths = pathsOf.get(nodes);
+  if (!paths) {
+    paths = new Map();
+    indexPaths(nodes, [], paths);
+    pathsOf.set(nodes, paths);
+  }
 
-  return findPath(nodes, (node) => node.type === "page" && node.url === normalizedUrl);
+  return paths.get(normalizeUrl(url)) ?? null;
+}
+
+function indexPaths(nodes: Node[], parents: Node[], out: Map<string, Node[]>) {
+  let separator: Node | undefined;
+
+  for (const node of nodes) {
+    const path = parents.concat(separator ?? [], node);
+
+    if (node.type === "separator") {
+      separator = node;
+    } else if (node.type === "folder") {
+      indexPaths(node.index ? [node.index, ...node.children] : node.children, path, out);
+    } else if (!out.has(node.url)) {
+      out.set(node.url, path);
+    }
+  }
 }
 
 function normalizeUrl(url: string) {

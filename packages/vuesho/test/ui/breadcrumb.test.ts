@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { Root } from "vuesho/page-tree";
-import { getBreadcrumbItems } from "../../src/ui/breadcrumb";
+import { findPath, type Node, type Root } from "vuesho/page-tree";
+import { getBreadcrumbItems, searchPath } from "../../src/ui/breadcrumb";
 
 const tree: Root = {
   name: "Hello World",
@@ -60,4 +60,38 @@ test("the breadcrumb of a page lists the folders above it, by their index pages"
       includePage: true,
     }),
   ).toStrictEqual([{ name: "Docs", url: "/custom-root" }, guides, gettingStarted]);
+});
+
+test("`searchPath` gives the path that a search of the tree finds, with the separator before each node", () => {
+  const nodes: Node[] = [
+    { type: "page", name: "Home", url: "/" },
+    { type: "separator", name: "Guides" },
+    {
+      type: "folder",
+      name: "Guide",
+      index: { type: "page", name: "Guide", url: "/guide" },
+      children: [
+        { type: "separator", name: "Start" },
+        { type: "page", name: "Install", url: "/guide/install" },
+        { type: "separator", name: "More" },
+        {
+          type: "folder",
+          name: "Deep",
+          children: [{ type: "page", name: "Twice", url: "/twice" }],
+        },
+        { type: "page", name: "Index again", url: "/guide" },
+      ],
+    },
+    { type: "page", name: "Twice again", url: "/twice" },
+    { type: "page", name: "External", url: "https://example.com/" },
+  ];
+  const urls = ["/", "/guide", "/guide/install", "/twice", "https://example.com/", "/missing"];
+
+  for (const url of urls) {
+    expect(searchPath(nodes, url), url).toStrictEqual(
+      findPath(nodes, (node) => node.type === "page" && node.url === url),
+    );
+  }
+
+  expect(searchPath(nodes, "guide/install/")).toBe(searchPath(nodes, "/guide/install"));
 });
