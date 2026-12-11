@@ -1,9 +1,21 @@
 core:changelogs:
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Open Graph Images\n\n- `ogImagePlugin()` writes PNG images by default, at URLs like `/guide/install.png`, which builds a site with many images faster. Pass `format: \"webp\"` for the smaller WebP files.\n"
-    filename: 2026-12-09-4c1e7a.md
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Errors in Markdown Forms\n\n- An error from `markdown` in a custom page's `defineOptions()` names the page's file and URL.\n- When a Markdown form fails because of another Vuesho error, the message keeps that error's file, line and error code.\n"
+    filename: 2026-12-12-0a0351.md
     v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Build Speed\n\n- Sites with thousands of pages build faster.\n"
-    filename: 2026-12-09-b7d203.md
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Components with Two Markdown Forms\n\n- A component with two Markdown forms, like `markdown` in both `defineOptions()` and `export default`, fails when the site starts or builds, naming the file and the fix.\n"
+    filename: 2026-12-12-30d513.md
+    v: 0.0.0
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Custom Pages in `vuesho dev`\n\n- Editing `markdown` in `defineOptions()` of a custom page, or of a component whose Markdown the page includes with `component()`, updates the page's Markdown version without a restart.\n- Editing what a custom page imports for `definePage()`, like its title or a function that `props`, `data` or `staticParams` call, updates the page without a restart.\n"
+    filename: 2026-12-12-34757b.md
+    v: 0.0.0
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Scoped Styles\n\n- Components with a Markdown form or in Vapor mode, including custom pages, keep their scoped styles in a production build.\n"
+    filename: 2026-12-12-4203ec.md
+    v: 0.0.0
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Dynamic Components in Markdown Pages\n\n- `<component :is=\"open ? Panel : null\">` renders nothing while `open` is false, even with content inside, instead of failing the page, its Markdown version or the search index.\n- `<component :is />`, short for `:is=\"is\"`, renders the component that `is` names in the page's Markdown version and the search index, where both failed.\n- A `<component>` without `is` fails in `vuesho build` and `vuesho dev`, naming the file, the line and the fix.\n"
+    filename: 2026-12-12-c0b4b5.md
+    v: 0.0.0
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Invalid `markdown` Options\n\n- In a `.vue` file, a `markdown` option that isn't written as a function, like `markdown: \"Text.\"`, fails in `vuesho build` and `vuesho dev`, naming the file, the line and the fix.\n- A `markdown` option that isn't a function when a page renders, like one set to an imported string, fails with an error that names the custom page's file or the component.\n"
+    filename: 2026-12-12-ef6bd9.md
     v: 0.0.0
 core:packages:
   - id: npm:vuesho-monorepo
@@ -12,24 +24,24 @@ core:packages:
     updated: false
   - id: npm:example-basic
     updated: false
-  - id: npm:@vuesho/ai
-    updated: false
   - id: npm:@vuesho/algolia
     updated: false
   - id: npm:@vuesho/api-docs
     updated: false
   - id: npm:@vuesho/asyncapi
     updated: false
-  - id: npm:@vuesho/changelog
+  - id: npm:@vuesho/ai
     updated: false
   - id: npm:@vuesho/blog
     updated: false
+  - id: npm:@vuesho/changelog
+    updated: false
   - id: npm:create-vuesho
-    updated: true
-  - id: npm:create-vuesho-versions
     updated: true
   - id: npm:@vuesho/epub
     updated: false
+  - id: npm:create-vuesho-versions
+    updated: true
   - id: npm:@vuesho/feedback
     updated: false
   - id: npm:@vuesho/flux
@@ -42,9 +54,9 @@ core:packages:
     updated: false
   - id: npm:@vuesho/local-content
     updated: false
-  - id: npm:@vuesho/meilisearch
-    updated: false
   - id: npm:@vuesho/local-html
+    updated: false
+  - id: npm:@vuesho/meilisearch
     updated: false
   - id: npm:@vuesho/mintlify
     updated: false
@@ -66,40 +78,44 @@ core:packages:
     updated: false
   - id: npm:@vuesho/story
     updated: false
-  - id: npm:@vuesho/testing
-    updated: false
   - id: npm:@vuesho/twoslash
+    updated: false
+  - id: npm:@vuesho/testing
     updated: false
   - id: npm:@vuesho/typescript
     updated: false
   - id: npm:@vuesho/typesense
     updated: false
   - changelogIds:
-      - 2026-12-09-4c1e7a.md
-      - 2026-12-09-b7d203.md
+      - 2026-12-12-0a0351.md
+      - 2026-12-12-30d513.md
+      - 2026-12-12-34757b.md
+      - 2026-12-12-4203ec.md
+      - 2026-12-12-c0b4b5.md
+      - 2026-12-12-ef6bd9.md
     id: npm:vuesho
     updated: true
 npm:packages:
   - id: npm:vuesho-monorepo
   - id: npm:docs
   - id: npm:example-basic
-  - id: npm:@vuesho/ai
   - id: npm:@vuesho/algolia
   - id: npm:@vuesho/api-docs
   - id: npm:@vuesho/asyncapi
-  - id: npm:@vuesho/changelog
+  - id: npm:@vuesho/ai
   - id: npm:@vuesho/blog
+  - id: npm:@vuesho/changelog
   - id: npm:create-vuesho
-  - id: npm:create-vuesho-versions
   - id: npm:@vuesho/epub
+  - id: npm:create-vuesho-versions
   - id: npm:@vuesho/feedback
   - id: npm:@vuesho/flux
   - id: npm:@vuesho/graph-view
   - id: npm:@vuesho/graphql
   - id: npm:@vuesho/linear
   - id: npm:@vuesho/local-content
-  - id: npm:@vuesho/meilisearch
   - id: npm:@vuesho/local-html
+  - id: npm:@vuesho/meilisearch
   - id: npm:@vuesho/mintlify
   - id: npm:@vuesho/mixedbread
   - id: npm:@vuesho/notion
@@ -110,8 +126,8 @@ npm:packages:
   - id: npm:@vuesho/sanity
   - id: npm:@vuesho/stf
   - id: npm:@vuesho/story
-  - id: npm:@vuesho/testing
   - id: npm:@vuesho/twoslash
+  - id: npm:@vuesho/testing
   - id: npm:@vuesho/typescript
   - id: npm:@vuesho/typesense
   - id: npm:vuesho

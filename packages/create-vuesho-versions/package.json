@@ -1,6 +1,6 @@
 {
   "name": "create-vuesho-versions",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "description": "The versions of the packages that create-vuesho writes into a new site",
   "dependencies": {
