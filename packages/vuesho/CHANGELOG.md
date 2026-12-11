@@ -1,3 +1,13 @@
+## vuesho@0.3.1
+
+### Open Graph Images
+
+- `ogImagePlugin()` writes PNG images by default, at URLs like `/guide/install.png`, which builds a site with many images faster. Pass `format: "webp"` for the smaller WebP files.
+
+### Build Speed
+
+- Sites with thousands of pages build faster.
+
 ## vuesho@0.3.0
 
 ### Typed `slugs` for One Source
