@@ -141,7 +141,7 @@ export async function generatePageOptionsModule(
   const read = readCall(source, file);
   const call = read?.call;
   const parsed = read?.scripts ?? parseFileScripts(source, file)?.scripts;
-  const form = parsed !== undefined && hasMarkdownForm(parsed);
+  const form = parsed !== undefined && hasMarkdownForm(parsed, source, file);
   const component = `import _vuesho_page from ${JSON.stringify(file)};\n`;
   const markdown = `${JSON.stringify(FORM)}: _vuesho_page.markdown`;
 

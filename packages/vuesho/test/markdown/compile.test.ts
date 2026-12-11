@@ -61,7 +61,11 @@ import {
 import { createStart, getRuntime } from "../../src/site/context";
 import { createSite } from "../../src/site/site";
 import type { TOCEntry } from "../../src/site/types";
-import { hasMarkdownForm, stripMarkdownForm } from "../../src/markdown/vite/markdown-form";
+import {
+  hasMarkdownForm,
+  markdownFormPlugin,
+  stripMarkdownForm,
+} from "../../src/markdown/vite/markdown-form";
 import { parseFileScripts } from "../../src/vite/macro";
 import { listenDev, startDev, writeProject } from "@vuesho/testing/project";
 import { markdownPlugin } from "../../src/markdown/site";
@@ -3107,7 +3111,7 @@ test("the browser build leaves out the Markdown form of `defineOptions()` or of 
   const stripped = (source: string, file: string) =>
     stripMarkdownForm(source, file)?.code.replace(/\s+/g, " ");
   const hasForm = (source: string, file: string) =>
-    hasMarkdownForm(parseFileScripts(source, file)!.scripts);
+    hasMarkdownForm(parseFileScripts(source, file)!.scripts, source, file);
   const setup = [
     '<script setup lang="ts">',
     'import { md, useRoute } from "vuesho/client";',
@@ -3154,6 +3158,35 @@ test("the browser build leaves out the Markdown form of `defineOptions()` or of 
   // Vue reads `defineOptions()` in `<script setup>` only, and the options of `export default` in `<script>` only.
   const elsewhere = '<script>\ndefineOptions({ markdown: () => "a" });\n</script>';
   expect(hasForm(elsewhere, "/x/B.vue")).toBe(false);
+});
+
+test("a component with a second Markdown form fails, naming the file and the line of the second", () => {
+  const both = [
+    "<script>",
+    'export default { markdown: () => "options" };',
+    "</script>",
+    "<script setup>",
+    'defineOptions({ markdown: () => "setup" });',
+    "</script>",
+  ].join("\n");
+  expect(() => stripMarkdownForm(both, "/x/Both.vue")).toThrow(
+    expect.objectContaining({
+      message: expect.stringContaining("a component has one Markdown form"),
+      file: "/x/Both.vue",
+      line: 5,
+    }),
+  );
+  const twice =
+    '<script setup>\ndefineOptions({ markdown: () => "a", markdown: () => "b" });\n</script>';
+  expect(() => stripMarkdownForm(twice, "/x/Twice.vue")).toThrow(
+    "a component has one Markdown form",
+  );
+  // A component that only a Markdown form renders is compiled for the server alone.
+  const { handler } = markdownFormPlugin().transform as { handler: Function };
+  const server = { environment: { config: { consumer: "server" } } };
+  expect(() => handler.call(server, both, "/x/Both.vue")).toThrow(
+    "a component has one Markdown form",
+  );
 });
 
 test("a component a Markdown form writes without a form of its own is the tag of its export", async () => {

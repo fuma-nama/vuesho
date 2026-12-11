@@ -1,7 +1,16 @@
 import type { Plugin } from "vite";
-import { finishEdit, parseFileScripts, removePart, type Node, type Script } from "../../vite/macro";
+import {
+  createErrorAt,
+  finishEdit,
+  parseFileScripts,
+  removePart,
+  type Node,
+  type Script,
+} from "../../vite/macro";
 
-function findMarkdownForm(scripts: Script[]) {
+function findMarkdownForm(scripts: Script[], source: string, file: string) {
+  let found: { script: Script; property: Node; next: Node | undefined } | undefined;
+
   for (const script of scripts) {
     for (const statement of script.body) {
       let options: Node | undefined;
@@ -22,25 +31,38 @@ function findMarkdownForm(scripts: Script[]) {
       if (options?.type !== "ObjectExpression") continue;
 
       const properties = options.properties as Node[];
-      const index = properties.findIndex(
-        (item) =>
-          item.type !== "SpreadElement" &&
-          !item.computed &&
-          (item.key.type === "Identifier" ? item.key.name : item.key.value) === "markdown",
-      );
-      if (index >= 0) {
-        return { script, property: properties[index]!, next: properties[index + 1] };
+      for (const [index, property] of properties.entries()) {
+        const isForm =
+          property.type !== "SpreadElement" &&
+          !property.computed &&
+          (property.key.type === "Identifier" ? property.key.name : property.key.value) ===
+            "markdown";
+        if (!isForm) continue;
+
+        if (found) {
+          throw createErrorAt(
+            file,
+            source,
+            property.start,
+            "a component has one Markdown form: keep one `markdown` option.",
+          );
+        }
+
+        found = { script, property, next: properties[index + 1] };
       }
     }
   }
+
+  return found;
 }
 
-export const hasMarkdownForm = (scripts: Script[]) => findMarkdownForm(scripts) !== undefined;
+export const hasMarkdownForm = (scripts: Script[], source: string, file: string) =>
+  findMarkdownForm(scripts, source, file) !== undefined;
 
 export function stripMarkdownForm(source: string, file: string) {
   const scripts = parseFileScripts(source, file)?.scripts;
   if (!scripts) return;
-  const found = findMarkdownForm(scripts);
+  const found = findMarkdownForm(scripts, source, file);
   if (!found) return;
   const { script, property, next } = found;
   const s = removePart(source, scripts, [property]);
@@ -61,6 +83,9 @@ export function markdownFormPlugin(): Plugin {
       filter: { id: /\.vue$/, code: { include: [/\bmarkdown\b/] } },
       handler(source, id) {
         if (this.environment.config.consumer === "client") return stripMarkdownForm(source, id);
+
+        const scripts = parseFileScripts(source, id)?.scripts;
+        if (scripts) findMarkdownForm(scripts, source, id);
       },
     },
   };
