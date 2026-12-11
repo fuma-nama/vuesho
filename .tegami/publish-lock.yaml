@@ -1,99 +1,21 @@
 core:changelogs:
-  - content: "---\npackages:\n  vuesho:\n    type: minor\n  \"@vuesho/ai\":\n    type: minor\n  \"@vuesho/api-docs\":\n    type: minor\n  \"@vuesho/openapi\":\n    type: minor\n  \"@vuesho/asyncapi\":\n    type: minor\n  \"@vuesho/graphql\":\n    type: minor\n  \"@vuesho/story\":\n    type: minor\n  \"@vuesho/blog\":\n    type: patch\n  \"@vuesho/feedback\":\n    type: patch\n---\n\n### Language Packs in 77 Languages\n\n- The UI, AI chat, API docs and story panel have texts in 77 languages.\n- The server loads only the packs of the site's languages.\n- A plugin's `translations` accepts lazy loaders, like `ja: () => import(\"./ja.json\").then((pack) => pack.default)`.\n- `apiDocumentsPlugin()` accepts the same lazy format.\n"
-    filename: 2026-12-07-4b81c3.md
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Errors in Markdown Forms\n\n- An error from `markdown` in a custom page's `defineOptions()` names the page's file and URL.\n- When a Markdown form fails because of another Vuesho error, the message keeps that error's file, line and error code.\n"
+    filename: 2026-12-12-0a0351.md
     v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n  \"@vuesho/ai\":\n    type: patch\n---\n\n### Links to Files\n\n- Links to pages with `#` or `?` in the file name, written encoded like `./c%23.md`, resolve correctly.\n- The WebMCP `read_page` tool reads these pages.\n"
-    filename: 2026-12-07-5881e4.md
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Components with Two Markdown Forms\n\n- A component with two Markdown forms, like `markdown` in both `defineOptions()` and `export default`, fails when the site starts or builds, naming the file and the fix.\n"
+    filename: 2026-12-12-30d513.md
     v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n  \"@vuesho/ai\":\n    type: patch\n---\n\n### Blocked Storage\n\n- Banners, tabs with a `groupId` and the AI chat's draft work in browsers that block storage.\n\n### Page Actions\n\n- The page actions send the page URL without its query and hash.\n"
-    filename: 2026-12-07-b7f3c4.md
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Custom Pages in `vuesho dev`\n\n- Editing `markdown` in `defineOptions()` of a custom page, or of a component whose Markdown the page includes with `component()`, updates the page's Markdown version without a restart.\n- Editing what a custom page imports for `definePage()`, like its title or a function that `props`, `data` or `staticParams` call, updates the page without a restart.\n"
+    filename: 2026-12-12-34757b.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/ai\":\n    type: minor\n---\n\n### WebMCP `list_pages`\n\n- `webmcpPlugin()` registers a `list_pages` tool that lists pages in the current language with descriptions.\n- Tools have titles and cancel in-flight requests when the agent cancels a call.\n"
-    filename: 2026-12-07-e5b0d3.md
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Scoped Styles\n\n- Components with a Markdown form or in Vapor mode, including custom pages, keep their scoped styles in a production build.\n"
+    filename: 2026-12-12-4203ec.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/ai\":\n    type: patch\n---\n\n### AI Chat\n\n- Code blocks in MDX highlight as MDX in the chat's answers.\n- Works with `ai` 7.1.\n"
-    filename: 2026-12-07-f7c2e1.md
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Dynamic Components in Markdown Pages\n\n- `<component :is=\"open ? Panel : null\">` renders nothing while `open` is false, even with content inside, instead of failing the page, its Markdown version or the search index.\n- `<component :is />`, short for `:is=\"is\"`, renders the component that `is` names in the page's Markdown version and the search index, where both failed.\n- A `<component>` without `is` fails in `vuesho build` and `vuesho dev`, naming the file, the line and the fix.\n"
+    filename: 2026-12-12-c0b4b5.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/api-docs\":\n    type: patch\n  \"@vuesho/openapi\":\n    type: patch\n---\n\n### Invalid JSON Bodies in the Playground\n\n- The playground rejects an invalid JSON body, shows the Request view and reports the error instead of sending the last valid value.\n"
-    filename: 2026-12-07-06027b.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/api-docs\":\n    type: patch\n  \"@vuesho/asyncapi\":\n    type: patch\n  \"@vuesho/graphql\":\n    type: patch\n  \"@vuesho/openapi\":\n    type: patch\n---\n\n### OpenAPI Requests\n\n- Example requests and the playground substitute every occurrence of a path parameter, like both `{id}` in `/users/{id}/roles/{id}`.\n- A query parameter with `style: spaceDelimited` or `pipeDelimited` and no `explode` sends as `id=3 4 5` or `id=3|4|5`. Before, it sent as `id=3&id=4&id=5`.\n- cURL examples of `HEAD` operations use `--head`.\n\n### Schemas\n\n- A variant of `oneOf` or `anyOf` keeps the required properties of its parent.\n- A titled schema with a list of types, and a schema with `const`, show their types in full.\n- Generated examples respect exclusive bounds, map property limits and a primitive `$ref` in `allOf`.\n"
-    filename: 2026-12-07-2d3420.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/api-docs\":\n    type: minor\n  \"@vuesho/asyncapi\":\n    type: patch\n  \"@vuesho/graphql\":\n    type: patch\n  \"@vuesho/openapi\":\n    type: patch\n---\n\n### Type Labels by Type\n\n- Schema type labels carry a `data-type` attribute (`string`, `array`, `or`, etc.) for CSS styling.\n- `SchemaData` of a primitive keeps its JSON Schema type in `primitive`.\n"
-    filename: 2026-12-07-32c663.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/api-docs\":\n    type: patch\n  \"@vuesho/asyncapi\":\n    type: patch\n  \"@vuesho/graphql\":\n    type: patch\n  \"@vuesho/openapi\":\n    type: patch\n---\n\n### Meta Files of Several Documents\n\n- Documents that share a folder produce one meta file listing every document's pages. Before, each document wrote its own.\n"
-    filename: 2026-12-07-57f7c5.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/api-docs\":\n    type: patch\n  \"@vuesho/asyncapi\":\n    type: patch\n  \"@vuesho/openapi\":\n    type: patch\n---\n\n### API Playgrounds with Blocked Storage\n\n- The playground, its OAuth form and the server selector work when `localStorage` and `sessionStorage` are blocked. Stored values last until the page reloads.\n"
-    filename: 2026-12-07-95aff8.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/flux\":\n    type: minor\n---\n\n### Animations in CSS\n\n- The layout animates with CSS transitions, without `motion-v`.\n- `NavigationPanel` no longer has an `animate` prop. Style it with `class`.\n- Animations respect `prefers-reduced-motion`.\n- The page fills the layout width.\n"
-    filename: 2026-12-07-f1d6a0.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/linear\":\n    type: minor\n---\n\n### Linear Documents\n\n- `@vuesho/linear` publishes filtered Linear documents, with sub-documents as folders in Linear's order.\n- `page.data.linear` has the slug ID and URL for stable links across renames.\n- Links to published documents lead to their pages. Collapsible sections render as accordions.\n- Uploaded files load from the site, on a server and in a static build.\n- Code blocks use the site's highlighting, with meta like `title=\"app.ts\"`.\n"
-    filename: 2026-12-07-f6c829.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/local-content\":\n    type: patch\n  vuesho:\n    type: patch\n---\n\n### Meta Files in Code\n\n- A `meta.ts` of a folder in brackets validates with an asynchronous schema.\n"
-    filename: 2026-12-07-a41c7e.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/obsidian\":\n    type: patch\n---\n\n### Obsidian Syntax\n\n- A callout without a title, like `> [!note]`, shows its body without an empty title.\n- Callout types with hyphens, like `[!Custom-Question-Type]`, are recognized.\n- A block ID must follow a space or start a line, so `10^-3` stays text.\n- Links to headings with encoded characters, like `#R%26D`, reach `## R&D`.\n- Links find notes and files regardless of case.\n"
-    filename: 2026-12-07-1542af.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: minor\n  \"@vuesho/obsidian\":\n    type: patch\n  \"@vuesho/python\":\n    type: patch\n---\n\n### Code Blocks of Markdown-it Sources\n\n- `highlightCodeBlocks()` from `vuesho/markdown` highlights code blocks of a markdown-it document with the site's code themes.\n- Code blocks in Obsidian notes and Python docstrings keep their info string meta, like `title=\"app.ts\"`, and support notations like `// [!code highlight]`.\n"
-    filename: 2026-12-07-8c41d7.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/openapi\":\n    type: patch\n---\n\n### OpenAPI Parameters and Headings\n\n- Parameters described with `content` instead of `schema` now appear in the parameter list.\n- Operations without an `operationId` have headings in the table of contents and search index.\n"
-    filename: 2026-12-07-01159c.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/openapi\":\n    type: patch\n---\n\n### OpenAPI Request Bodies and Examples\n\n- Request body examples of `false`, `0`, `\"\"` or `null` show in example requests and fill the playground.\n- Response examples with a `null` value are listed.\n- NDJSON bodies send one compact JSON record per line.\n- A JSON body whose example is a string is sent as a JSON string.\n- C# examples keep the declared media type, like `application/merge-patch+json`, without parameters.\n"
-    filename: 2026-12-07-773f39.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/openapi\":\n    type: patch\n---\n\n### Example Requests with Auth\n\n- Example requests show the playground's auth from the server render, instead of waiting for the playground to mount.\n"
-    filename: 2026-12-07-f3d98e.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/orama-cloud\":\n    type: patch\n---\n\n### Orama Cloud `locale` Option\n\n- Deprecated the `locale` option, which never had an effect. Each language has its own index, searched through `params.datasources`.\n- The search dialog no longer passes `locale`.\n"
-    filename: 2026-12-07-c41e9a.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/python\":\n    type: patch\n---\n\n### Python Docstrings\n\n- `Raises`, `Warns`, `Yields` and `Receives` sections render as typed lists.\n- `*args` and `**kwargs` parameters keep their descriptions.\n- Keyword-only parameters after `*args` no longer get an extra `*` or `/`, and positional-only parameters keep their `/`.\n"
-    filename: 2026-12-07-3741e5.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/typescript\":\n    type: patch\n---\n\n### Type Tables\n\n- A `@param` tag without a hyphen, like `@param value The new value`, gives the parameter its description. A hyphen inside the description stays.\n- A property of type `boolean`, optional or not, shows `boolean` as its short type instead of `union`.\n"
-    filename: 2026-12-07-d1f324.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@vuesho/typescript\":\n    type: minor\n---\n\n### JavaScript Tabs as Written\n\n- The JavaScript tab preserves the original formatting: blank lines, quotes and comments stay. A type-only import block no longer ends with `export {};`.\n- A block that `disableTrigger` converts but that can't be converted stays TypeScript instead of failing.\n- An `enum`, a namespace with values or a parameter property in a `ts2js` block fails the build, since it needs types to run. Before, an `enum` compiled to a function.\n"
-    filename: 2026-12-07-f41d92.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Typed `slugs` for One Source\n\n- With one source, like `createSite(notion.source(...), { slugs })`, `slugs` receives the page data with its type, not `never`.\n"
-    filename: 2026-12-07-3a6e4d.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: minor\n---\n\n### Numbered Steps\n\n- With `stepsPlugin()`, a heading that starts with a number, like `## 1. Install`, is a step, shown without its number.\n\n### Heading IDs without Their Syntax\n\n- Heading IDs and search leave out `[step]`, the step number, `[!toc]` and `[toc]`. For example, `## Changelog [!toc]` gets `#changelog` and `### Install [step]` gets `#install`.\n- Links to old anchors like `#install-step` need updating.\n- `<include>` finds a section under such a heading by its new ID.\n"
-    filename: 2026-12-07-3e7f20.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Relative Links with a Query\n\n- A link to a file with a query, like `./install.md?tab=npm#usage`, leads to its page and keeps the query and the hash.\n"
-    filename: 2026-12-07-5c19e2.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Smaller ZBSearch Index\n\n- The `zbsearchPlugin()` index uses less memory and downloads smaller. It needs `zbsearch` 4.0.4 or later.\n"
-    filename: 2026-12-07-7d2e95.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Pages Named with `%`, `?` or `#`\n\n- Pages with `%`, `?` or `#` in their path have them escaped in their URL, like `/c%23`. Sidebar links, content links, `llms.txt` and the build use the escaped form.\n- Route params keep these characters decoded, like `{ slug: \"c#\" }` at `/blog/c%23`.\n- A collection file or custom page with `%`, `?` or `#` in its path fails at startup, since Vite can't load it.\n"
-    filename: 2026-12-07-8f2c41.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Included Sections\n\n- `<include>` of a heading keeps its sub-headings, up to the next heading of the same or a higher level.\n"
-    filename: 2026-12-07-9b0d47.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Search Dialog and Table of Contents\n\n- The search dialog fits inside short windows.\n- Safari highlights matches in table search results.\n- Screen readers skip the table of contents lines.\n"
-    filename: 2026-12-07-c2a8d1.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: minor\n---\n\n### Nearest `staticParams` of Path Params\n\n- Each `[name]` takes its values from the nearest `staticParams`: a page's list replaces its folder's, so a page can add a value.\n- A `meta.ts` of a folder in brackets runs for each value its pages have, including values only a page lists.\n- `staticParams` returned by a `meta.ts` outside a folder in brackets apply to the folders under it.\n- `staticParams` of a shared `meta.$.json` apply to folders in brackets.\n- A language file takes priority over a shared `$` file, and a shared file over the fallback language's file.\n\n### Page Tree\n\n- A folder without a meta file whose only page is `index.md` is a page in the sidebar.\n- Folders without a title sort by their names.\n- `llms-full.txt` lists the pages in the order of the page tree.\n"
-    filename: 2026-12-07-d03b51.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Spacious Layout Scrolls the Window\n\n- The Spacious layout scrolls the window instead of the page panel, so back and forward restore the scroll position.\n- The table of contents and sticky panels of API pages stay below the panel header.\n"
-    filename: 2026-12-07-d2a5f8.md
-    v: 0.0.0
-  - content: "---\npackages:\n  vuesho:\n    type: minor\n---\n\n### Values of Code in Frontmatter and Meta Files\n\n- A `meta.ts` or a page's `frontmatter` export can hold any value, like an icon component.\n- A schema output that isn't JSON or a `Date` fails the build, naming the file and the fix.\n"
-    filename: 2026-12-07-e83b51.md
+  - content: "---\npackages:\n  vuesho:\n    type: patch\n---\n\n### Invalid `markdown` Options\n\n- In a `.vue` file, a `markdown` option that isn't written as a function, like `markdown: \"Text.\"`, fails in `vuesho build` and `vuesho dev`, naming the file, the line and the fix.\n- A `markdown` option that isn't a function when a page renders, like one set to an imported string, fails with an error that names the custom page's file or the component.\n"
+    filename: 2026-12-12-ef6bd9.md
     v: 0.0.0
 core:packages:
   - id: npm:vuesho-monorepo
@@ -102,156 +24,90 @@ core:packages:
     updated: false
   - id: npm:example-basic
     updated: false
-  - changelogIds:
-      - 2026-12-07-4b81c3.md
-      - 2026-12-07-5881e4.md
-      - 2026-12-07-b7f3c4.md
-      - 2026-12-07-e5b0d3.md
-      - 2026-12-07-f7c2e1.md
-    id: npm:@vuesho/ai
-    updated: true
   - id: npm:@vuesho/algolia
-    updated: true
-  - changelogIds:
-      - 2026-12-07-06027b.md
-      - 2026-12-07-2d3420.md
-      - 2026-12-07-32c663.md
-      - 2026-12-07-4b81c3.md
-      - 2026-12-07-57f7c5.md
-      - 2026-12-07-95aff8.md
-    id: npm:@vuesho/api-docs
-    updated: true
-  - changelogIds:
-      - 2026-12-07-2d3420.md
-      - 2026-12-07-32c663.md
-      - 2026-12-07-4b81c3.md
-      - 2026-12-07-57f7c5.md
-      - 2026-12-07-95aff8.md
-    id: npm:@vuesho/asyncapi
-    updated: true
-  - changelogIds:
-      - 2026-12-07-4b81c3.md
-    id: npm:@vuesho/blog
-    updated: true
+    updated: false
+  - id: npm:@vuesho/api-docs
+    updated: false
+  - id: npm:@vuesho/asyncapi
+    updated: false
+  - id: npm:@vuesho/ai
+    updated: false
+  - id: npm:@vuesho/blog
+    updated: false
   - id: npm:@vuesho/changelog
-    updated: true
+    updated: false
   - id: npm:create-vuesho
     updated: true
+  - id: npm:@vuesho/epub
+    updated: false
   - id: npm:create-vuesho-versions
     updated: true
-  - id: npm:@vuesho/epub
-    updated: true
-  - changelogIds:
-      - 2026-12-07-4b81c3.md
-    id: npm:@vuesho/feedback
-    updated: true
-  - changelogIds:
-      - 2026-12-07-f1d6a0.md
-    id: npm:@vuesho/flux
-    updated: true
+  - id: npm:@vuesho/feedback
+    updated: false
+  - id: npm:@vuesho/flux
+    updated: false
   - id: npm:@vuesho/graph-view
-    updated: true
-  - changelogIds:
-      - 2026-12-07-2d3420.md
-      - 2026-12-07-32c663.md
-      - 2026-12-07-4b81c3.md
-      - 2026-12-07-57f7c5.md
-    id: npm:@vuesho/graphql
-    updated: true
-  - changelogIds:
-      - 2026-12-07-f6c829.md
-    id: npm:@vuesho/linear
-    updated: true
-  - changelogIds:
-      - 2026-12-07-a41c7e.md
-    id: npm:@vuesho/local-content
-    updated: true
+    updated: false
+  - id: npm:@vuesho/graphql
+    updated: false
+  - id: npm:@vuesho/linear
+    updated: false
+  - id: npm:@vuesho/local-content
+    updated: false
   - id: npm:@vuesho/local-html
-    updated: true
+    updated: false
   - id: npm:@vuesho/meilisearch
-    updated: true
+    updated: false
   - id: npm:@vuesho/mintlify
-    updated: true
+    updated: false
   - id: npm:@vuesho/mixedbread
-    updated: true
+    updated: false
   - id: npm:@vuesho/notion
-    updated: true
-  - changelogIds:
-      - 2026-12-07-1542af.md
-      - 2026-12-07-8c41d7.md
-    id: npm:@vuesho/obsidian
-    updated: true
-  - changelogIds:
-      - 2026-12-07-01159c.md
-      - 2026-12-07-06027b.md
-      - 2026-12-07-2d3420.md
-      - 2026-12-07-32c663.md
-      - 2026-12-07-4b81c3.md
-      - 2026-12-07-57f7c5.md
-      - 2026-12-07-773f39.md
-      - 2026-12-07-95aff8.md
-      - 2026-12-07-f3d98e.md
-    id: npm:@vuesho/openapi
-    updated: true
-  - changelogIds:
-      - 2026-12-07-c41e9a.md
-    id: npm:@vuesho/orama-cloud
-    updated: true
+    updated: false
+  - id: npm:@vuesho/obsidian
+    updated: false
+  - id: npm:@vuesho/openapi
+    updated: false
+  - id: npm:@vuesho/orama-cloud
+    updated: false
+  - id: npm:@vuesho/python
+    updated: false
   - id: npm:@vuesho/sanity
-    updated: true
-  - changelogIds:
-      - 2026-12-07-3741e5.md
-      - 2026-12-07-8c41d7.md
-    id: npm:@vuesho/python
-    updated: true
+    updated: false
   - id: npm:@vuesho/stf
     updated: false
-  - changelogIds:
-      - 2026-12-07-4b81c3.md
-    id: npm:@vuesho/story
-    updated: true
-  - id: npm:@vuesho/testing
+  - id: npm:@vuesho/story
     updated: false
   - id: npm:@vuesho/twoslash
-    updated: true
-  - changelogIds:
-      - 2026-12-07-d1f324.md
-      - 2026-12-07-f41d92.md
-    id: npm:@vuesho/typescript
-    updated: true
+    updated: false
+  - id: npm:@vuesho/testing
+    updated: false
+  - id: npm:@vuesho/typescript
+    updated: false
   - id: npm:@vuesho/typesense
-    updated: true
+    updated: false
   - changelogIds:
-      - 2026-12-07-3a6e4d.md
-      - 2026-12-07-3e7f20.md
-      - 2026-12-07-4b81c3.md
-      - 2026-12-07-5881e4.md
-      - 2026-12-07-5c19e2.md
-      - 2026-12-07-7d2e95.md
-      - 2026-12-07-8c41d7.md
-      - 2026-12-07-8f2c41.md
-      - 2026-12-07-9b0d47.md
-      - 2026-12-07-a41c7e.md
-      - 2026-12-07-b7f3c4.md
-      - 2026-12-07-c2a8d1.md
-      - 2026-12-07-d03b51.md
-      - 2026-12-07-d2a5f8.md
-      - 2026-12-07-e83b51.md
+      - 2026-12-12-0a0351.md
+      - 2026-12-12-30d513.md
+      - 2026-12-12-34757b.md
+      - 2026-12-12-4203ec.md
+      - 2026-12-12-c0b4b5.md
+      - 2026-12-12-ef6bd9.md
     id: npm:vuesho
     updated: true
 npm:packages:
   - id: npm:vuesho-monorepo
   - id: npm:docs
   - id: npm:example-basic
-  - id: npm:@vuesho/ai
   - id: npm:@vuesho/algolia
   - id: npm:@vuesho/api-docs
   - id: npm:@vuesho/asyncapi
+  - id: npm:@vuesho/ai
   - id: npm:@vuesho/blog
   - id: npm:@vuesho/changelog
   - id: npm:create-vuesho
-  - id: npm:create-vuesho-versions
   - id: npm:@vuesho/epub
+  - id: npm:create-vuesho-versions
   - id: npm:@vuesho/feedback
   - id: npm:@vuesho/flux
   - id: npm:@vuesho/graph-view
@@ -266,12 +122,12 @@ npm:packages:
   - id: npm:@vuesho/obsidian
   - id: npm:@vuesho/openapi
   - id: npm:@vuesho/orama-cloud
-  - id: npm:@vuesho/sanity
   - id: npm:@vuesho/python
+  - id: npm:@vuesho/sanity
   - id: npm:@vuesho/stf
   - id: npm:@vuesho/story
-  - id: npm:@vuesho/testing
   - id: npm:@vuesho/twoslash
+  - id: npm:@vuesho/testing
   - id: npm:@vuesho/typescript
   - id: npm:@vuesho/typesense
   - id: npm:vuesho

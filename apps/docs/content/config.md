@@ -3,7 +3,7 @@ title: Config Reference
 description: Options for vuesho.config.ts.
 ---
 
-[`vuesho.config.ts`](/#config-file) exports a site, created in three calls:
+[`vuesho.config.ts`](/getting-started#config-file) exports a site, created in three calls:
 
 ```ts title="vuesho.config.ts"
 import { createSite, recommendedPreset } from "vuesho/config";

@@ -7,6 +7,7 @@ import { ref } from "vue";
 import VaporBox from "../src/VaporBox.vue";
 
 const count = ref(0);
+const none = null;
 </script>
 
 A Markdown page in Vapor mode.
@@ -18,3 +19,9 @@ A Markdown page in Vapor mode.
 The slot of the box, with a link to [the counter](/counter).
 
 </VaporBox>
+
+<component :is="none">
+
+Nothing renders.
+
+</component>

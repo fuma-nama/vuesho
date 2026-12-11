@@ -8,7 +8,7 @@ import { createStart, type SiteEnv, type Start } from "../site/context";
 import { renderPage } from "./render";
 import nitroOptions from "virtual:vuesho/build/nitro-options";
 import site from "virtual:vuesho/config";
-import { pages, version as pagesVersion } from "virtual:vuesho/pages";
+import { pages, version as pagesVersion, imports as pageImports } from "virtual:vuesho/pages";
 import { built } from "virtual:vuesho/theme";
 import assets from "virtual:vuesho/assets";
 
@@ -37,6 +37,7 @@ interface KeptStart {
   site: typeof site;
   nitroOptions: typeof nitroOptions;
   pagesVersion: string;
+  pageImports: readonly object[];
 }
 
 let currentStart: Start | undefined;
@@ -53,7 +54,9 @@ function getStart(): Start {
     kept &&
     kept.site === site &&
     kept.nitroOptions === nitroOptions &&
-    kept.pagesVersion === pagesVersion
+    kept.pagesVersion === pagesVersion &&
+    kept.pageImports.length === pageImports.length &&
+    kept.pageImports.every((each, i) => each === pageImports[i])
   ) {
     Object.assign(kept.env, options);
     currentStart = kept.start;
@@ -62,7 +65,7 @@ function getStart(): Start {
 
     const env = toSiteEnv(options);
     currentStart = createStart(site, env);
-    data.kept = { start: currentStart, env, site, nitroOptions, pagesVersion };
+    data.kept = { start: currentStart, env, site, nitroOptions, pagesVersion, pageImports };
   }
 
   return currentStart;

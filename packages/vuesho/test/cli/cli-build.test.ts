@@ -32,6 +32,41 @@ test(
 );
 
 test(
+  "`vuesho build` for production keeps the scoped style of a custom page with a Markdown form",
+  { timeout: 120_000 },
+  async () => {
+    const root = await writeProject({
+      "content/index.md": "---\ntitle: Home\n---\n\nHello.\n",
+      "src/pages/about.vue": [
+        "<script setup>",
+        'import { definePage, md } from "vuesho/client";',
+        'definePage({ data: { title: "About" } });',
+        "defineOptions({ markdown: () => md`# About` });",
+        "</script>",
+        '<template><p class="about">About</p></template>',
+        "<style scoped>",
+        ".about { color: red; }",
+        "</style>",
+        "",
+      ].join("\n"),
+    });
+    const env = { ...process.env };
+    delete env.NODE_ENV;
+    const { status, log } = runVuesho(["build", root], { env });
+    expect(status, log).toBe(0);
+
+    const html = readFileSync(path.join(root, ".output/public/about/index.html"), "utf8");
+    const scope = /<p class="about" (data-v-[0-9a-f]+)/.exec(html)?.[1];
+    expect(scope, html).toBeDefined();
+    const css = listFiles(path.join(root, ".output/public/assets"))
+      .filter((file) => file.endsWith(".css"))
+      .map((file) => readFileSync(file, "utf8"))
+      .join("\n");
+    expect(css).toContain(`.about[${scope}]`);
+  },
+);
+
+test(
   "`vuesho prepare` writes the files that editors and the type check read, without a build or a server",
   { timeout: 120_000 },
   async () => {
@@ -405,11 +440,10 @@ export default defineConfig({
       ["takumi-js"],
     );
     build(root);
-    const isWebp = (bytes: Uint8Array) =>
-      new TextDecoder().decode(bytes.subarray(0, 4)) === "RIFF" &&
-      new TextDecoder().decode(bytes.subarray(8, 12)) === "WEBP";
-    expect(isWebp(readFileSync(path.join(root, ".output/public/index.webp")))).toBe(true);
-    expect(existsSync(path.join(root, ".output/public/live.webp"))).toBe(false);
+    const isPng = (bytes: Uint8Array) =>
+      bytes[0] === 0x89 && new TextDecoder().decode(bytes.subarray(1, 4)) === "PNG";
+    expect(isPng(readFileSync(path.join(root, ".output/public/index.png")))).toBe(true);
+    expect(existsSync(path.join(root, ".output/public/live.png"))).toBe(false);
     const server = path.join(root, ".output/server");
     expect(existsSync(path.join(server, "node_modules/@takumi-rs/core/package.json"))).toBe(true);
     expect(
@@ -417,9 +451,9 @@ export default defineConfig({
     ).toEqual([]);
 
     const url = await listen([path.join(server, "index.mjs")]);
-    const response = await fetch(new URL("/live.webp", url));
+    const response = await fetch(new URL("/live.png", url));
     expect(response.status).toBe(200);
-    expect(isWebp(new Uint8Array(await response.arrayBuffer()))).toBe(true);
+    expect(isPng(new Uint8Array(await response.arrayBuffer()))).toBe(true);
   },
 );
 
@@ -452,7 +486,7 @@ export default createSite(docs.toSource())
     build(root, { NITRO_PRESET: "" });
     const info = JSON.parse(readFileSync(path.join(root, ".output/nitro.json"), "utf8"));
     expect(info.preset).toBe("static");
-    expect(existsSync(path.join(root, ".output/public/index.webp"))).toBe(true);
+    expect(existsSync(path.join(root, ".output/public/index.png"))).toBe(true);
     expect(existsSync(path.join(root, ".output/server"))).toBe(false);
     expect(
       listFiles(path.join(root, ".output")).filter((file) => /takumi|\.wasm$/.test(file)),

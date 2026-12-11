@@ -375,14 +375,14 @@ export function createPages({
       return (await renderPage())?.pageData;
     }
 
-    const { form, markdown } = entry.info!;
+    const { loadForm, markdown } = entry.info!;
     async function renderPageMarkdown() {
       const content = await renderPage();
       if (!content) return;
 
       let text: string;
 
-      if (form) {
+      if (loadForm) {
         const props = "props" in content ? content.props : {};
         const runtime = getRuntime(ctx);
         const scope = {
@@ -394,7 +394,7 @@ export function createPages({
           },
         };
 
-        text = await renderPageForm(form, props, scope);
+        text = await renderPageForm(await loadForm(), entry.owner, props, scope);
       } else {
         text = await markdown!({ params, lang: route.lang, request: own });
       }
@@ -406,7 +406,7 @@ export function createPages({
       env,
       loadData,
       loadContent: () => loadRoutePage(entry, env, params, own, true),
-      loadMarkdown: form || markdown ? renderPageMarkdown : undefined,
+      loadMarkdown: loadForm || markdown ? renderPageMarkdown : undefined,
     };
   }
 

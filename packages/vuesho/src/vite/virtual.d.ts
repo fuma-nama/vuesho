@@ -40,6 +40,7 @@ declare module "virtual:vuesho/pages" {
   import type { CustomPageInput } from "../routes/routes";
   export const pages: CustomPageInput[];
   export const version: string;
+  export const imports: readonly object[];
 }
 
 declare module "virtual:vuesho/assets" {

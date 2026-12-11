@@ -381,12 +381,46 @@ test("a custom page whose component has a Markdown form has the Markdown of the 
     {
       file: "src/pages/blog.vue",
       path: "/blog",
-      options: () => ({ data: { title: "Blog" }, props: { posts: ["a", "b"] }, [FORM]: form }),
+      options: () => ({
+        data: { title: "Blog" },
+        props: { posts: ["a", "b"] },
+        [FORM]: async () => form,
+      }),
     },
   ];
   const site = serve(createSite(collection.toSource()).plugins(recommendedPreset()), { pages });
   expect(await (await site("/blog.md")).text()).toBe("# Blog\n\nPosts: a, b at /blog\n");
   expect((await site.build()).paths).toContain("/blog.md");
+});
+
+test("a custom page whose `markdown` isn't a function fails the build, naming its file", async () => {
+  const pages: CustomPageInput[] = [
+    {
+      file: "src/pages/blog.vue",
+      path: "/blog",
+      options: () => ({ data: { title: "Blog" }, [FORM]: async () => "Blog" }),
+    },
+  ];
+  const site = serve(createSite(collection.toSource()).plugins(recommendedPreset()), { pages });
+  await expect(site.build()).rejects.toThrow(
+    'The custom page "src/pages/blog.vue" has a `markdown` option that isn\'t a function',
+  );
+});
+
+test("an error inside the Markdown form of a custom page fails the build, naming the page", async () => {
+  const valued = ({ component }: MarkdownContext) =>
+    component({ name: "Valued", markdown: "Text." } as never);
+  const pages: CustomPageInput[] = [
+    {
+      file: "src/pages/blog.vue",
+      path: "/blog",
+      options: () => ({ data: { title: "Blog" }, [FORM]: async () => valued }),
+    },
+  ];
+  const site = serve(createSite(collection.toSource()).plugins(recommendedPreset()), { pages });
+  await expect(site.build()).rejects.toThrow(
+    'The custom page "src/pages/blog.vue" has a Markdown form that fails for "/blog": The component <Valued> has a `markdown` option that isn\'t a function',
+  );
 });
 
 test("a Markdown form reads the request of its page and the data routes of the site, with the request for one that renders on demand", async () => {
@@ -401,7 +435,7 @@ test("a Markdown form reads the request of its page and the data routes of the s
     {
       file: "src/pages/data.vue",
       path: "/data",
-      options: () => ({ data: { title: "Data" }, render: "dynamic", [FORM]: form }),
+      options: () => ({ data: { title: "Data" }, render: "dynamic", [FORM]: async () => form }),
     },
   ];
   const site = serve(

@@ -195,6 +195,10 @@ export function appPlugins(state: State): Plugin[] {
     // The options of a custom page are a module of its `.vue` file, which only `exclude` keeps from the plugin.
     include: [/\.vue$/],
     exclude: [new RegExp(`[?&]${PAGE_QUERY}\\b`)],
+    // In production, `@vitejs/plugin-vue` hashes the source of a component into the scope of its styles, but the
+    // server and the browser compile different sources of one, like one with a Markdown form, so the scope comes
+    // from its path alone, as for a Markdown page.
+    features: { componentIdGenerator: "filepath" },
   };
 
   return [vue(mergeLayers<VueOptions>([own, state.options.vue], { joinLists: true })), app];

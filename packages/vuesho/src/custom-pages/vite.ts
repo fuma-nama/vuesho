@@ -62,6 +62,7 @@ export async function listScannedPages({ root, pagesDir }: Project): Promise<str
 }
 
 export function customPagesPlugin({ getProject: use }: State): Plugin {
+  let dev = false;
   const loaded = new Map<string, string>();
   const compiled = new Map<
     string,
@@ -71,7 +72,7 @@ export function customPagesPlugin({ getProject: use }: State): Plugin {
     const known = compiled.get(file);
     if (known?.source === source) return known.out;
 
-    const out = generatePageOptionsModule(source, file);
+    const out = generatePageOptionsModule(source, file, { dev });
     compiled.set(file, { source, out });
     return out;
   };
@@ -84,6 +85,9 @@ export function customPagesPlugin({ getProject: use }: State): Plugin {
   return {
     name: "vuesho:pages",
     enforce: "pre",
+    configResolved(config) {
+      dev = config.command === "serve";
+    },
     async hotUpdate({ type, file, modules, read }) {
       const graph = this.environment.moduleGraph;
 
@@ -166,7 +170,7 @@ export function customPagesPlugin({ getProject: use }: State): Plugin {
         const list: string[] = [];
 
         for (const [i, page] of pages.entries()) {
-          code += `import options${i} from ${JSON.stringify(`${page.file}?${PAGE_QUERY}`)};\n`;
+          code += `import options${i}, { imports as imports${i} } from ${JSON.stringify(`${page.file}?${PAGE_QUERY}`)};\n`;
 
           // By its real path, as Vite names the module: `pagesDir` is kept as the root has it, since `isPage()`
           // compares it with the paths of the watcher, which can go through a link.
@@ -182,7 +186,8 @@ export function customPagesPlugin({ getProject: use }: State): Plugin {
         }
 
         const version = JSON.stringify(hash.digest("hex").slice(0, 16));
-        return `${code}export const pages = [\n${list.join(",\n")}\n];\nexport const version = ${version};\n`;
+        const imports = pages.map((_, i) => `...imports${i}`).join(", ");
+        return `${code}export const pages = [\n${list.join(",\n")}\n];\nexport const version = ${version};\nexport const imports = [${imports}];\n`;
       },
     },
     transform: {

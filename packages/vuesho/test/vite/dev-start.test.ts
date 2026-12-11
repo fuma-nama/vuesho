@@ -29,9 +29,34 @@ export default defineTheme({
 });
 `;
 
+const about = (text: string) => `<script setup lang="ts">
+import { definePage, md } from "vuesho/client";
+import { count, title } from "../about";
+import Hero from "../Hero.vue";
+
+definePage({ data: { title }, props: () => ({ total: count() }) });
+defineProps<{ total: number }>();
+defineOptions({ markdown: ({ component }) => md\`${text}\\n\\n\${component(Hero)}\` });
+</script>
+
+<template><p>${text} {{ total }}</p></template>
+`;
+
+const aboutValues = (title: string, count: number) =>
+  `export const title = ${JSON.stringify(title)};\nexport const count = () => ${count};\n`;
+
+const hero = (text: string) => `<script setup lang="ts">
+import { md } from "vuesho/client";
+
+defineOptions({ markdown: () => md\`## ${text}\` });
+</script>
+
+<template><h2>Hero</h2></template>
+`;
+
 const files: Record<string, string> = {
   "vuesho.config.ts": `import { appendFileSync } from "node:fs";
-import { createSite } from "vuesho/config";
+import { createSite, llmsPlugin } from "vuesho/config";
 import { defineDocs } from "vuesho/content";
 import { name } from "./src/name";
 
@@ -40,7 +65,7 @@ const docs = defineDocs();
 const log = (line) => appendFileSync(new URL("./starts.log", import.meta.url), \`\${line}\\n\`);
 
 export default createSite(docs.toSource())
-  .plugins({
+  .plugins(llmsPlugin(), {
     name: "probe",
     init() {
       const id = Math.random().toString(36).slice(2, 8);
@@ -68,7 +93,9 @@ const label = inject("probe:label");
 
 <template><slot :text="label" /></template>
 `,
-  "src/pages/about.vue": "<template><p>About</p></template>\n",
+  "src/pages/about.vue": about("About"),
+  "src/about.ts": aboutValues("About us", 1),
+  "src/Hero.vue": hero("First hero"),
   "content/index.md":
     '---\ntitle: Home\n---\n\n<Label v-slot="{ text }">\n\nLabel: {{ text }}\n\n</Label>\n',
 };
@@ -138,7 +165,7 @@ test("an edit of the config aborts the runtime of the site, and the new start se
   expect(running).not.toContain(before);
 });
 
-test("a custom page added starts the site again, and an edit of a page's template keeps the start", async () => {
+test("a custom page added starts the site again, and an edit of a page keeps the start", async () => {
   const [before] = listRunning();
   save("src/pages/added.vue", "<template><p>Added</p></template>\n");
   await untilServed("/added", "<p>Added</p>");
@@ -147,9 +174,30 @@ test("a custom page added starts the site again, and an edit of a page's templat
   expect(after).not.toBe(before);
 
   const log = readLog();
-  save("src/pages/about.vue", "<template><p>Edited</p></template>\n");
-  await untilServed("/about", "<p>Edited</p>");
+  save("src/pages/about.vue", about("Edited"));
+  await untilServed("/about", "<p>Edited 1</p>");
+  await untilServed("/about.md", "Edited\n\n## First hero");
   expect(readLog()).toEqual(log);
+});
+
+test("an edit of a component's Markdown form keeps the start, and the Markdown version of a page shows it", async () => {
+  const log = readLog();
+
+  save("src/Hero.vue", hero("Second hero"));
+  await untilServed("/about.md", "## Second hero");
+  expect(readLog()).toEqual(log);
+});
+
+test("an edit of a module that a page's options import starts the site again", async () => {
+  await untilServed("/about", "<title>About us");
+  const [before] = listRunning();
+
+  save("src/about.ts", aboutValues("About Acme", 2));
+  await untilServed("/about", "<title>About Acme");
+  await untilServed("/about", "<p>Edited 2</p>");
+  const running = listRunning();
+  expect(running).toHaveLength(1);
+  expect(running).not.toContain(before);
 });
 
 test("closing the dev server aborts the runtime of the site", async () => {

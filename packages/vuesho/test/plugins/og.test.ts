@@ -132,15 +132,14 @@ function serveImages(
   return serve(app as Site, { theme: themeOf(), ...options });
 }
 
-const isWebp = (bytes: Uint8Array) =>
-  new TextDecoder().decode(bytes.subarray(0, 4)) === "RIFF" &&
-  new TextDecoder().decode(bytes.subarray(8, 12)) === "WEBP";
+const isPng = (bytes: Uint8Array) =>
+  bytes[0] === 0x89 && new TextDecoder().decode(bytes.subarray(1, 4)) === "PNG";
 
 async function imageAt(get: (path: string) => Promise<Response>, path: string) {
   const response = await get(path);
   expect(response.status, path).toBe(200);
-  expect(response.headers.get("Content-Type")).toBe("image/webp");
-  expect(isWebp(new Uint8Array(await response.clone().arrayBuffer()))).toBe(true);
+  expect(response.headers.get("Content-Type")).toBe("image/png");
+  expect(isPng(new Uint8Array(await response.clone().arrayBuffer()))).toBe(true);
   return response;
 }
 
@@ -152,19 +151,19 @@ async function ogImageOf(get: (path: string) => Promise<Response>, path: string)
 test("a static output has the image of each page, and none for a fallback, not found or filtered page", async () => {
   const get = serveImages({ files }, { i18n: ja, static: true });
   const built = await get.build();
-  const images = [...built.files.keys()].filter((file) => file.endsWith(".webp")).sort();
+  const images = [...built.files.keys()].filter((file) => file.endsWith(".png")).sort();
   expect(images).toEqual([
-    "/docs/only-en.webp",
-    "/docs/x.webp",
-    "/index.webp",
-    "/ja.webp",
-    "/ja/docs/x.webp",
+    "/docs/only-en.png",
+    "/docs/x.png",
+    "/index.png",
+    "/ja.png",
+    "/ja/docs/x.png",
   ]);
-  for (const file of images) expect(isWebp(built.files.get(file) as Uint8Array), file).toBe(true);
-  expect(await ogImageOf(get, "/")).toBe("https://example.com/index.webp");
-  expect(await ogImageOf(get, "/ja")).toBe("https://example.com/ja.webp");
-  expect(await ogImageOf(get, "/ja/docs/x")).toBe("https://example.com/ja/docs/x.webp");
-  expect(await ogImageOf(get, "/ja/docs/only-en")).toBe("https://example.com/docs/only-en.webp");
+  for (const file of images) expect(isPng(built.files.get(file) as Uint8Array), file).toBe(true);
+  expect(await ogImageOf(get, "/")).toBe("https://example.com/index.png");
+  expect(await ogImageOf(get, "/ja")).toBe("https://example.com/ja.png");
+  expect(await ogImageOf(get, "/ja/docs/x")).toBe("https://example.com/ja/docs/x.png");
+  expect(await ogImageOf(get, "/ja/docs/only-en")).toBe("https://example.com/docs/only-en.png");
   expect(await ogImageOf(get, "/docs/hidden")).toBeUndefined();
   const data = (await (await get(toPageDataPath("/docs/x"))).json()) as PageContent;
   expect(data.head).toEqual(
@@ -184,17 +183,15 @@ test("a server answers the image of a page only, and the image of a page rendere
     middleware: { handle: (_, next, { page }) => (pages.push(page), next()) },
   };
   const get = serveImages({ files: () => files, staleTime: 5000 }, { i18n: ja, plugins: [guard] });
-  const response = await imageAt(get, "/docs/x.webp");
+  const response = await imageAt(get, "/docs/x.png");
   expect(response.headers.get("Cache-Control")).toBe("public, s-maxage=5");
   expect(pages).toEqual(["/docs/x"]);
-  await imageAt(get, "/ja/docs/x.webp");
-  await imageAt(get, "/ja.webp");
-  expect((await get("/missing.webp")).status).toBe(404);
-  expect((await get("/docs/hidden.webp")).status).toBe(404);
-  expect((await get("/ja/docs/only-en.webp")).status).toBe(404);
-  expect([...(await get.build()).files.keys()].filter((file) => file.endsWith(".webp"))).toEqual(
-    [],
-  );
+  await imageAt(get, "/ja/docs/x.png");
+  await imageAt(get, "/ja.png");
+  expect((await get("/missing.png")).status).toBe(404);
+  expect((await get("/docs/hidden.png")).status).toBe(404);
+  expect((await get("/ja/docs/only-en.png")).status).toBe(404);
+  expect([...(await get.build()).files.keys()].filter((file) => file.endsWith(".png"))).toEqual([]);
 });
 
 test("a static source has a file of each image, and a dynamic one an image on demand at the same form of URL", async () => {
@@ -203,24 +200,22 @@ test("a static source has a file of each image, and a dynamic one an image on de
     live: { files: () => [page("live/b.md", "B")] },
   });
   const built = await get.build();
-  expect([...built.files.keys()].filter((file) => file.endsWith(".webp"))).toEqual([
-    "/docs/a.webp",
-  ]);
-  expect(await ogImageOf(get, "/live/b")).toBe("https://example.com/live/b.webp");
-  await imageAt(get, "/live/b.webp");
-  await imageAt(get, "/docs/a.webp");
+  expect([...built.files.keys()].filter((file) => file.endsWith(".png"))).toEqual(["/docs/a.png"]);
+  expect(await ogImageOf(get, "/live/b")).toBe("https://example.com/live/b.png");
+  await imageAt(get, "/live/b.png");
+  await imageAt(get, "/docs/a.png");
 });
 
 test("the image of a page has the base path in its head, not in the files of the build", async () => {
   const get = serveImages({ files: files.slice(0, 1) }, { base: "/docs/" });
   const built = await get.build();
-  expect([...built.files.keys()].filter((file) => file.endsWith(".webp"))).toEqual(["/index.webp"]);
+  expect([...built.files.keys()].filter((file) => file.endsWith(".png"))).toEqual(["/index.png"]);
   const content = (await (await get(`/docs${toPageDataPath("/")}`)).json()) as PageContent;
   expect(content.head).toContainEqual({
     tag: "meta",
-    attrs: { property: "og:image", content: "https://example.com/docs/index.webp" },
+    attrs: { property: "og:image", content: "https://example.com/docs/index.png" },
   });
-  await imageAt(get, "/docs/index.webp");
+  await imageAt(get, "/docs/index.png");
 });
 
 test("a custom page has the default image, renders on demand with its route, and a page left out has the tags of the site", async () => {
@@ -252,20 +247,20 @@ test("a custom page has the default image, renders on demand with its route, and
     },
   );
   const built = await get.build();
-  expect([...built.files.keys()].filter((file) => file.endsWith(".webp")).sort()).toEqual([
-    "/about.webp",
-    "/index.webp",
+  expect([...built.files.keys()].filter((file) => file.endsWith(".png")).sort()).toEqual([
+    "/about.png",
+    "/index.png",
   ]);
   expect(await ogImageOf(get, "/pricing")).toBe("https://example.com/banner.png");
-  expect((await get("/pricing.webp")).status).toBe(404);
-  expect(await ogImageOf(get, "/live/42")).toBe("https://example.com/live/42.webp");
-  await imageAt(get, "/live/42.webp");
+  expect((await get("/pricing.png")).status).toBe(404);
+  expect(await ogImageOf(get, "/live/42")).toBe("https://example.com/live/42.png");
+  await imageAt(get, "/live/42.png");
 });
 
 test("the template of the site wins over the plugin's, and receives the page and the site in its language", async () => {
   rendered.length = 0;
   const get = serveImages({ files }, { i18n: ja, theme: themeOf(SiteTemplate) });
-  await imageAt(get, "/ja/docs/x.webp");
+  await imageAt(get, "/ja/docs/x.png");
   expect(rendered).toHaveLength(1);
   expect(rendered[0]!.page.url).toBe("/ja/docs/x");
   expect(rendered[0]!.title).toBe("エックス");
@@ -311,30 +306,30 @@ test("an image in Japanese draws with Noto Sans JP from Google Fonts without `fo
     return new Response(null, { status: 503 });
   });
   const get = serveImages({ files }, { i18n: ja, images: { options: {} } });
-  await imageAt(get, "/docs/x.webp");
+  await imageAt(get, "/docs/x.png");
   expect(requests).toEqual([]);
 
-  await expect(get("/ja/docs/x.webp")).rejects.toThrow(
+  await expect(get("/ja/docs/x.png")).rejects.toThrow(
     'The Open Graph images in "ja" need the font "Noto Sans JP", which failed to download from Google Fonts',
   );
   expect(requests[0]).toContain("family=Noto+Sans+JP");
   fetch.mockRestore();
 });
 
-test('`format: "png"` draws PNG images, at `<page>.png`', async () => {
+test('`format: "webp"` draws WebP images, at `<page>.webp`', async () => {
   const app = createSite({ files: files.slice(0, 1) })
-    .plugins(ogImagePlugin({ format: "png" }))
+    .plugins(ogImagePlugin({ format: "webp" }))
     .config({ site: { name: "Docs", baseUrl: "https://example.com" } });
   const get = serve(app as Site, { theme: themeOf() });
   expect(
     [...(await get.build()).files.keys()].filter((file) => /\.(png|webp)$/.test(file)),
-  ).toEqual(["/index.png"]);
-  expect(await ogImageOf(get, "/")).toBe("https://example.com/index.png");
-  const response = await get("/index.png");
-  expect(response.headers.get("Content-Type")).toBe("image/png");
-  expect([...new Uint8Array(await response.arrayBuffer()).subarray(1, 4)]).toEqual([
-    0x50, 0x4e, 0x47,
-  ]);
+  ).toEqual(["/index.webp"]);
+  expect(await ogImageOf(get, "/")).toBe("https://example.com/index.webp");
+  const response = await get("/index.webp");
+  expect(response.headers.get("Content-Type")).toBe("image/webp");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  expect(new TextDecoder().decode(bytes.subarray(0, 4))).toBe("RIFF");
+  expect(new TextDecoder().decode(bytes.subarray(8, 12))).toBe("WEBP");
 });
 
 test("`ogImage` gives the texts the plugin draws, from the frontmatter or a plugin of the site", async () => {
@@ -362,20 +357,20 @@ test("`ogImage` gives the texts the plugin draws, from the frontmatter or a plug
 
   const install = await ofPage("/install");
   expect(install.pageData.ogImage).toEqual(texts);
-  expect(await ogImageOf(get, "/install")).toBe("https://example.com/install.webp");
+  expect(await ogImageOf(get, "/install")).toBe("https://example.com/install.png");
   expect(alt(install)).toBe("Install Acme");
   rendered.length = 0;
-  await imageAt(get, "/install.webp");
+  await imageAt(get, "/install.png");
   expect(rendered[0]).toMatchObject({ title: "Install Acme", description: "In a minute" });
 
   const client = await ofPage("/reference/client");
   expect(client.pageData.ogImage).toEqual({ title: "API: Client" });
   expect(await ogImageOf(get, "/reference/client")).toBe(
-    "https://example.com/reference/client.webp",
+    "https://example.com/reference/client.png",
   );
   expect(alt(client)).toBe("API: Client");
   rendered.length = 0;
-  await imageAt(get, "/reference/client.webp");
+  await imageAt(get, "/reference/client.png");
   expect(rendered[0]!.title).toBe("API: Client");
 });
 

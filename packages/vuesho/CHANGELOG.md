@@ -1,3 +1,44 @@
+## vuesho@0.3.2
+
+### Errors in Markdown Forms
+
+- An error from `markdown` in a custom page's `defineOptions()` names the page's file and URL.
+- When a Markdown form fails because of another Vuesho error, the message keeps that error's file, line and error code.
+
+### Components with Two Markdown Forms
+
+- A component with two Markdown forms, like `markdown` in both `defineOptions()` and `export default`, fails when the site starts or builds, naming the file and the fix.
+
+### Custom Pages in `vuesho dev`
+
+- Editing `markdown` in `defineOptions()` of a custom page, or of a component whose Markdown the page includes with `component()`, updates the page's Markdown version without a restart.
+- Editing what a custom page imports for `definePage()`, like its title or a function that `props`, `data` or `staticParams` call, updates the page without a restart.
+
+### Scoped Styles
+
+- Components with a Markdown form or in Vapor mode, including custom pages, keep their scoped styles in a production build.
+
+### Dynamic Components in Markdown Pages
+
+- `<component :is="open ? Panel : null">` renders nothing while `open` is false, even with content inside, instead of failing the page, its Markdown version or the search index.
+- `<component :is />`, short for `:is="is"`, renders the component that `is` names in the page's Markdown version and the search index, where both failed.
+- A `<component>` without `is` fails in `vuesho build` and `vuesho dev`, naming the file, the line and the fix.
+
+### Invalid `markdown` Options
+
+- In a `.vue` file, a `markdown` option that isn't written as a function, like `markdown: "Text."`, fails in `vuesho build` and `vuesho dev`, naming the file, the line and the fix.
+- A `markdown` option that isn't a function when a page renders, like one set to an imported string, fails with an error that names the custom page's file or the component.
+
+## vuesho@0.3.1
+
+### Open Graph Images
+
+- `ogImagePlugin()` writes PNG images by default, at URLs like `/guide/install.png`, which builds a site with many images faster. Pass `format: "webp"` for the smaller WebP files.
+
+### Build Speed
+
+- Sites with thousands of pages build faster.
+
 ## vuesho@0.3.0
 
 ### Typed `slugs` for One Source

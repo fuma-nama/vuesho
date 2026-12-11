@@ -2,7 +2,7 @@
 import { mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, onTestFinished, test, vi } from "vitest";
 import { createSSRApp, defineComponent, h, nextTick, ref, renderSlot, type Component } from "vue";
 import { renderToString } from "vue/server-renderer";
 import type { ContentPage } from "vuesho/client";
@@ -299,6 +299,50 @@ test("a native tag keeps the rules of Vue's compiler in the browser, like `v-mod
   select.dispatchEvent(new Event("change"));
   await nextTick();
   expect(root.querySelector("p")!.textContent).toContain(" a");
+});
+
+test("a `<component>` keeps the rules of Vue in the browser, like `<KeepAlive>` and a `ref`, and renders nothing when its `is` is no component", async () => {
+  const page = [
+    "<script setup>",
+    'import { defineComponent, h, onMounted, ref, shallowRef } from "vue";',
+    "const mounts = [];",
+    'const A = defineComponent({ setup: () => (onMounted(() => mounts.push("A")), () => h("b", "A")) });',
+    'const B = defineComponent({ setup: () => (onMounted(() => mounts.push("B")), () => h("b", "B")) });',
+    'const C = defineComponent({ setup: (_, { expose }) => (expose({ label: "C" }), () => h("b", "C")) });',
+    "const view = shallowRef(A);",
+    "const el = ref();",
+    "const none = null;",
+    "globalThis.vueshoComponentProbe = { mounts, view, B, A, el };",
+    "</script>",
+    "",
+    '<KeepAlive :max="2"><component :is="view" /></KeepAlive> <component :is="C" ref="el" />',
+    "",
+    '<component :is="none">',
+    "",
+    "Hidden.",
+    "",
+    "</component>",
+    "",
+  ].join("\n");
+  onTestFinished(
+    () => void delete (globalThis as { vueshoComponentProbe?: unknown }).vueshoComponentProbe,
+  );
+  const root = document.createElement("div");
+  root.innerHTML = await renderToString(createSSRApp(await component(true, page)));
+  expect(root.innerHTML).not.toContain("Hidden");
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  createSSRApp(await component(false, page)).mount(root);
+  expect([...warn.mock.calls, ...error.mock.calls]).toEqual([]);
+  const probe = (globalThis as { vueshoComponentProbe?: any }).vueshoComponentProbe;
+
+  for (const view of [null, probe.B, probe.A]) {
+    probe.view.value = view;
+    await nextTick();
+  }
+  expect(probe.mounts).toEqual(["A", "B"]);
+  expect(probe.el.value.label).toBe("C");
+  expect(root.innerHTML).not.toContain("Hidden");
 });
 
 test("with `trailingSlash`, the app requests a data route and asks about a path at the URLs the document preloads and the server answers", async () => {

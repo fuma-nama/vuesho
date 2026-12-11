@@ -787,6 +787,12 @@ describe("the syntax of a page", () => {
     });
   });
 
+  test("a `<component>` without `is` is a problem at its line", async () => {
+    expect(await buildPage({ source: "Text.\n\n<component>x</component>\n" })).toEqual({
+      problems: ["E-COMPONENT-IS@3:1"],
+    });
+  });
+
   test("`<component is>` renders the component it names", async () => {
     const page: PageCase = { source: '<component is="Badge" text="x" />\n\n' };
     const expected = {

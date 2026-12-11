@@ -113,7 +113,6 @@ export async function startDev(
 ) {
   const server = await createServer({
     ...createConfig(root, options, plugins),
-    appType: listen ? "spa" : "custom",
     ...(!listen && { server: { middlewareMode: true, hmr: false, ws: false, watch: null } }),
   });
   if (listen) await server.listen();

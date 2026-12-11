@@ -143,18 +143,27 @@ const kept = (id: string) =>
 
 const documentMark = () => page.evaluate<number>("window.__document");
 
-test("the server renders a Vapor custom page, a Vapor Markdown page and the Vapor slots of the theme", async () => {
+test("the server renders a Vapor custom page with its scoped style, a Vapor Markdown page and the Vapor slots of the theme", async () => {
   const counter = await (await fetch(`${origin}/counter`)).text();
   expect(counter).toContain("<title>Counter");
-  expect(counter).toContain('<p id="greeting">Hello from the server</p>');
+  expect(counter).toMatch(/<p id="greeting"[^>]*>Hello from the server<\/p>/);
   expect(counter).toMatch(/<button id="page-button"[^>]*>Clicked 0 times<\/button>/);
-  expect(counter).toMatch(/<p id="box-text">The slot of the box, 0 bumps<\/p>/);
+  expect(counter).toMatch(/<p id="box-text"[^>]*>The slot of the box, 0 bumps<\/p>/);
   expect(counter).toMatch(/<span id="banner-text">Banner on \/counter: 0 clicks<\/span>/);
+  const scope = /<h1 class="vapor-title" (data-v-[0-9a-f]+)/.exec(counter)?.[1];
+  expect(scope, counter).toBeDefined();
+  const assets = path.join(root!, ".output/public/assets");
+  const css = readdirSync(assets)
+    .filter((file) => file.endsWith(".css"))
+    .map((file) => readFileSync(path.join(assets, file), "utf8"))
+    .join("\n");
+  expect(css).toContain(`.vapor-title[${scope}]`);
 
   const markdown = await (await fetch(`${origin}/vapor`)).text();
   expect(markdown).toContain("<title>Vapor Markdown");
   expect(markdown).toMatch(/<button id="md-button"[^>]*>Clicked 0 times<\/button>/);
   expect(markdown).toContain("A box in Markdown");
+  expect(markdown).not.toContain("Nothing renders.");
   expect(markdown).toMatch(/<span id="banner-text">Banner on \/vapor: 0 clicks<\/span>/);
   expect(markdown).toMatch(/<a id="vapor-nav-title" href="\/" class="[^"]+">Vapor site<\/a>/);
 });

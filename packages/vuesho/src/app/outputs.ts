@@ -79,8 +79,8 @@ export const MdComponent = /* @__PURE__ */ defineComponent({
   name: "MdComponent",
   inheritAttrs: false,
   props: {
-    /** The component, or the tag of an element, which `<component is>` can name. */
-    _md: { type: null as unknown as PropType<Component | string>, required: true },
+    /** The component, or the tag of an element, which `<component is>` can name; without one, it renders nothing. */
+    _md: { type: null as unknown as PropType<Component | string | null> },
     _r: Object,
     _path: Boolean,
     /** The tag of the component as the page writes it. */
@@ -109,7 +109,7 @@ export const MdComponent = /* @__PURE__ */ defineComponent({
     }
 
     const declared =
-      typeof props._md === "string" ? undefined : (props._md as ComponentOptions).props;
+      typeof props._md === "string" ? undefined : (props._md as ComponentOptions | null)?.props;
 
     let PropsRecorder: Component | undefined;
     if (props._r && !props._include && declared) {
@@ -123,6 +123,7 @@ export const MdComponent = /* @__PURE__ */ defineComponent({
     }
 
     return () => {
+      if (!props._md) return null;
       if (!props._r && !props._path) return h(props._md, attrs, slots);
 
       const recordedProps = PropsRecorder && h(PropsRecorder, attrs);
