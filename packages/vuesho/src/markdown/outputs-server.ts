@@ -3,7 +3,7 @@ import { tableRowToStructuredData } from "fumadocs-core/search";
 import { Comment, Fragment, Text, Teleport, type Component, type VNode } from "vue";
 import { MdComponent, getRecord, type Recorded } from "../app/outputs";
 import type { Context, Runtime } from "../site/context";
-import { getErrorMessage, VueshoError } from "../site/error";
+import { getErrorDetail, VueshoError } from "../site/error";
 import type {
   Awaitable,
   PageLink,
@@ -175,8 +175,16 @@ export async function renderPageForm(
   props: Record<string, unknown>,
   scope: OutputScope,
 ) {
-  const written = await checkForm(form, owner)(createFormContext(scope, "markdown", props, {}));
-  return String(written ?? "");
+  const checked = checkForm(form, owner);
+
+  try {
+    return String((await checked(createFormContext(scope, "markdown", props, {}))) ?? "");
+  } catch (error) {
+    throw new VueshoError(
+      `${owner} has a Markdown form that fails for "${scope.page?.url ?? ""}": ${getErrorDetail(error)}`,
+      { cause: error },
+    );
+  }
 }
 
 type Child = VNode | string | number | boolean | null | undefined;
@@ -198,6 +206,9 @@ type ComponentVNode = VNode & { props: Record<string, any> };
 
 const isComponent = (node: Child): node is ComponentVNode =>
   typeof node === "object" && node !== null && node.type === MdComponent;
+
+const rendersNothing = (node: VNode) =>
+  node.type === Comment || (isComponent(node) && !node.props._md);
 
 interface Parts {
   record?: Recorded;
@@ -252,7 +263,7 @@ const HEADING = /^h([1-6])$/;
 
 function collectHeadings(nodes: readonly Child[], out: RenderedHeading[] = []) {
   for (const node of nodes) {
-    if (typeof node !== "object" || node === null) continue;
+    if (typeof node !== "object" || node === null || rendersNothing(node)) continue;
 
     if (isComponent(node)) {
       const { record } = getParts(node);
@@ -305,6 +316,8 @@ function toTitleNodes(nodes: readonly Child[]): TOCTitleNode[] {
   for (const node of nodes) {
     if (typeof node !== "object" || node === null) {
       if (node != null && typeof node !== "boolean") push(String(node));
+    } else if (rendersNothing(node)) {
+      continue;
     } else if (isComponent(node)) {
       const props: Record<string, string> = {};
 
@@ -319,7 +332,7 @@ function toTitleNodes(nodes: readonly Child[]): TOCTitleNode[] {
         props,
         children: toTitleNodes(collectInner(getParts(node))),
       });
-    } else if (node.type !== Comment && node.type !== "vuesho-slug") {
+    } else if (node.type !== "vuesho-slug") {
       const type = typeof node.type === "string" ? FORMATTING[node.type] : undefined;
       if (type) push({ type, children: toTitleNodes(listChildren(node)) });
       else if (node.type !== "img") {
@@ -460,7 +473,7 @@ class Writer {
     const found: { vnode: ComponentVNode; markdown: unknown }[] = [];
     const visit = (each: readonly Child[]) => {
       for (const node of each) {
-        if (typeof node !== "object" || node === null) continue;
+        if (typeof node !== "object" || node === null || rendersNothing(node)) continue;
 
         if (!isComponent(node)) {
           visit(typeof node.type === "string" ? listChildren(node) : readBuiltInContent(node));
@@ -515,7 +528,7 @@ class Writer {
           this.forms.set(vnode, String((await form(context)) ?? "").trim());
         } catch (error) {
           throw new VueshoError(
-            `The Markdown form of <${name}> fails for "${this.scope.page?.url ?? ""}": ${getErrorMessage(error)}`,
+            `The Markdown form of <${name}> fails for "${this.scope.page?.url ?? ""}": ${getErrorDetail(error)}`,
             { cause: error },
           );
         }
@@ -534,7 +547,7 @@ class Writer {
     if (typeof node !== "object" || node === null) {
       return node == null || typeof node === "boolean" ? "" : this.writeText(String(node), state);
     }
-    if (node.type === Comment) return "";
+    if (rendersNothing(node)) return "";
 
     if (node.type === Text) {
       const text = String(node.children ?? "");
@@ -784,7 +797,7 @@ class Writer {
         continue;
       }
 
-      if (node.type === Comment) continue;
+      if (rendersNothing(node)) continue;
 
       if (node.type === Fragment || node.type === Teleport) {
         flush();
@@ -806,6 +819,7 @@ class Writer {
               (each) =>
                 typeof each === "object" &&
                 each !== null &&
+                !rendersNothing(each) &&
                 (isComponent(each) ||
                   (typeof each.type === "string" &&
                     !INLINE_TAGS.has(each.type) &&

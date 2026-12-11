@@ -132,6 +132,48 @@ describe("the outputs of a page match what it renders", () => {
     }
   });
 
+  test("a `<component>` whose `is` is no component renders nothing, with or without content", async () => {
+    const [page] = await consistent({
+      source: [
+        "<script setup>",
+        "const none = null;",
+        "</script>",
+        "",
+        '<component :is="none" />',
+        "",
+        '<component :is="missing">',
+        "",
+        "## Hidden",
+        "",
+        "</component>",
+        "",
+        '<component :is="none">',
+        "",
+        "Hidden text.",
+        "",
+        "</component>",
+        "",
+        'Text <component :is="none">hidden</component>here.',
+        "",
+        '<Callout>A <component :is="none" />b</Callout>',
+        "",
+      ].join("\n"),
+    });
+    expect(page!.html).not.toContain("idden");
+    expect(page!.markdown).not.toContain("idden");
+    expect(page!.markdown).toContain("Text here.");
+    expect(page!.structuredData.contents.map(({ content }) => content)).toContain(
+      "<Callout>A b</Callout>",
+    );
+  });
+
+  test('`<component :is>` without a value is Vue\'s shorthand for `:is="is"`', async () => {
+    const [page] = await consistent({
+      source: `<script setup>\nimport { Flag as is } from ${JSON.stringify(components)};\n</script>\n\n<component :is open />\n`,
+    });
+    expect(page!.markdown).toBe("open=true label=undefined\n");
+  });
+
   test("a component without slots or a form is its tag with the props the page gives it, as Fumadocs writes a component without a form", async () => {
     const source = [
       "<script setup>",

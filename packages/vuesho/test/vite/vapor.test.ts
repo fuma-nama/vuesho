@@ -163,6 +163,7 @@ test("the server renders a Vapor custom page with its scoped style, a Vapor Mark
   expect(markdown).toContain("<title>Vapor Markdown");
   expect(markdown).toMatch(/<button id="md-button"[^>]*>Clicked 0 times<\/button>/);
   expect(markdown).toContain("A box in Markdown");
+  expect(markdown).not.toContain("Nothing renders.");
   expect(markdown).toMatch(/<span id="banner-text">Banner on \/vapor: 0 clicks<\/span>/);
   expect(markdown).toMatch(/<a id="vapor-nav-title" href="\/" class="[^"]+">Vapor site<\/a>/);
 });

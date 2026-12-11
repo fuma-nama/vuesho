@@ -67,6 +67,8 @@ function toTextCode(text: string | readonly (string | { expression: string })[])
 /** The attributes of an image that its rule writes itself. */
 const IMAGE_ATTRIBUTES = new Set(["src", "alt", "title", "width", "height", "placeholder"]);
 
+const IS_ATTRIBUTE = /^(?::|v-bind:)?is$/;
+
 const writeOpenTag = (name: string, attrs: readonly [string, string][]) =>
   `<${name}${attrs.map(([key, value]) => ` ${key}="${escapeAttribute(value)}"`).join("")}>`;
 
@@ -88,23 +90,31 @@ function writeOpeningTag(token: Token, tag: Tag, env: RenderEnv): string {
     );
   }
 
+  const dynamic = isDynamic(tag.name);
+  let component = tag.name;
+  let rest = attributes;
+
+  if (dynamic) {
+    const is = attributes.find(({ name }) => IS_ATTRIBUTE.test(name));
+    rest = attributes.filter((each) => each !== is);
+    if (!is) component = "undefined";
+    else component = is.name === "is" ? toStringCode(is.value ?? "") : (is.value ?? "is");
+  }
+
   if (!isWrapped(token, env)) {
     // The outputs write an element the page writes as a tag, as an element of Markdown as its syntax.
     const written = env.outputs && !/^(template|slot)$/.test(tag.name);
     const own = written ? " data-md-tag" : "";
+    if (!dynamic || tag.kind === "self") return rewriteTag(tag, attributes, env, own);
 
-    return rewriteTag(tag, attributes, env, own);
+    // Vue's server render fails on a `<component>` with content whose `is` is no component, as `renderVNode` of
+    // `@vue/server-renderer` writes its slots as a comment, and `MdComponent` without a component renders nothing.
+    env.addRuntime("MdComponent");
+    const is = ` :is="${escapeAttribute(`(${component}) || MdComponent`)}"`;
+    return rewriteTag(tag, rest, env, own + is);
   }
 
   env.addRuntime("MdComponent");
-
-  let component = tag.name;
-
-  if (isDynamic(tag.name)) {
-    const is = attributes.find(({ name }) => /^(?::|v-bind:)?is$/.test(name));
-    attributes = attributes.filter((each) => each !== is);
-    component = is?.name === "is" ? toStringCode(is.value ?? "") : (is?.value ?? "undefined");
-  }
 
   let own = ` :_md="${escapeAttribute(component)}" _name="${escapeAttribute(tag.name)}"`;
 
@@ -121,7 +131,7 @@ function writeOpeningTag(token: Token, tag: Tag, env: RenderEnv): string {
     if (records?.length) own += ` :_records="JSON.parse(${env.hoist(JSON.stringify(records))})"`;
   }
 
-  return rewriteTag({ ...tag, name: "MdComponent" }, attributes, env, own);
+  return rewriteTag({ ...tag, name: "MdComponent" }, rest, env, own);
 }
 
 /** A value in a block of the component, where `</` can't end the block. */
@@ -587,13 +597,14 @@ export function renderTemplates(
   const write = (list: Token[], i: number, source: Source, inline?: Token) => {
     const frame = stack.at(-1)!;
     const token = list[i]!;
+    const tag = readTag(token);
 
     // A rule can move a token that writes an expression of Vue into the template out of its include, like a footnote to
     // the end of the page, where the props and the scripts of the include aren't.
     if (
       !outputs &&
       (token.type === "vue_interpolation" ||
-        readTag(token)?.attributes.some(({ name }) => /^(?::|@|#|v-)/.test(name))) &&
+        tag?.attributes.some(({ name }) => /^(?::|@|#|v-)/.test(name))) &&
       sfc.findComponent(source) !== frame.component
     ) {
       diagnoseAt(
@@ -602,6 +613,21 @@ export function renderTemplates(
         "E-INCLUDE",
         findOffset(source, token, inline),
         "This expression of an included file is written outside its include, like a footnote at the end of the page, where the props and the scripts of the include aren't: write it without the expression.",
+      );
+    }
+
+    if (
+      !outputs &&
+      (tag?.kind === "open" || tag?.kind === "self") &&
+      isDynamic(tag.name) &&
+      !tag.attributes.some(({ name }) => IS_ATTRIBUTE.test(name))
+    ) {
+      diagnoseAt(
+        env,
+        source,
+        "E-COMPONENT-IS",
+        findOffset(source, token, inline),
+        `\`<${tag.name}>\` has no \`is\`: bind the component it renders, like \`<${tag.name} :is="Panel" />\`, or remove it.`,
       );
     }
 

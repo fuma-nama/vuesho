@@ -59,6 +59,7 @@ import {
   type PageModule as CompiledPage,
 } from "../../src/markdown/outputs-server";
 import { createStart, getRuntime } from "../../src/site/context";
+import { VueshoError } from "../../src/site/error";
 import { createSite } from "../../src/site/site";
 import type { TOCEntry } from "../../src/site/types";
 import {
@@ -3232,5 +3233,11 @@ test("a component a Markdown form writes without a form of its own is the tag of
     component({ name: "Valued", markdown: "Text." } as never);
   await expect(renderPageForm(valued, "The page", {}, await scopeOf({}))).rejects.toThrow(
     "The component <Valued> has a `markdown` option that isn't a function",
+  );
+  const located = () => {
+    throw new VueshoError("Bad.", { file: "src/x.md", line: 3, column: 4, code: "E-X" });
+  };
+  await expect(renderPageForm(located, "The page", {}, await scopeOf({}))).rejects.toThrow(
+    'The page has a Markdown form that fails for "": src/x.md:3:4: Bad. (E-X)',
   );
 });
