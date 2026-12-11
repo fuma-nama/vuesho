@@ -145,14 +145,15 @@ function createFormContext(
     context: scope.runtime.ctx,
     dataRoute: async (path) => (await scope.readData(path)) as never,
     async component(type, own = {}, slots = {}) {
-      const form = (type as { markdown?: Form }).markdown;
-      if (typeof form === "function") {
-        const written = await form(createFormContext(scope, target, own, slots));
+      const { markdown } = type as { markdown?: unknown };
+      if (typeof markdown === "function") {
+        const written = await (markdown as Form)(createFormContext(scope, target, own, slots));
         return String(written ?? "").trim();
       }
 
       const module = await scope.runtime.components();
       const name = findExportName(module, type) ?? (type as { name?: string }).name ?? "Component";
+      if (markdown !== undefined) checkForm(markdown, `The component <${name}>`);
 
       const inner = (await slots.default?.())?.trim();
       return writeTag(name, Object.entries(own), inner ? `\n${inner}\n` : undefined);
@@ -160,11 +161,23 @@ function createFormContext(
   };
 }
 
-export const renderPageForm = async (
-  form: Form,
+function checkForm(form: unknown, owner: string): Form {
+  if (typeof form === "function") return form as Form;
+
+  throw new VueshoError(
+    `${owner} has a \`markdown\` option that isn't a function: write a function that returns its Markdown, like \`markdown: () => "Text."\`, or remove it.`,
+  );
+}
+
+export async function renderPageForm(
+  form: unknown,
+  owner: string,
   props: Record<string, unknown>,
   scope: OutputScope,
-) => String((await form(createFormContext(scope, "markdown", props, {}))) ?? "");
+) {
+  const written = await checkForm(form, owner)(createFormContext(scope, "markdown", props, {}));
+  return String(written ?? "");
+}
 
 type Child = VNode | string | number | boolean | null | undefined;
 
@@ -444,7 +457,7 @@ class Writer {
   ) {}
 
   async prepare(nodes: readonly Child[]): Promise<void> {
-    const found: ComponentVNode[] = [];
+    const found: { vnode: ComponentVNode; markdown: unknown }[] = [];
     const visit = (each: readonly Child[]) => {
       for (const node of each) {
         if (typeof node !== "object" || node === null) continue;
@@ -455,21 +468,30 @@ class Writer {
         }
         if (typeof node.props._markdown === "string") continue;
 
-        if (typeof (node.props._md as { markdown?: Form }).markdown === "function") {
-          found.push(node);
-        } else visit(collectInner(getParts(node)));
+        const { markdown } = node.props._md as { markdown?: unknown };
+        if (markdown === undefined) {
+          visit(collectInner(getParts(node)));
+          continue;
+        }
+
+        found.push({ vnode: node, markdown });
       }
     };
 
     visit(nodes);
 
-    if (found.some((node) => node.props._name === "component")) {
+    if (found.some(({ vnode }) => vnode.props._name === "component")) {
       this.module = await this.scope.runtime.components();
     }
 
     await Promise.all(
-      found.map(async (vnode) => {
-        const { _md: type, _name: name = "Component" } = vnode.props;
+      found.map(async ({ vnode, markdown }) => {
+        const { _md: type, _name: tag = "Component" } = vnode.props;
+        const name =
+          tag === "component"
+            ? (findExportName(this.module, type) ?? (type as { name?: string }).name ?? "Component")
+            : tag;
+        const form = checkForm(markdown, `The component <${name}>`);
         const parts = getParts(vnode);
         const block: State = { target: this.target, pre: false, inline: false, heading: false };
         const own: Record<string, Slot> = {};
@@ -490,7 +512,6 @@ class Writer {
             readComponentProps(vnode),
             own,
           );
-          const form = (type as { markdown: Form }).markdown;
           this.forms.set(vnode, String((await form(context)) ?? "").trim());
         } catch (error) {
           throw new VueshoError(
@@ -778,7 +799,7 @@ class Writer {
         if (Array.isArray(_records)) this.addGivenRecords(_records as TokenRecord[], out, under);
         else if (typeof _markdown !== "string") {
           const inner = collectInner(getParts(node));
-          if (typeof (type as { markdown?: Form }).markdown === "function") {
+          if ((type as { markdown?: unknown }).markdown !== undefined) {
             push(this.writeComponent(node, state));
           } else if (
             inner.some(

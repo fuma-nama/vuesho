@@ -8,6 +8,17 @@ import {
   type Script,
 } from "../../vite/macro";
 
+const VALUE_TYPES = new Set([
+  "StringLiteral",
+  "NumericLiteral",
+  "BooleanLiteral",
+  "NullLiteral",
+  "TemplateLiteral",
+  "TaggedTemplateExpression",
+  "ObjectExpression",
+  "ArrayExpression",
+]);
+
 function findMarkdownForm(scripts: Script[], source: string, file: string) {
   let found: { script: Script; property: Node; next: Node | undefined } | undefined;
 
@@ -45,6 +56,20 @@ function findMarkdownForm(scripts: Script[], source: string, file: string) {
             source,
             property.start,
             "a component has one Markdown form: keep one `markdown` option.",
+          );
+        }
+
+        const { value } = property;
+        if (
+          value &&
+          (VALUE_TYPES.has(value.type) ||
+            (value.type === "Identifier" && value.name === "undefined"))
+        ) {
+          throw createErrorAt(
+            file,
+            source,
+            value.start,
+            'the `markdown` option of a component isn\'t a function: write a function that returns its Markdown, like `markdown: () => "Text."`, or remove it.',
           );
         }
 

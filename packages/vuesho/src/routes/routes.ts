@@ -1,7 +1,6 @@
 import { addRoute, createRouter, findAllRoutes } from "rou3";
 import type { Content } from "../site/content";
 import { parseLocale } from "../i18n/locale";
-import type { MarkdownContext } from "../markdown/outputs-server";
 import type { Context } from "../site/context";
 import { VueshoError } from "../site/error";
 import type {
@@ -219,7 +218,7 @@ export interface PageInfo {
   kind: "custom" | "view" | "not-found";
   data?: (env: PageRouteEnv) => Awaitable<Partial<PageData> | undefined>;
   markdown?: (env: PageRouteEnv) => Awaitable<string>;
-  form?: (context: MarkdownContext) => Awaitable<string>;
+  loadForm?: () => Promise<unknown>;
   view?: ViewRoute["view"];
   props?: (env: PageRouteEnv) => Awaitable<object | undefined>;
   contentOf?: PageRouteOptions["contentOf"];
@@ -456,7 +455,7 @@ export function createRoutes(
           lang: entry.lang!,
           render: entry.render!,
           data: Object.freeze({ ...entry.data }),
-          markdown: info!.markdown !== undefined || info!.form !== undefined,
+          markdown: info!.markdown !== undefined || info!.loadForm !== undefined,
           pages: (await listStaticPages(entry, entry.owner)).map((page) => ({
             ...page,
             translations: [],
@@ -717,11 +716,11 @@ export function createRoutes(
       for (const page of customPages) {
         const owner = `The custom page "${page.file}"`;
         const options = ((await page.options()) ?? {}) as CustomPageOptions & {
-          [FORM]?: PageInfo["form"];
+          [FORM]?: PageInfo["loadForm"];
         };
 
         const { lang, data, props, contentOf, render, staticParams } = options;
-        const form = options[FORM];
+        const loadForm = options[FORM];
         validateRoute({ path: page.path, staticParams }, owner);
 
         if (lang !== undefined && lang !== false && !ctx.languages.includes(lang)) {
@@ -734,7 +733,7 @@ export function createRoutes(
         const info: PageInfo = {
           kind: "custom",
           data: own.fn,
-          form,
+          loadForm,
           props:
             typeof props === "function" ? (props as PageInfo["props"]) : props && (() => props),
           contentOf,

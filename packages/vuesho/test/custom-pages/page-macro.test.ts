@@ -15,8 +15,8 @@ import { serve } from "@vuesho/testing/serve";
 
 const file = "/site/src/pages/blog/[slug].vue";
 const component = (source: string, name = file) => stripDefinePage(source, name)?.code;
-const options = async (source: string, name = file) =>
-  (await generatePageOptionsModule(source, name)).code;
+const options = async (source: string, name = file, dev = false) =>
+  (await generatePageOptionsModule(source, name, { dev })).code;
 
 const page = `<script setup lang="ts">
 import { ref } from "vue";
@@ -112,6 +112,12 @@ defineProps<{ posts: Post[] }>();
   expect(code).toContain("props: async () => ({ posts: await listPosts() })");
   expect(code).not.toContain("vuesho.config");
   expect(code).not.toContain("defineProps");
+  expect(code).not.toContain("import * as");
+
+  const dev = await options(source, file, true);
+  expect(dev).toContain('import * as _vuesho_import0 from "../../server/posts";');
+  expect(dev).toContain("const _vuesho_imports = [_vuesho_import0];");
+  expect(dev).not.toContain("vuesho.config");
 });
 
 test("a page whose call has imports of its own is told apart, for the scan of dependencies", () => {
@@ -239,22 +245,27 @@ export default { name: "About" };
 
 <template><p>About</p></template>
 `;
-  expect((await options(source)).trim()).toBe(
+  expect((await options(source)).split("\n").filter(Boolean)).toEqual([
     `export default { lang: "en", data: { title: "About" } };`,
-  );
+    "const _vuesho_imports = [];",
+    "export { _vuesho_imports as imports };",
+  ]);
   expect(component(source)).not.toContain("definePage");
 });
 
 test("a page without the macro is left as written, with no options", async () => {
   const source = `<script setup>\nconst definePage = 1;\n</script>\n<template><p>{{ definePage }}</p></template>\n`;
   expect(component(source)).toBeUndefined();
-  expect(await options(source)).toBe("export default undefined;\n");
+  expect(await options(source)).toBe("export default undefined;\nexport const imports = [];\n");
   expect(component(`<template><p>About</p></template>\n`)).toBeUndefined();
 });
 
 test("the options of a page map to its call, and options written without a call map to no line of the page", async () => {
   const mapOf = async (source: string) =>
-    (await generatePageOptionsModule(source, file)).map as { mappings: string; sources?: string[] };
+    (await generatePageOptionsModule(source, file, { dev: false })).map as {
+      mappings: string;
+      sources?: string[];
+    };
   expect((await mapOf(page)).sources).toEqual([file]);
   expect(await mapOf(`<template><p>About</p></template>\n`)).toEqual({ mappings: "" });
   expect(
@@ -347,7 +358,7 @@ test("the options of a page whose component has a Markdown form give the page it
     writeFileSync(file, source);
     writeFileSync(
       path.join(dir, `${name}.js`),
-      (await generatePageOptionsModule(source, file)).code,
+      (await generatePageOptionsModule(source, file, { dev: false })).code,
     );
     const mod = await import(/* @vite-ignore */ path.join(dir, `${name}.js`));
     pages.push({ file: `src/pages/${name}.vue`, path: `/${name}`, options: () => mod.default });
@@ -360,4 +371,18 @@ test("the options of a page whose component has a Markdown form give the page it
   );
   expect(await (await site("/blog.md")).text()).toBe("# Blog\n\nPosts: 2\n");
   expect(await (await site("/about.md")).text()).toBe("# /about\n\nPosts: none\n");
+});
+
+test("the options of a page in dev list the modules they import, with a value of the page named `imports` left as it is", async () => {
+  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "vuesho-page-macro-")));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  const data = path.join(dir, "data.js");
+  writeFileSync(data, 'export const imports = "Imported";\n');
+  const source = `<script setup>\nimport { definePage } from "vuesho/client";\nimport { imports } from "./data.js";\ndefinePage({ data: { title: imports } });\n</script>\n`;
+  writeFileSync(path.join(dir, "page.js"), await options(source, path.join(dir, "page.vue"), true));
+
+  const mod = await import(/* @vite-ignore */ path.join(dir, "page.js"));
+  expect(mod.default).toEqual({ data: { title: "Imported" } });
+  expect(mod.imports).toHaveLength(1);
+  expect(mod.imports[0]).toBe(await import(/* @vite-ignore */ data));
 });

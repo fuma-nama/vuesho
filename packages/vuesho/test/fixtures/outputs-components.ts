@@ -2,8 +2,8 @@ import { defineComponent, h, onServerPrefetch, type PropType } from "vue";
 import type { MarkdownContext } from "../../src/markdown/outputs-server";
 
 // The components module of the tests of a page's outputs: those of the other tests of pages, a list that renders its slot
-// once for each item, with the item as a slot prop, a box that the server renders only once its data arrives, and a flag
-// whose Markdown is the props it receives.
+// once for each item, with the item as a slot prop, a box that the server renders only once its data arrives, a flag
+// whose Markdown is the props it receives, and a component whose `markdown` isn't a function.
 
 export * from "@vuesho/testing/page-components";
 
@@ -40,4 +40,11 @@ export const Flag = defineComponent({
     (props, { slots }) =>
     () =>
       h("div", [String(props.open), slots.default?.()]),
+});
+
+/** Has a `markdown` option that isn't a function. */
+export const Valued = defineComponent({
+  name: "Valued",
+  markdown: "Text." as never,
+  setup: () => () => h("div"),
 });

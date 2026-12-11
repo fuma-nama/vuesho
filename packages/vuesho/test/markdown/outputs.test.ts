@@ -123,6 +123,15 @@ describe("the outputs of a page match what it renders", () => {
     );
   });
 
+  test("a component whose `markdown` isn't a function fails the page, naming the component", async () => {
+    const dynamic = `<script setup>\nimport { Valued } from ${JSON.stringify(components)};\n</script>\n\n<component :is="Valued" />\n`;
+    for (const source of ["<Valued />\n", dynamic]) {
+      await expect(buildPage({ components, source })).rejects.toThrow(
+        "The component <Valued> has a `markdown` option that isn't a function",
+      );
+    }
+  });
+
   test("a component without slots or a form is its tag with the props the page gives it, as Fumadocs writes a component without a form", async () => {
     const source = [
       "<script setup>",

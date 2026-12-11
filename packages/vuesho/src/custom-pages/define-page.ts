@@ -137,20 +137,21 @@ export function stripDefinePage(source: string, file: string) {
 export async function generatePageOptionsModule(
   source: string,
   file: string,
+  { dev }: { dev: boolean },
 ): Promise<{ code: string; map: unknown }> {
   const read = readCall(source, file);
   const call = read?.call;
   const parsed = read?.scripts ?? parseFileScripts(source, file)?.scripts;
   const form = parsed !== undefined && hasMarkdownForm(parsed, source, file);
-  const component = `import _vuesho_page from ${JSON.stringify(file)};\n`;
-  const markdown = `${JSON.stringify(FORM)}: _vuesho_page.markdown`;
+  const formProperty = `${JSON.stringify(FORM)}: () => import(${JSON.stringify(file)}).then((mod) => mod.default.markdown)`;
 
   if (!call) {
     // Rollup reads a missing map as code that didn't move, which would map each line to the same line of the page.
-    const code = form
-      ? `${component}export default { ${markdown} };\n`
-      : "export default undefined;\n";
-    return { code, map: { mappings: "" } };
+    const options = form ? `{ ${formProperty} }` : "undefined";
+    return {
+      code: `export default ${options};\nexport const imports = [];\n`,
+      map: { mappings: "" },
+    };
   }
 
   const { script, statement, options, uses } = call;
@@ -167,10 +168,24 @@ export async function generatePageOptionsModule(
 
   removeOutsideScripts(s, scripts, source.length);
 
-  if (form) {
-    s.prepend(component);
-    s.append(`export default { ..._vuesho_options, ${markdown} };\n`);
+  const imported = new Set<string>();
+  if (dev) {
+    for (const { specifier, from } of collectValueImports(scripts)) {
+      if (uses.includes(specifier)) imported.add(from);
+    }
   }
+
+  const names: string[] = [];
+  for (const from of imported) {
+    const name = `_vuesho_import${names.length}`;
+    s.prepend(`import * as ${name} from ${JSON.stringify(from)};\n`);
+    names.push(name);
+  }
+
+  if (form) s.append(`export default { ..._vuesho_options, ${formProperty} };\n`);
+  s.append(
+    `const _vuesho_imports = [${names.join(", ")}];\nexport { _vuesho_imports as imports };\n`,
+  );
 
   return stripTypes(finishEdit(s, file), file, script.lang);
 }
