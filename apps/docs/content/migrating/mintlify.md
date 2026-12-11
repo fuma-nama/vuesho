@@ -9,7 +9,7 @@ description: Move a Mintlify site to Vuesho.
 
 ### Create a Site [step]
 
-Create a site as in [Getting Started](/), then install the package:
+Create a site as in [Getting Started](/getting-started), then install the package:
 
 ```npm
 npm i @vuesho/mintlify @lucide/vue

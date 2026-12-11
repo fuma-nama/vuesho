@@ -77,7 +77,7 @@ Cards link to other pages in a grid:
 
 ```md
 <Cards>
-  <Card title="Quick Start" href="/">
+  <Card title="Quick Start" href="/getting-started">
     Create a site from an empty folder.
   </Card>
   <Card title="Images" href="/markdown/images">
@@ -87,7 +87,7 @@ Cards link to other pages in a grid:
 ```
 
 <Cards>
-  <Card title="Quick Start" href="/">
+  <Card title="Quick Start" href="/getting-started">
     Create a site from an empty folder.
   </Card>
   <Card title="Images" href="/markdown/images">

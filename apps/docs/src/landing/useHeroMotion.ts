@@ -1,0 +1,193 @@
+import { onBeforeUnmount, onMounted, type Ref } from "vue";
+import { contains, type Box } from "./geometry";
+import { playGlitches } from "./glitches";
+import { playBand } from "./HeroBand.vue";
+import { playMarks } from "./HeroMarks.vue";
+import { createWriter, type Draw, type Pointer, type Writer } from "./motion";
+import { faceOf, STACK } from "./plates";
+import { playConstruction } from "./scene";
+import { SCORE, ticks } from "./score";
+import { SHEET } from "./sheet";
+import { createOffsets, moveOffsets, playStack } from "./stack";
+import { playSwaps } from "./swaps";
+import { playSweep } from "./sweep";
+import { playTear } from "./tears";
+
+interface Options {
+  root: Readonly<Ref<HTMLElement | null>>;
+  picture: Readonly<Ref<HTMLElement | null>>;
+  stage: Box;
+}
+
+interface Clock {
+  introEnd: number;
+  elapsed: number;
+  last?: number;
+  drawn: number;
+}
+
+const { frame: FRAME } = SCORE.loop;
+const { ease } = SCORE.pointer;
+const [cx, cy] = SHEET.centre;
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+const POINTING = "(hover: hover) and (pointer: fine) and (width >= 80rem)";
+const PLAYS = [
+  playStack,
+  playConstruction,
+  playGlitches,
+  playSwaps,
+  playTear,
+  playSweep,
+  playMarks,
+  playBand,
+];
+const FACES = STACK.toReversed().map((plate) => ({ plate, face: faceOf(plate) }));
+
+export function useHeroMotion({ root, picture, stage }: Options) {
+  let stop = () => {};
+  onMounted(() => {
+    if (root.value && picture.value) stop = playHero(root.value, picture.value, stage);
+  });
+  onBeforeUnmount(() => stop());
+}
+
+async function introEndOf(root: HTMLElement) {
+  const animations = root.getAnimations({ subtree: true });
+  await Promise.allSettled(animations.map((animation) => animation.ready));
+
+  let end = -Infinity;
+  for (const { startTime, effect } of animations) {
+    if (typeof startTime !== "number" || !effect) continue;
+    end = Math.max(end, startTime + Number(effect.getComputedTiming().endTime));
+  }
+  return end;
+}
+
+const restingPointer = (): Pointer => ({ lean: [0, 0], aim: [0, 0] });
+
+const clamp = (n: number) => Math.max(-1, Math.min(1, n));
+
+function playHero(root: HTMLElement, picture: HTMLElement, stage: Box) {
+  const write: Writer = createWriter();
+  const offsets = createOffsets();
+  const reducedMotion = matchMedia(REDUCED_MOTION);
+  const pointing = matchMedia(POINTING);
+  let pointer = restingPointer();
+  let draws: Draw[] = [];
+  let clock: Clock | undefined;
+  let frameId = 0;
+  let isRunning = false;
+  let isSeen = true;
+  let isStopped = false;
+  let starts = 0;
+
+  function draw(tau: number) {
+    moveOffsets(offsets, tau, pointer);
+    const frame = { tau, pointer, offsets };
+    for (const drawFeature of draws) drawFeature(frame);
+  }
+
+  function follow() {
+    const { lean, aim } = pointer;
+    lean[0] += (aim[0] - lean[0]) * ease;
+    lean[1] += (aim[1] - lean[1]) * ease;
+  }
+
+  function onFrame(now: number) {
+    frameId = requestAnimationFrame(onFrame);
+    if (!clock) return;
+
+    clock.last ??= Math.max(now, clock.introEnd);
+    if (now < clock.last) return;
+    clock.elapsed += (now - clock.last) / 1000;
+    clock.last = now;
+
+    const tick = ticks(clock.elapsed, FRAME);
+    if (tick === clock.drawn) return;
+    for (let k = clock.drawn; k < tick; k++) follow();
+    clock.drawn = tick;
+    draw(tick * FRAME);
+  }
+
+  function update() {
+    const shouldRun = !!clock && isSeen && !document.hidden && !isStopped;
+    if (shouldRun === isRunning) return;
+    isRunning = shouldRun;
+    if (shouldRun) {
+      frameId = requestAnimationFrame(onFrame);
+    } else {
+      cancelAnimationFrame(frameId);
+      if (clock) clock.last = undefined;
+    }
+  }
+
+  function start() {
+    const run = ++starts;
+    const hasDrawn = !!clock && clock.drawn >= 0;
+    clock = undefined;
+    update();
+    pointer = restingPointer();
+    draws = PLAYS.map((play) => play(root, write));
+    if (reducedMotion.matches) {
+      if (hasDrawn) draw(0);
+      return;
+    }
+
+    void introEndOf(root).then((introEnd) => {
+      if (run !== starts || isStopped) return;
+      clock = { introEnd, elapsed: 0, drawn: -1 };
+      update();
+    });
+  }
+
+  function aim(event: PointerEvent) {
+    const box = picture.getBoundingClientRect();
+    const x = stage.x + ((event.clientX - box.left) * stage.w) / box.width;
+    const y = stage.y + ((event.clientY - box.top) * stage.h) / box.height;
+    pointer.aim = [clamp((x - cx) / cx), clamp((y - cy) / (SHEET.height / 2))];
+    pointer.at = [x, y];
+    pointer.over = FACES.find(({ plate, face }) => {
+      const { dx, dy } = offsets.get(plate)!;
+      return contains(face, [x - dx, y - dy]);
+    })?.plate.part.name;
+  }
+
+  function leave() {
+    pointer.aim = [0, 0];
+    pointer.at = undefined;
+    pointer.over = undefined;
+  }
+
+  function listen() {
+    if (pointing.matches) {
+      root.addEventListener("pointermove", aim);
+      root.addEventListener("pointerleave", leave);
+    } else {
+      root.removeEventListener("pointermove", aim);
+      root.removeEventListener("pointerleave", leave);
+      leave();
+    }
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    isSeen = entries[entries.length - 1].isIntersecting;
+    update();
+  });
+  observer.observe(root);
+  document.addEventListener("visibilitychange", update);
+  reducedMotion.addEventListener("change", start);
+  pointing.addEventListener("change", listen);
+  listen();
+  start();
+
+  return () => {
+    isStopped = true;
+    update();
+    observer.disconnect();
+    document.removeEventListener("visibilitychange", update);
+    reducedMotion.removeEventListener("change", start);
+    pointing.removeEventListener("change", listen);
+    root.removeEventListener("pointermove", aim);
+    root.removeEventListener("pointerleave", leave);
+  };
+}

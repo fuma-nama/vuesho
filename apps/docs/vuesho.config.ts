@@ -21,6 +21,8 @@ import { createSite, recommendedPreset } from "vuesho/config";
 import { defineCollections, defineDocs } from "vuesho/content";
 import { filesPlugin, stepsPlugin } from "vuesho/markdown";
 import { ogImagePlugin } from "vuesho/og";
+import archivo from "@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url";
+import martianMono from "@fontsource-variable/martian-mono/files/martian-mono-latin-wdth-normal.woff2?url";
 import { ArrowLeft, Braces, Code, FileJson, Radio } from "@lucide/vue";
 import { h } from "vue";
 import { graphqlEndpointPlugin } from "./graphql/endpoint";
@@ -157,7 +159,15 @@ export default createSite(
       { tag: "link", attrs: { rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" } },
       { tag: "link", attrs: { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" } },
       { tag: "link", attrs: { rel: "apple-touch-icon", href: "/apple-touch-icon.png" } },
-      ...(path === "/" ? [{ tag: "title", content: "Vuesho: a docs framework for Vue" }] : []),
+      ...(path === "/"
+        ? [
+            { tag: "title", content: "Vuesho: a docs framework for Vue" },
+            ...[archivo, martianMono].map((href) => ({
+              tag: "link",
+              attrs: { rel: "preload", href, as: "font", type: "font/woff2", crossorigin: "" },
+            })),
+          ]
+        : []),
     ],
     markdown: {
       highlight: {
