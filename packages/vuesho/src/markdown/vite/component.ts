@@ -202,7 +202,7 @@ _sfc_main.setup = (props, ctx) => {
 `;
 }
 
-// As `@vitejs/plugin-vue` scopes a `.vue` file in development and with `componentIdGenerator: "filepath"`.
+// As `@vitejs/plugin-vue` scopes a `.vue` file with the `componentIdGenerator: "filepath"` of `appPlugins()`.
 export const hashStyleScope = (module: string) =>
   createHash("sha256").update(module).digest("hex").slice(0, 8);
 

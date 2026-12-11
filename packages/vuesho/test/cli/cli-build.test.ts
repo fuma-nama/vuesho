@@ -32,6 +32,41 @@ test(
 );
 
 test(
+  "`vuesho build` for production keeps the scoped style of a custom page with a Markdown form",
+  { timeout: 120_000 },
+  async () => {
+    const root = await writeProject({
+      "content/index.md": "---\ntitle: Home\n---\n\nHello.\n",
+      "src/pages/about.vue": [
+        "<script setup>",
+        'import { definePage, md } from "vuesho/client";',
+        'definePage({ data: { title: "About" } });',
+        "defineOptions({ markdown: () => md`# About` });",
+        "</script>",
+        '<template><p class="about">About</p></template>',
+        "<style scoped>",
+        ".about { color: red; }",
+        "</style>",
+        "",
+      ].join("\n"),
+    });
+    const env = { ...process.env };
+    delete env.NODE_ENV;
+    const { status, log } = runVuesho(["build", root], { env });
+    expect(status, log).toBe(0);
+
+    const html = readFileSync(path.join(root, ".output/public/about/index.html"), "utf8");
+    const scope = /<p class="about" (data-v-[0-9a-f]+)/.exec(html)?.[1];
+    expect(scope, html).toBeDefined();
+    const css = listFiles(path.join(root, ".output/public/assets"))
+      .filter((file) => file.endsWith(".css"))
+      .map((file) => readFileSync(file, "utf8"))
+      .join("\n");
+    expect(css).toContain(`.about[${scope}]`);
+  },
+);
+
+test(
   "`vuesho prepare` writes the files that editors and the type check read, without a build or a server",
   { timeout: 120_000 },
   async () => {

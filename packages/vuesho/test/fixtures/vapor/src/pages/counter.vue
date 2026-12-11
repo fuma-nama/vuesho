@@ -18,7 +18,7 @@ const bumps = ref(0);
 <template>
   <HomeLayout>
     <div id="vapor-page">
-      <h1>Vapor counter</h1>
+      <h1 class="vapor-title">Vapor counter</h1>
       <p id="greeting">{{ props.greeting }}</p>
       <button id="page-button" type="button" @click="count++">Clicked {{ count }} times</button>
       <VaporBox title="A box" @bump="bumps++">
@@ -28,3 +28,9 @@ const bumps = ref(0);
     </div>
   </HomeLayout>
 </template>
+
+<style scoped>
+.vapor-title {
+  letter-spacing: 1px;
+}
+</style>
