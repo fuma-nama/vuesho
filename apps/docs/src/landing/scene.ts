@@ -6,15 +6,17 @@ import {
   heightOnSheet,
   planLength,
   planTransform,
+  planTurnMatrix,
   pointsToViewer,
   project,
   restingShift,
+  type Matrix,
 } from "./camera";
 import { COLOR_MODES, lightDark, shownIn } from "./color-mode";
 import { cornersOf, pathOf, polar, round, roundInPlan, type Box, type Point } from "./geometry";
 import type { HeroIds } from "./ids";
 import { blinkOn, hiddenDuring, intro, steps } from "./intro";
-import { findElement, type Draw, type Offset, type Writer } from "./motion";
+import type { Offset, Offsets } from "./motion";
 import { captureMode, GROUNDS } from "./parts";
 import {
   faceOf,
@@ -31,6 +33,7 @@ import {
 } from "./plates";
 import { landAt, SCORE, since, ticks } from "./score";
 import { SHEET } from "./sheet";
+import { paintPath, type Paint, type ScenePart, type Viewport } from "./viewports";
 
 type Attrs = Record<string, string | number>;
 
@@ -92,11 +95,11 @@ export const polygon = (points: Point[], attrs: Attrs) =>
 const polyline = (points: Point[], attrs: Attrs) =>
   h("path", { d: `M${points.map((point) => point.join(" ")).join("L")}`, ...attrs });
 
+const segmentsOf = (pairs: [Point, Point][]) =>
+  pairs.map(([a, b]) => `M${project(...a).join(" ")}L${project(...b).join(" ")}`).join("");
+
 const segments = (pairs: [Point, Point][], attrs: Attrs) =>
-  h("path", {
-    d: pairs.map(([a, b]) => `M${project(...a).join(" ")}L${project(...b).join(" ")}`).join(""),
-    ...attrs,
-  });
+  h("path", { d: segmentsOf(pairs), ...attrs });
 
 const originCircle = (r: number, attrs: Attrs) =>
   h("ellipse", { cx, cy, ...circleOnSheet(r), ...attrs });
@@ -336,7 +339,7 @@ export function drawPlate(slab: Slab | Plate, ids: HeroIds) {
 
   return h(
     "g",
-    { id: bodyIdOf(slab, ids), transform: atHeight(slab.z) },
+    { id: bodyIdOf(slab, ids), "data-body": keyOf(slab), transform: atHeight(slab.z) },
     compact([
       tab && slabSides(cornersOf(tab), side),
       slabSides(points, side, sideEnd),
@@ -357,10 +360,16 @@ export function drawPlate(slab: Slab | Plate, ids: HeroIds) {
   );
 }
 
+export const liftKeyOf = (plate: Plate) => `${keyOf(plate)}-lift`;
+
 export function drawLift(plate: Plate, lift: Lift, ids: HeroIds) {
   return h(
     "g",
-    { id: ids.of(`${keyOf(plate)}-lift-body`), transform: atHeight(plate.z + lift.rise) },
+    {
+      id: ids.of(`${keyOf(plate)}-lift-body`),
+      "data-body": liftKeyOf(plate),
+      transform: atHeight(plate.z + lift.rise),
+    },
     [
       ...slabSides(cornersOf(lift), "var(--side)"),
       h(
@@ -443,30 +452,39 @@ function levelLineOf(slab: Slab, offset = NOT_MOVED): string {
 
 const BUILD = steps("opacity", SCORE.intro.build);
 
+const LEVEL: Paint = { stroke: "var(--primary-2)", width: 1, dash: [1, 3] };
+const TIE: Paint = { stroke: "var(--primary-2)", width: 1, dash: [1, 4] };
+const DASHES: Paint = { stroke: "var(--primary-2)", width: 1, dash: [2, 3] };
+const PACKET: Paint = { fill: "var(--primary)" };
+
+const strokeOf = ({ stroke, width, dash = [] }: Paint): Attrs => ({
+  ...hairline(stroke, width),
+  "stroke-dasharray": dash.join(" "),
+});
+
 export const drawLevelLine = (slab: Slab) =>
-  h("path", {
-    d: levelLineOf(slab),
-    "data-level": keyOf(slab),
-    ...hairline("var(--primary-2)"),
-    "stroke-dasharray": "1 3",
-    ...intro([BUILD]),
-  });
+  h("path", { d: levelLineOf(slab), ...strokeOf(LEVEL), ...intro([BUILD]) });
+
+type TickLook = ReturnType<typeof tickLookOf>;
 
 function tickLookOf(isHot: boolean) {
   const reach = isHot ? 12 : 7;
-  return { d: `M${-reach} 0H${reach}`, r: isHot ? 3.5 : 2, width: isHot ? 1.5 : 1 };
+  return {
+    d: `M${-reach} 0H${reach}`,
+    r: isHot ? 3.5 : 2,
+    line: { stroke: "var(--primary)", width: isHot ? 1.5 : 1 } satisfies Paint,
+    dot: { fill: "var(--primary)" } satisfies Paint,
+  };
 }
 
 const TICK_LOOKS = { rest: tickLookOf(false), hot: tickLookOf(true) };
 
 export function drawTick(slab: Slab) {
   const [x, y] = LEVELS.get(slab)!.onAxis;
-  const { d, r, width } = TICK_LOOKS.rest;
-  return h("g", { "data-tick": keyOf(slab), ...intro([BUILD]) }, [
-    h("g", { transform: `translate(${x} ${y})` }, [
-      h("path", { d, "data-tick-line": "", ...hairline("var(--primary)", width) }),
-      h("circle", { r, "data-tick-dot": "", fill: "var(--primary)" }),
-    ]),
+  const { d, r, line, dot } = TICK_LOOKS.rest;
+  return h("g", { transform: `translate(${x} ${y})`, ...intro([BUILD]) }, [
+    h("path", { d, ...hairline(line.stroke, line.width) }),
+    h("circle", { r, fill: dot.fill }),
   ]);
 }
 
@@ -487,9 +505,7 @@ export function drawLiftDashes(plate: Plate) {
   const lowered = { ...NOT_MOVED, dy: heightOnSheet(lift.rise) };
   return h("path", {
     d: liftDashesOf(dashes),
-    "data-dashes": keyOf(plate),
-    ...hairline("var(--primary-2)"),
-    "stroke-dasharray": "2 3",
+    ...strokeOf(DASHES),
     ...intro(
       [...hiddenDuring(0, landed), steps("path", { ...rising, at: landed + rising.after })],
       { "path-from": `path("${liftDashesOf(dashes, NOT_MOVED, lowered)}")` },
@@ -510,20 +526,9 @@ export function drawGhost(slab: Slab) {
 }
 
 export const drawTies = () =>
-  TIES.map(({ plate, onPlate, onSource }) =>
-    polyline([onPlate, onSource], {
-      "data-tie": plate.part.name,
-      ...hairline("var(--primary-2)"),
-      "stroke-dasharray": "1 4",
-      ...intro([BUILD]),
-    }),
+  TIES.map(({ onPlate, onSource }) =>
+    polyline([onPlate, onSource], { ...strokeOf(TIE), ...intro([BUILD]) }),
   );
-
-export const drawPackets = () =>
-  h("g", { fill: "var(--primary)" }, [
-    ...TIES.map(({ plate }) => h("path", { "data-run": plate.part.name })),
-    h("path", { "data-run": "axis" }),
-  ]);
 
 function runOf([x0, y0]: Point, [x1, y1]: Point, count: number, seed: number, step: number) {
   const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / PACKETS.cell));
@@ -542,59 +547,73 @@ function runOf([x0, y0]: Point, [x1, y1]: Point, count: number, seed: number, st
   return d;
 }
 
-export function playConstruction(root: HTMLElement, write: Writer): Draw {
-  const ties = TIES.map((tie) => ({
-    ...tie,
-    el: findElement(root, "data-tie", tie.plate.part.name),
-    run: findElement(root, "data-run", tie.plate.part.name),
-  }));
-  const axisRun = findElement(root, "data-run", "axis");
-  const levels = OFF_AXIS.map((slab) => {
-    const tick = findElement(root, "data-tick", keyOf(slab));
-    return {
-      slab,
-      ...LEVELS.get(slab)!,
-      line: findElement(root, "data-level", keyOf(slab)),
-      tick,
-      tickLine: findElement(tick, "data-tick-line"),
-      tickDot: findElement(tick, "data-tick-dot"),
-    };
-  });
-  const lifted = LIFTED.map((lifting) => ({
-    ...lifting,
-    el: findElement(root, "data-dashes", keyOf(lifting.plate)),
-  }));
+export const createLevelsPart = (): ScenePart => ({
+  group: "levels",
+  sprites: [],
+  at:
+    ({ offsets }) =>
+    (viewport) => {
+      for (const slab of OFF_AXIS) {
+        paintPath(viewport, new Path2D(levelLineOf(slab, offsets.get(slab))), LEVEL);
+      }
+    },
+});
 
-  return ({ tau, offsets }) => {
-    const step = tau > 0 ? ticks(tau, PACKETS.frame) : -1;
-    for (const { plate, source, onPlate, onSource, seed, el, run } of ties) {
-      const a = moved(onPlate, offsets.get(plate)!);
-      const b = moved(onSource, offsets.get(source)!);
-      write.attribute(el, "d", `M${a.join(" ")}L${b.join(" ")}`);
-      write.attribute(run, "d", step < 0 ? "" : runOf(b, a, PACKETS.ties, seed, step));
-    }
-    write.attribute(axisRun, "d", step < 0 ? "" : runOf(...AXIS_RUN, PACKETS.axis, 0, step));
+export function createTiesPart(): ScenePart {
+  const tickPaths = (look: TickLook) => {
+    const dot = new Path2D();
+    dot.arc(0, 0, look.r, 0, 2 * Math.PI);
+    return { look, line: new Path2D(look.d), dot };
+  };
+  const looks = { rest: tickPaths(TICK_LOOKS.rest), hot: tickPaths(TICK_LOOKS.hot) };
 
-    const pulsing = since(tau, PULSE.every, PULSE.phase);
-    for (const { slab, rank, line, tick, tickLine, tickDot } of levels) {
-      const offset = offsets.get(slab)!;
-      const isHot = pulsing >= rank * PULSE.step && pulsing < (rank + PULSE.hot) * PULSE.step;
-      const look = isHot ? TICK_LOOKS.hot : TICK_LOOKS.rest;
-      write.attribute(line, "d", levelLineOf(slab, offset));
-      write.style(tick, "transform", `translate(0px, ${offset.rise}px)`);
-      write.attribute(tickLine, "d", look.d);
-      write.attribute(tickLine, "stroke-width", look.width);
-      write.attribute(tickDot, "r", look.r);
-    }
+  return {
+    group: "ties",
+    sprites: [],
+    at({ tau, offsets }) {
+      const step = tau > 0 ? ticks(tau, PACKETS.frame) : -1;
+      const ties = TIES.map(({ plate, source, onPlate, onSource, seed }) => {
+        const a = moved(onPlate, offsets.get(plate)!);
+        const b = moved(onSource, offsets.get(source)!);
+        return {
+          line: new Path2D(`M${a.join(" ")}L${b.join(" ")}`),
+          run: step < 0 ? "" : runOf(b, a, PACKETS.ties, seed, step),
+        };
+      });
+      const pulsing = since(tau, PULSE.every, PULSE.phase);
+      const tickMarks = OFF_AXIS.map((slab) => {
+        const { onAxis, rank } = LEVELS.get(slab)!;
+        const isHot = pulsing >= rank * PULSE.step && pulsing < (rank + PULSE.hot) * PULSE.step;
+        const matrix: Matrix = [1, 0, 0, 1, onAxis[0], onAxis[1] + offsets.get(slab)!.rise];
+        return { matrix, paths: isHot ? looks.hot : looks.rest };
+      });
+      const runs = new Path2D(
+        ties.map(({ run }) => run).join("") +
+          (step < 0 ? "" : runOf(...AXIS_RUN, PACKETS.axis, 0, step)),
+      );
 
-    for (const { plate, lift, dashes, el } of lifted) {
-      write.attribute(el, "d", liftDashesOf(dashes, offsets.get(plate)!, offsets.get(lift)!));
-    }
+      return (viewport) => {
+        for (const { line } of ties) paintPath(viewport, line, TIE);
+        for (const { matrix, paths } of tickMarks) {
+          paintPath(viewport, paths.line, paths.look.line, matrix);
+          paintPath(viewport, paths.dot, paths.look.dot, matrix);
+        }
+        paintPath(viewport, runs, PACKET);
+      };
+    },
   };
 }
 
+export function paintLiftDashes(viewport: Viewport, plate: Plate, offsets: Offsets) {
+  const { lift, dashes } = LIFTED.find((lifted) => lifted.plate === plate)!;
+  const path = new Path2D(liftDashesOf(dashes, offsets.get(plate), offsets.get(lift)));
+  paintPath(viewport, path, DASHES);
+}
+
+export const RING_RADIUS = planLength(SHEET.radius) * 0.72;
+
 export function drawRing(ids: HeroIds) {
-  const outer = planLength(SHEET.radius) * 0.72;
+  const outer = RING_RADIUS;
   const r1 = outer - 34;
   const r2 = outer - 4;
   const step = (2 * Math.PI) / RING_PAGES.length;
@@ -662,26 +681,60 @@ export function drawRing(ids: HeroIds) {
   ]);
 }
 
+const PIN_REACH = planLength(SHEET.radius) - 40;
+
+const PIN = {
+  circles: [96, 36],
+  dot: 7,
+  cross: segmentsOf([
+    [
+      [ax - PIN_REACH, ay],
+      [ax + PIN_REACH, ay],
+    ],
+    [
+      [ax, ay - PIN_REACH],
+      [ax, ay + PIN_REACH],
+    ],
+  ]),
+  line: { stroke: "var(--primary)", width: 1 } satisfies Paint,
+  fill: { fill: "var(--primary)" } satisfies Paint,
+  dashes: { stroke: "var(--primary-2)", width: 1, dash: [24, 6, 4, 6] } satisfies Paint,
+};
+
 export function drawPin(ids: HeroIds) {
-  const reach = planLength(SHEET.radius) - 40;
   return h("g", { id: ids.of("pin-body") }, [
-    originCircle(96, hairline("var(--primary)")),
-    originCircle(36, hairline("var(--primary)")),
-    originCircle(7, { fill: "var(--primary)" }),
-    segments(
-      [
-        [
-          [ax - reach, ay],
-          [ax + reach, ay],
-        ],
-        [
-          [ax, ay - reach],
-          [ax, ay + reach],
-        ],
-      ],
-      { ...hairline(), "stroke-dasharray": "24 6 4 6" },
-    ),
+    ...PIN.circles.map((r) => originCircle(r, hairline(PIN.line.stroke))),
+    originCircle(PIN.dot, { fill: PIN.fill.fill }),
+    h("path", { d: PIN.cross, ...strokeOf(PIN.dashes) }),
   ]);
+}
+
+function ellipseOf(r: number) {
+  const { rx, ry } = circleOnSheet(r);
+  const path = new Path2D();
+  path.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI);
+  return path;
+}
+
+export function createPinPart(): ScenePart {
+  const { every, step } = SCORE.loop.pin;
+  const circles = new Path2D();
+  for (const r of PIN.circles) circles.addPath(ellipseOf(r));
+  const dot = ellipseOf(PIN.dot);
+  const cross = new Path2D(PIN.cross);
+
+  return {
+    group: "pin",
+    sprites: [],
+    at({ tau }) {
+      const turn = planTurnMatrix(ticks(tau, every) * step);
+      return (viewport) => {
+        paintPath(viewport, circles, PIN.line, turn);
+        paintPath(viewport, dot, PIN.fill, turn);
+        paintPath(viewport, cross, PIN.dashes, turn);
+      };
+    },
+  };
 }
 
 export const drawSceneDefs = (ids: HeroIds) => [

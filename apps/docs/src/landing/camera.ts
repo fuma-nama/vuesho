@@ -38,8 +38,41 @@ const PLAN_INVERSE = [pd / det, -pb / det, -pc / det, pa / det];
 const matrixOf = (values: number[], separator: string) =>
   values.map((n) => Math.round(n * 1e6) / 1e6).join(separator);
 
+export type Matrix = [number, number, number, number, number, number];
+
+export const planMatrix = (z = 0): Matrix => [
+  pa,
+  pb,
+  pc,
+  pd,
+  cx - pa * ax - pc * ay,
+  cy - pb * ax - pd * ay - heightOnSheet(z),
+];
+
 export function planTransform(z = 0): string {
-  return `matrix(${matrixOf(PLAN, " ")} ${round(cx - pa * ax - pc * ay)} ${round(cy - pb * ax - pd * ay - heightOnSheet(z))})`;
+  const [, , , , e, f] = planMatrix(z);
+  return `matrix(${matrixOf(PLAN, " ")} ${round(e)} ${round(f)})`;
+}
+
+export const PLAN_AROUND_CENTRE: Matrix = [pa, pb, pc, pd, cx, cy];
+
+const [ia, ib, ic, id] = PLAN_INVERSE;
+
+export const SHEET_TO_PLAN: Matrix = [ia, ib, ic, id, -(ia * cx + ic * cy), -(ib * cx + id * cy)];
+
+const multiply = ([a, b, c, d, e, f]: Matrix, [A, B, C, D, E, F]: Matrix): Matrix => [
+  a * A + c * B,
+  b * A + d * B,
+  a * C + c * D,
+  b * C + d * D,
+  a * E + c * F + e,
+  b * E + d * F + f,
+];
+
+export function planTurnMatrix(degrees: number): Matrix {
+  const angle = (degrees * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  return multiply(multiply(PLAN_AROUND_CENTRE, [cos, sin, -sin, cos, 0, 0]), SHEET_TO_PLAN);
 }
 
 export const circleOnSheet = (r: number) => ({

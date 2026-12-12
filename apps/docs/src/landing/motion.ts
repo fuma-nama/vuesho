@@ -58,19 +58,25 @@ export function createWriter(): Writer {
   };
 }
 
-export function findElement<T extends Element = SVGElement>(
+export function findElements<T extends Element = SVGElement>(
   within: ParentNode,
   attribute: string,
   value?: string | number,
-): T {
+): T[] {
   const selector = value === undefined ? `[${attribute}]` : `[${attribute}="${value}"]`;
-  const el = within.querySelector<T>(selector);
-  if (!el) {
+  const elements = [...within.querySelectorAll<T>(selector)];
+  if (!elements.length) {
     throw new Error(
       `The hero has no element with ${selector.slice(1, -1)}, which its motion moves: draw it from the same data as the motion.`,
     );
   }
-  return el;
+  return elements;
 }
+
+export const findElement = <T extends Element = SVGElement>(
+  within: ParentNode,
+  attribute: string,
+  value?: string | number,
+): T => findElements<T>(within, attribute, value)[0];
 
 export const translate = (dx: number, dy: number) => `translate(${dx}px, ${dy}px)`;

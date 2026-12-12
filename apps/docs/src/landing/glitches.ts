@@ -15,12 +15,13 @@ import {
 import type { HeroIds } from "./ids";
 import { blinkIn, intro } from "./intro";
 import { MARK_AREAS } from "./marks";
-import { findElement, translate, type Draw, type Writer } from "./motion";
+import { findElement } from "./motion";
 import { faceOf, keyOf, PLATES, SLABS, sourceOf, THICKNESS, type Plate, type Slab } from "./plates";
 import { drawView, filteredView, ground, rect, topIdOf } from "./scene";
 import { hash, landAt, SCORE, sinceCue, ticks } from "./score";
 import { INNER, mirrorOnSheet, QUARTER_CELL, SHEET, snapToGrid } from "./sheet";
 import { SWAPS } from "./swaps";
+import { fillBox, paintRaster, type ScenePart, type Sprite } from "./viewports";
 
 export type Edge = "back" | "right" | "front" | "left";
 
@@ -358,7 +359,7 @@ function drawGlitch(glitch: Glitch, slab: Slab, ids: HeroIds): VNode {
     case "cut":
       return h("svg", { x, y, width: w, height, viewBox: `0 0 ${w} ${height}` }, [
         ground(box),
-        h("use", { href: `#${ids.sheet}`, transform: `translate(${-x} ${-y})` }),
+        h("use", { href: `#${ids.linework}`, transform: `translate(${-x} ${-y})` }),
       ]);
     case "neg":
     case "mosaic":
@@ -494,22 +495,9 @@ export function drawGlitches(slab: Slab, ids: HeroIds) {
     const draw = (glitch: Glitch) => drawGlitch(glitch, slab, ids);
     const attrs = intro(introOf(slab, effect), {}, mode ? shownIn(mode).style : "");
     if (layer.isBurst) {
-      const trail = ids.of(`${keyOf(slab)}-trail-${key}`);
       return h("g", { "data-glitch": key, ...attrs }, [
         ...glitches.filter((glitch) => glitch.fx !== "block").map(draw),
-        h(
-          "g",
-          { id: trail, "data-trail": "" },
-          glitches.filter((glitch) => glitch.fx === "block").map(draw),
-        ),
-        ...layer.echoes.map(([ox, oy], i) =>
-          h("use", {
-            href: `#${trail}`,
-            transform: `translate(${ox} ${oy})`,
-            "data-echo": i,
-            style: "display: none",
-          }),
-        ),
+        h("g", { "data-trail": "" }, glitches.filter((glitch) => glitch.fx === "block").map(draw)),
       ]);
     }
 
@@ -560,81 +548,143 @@ function cuesOf(slab: Slab, layer: GlitchLayer): number[] {
 
 const kickOf = (n: number) => Math.round((hash(n) - 0.5) * 2);
 
-export function playGlitches(root: HTMLElement, write: Writer): Draw {
-  const views = GLITCHED.flatMap((slab) => {
+function areaOf(glitch: Glitch): Box {
+  if (glitch.fx !== "slice") return glitch.box;
+  const { box, shift } = glitch;
+  return { ...box, x: Math.min(box.x, box.x + shift), w: box.w + Math.abs(shift) };
+}
+
+function unionOf(boxes: Box[]): Box {
+  const x = Math.min(...boxes.map((box) => box.x));
+  const y = Math.min(...boxes.map((box) => box.y));
+  const right = Math.max(...boxes.map((box) => box.x + box.w));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.h));
+  return { x, y, w: right - x, h: bottom - y };
+}
+
+function cloneShown(el: Element, without?: string) {
+  const clone = el.cloneNode(true) as Element;
+  if (without) for (const child of clone.querySelectorAll(without)) child.remove();
+  clone.removeAttribute("style");
+  return clone;
+}
+
+export function createGlitchesPart(root: HTMLElement): ScenePart {
+  const { glitch, burst } = loop;
+  const layers = GLITCHED.flatMap((slab) => {
     const wrapper = findElement(root, "data-glitches", keyOf(slab));
     return glitchLayersOf(slab).map((layer) => {
       const el = findElement(wrapper, "data-glitch", layer.key);
-      const trail = layer.isBurst ? findElement(el, "data-trail") : undefined;
-      const cells = [
-        ...[...el.children].filter(
-          (child) => !child.matches("[data-trail], [data-echo], [data-alt]"),
-        ),
-        ...(trail ? trail.children : []),
-      ].map((cell, j) => ({
-        el: cell,
+      const ordered = layer.isBurst
+        ? [
+            ...layer.glitches.filter((cell) => cell.fx !== "block"),
+            ...layer.glitches.filter((cell) => cell.fx === "block"),
+          ]
+        : layer.glitches;
+      const cells = ordered.map((cell, j) => ({
+        area: areaOf(cell),
+        fill:
+          cell.fx === "block"
+            ? lightDark({
+                light: fillOf(TRAIL.light[cell.slot]),
+                dark: fillOf(TRAIL.dark[cell.slot]),
+              })
+            : undefined,
         kick: [kickOf(j * 17 + layer.effect), kickOf(j * 29 + layer.effect + 5)],
       }));
+      const key = `glitch ${keyOf(slab)} ${layer.key}`;
+      const hasAlt = !layer.isBurst && layer.type === "mosaic";
       return {
         slab,
         layer,
+        key,
         el,
         cells,
-        echoes: layer.echoes.map((_, i) => findElement(el, "data-echo", i)),
-        alt: !layer.isBurst && layer.type === "mosaic" ? findElement(el, "data-alt") : undefined,
+        alt: hasAlt ? `${key} coarse` : undefined,
         cues: cuesOf(slab, layer),
         kicked: -Infinity,
       };
     });
   });
-  const { glitch, burst } = loop;
 
-  return ({ tau, pointer, offsets }) => {
-    for (const view of views) {
-      const { layer, el, cells, alt } = view;
-      let isOn = true;
-      let shift = 0;
-      let isCoarse = false;
-      let echoes = 0;
-      let share = 1;
-      let seed = 0;
-      if (layer.isBurst) {
-        const s = sinceCue(tau, view.cues, loop.cycle);
-        const k = ticks(s, burst.frame);
-        if (k < burst.frames.length) {
-          ({ echoes, share } = burst.frames[k]);
-          seed = k * 7 + Math.round((tau - s) / burst.frame) * 131 + layer.effect;
+  const sprites = layers.flatMap(({ layer, key, el, cells, alt }): Sprite[] => {
+    const areas = cells.filter((cell) => !cell.fill).map((cell) => cell.area);
+    if (!areas.length) return [];
+    const box = padded(unionOf(areas), 2);
+    const { mode } = layer;
+    return [
+      { key, element: cloneShown(el, "[data-trail], [data-alt]"), box, mode },
+      ...(alt ? [{ key: alt, element: cloneShown(findElement(el, "data-alt")), box, mode }] : []),
+    ];
+  });
+
+  return {
+    group: "glitches",
+    sprites,
+    at({ tau, pointer, offsets }) {
+      const states = layers.map((entry) => {
+        const { layer } = entry;
+        let isOn = true;
+        let shift = 0;
+        let isCoarse = false;
+        let echoes = 0;
+        let share = 1;
+        let seed = 0;
+        if (layer.isBurst) {
+          const s = sinceCue(tau, entry.cues, loop.cycle);
+          const k = ticks(s, burst.frame);
+          if (k < burst.frames.length) {
+            ({ echoes, share } = burst.frames[k]);
+            seed = k * 7 + Math.round((tau - s) / burst.frame) * 131 + layer.effect;
+          }
+        } else {
+          const k = ticks(sinceCue(tau, entry.cues, glitch.cycle), glitch.frame);
+          if (k < glitch.blink.length) {
+            if (layer.type === "slice") shift = glitch.slice[k] ?? 0;
+            else if (layer.type === "mosaic") isCoarse = true;
+            else isOn = glitch.blink[k] === 1;
+          }
         }
-      } else {
-        const k = ticks(sinceCue(tau, view.cues, glitch.cycle), glitch.frame);
-        if (k < glitch.blink.length) {
-          if (layer.type === "slice") shift = glitch.slice[k] ?? 0;
-          else if (layer.type === "mosaic") isCoarse = true;
-          else isOn = glitch.blink[k] === 1;
-        }
-      }
 
-      const { dx, dy } = offsets.get(view.slab)!;
-      const { at } = pointer;
-      const isNear =
-        !!at && Math.hypot(layer.centre[0] + dx - at[0], layer.centre[1] + dy - at[1]) < reach;
-      if (isNear && tau - view.kicked > rest) view.kicked = tau;
-      const sinceKick = ticks(tau - view.kicked, burst.frame);
-      const push = sinceKick >= 0 ? (kick[sinceKick] ?? 0) : 0;
-
-      write.style(el, "opacity", isOn ? 1 : 0);
-      write.style(el, "transform", shift ? `translateX(${shift}px)` : "none");
-      cells.forEach((cell, j) => {
-        const x = push * cell.kick[0];
-        const y = push * cell.kick[1];
-        write.style(cell.el, "opacity", share === 1 || hash(j * 31 + seed) < share ? 1 : 0);
-        write.style(cell.el, "transform", x || y ? translate(x, y) : "none");
-        if (alt) write.style(cell.el, "visibility", isCoarse ? "hidden" : "visible");
+        const { dx, dy } = offsets.get(entry.slab)!;
+        const { at } = pointer;
+        const isNear =
+          !!at && Math.hypot(layer.centre[0] + dx - at[0], layer.centre[1] + dy - at[1]) < reach;
+        if (isNear && tau - entry.kicked > rest) entry.kicked = tau;
+        const sinceKick = ticks(tau - entry.kicked, burst.frame);
+        const push = sinceKick >= 0 ? (kick[sinceKick] ?? 0) : 0;
+        const shown = entry.cells.map((cell, j) => ({
+          ...cell,
+          dx: dx + shift + push * cell.kick[0],
+          dy: dy + push * cell.kick[1],
+          isShown: share === 1 || hash(j * 31 + seed) < share,
+        }));
+        return { ...entry, isOn, isCoarse, echoes, shown, at: [dx + shift, dy] as Point };
       });
-      view.echoes.forEach((echo, i) =>
-        write.style(echo, "display", i < echoes ? "inline" : "none"),
-      );
-      if (alt) write.style(alt, "display", isCoarse ? "inline" : "none");
-    }
+
+      return (viewport) => {
+        for (const state of states) {
+          const { layer, key, alt, isOn, isCoarse, echoes, shown, at } = state;
+          if (!isOn || (layer.mode && layer.mode !== viewport.mode)) continue;
+
+          if (alt && isCoarse) {
+            paintRaster(viewport, alt, ...at);
+            continue;
+          }
+          for (const cell of shown) {
+            if (!cell.isShown) continue;
+            if (cell.fill) fillBox(viewport, cell.area, cell.fill, [cell.dx, cell.dy]);
+            else paintRaster(viewport, key, cell.dx, cell.dy, cell.area);
+          }
+          for (const [ox, oy] of layer.echoes.slice(0, echoes)) {
+            for (const cell of shown) {
+              if (cell.fill && cell.isShown) {
+                fillBox(viewport, cell.area, cell.fill, [cell.dx + ox, cell.dy + oy]);
+              }
+            }
+          }
+        }
+      };
+    },
   };
 }

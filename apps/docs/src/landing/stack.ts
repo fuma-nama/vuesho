@@ -1,42 +1,44 @@
 import { h, type FunctionalComponent, type VNode } from "vue";
 import { heightOnSheet, planTurn } from "./camera";
-import { drawGlitchDefs, drawGlitches, GLITCHED } from "./glitches";
+import { padded } from "./geometry";
+import { createGlitchesPart, drawGlitchDefs, drawGlitches, GLITCHED } from "./glitches";
 import type { HeroIds } from "./ids";
 import { blinkIn, eased, intro, LANDING, steps, type Intro } from "./intro";
-import {
-  findElement,
-  translate,
-  type Draw,
-  type Offset,
-  type Offsets,
-  type Pointer,
-  type Writer,
-} from "./motion";
+import { findElement, type Offset, type Offsets, type Pointer } from "./motion";
 import { keyOf, PLATES, SLABS, SOURCES, STACK, type Lift, type Plate, type Slab } from "./plates";
 import {
   bodyIdOf,
+  createPinPart,
   drawGhost,
   drawLevelLine,
   drawLift,
   drawLiftDashes,
-  drawPackets,
   drawPin,
   drawPlate,
   drawRing,
   drawSceneDefs,
   drawTick,
   drawTies,
+  createLevelsPart,
+  liftKeyOf,
   OFF_AXIS,
+  paintLiftDashes,
+  RING_RADIUS,
+  createTiesPart,
 } from "./scene";
 import { landAt, SCORE, since, stepped, ticks, type Steps } from "./score";
 import { drawSweepDefs } from "./sweep";
-import { drawSwap } from "./swaps";
+import { drawSwap, playSwap, swapSpritesOf } from "./swaps";
+import {
+  boxOf,
+  paintRaster,
+  paintTurned,
+  type SceneGroup,
+  type ScenePart,
+  type Viewport,
+} from "./viewports";
 
-interface Layer {
-  z: number;
-  body: string;
-  nodes: VNode[];
-}
+type StackLayer = { z: number; slab: Slab | Plate } | { z: number; lifted: Plate & { lift: Lift } };
 
 const { loop } = SCORE;
 const { shear, tilt, quantum, hover } = SCORE.pointer;
@@ -45,7 +47,14 @@ const RANKS = new Map(STACK.map((plate, rank) => [plate.part.name, rank]));
 const LIFTED = PLATES.filter((plate): plate is Plate & { lift: Lift } => !!plate.lift);
 const TIER_HOLD = Math.round(loop.tier.hold / loop.tier.frame);
 
-const byHeight = (a: Layer, b: Layer) => a.z - b.z;
+const byHeight = (a: StackLayer, b: StackLayer) => a.z - b.z;
+
+const SOURCE_LAYERS: StackLayer[] = SOURCES.map((slab) => ({ z: slab.z, slab })).sort(byHeight);
+
+const PLATE_LAYERS: StackLayer[] = [
+  ...PLATES.map((slab) => ({ z: slab.z, slab })),
+  ...LIFTED.map((lifted) => ({ z: lifted.z + lifted.lift.rise, lifted })),
+].sort(byHeight);
 
 function landing(slab: Slab, extra: string[] = [], vars: Record<string, string> = {}): Intro {
   const { land } = SCORE.intro;
@@ -75,7 +84,18 @@ const turningIn = (move: Steps, from: number) =>
   });
 
 export const HeroStack: FunctionalComponent<{ ids: HeroIds }> = ({ ids }) => {
-  const wrap = (slab: Slab | Plate): Layer => {
+  const nodesOf = (layer: StackLayer): { body: string; nodes: VNode[] } => {
+    if ("lifted" in layer) {
+      const { lifted } = layer;
+      const body = drawLift(lifted, lifted.lift, ids);
+      const landed = liftLanding(lifted, lifted.lift.rise);
+      return {
+        body: String(body.props?.id),
+        nodes: [h("g", { "data-lift": lifted.part.name, ...landed }, [body])],
+      };
+    }
+
+    const { slab } = layer;
     const swap = drawSwap(slab, ids);
     const wrapper = h(
       "g",
@@ -83,23 +103,12 @@ export const HeroStack: FunctionalComponent<{ ids: HeroIds }> = ({ ids }) => {
       [drawPlate(slab, ids), ...(swap ? [swap] : [])],
     );
     return {
-      z: slab.z,
       body: bodyIdOf(slab, ids),
       nodes: "lift" in slab && slab.lift ? [wrapper, drawLiftDashes(slab)] : [wrapper],
     };
   };
-  const lifts = LIFTED.map((plate): Layer => {
-    const body = drawLift(plate, plate.lift, ids);
-    return {
-      z: plate.z + plate.lift.rise,
-      body: String(body.props?.id),
-      nodes: [
-        h("g", { "data-lift": plate.part.name, ...liftLanding(plate, plate.lift.rise) }, [body]),
-      ],
-    };
-  });
-  const sources = SOURCES.map(wrap).sort(byHeight);
-  const plates = [...PLATES.map(wrap), ...lifts].sort(byHeight);
+  const sources = SOURCE_LAYERS.map(nodesOf);
+  const plates = PLATE_LAYERS.map(nodesOf);
   const ring = drawRing(ids);
   const pin = drawPin(ids);
   const { ring: ringIn, pin: pinIn } = SCORE.intro;
@@ -117,7 +126,7 @@ export const HeroStack: FunctionalComponent<{ ids: HeroIds }> = ({ ids }) => {
         ...plates.map((layer) => h("use", { href: `#${layer.body}` })),
       ]),
     ]),
-    h("g", { id: ids.scene }, [
+    h("g", { id: ids.scene, "data-scene": "" }, [
       h("g", { id: ids.levels }, OFF_AXIS.map(drawLevelLine)),
       h(
         "g",
@@ -127,8 +136,8 @@ export const HeroStack: FunctionalComponent<{ ids: HeroIds }> = ({ ids }) => {
       h("g", { id: ids.ring, "data-ring": "", ...turningIn(ringIn, -ringIn.slots * ringIn.slot) }, [
         ring,
       ]),
-      h("g", { id: ids.pin, "data-pin": "", ...intro([steps("opacity", pinIn)]) }, [pin]),
-      h("g", { id: ids.ties }, [...drawTies(), ...OFF_AXIS.map(drawTick), drawPackets()]),
+      h("g", { id: ids.pin, ...intro([steps("opacity", pinIn)]) }, [pin]),
+      h("g", { id: ids.ties }, [...drawTies(), ...OFF_AXIS.map(drawTick)]),
       h(
         "g",
         { id: ids.plates },
@@ -184,8 +193,6 @@ function liftRiseOf(tau: number) {
   return -raised * rise;
 }
 
-const turnOf = (degrees: number) => (degrees ? planTurn(degrees) : "none");
-
 const quantize = (n: number) => Math.round(n / quantum) * quantum;
 
 function place(offset: Offset, z: number, rise: number, pointer: Pointer) {
@@ -211,27 +218,68 @@ export function moveOffsets(offsets: Offsets, tau: number, pointer: Pointer) {
   }
 }
 
-export function playStack(root: HTMLElement, write: Writer): Draw {
-  const moved = [
-    ...SLABS.map((slab) => ({
-      key: slab as Slab | Lift,
-      el: findElement(root, slab.isSource ? "data-source" : "data-plate", slab.part.name),
-    })),
-    ...GLITCHED.map((slab) => ({ key: slab, el: findElement(root, "data-glitches", keyOf(slab)) })),
-    ...LIFTED.map((plate) => ({
-      key: plate.lift,
-      el: findElement(root, "data-lift", plate.part.name),
-    })),
-  ];
-  const ring = findElement(root, "data-ring");
-  const pin = findElement(root, "data-pin");
+function createSlabsPart(group: SceneGroup, layers: StackLayer[], root: HTMLElement): ScenePart {
+  const pieces = layers.map((layer) => {
+    const key = "lifted" in layer ? liftKeyOf(layer.lifted) : keyOf(layer.slab);
+    const element = findElement<SVGGElement>(root, "data-body", key);
+    const swaps = "slab" in layer ? swapSpritesOf(root, layer.slab) : [];
+    return { layer, key, sprites: [{ key, element, box: boxOf(element) }, ...swaps] };
+  });
 
-  return ({ tau, offsets }) => {
-    for (const { key, el } of moved) {
-      const { dx, dy } = offsets.get(key)!;
-      write.style(el, "transform", translate(dx, dy));
-    }
-    write.style(ring, "transform", turnOf(ticks(tau, loop.ring.every) * loop.ring.slot));
-    write.style(pin, "transform", turnOf(ticks(tau, loop.pin.every) * loop.pin.step));
+  return {
+    group,
+    sprites: pieces.flatMap((piece) => piece.sprites),
+    at({ tau, offsets }) {
+      const painters = pieces.map(({ layer, key }) => {
+        if ("lifted" in layer) {
+          const { dx, dy } = offsets.get(layer.lifted.lift)!;
+          return (viewport: Viewport) => paintRaster(viewport, key, dx, dy);
+        }
+
+        const { slab } = layer;
+        const { dx, dy } = offsets.get(slab)!;
+        const swap = playSwap(slab, tau);
+        return (viewport: Viewport) => {
+          paintRaster(viewport, key, dx, dy);
+          swap?.(viewport, dx, dy);
+          if ("lift" in slab && slab.lift) paintLiftDashes(viewport, slab, offsets);
+        };
+      });
+      return (viewport) => {
+        for (const paint of painters) paint(viewport);
+      };
+    },
   };
 }
+
+function createRingPart(root: HTMLElement): ScenePart {
+  const { every, slot } = loop.ring;
+  return {
+    group: "ring",
+    sprites: [
+      {
+        key: "ring",
+        element: findElement(root, "data-ring").firstElementChild!,
+        box: padded(
+          { x: -RING_RADIUS, y: -RING_RADIUS, w: 2 * RING_RADIUS, h: 2 * RING_RADIUS },
+          4,
+        ),
+        inPlan: true,
+      },
+    ],
+    at:
+      ({ tau }) =>
+      (viewport) =>
+        paintTurned(viewport, "ring", ticks(tau, every) * slot),
+  };
+}
+
+export const createScene = (root: HTMLElement): ScenePart[] => [
+  createLevelsPart(),
+  createSlabsPart("sources", SOURCE_LAYERS, root),
+  createRingPart(root),
+  createPinPart(),
+  createTiesPart(),
+  createSlabsPart("plates", PLATE_LAYERS, root),
+  createGlitchesPart(root),
+];
