@@ -4,6 +4,7 @@ export function createIds(prefix: string) {
   return {
     of,
     sheet: of("sheet"),
+    linework: of("linework"),
     pen: of("pen"),
     rays: of("rays"),
     scene: of("scene"),

@@ -4,6 +4,7 @@ import { playGlitches } from "./glitches";
 import { playBand } from "./HeroBand.vue";
 import { playMarks } from "./HeroMarks.vue";
 import { createWriter, type Draw, type Pointer, type Writer } from "./motion";
+import { copyWindows } from "./PictureWindow.vue";
 import { faceOf, STACK } from "./plates";
 import { playConstruction } from "./scene";
 import { SCORE, ticks } from "./score";
@@ -104,6 +105,7 @@ function playHero(root: HTMLElement, picture: HTMLElement, stage: Box) {
 
     const tick = ticks(clock.elapsed, FRAME);
     if (tick === clock.drawn) return;
+    if (clock.drawn < 0) copyWindows(root, write);
     for (let k = clock.drawn; k < tick; k++) follow();
     clock.drawn = tick;
     draw(tick * FRAME);

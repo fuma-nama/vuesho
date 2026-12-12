@@ -240,51 +240,51 @@ defineProps<{ ids: HeroIds }>();
 
 <template>
   <g :id="ids.sheet">
-    <g v-bind="INTRO.gridAcross">
-      <g v-bind="INTRO.gridDown">
-        <path :d="minorGrid" stroke="var(--primary-4)" fill="none" />
-        <path :d="majorGrid" stroke="var(--primary-3)" stroke-opacity=".6" fill="none" />
-        <path :d="dots" fill="var(--primary-2)" />
+    <g :id="ids.linework">
+      <g v-bind="INTRO.gridAcross">
+        <g v-bind="INTRO.gridDown">
+          <path :d="minorGrid" stroke="var(--primary-4)" fill="none" />
+          <path :d="majorGrid" stroke="var(--primary-3)" stroke-opacity=".6" fill="none" />
+          <path :d="dots" fill="var(--primary-2)" />
+        </g>
       </g>
-    </g>
-    <rect
-      :x="fx"
-      :y="fy"
-      :width="fw"
-      :height="fh"
-      pathLength="1"
-      fill="none"
-      stroke="var(--frame)"
-      v-bind="INTRO.frame"
-    />
-    <path :d="corners" fill="none" stroke="var(--frame)" v-bind="INTRO.marks" />
-    <path :d="frameTicks" stroke="var(--frame)" fill="none" v-bind="INTRO.marks" />
-    <path :d="centreMarks" fill="none" stroke="var(--frame)" v-bind="INTRO.marks" />
-    <circle
-      :cx="cx"
-      :cy="cy"
-      :r="r"
-      pathLength="1"
-      :transform="`rotate(-90 ${cx} ${cy})`"
-      fill="var(--bg)"
-      stroke="var(--primary)"
-      v-bind="INTRO.circle"
-    />
-    <path :d="axis" stroke="var(--primary-2)" fill="none" v-bind="INTRO.axis" />
-    <clipPath :id="ids.rays">
-      <path clip-rule="evenodd" :d="rayArea" />
-    </clipPath>
-    <path
-      :clip-path="`url(#${ids.rays})`"
-      :d="rays"
-      stroke="var(--primary-3)"
-      fill="none"
-      v-bind="INTRO.marks"
-    />
-    <g v-bind="INTRO.scales">
-      <path :d="degrees" stroke="var(--primary)" fill="none" />
-      <path :d="corona" stroke="var(--primary-2)" fill="none" />
-      <g :font-family="MONO" font-stretch="75%">
+      <rect
+        :x="fx"
+        :y="fy"
+        :width="fw"
+        :height="fh"
+        pathLength="1"
+        fill="none"
+        stroke="var(--frame)"
+        v-bind="INTRO.frame"
+      />
+      <path :d="corners" fill="none" stroke="var(--frame)" v-bind="INTRO.marks" />
+      <path :d="frameTicks" stroke="var(--frame)" fill="none" v-bind="INTRO.marks" />
+      <path :d="centreMarks" fill="none" stroke="var(--frame)" v-bind="INTRO.marks" />
+      <circle
+        :cx="cx"
+        :cy="cy"
+        :r="r"
+        pathLength="1"
+        :transform="`rotate(-90 ${cx} ${cy})`"
+        fill="var(--bg)"
+        stroke="var(--primary)"
+        v-bind="INTRO.circle"
+      />
+      <path :d="axis" stroke="var(--primary-2)" fill="none" v-bind="INTRO.axis" />
+      <clipPath :id="ids.rays">
+        <path clip-rule="evenodd" :d="rayArea" />
+      </clipPath>
+      <path
+        :clip-path="`url(#${ids.rays})`"
+        :d="rays"
+        stroke="var(--primary-3)"
+        fill="none"
+        v-bind="INTRO.marks"
+      />
+      <g v-bind="INTRO.scales">
+        <path :d="degrees" stroke="var(--primary)" fill="none" />
+        <path :d="corona" stroke="var(--primary-2)" fill="none" />
         <circle
           :cx="cx"
           :cy="cy"
@@ -293,36 +293,40 @@ defineProps<{ ids: HeroIds }>();
           stroke="var(--primary-3)"
           stroke-dasharray="2 4"
         />
-        <template v-for="(cell, i) in LIMB_CELLS" :key="cell.name">
-          <path
-            :d="cell.d"
-            v-bind="
-              cell.isFilled
-                ? { fill: 'var(--sheet-limb)' }
-                : { fill: 'none', stroke: 'var(--primary-2)' }
-            "
-          />
-          <path :id="ids.of(`limb-${i}`)" :d="cell.baseline" fill="none" />
-          <text
-            font-size="8"
-            :fill="cell.isFilled ? 'var(--bg)' : 'var(--primary)'"
-            dominant-baseline="central"
-            text-anchor="middle"
-          >
-            <textPath :href="`#${ids.of(`limb-${i}`)}`" startOffset="50%" v-text="cell.name" />
-          </text>
-        </template>
-        <text
-          v-for="bearing in BEARINGS"
-          :key="bearing.text"
-          :x="bearing.x"
-          :y="bearing.y + 2"
-          font-size="6"
-          fill="var(--primary)"
-          text-anchor="middle"
-          v-text="bearing.text"
+        <path
+          v-for="cell in LIMB_CELLS"
+          :key="cell.name"
+          :d="cell.d"
+          v-bind="
+            cell.isFilled
+              ? { fill: 'var(--sheet-limb)' }
+              : { fill: 'none', stroke: 'var(--primary-2)' }
+          "
         />
       </g>
+    </g>
+    <g :font-family="MONO" font-stretch="75%" v-bind="INTRO.scales">
+      <template v-for="(cell, i) in LIMB_CELLS" :key="cell.name">
+        <path :id="ids.of(`limb-${i}`)" :d="cell.baseline" fill="none" />
+        <text
+          font-size="8"
+          :fill="cell.isFilled ? 'var(--bg)' : 'var(--primary)'"
+          dominant-baseline="central"
+          text-anchor="middle"
+        >
+          <textPath :href="`#${ids.of(`limb-${i}`)}`" startOffset="50%" v-text="cell.name" />
+        </text>
+      </template>
+      <text
+        v-for="bearing in BEARINGS"
+        :key="bearing.text"
+        :x="bearing.x"
+        :y="bearing.y + 2"
+        font-size="6"
+        fill="var(--primary)"
+        text-anchor="middle"
+        v-text="bearing.text"
+      />
     </g>
   </g>
   <g

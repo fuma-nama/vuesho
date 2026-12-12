@@ -358,7 +358,7 @@ function drawGlitch(glitch: Glitch, slab: Slab, ids: HeroIds): VNode {
     case "cut":
       return h("svg", { x, y, width: w, height, viewBox: `0 0 ${w} ${height}` }, [
         ground(box),
-        h("use", { href: `#${ids.sheet}`, transform: `translate(${-x} ${-y})` }),
+        h("use", { href: `#${ids.linework}`, transform: `translate(${-x} ${-y})` }),
       ]);
     case "neg":
     case "mosaic":
