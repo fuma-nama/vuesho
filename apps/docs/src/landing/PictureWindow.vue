@@ -1,29 +1,30 @@
-<script lang="ts">
-import type { Box } from "./geometry";
-import { findElement, type Writer } from "./motion";
-
-// Safari rebuilds a <use> whenever its element changes, which clones the scene on every frame and replays its intro: https://bugs.webkit.org/show_bug.cgi?id=97905
-export function copyWindows(root: HTMLElement, write: Writer) {
-  for (const use of root.querySelectorAll("[data-window] > use")) {
-    const original = findElement(root, "id", use.getAttribute("href")!.slice(1));
-    const copy = original.cloneNode(true) as SVGElement;
-    const copies = [copy, ...copy.querySelectorAll("*")];
-    [original, ...original.querySelectorAll("*")].forEach((el, i) => write.mirror(el, copies[i]));
-    for (const el of copies) {
-      el.removeAttribute("id");
-      el.removeAttribute("data-vuesho-hero-intro");
-    }
-    use.replaceWith(copy);
-  }
-}
-</script>
-
 <script setup lang="ts">
-defineProps<{ box: Box; shows: string[] }>();
+import type { Box } from "./geometry";
+import type { HeroIds } from "./ids";
+import type { SceneGroup } from "./viewports";
+
+defineProps<{
+  box: Box;
+  ids: HeroIds;
+  below: string[];
+  scene: SceneGroup[];
+  innerClass?: string;
+}>();
 </script>
 
 <template>
-  <svg data-window :viewBox="`${box.x} ${box.y} ${box.w} ${box.h}`" aria-hidden="true">
-    <use v-for="id in shows" :key="id" :href="`#${id}`" />
-  </svg>
+  <div class="relative isolate overflow-hidden" aria-hidden="true">
+    <div class="relative" :class="innerClass">
+      <svg :viewBox="`${box.x} ${box.y} ${box.w} ${box.h}`" class="block size-full">
+        <use v-for="id in below" :key="id" :href="`#${id}`" />
+        <g data-scene>
+          <use v-for="group in scene" :key="group" :href="`#${ids[group]}`" />
+        </g>
+      </svg>
+      <svg :viewBox="`${box.x} ${box.y} ${box.w} ${box.h}`" class="absolute inset-0 z-1 size-full">
+        <slot />
+      </svg>
+    </div>
+    <canvas :data-viewport="scene.join(' ')" class="viewport" />
+  </div>
 </template>

@@ -8,3 +8,6 @@ export const shownIn = (mode: ColorMode) => ({ style: `display: var(--in-${mode}
 
 export const lightDark = (colors: Record<ColorMode, string>) =>
   `light-dark(${colors.light}, ${colors.dark})`;
+
+export const colorModeOf = (element: Element): ColorMode =>
+  getComputedStyle(element).getPropertyValue("--in-dark").trim() === "none" ? "light" : "dark";

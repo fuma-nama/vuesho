@@ -1,11 +1,12 @@
 import { h } from "vue";
-import { atHeight, planTransform } from "./camera";
-import { boundsOf, round, type Box } from "./geometry";
+import { atHeight, planMatrix, planTransform } from "./camera";
+import { boundsOf, padded, type Box } from "./geometry";
 import type { HeroIds } from "./ids";
-import { findElement, type Draw, type Writer } from "./motion";
+import { findElement } from "./motion";
 import { faceOf, keyOf, outline, SLABS, type Slab } from "./plates";
-import { castersOf, filteredView, hairline, lookOf, polygon, rect, shadowsIdOf } from "./scene";
+import { castersOf, filteredView, hairline, lookOf, polygon, shadowsIdOf } from "./scene";
 import { SCORE, sinceCue, ticks } from "./score";
+import { clipToBox, paintRaster, type Sprite, type Viewport } from "./viewports";
 
 export interface Swap {
   slab: Slab;
@@ -59,38 +60,43 @@ function rangeOf({ count, scan }: Swap, s: number, strip: Strip): [number, numbe
   return first <= last ? [first, last] : undefined;
 }
 
-const EMPTY: Box = { x: 0, y: 0, w: 0, h: 0 };
+const pieceOf = (slab: Slab, piece: string) => `swap ${keyOf(slab)} ${piece}`;
 
-export function playSwaps(root: HTMLElement, write: Writer): Draw {
-  const views = SWAPS.map((sw) => {
-    const el = findElement(root, "data-swap", keyOf(sw.slab));
-    return {
-      swap: sw,
-      el,
-      strips: STRIPS.map((name) => ({ name, el: findElement(el, "data-strip", name) })),
-    };
-  });
+export function swapSpritesOf(root: HTMLElement, slab: Slab): Sprite[] {
+  if (!SWAPS.some((sw) => sw.slab === slab)) return [];
 
-  return ({ tau }) => {
-    for (const view of views) {
-      const s = sinceCue(tau, view.swap.cues, SCORE.loop.cycle);
-      const isOn = s < 2 * view.swap.scan + swap.hold;
-      write.style(view.el, "display", isOn ? "inline" : "none");
-      if (!isOn) continue;
-
-      for (const strip of view.strips) {
-        const range = rangeOf(view.swap, s, strip.name);
-        const box = range ? stripsOf(view.swap, ...range) : EMPTY;
-        write.attribute(strip.el, "x", round(box.x));
-        write.attribute(strip.el, "y", round(box.y));
-        write.attribute(strip.el, "width", round(box.w));
-        write.attribute(strip.el, "height", round(box.h));
-      }
-    }
-  };
+  const pieces = findElement(root, "data-swap", keyOf(slab));
+  const box = padded(boundsOf(faceOf(slab)), 2);
+  return [...STRIPS, "outline"].map((piece) => ({
+    key: pieceOf(slab, piece),
+    element: findElement(pieces, "data-piece", piece),
+    box,
+  }));
 }
 
-const clipOf = (slab: Slab, ids: HeroIds, name: string) => ids.of(`${keyOf(slab)}-swap-${name}`);
+export function playSwap(slab: Slab, tau: number) {
+  const sw = SWAPS.find((candidate) => candidate.slab === slab);
+  if (!sw) return undefined;
+
+  const s = sinceCue(tau, sw.cues, SCORE.loop.cycle);
+  if (s >= 2 * sw.scan + swap.hold) return undefined;
+
+  const strips = STRIPS.flatMap((name) => {
+    const range = rangeOf(sw, s, name);
+    return range ? [{ name, box: stripsOf(sw, ...range) }] : [];
+  });
+  const [a, b, c, d, e, f] = planMatrix(slab.z);
+
+  return (viewport: Viewport, dx: number, dy: number) => {
+    for (const { name, box } of strips) {
+      viewport.context.save();
+      clipToBox(viewport, box, [a, b, c, d, e + dx, f + dy]);
+      paintRaster(viewport, pieceOf(slab, name), dx, dy);
+      viewport.context.restore();
+    }
+    paintRaster(viewport, pieceOf(slab, "outline"), dx, dy);
+  };
+}
 
 export function drawSwap(slab: Slab, ids: HeroIds) {
   if (!SWAPS.some((sw) => sw.slab === slab)) return undefined;
@@ -98,35 +104,28 @@ export function drawSwap(slab: Slab, ids: HeroIds) {
   const other = lookOf({ ...slab, isSource: !slab.isSource });
   const face = faceOf(slab);
   const box = boundsOf(face);
-  const strip = (name: Strip, attrs = {}) =>
-    h("clipPath", { id: clipOf(slab, ids, name) }, [
-      rect({ x: 0, y: 0, w: 0, h: 0 }, { "data-strip": name, ...attrs }),
-    ]);
+  const faceClip = ids.of(`${keyOf(slab)}-swap-face`);
   const view = (name: (typeof swap.band)[number]) =>
-    h("g", { "clip-path": `url(#${clipOf(slab, ids, "face")})` }, [
-      h("g", { "clip-path": `url(#${clipOf(slab, ids, name)})` }, [
-        filteredView(slab, box, ids, ids[name]),
-      ]),
+    h("g", { "data-piece": name, "clip-path": `url(#${faceClip})` }, [
+      filteredView(slab, box, ids, ids[name]),
     ]);
 
   return h("g", { "data-swap": keyOf(slab), style: "display: none" }, [
-    h("g", { transform: atHeight(slab.z) }, [
+    h("clipPath", { id: faceClip }, [polygon(face, {})]),
+    h("g", { "data-piece": "other", transform: atHeight(slab.z) }, [
       h("g", { transform: planTransform() }, [
-        strip("other"),
         h("g", { "clip-path": `url(#${ids.of(`${keyOf(slab)}-clip`)})` }, [
-          h("g", { "clip-path": `url(#${clipOf(slab, ids, "other")})` }, [
-            polygon(outline(slab, slab.chamfer), { fill: other.ground }),
-            ...other.content(),
-          ]),
+          polygon(outline(slab, slab.chamfer), { fill: other.ground }),
+          ...other.content(),
         ]),
       ]),
     ]),
-    h("clipPath", { id: clipOf(slab, ids, "face") }, [polygon(face, {})]),
-    ...swap.band.map((name) => strip(name, { transform: planTransform(slab.z) })),
     ...swap.band.map(view),
-    polygon(face, hairline(slab.isSource ? "var(--source-edge)" : "var(--edge)", 1.25)),
-    ...(castersOf(slab).length
-      ? [h("use", { href: `#${shadowsIdOf(slab, ids)}`, transform: atHeight(slab.z) })]
-      : []),
+    h("g", { "data-piece": "outline" }, [
+      polygon(face, hairline(slab.isSource ? "var(--source-edge)" : "var(--edge)", 1.25)),
+      ...(castersOf(slab).length
+        ? [h("use", { href: `#${shadowsIdOf(slab, ids)}`, transform: atHeight(slab.z) })]
+        : []),
+    ]),
   ]);
 }

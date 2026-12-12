@@ -4,7 +4,7 @@ import { shownIn } from "./color-mode";
 import { round, starPath, type Point } from "./geometry";
 import { blinkIn, intro } from "./intro";
 import { MARKS, POINTED, POINTER, TONE_SHARES, TONES } from "./marks";
-import { findElement, translate, type Draw, type Writer } from "./motion";
+import { findElements, translate, type Draw, type Writer } from "./motion";
 import { MONO } from "./scene";
 import { SCORE, since, TICK } from "./score";
 import { SHEET } from "./sheet";
@@ -132,39 +132,41 @@ const blinkOf = (name: string) => BLINKS.get(name)!;
 
 export function playMarks(root: HTMLElement, write: Writer): Draw {
   const { tone, signal, stars: twinkle } = SCORE.loop;
-  const tones = TONES.map((_, i) => findElement(root, "data-tone", i));
+  const tones = TONES.map((_, i) => findElements(root, "data-tone", i));
   const signals = Array.from({ length: SIGNAL_BARS }, (_, i) =>
-    findElement(root, "data-signal", i),
+    findElements(root, "data-signal", i),
   );
   const stars = MARKS.stars.map(({ at }, i) => ({
     at,
-    el: findElement(root, "data-mark", `star-${i}`),
+    els: findElements(root, "data-mark", `star-${i}`),
   }));
-  const pointer = findElement(root, "data-mark", "pointer");
+  const pointers = findElements(root, "data-mark", "pointer");
   const signalCycle = SIGNAL_BARS * signal.step + signal.hold;
 
   return ({ tau, offsets }) => {
     const shift = Math.floor(tau / tone.every);
-    tones.forEach((el, i) => write.attribute(el, "fill", TONES[(i + shift) % TONES.length]));
+    tones.forEach((els, i) => {
+      for (const el of els) write.attribute(el, "fill", TONES[(i + shift) % TONES.length]);
+    });
 
     const s = tau > 0 ? tau % signalCycle : signalCycle;
     const lit = s < SIGNAL_BARS * signal.step ? Math.floor(s / signal.step) + 1 : SIGNAL_BARS;
-    signals.forEach((el, i) => write.style(el, "opacity", i < lit ? 1 : signal.dim));
+    signals.forEach((els, i) => {
+      for (const el of els) write.style(el, "opacity", i < lit ? 1 : signal.dim);
+    });
 
-    stars.forEach(({ at: [x, y], el }, i) => {
+    stars.forEach(({ at: [x, y], els }, i) => {
       const k = Math.floor(since(tau, twinkle.periods[i], twinkle.phases[i]) / twinkle.frame);
       const scale = twinkle.scales[k] ?? 1;
-      write.style(
-        el,
-        "transform",
+      const transform =
         scale === 1
           ? "none"
-          : `translate(${x}px, ${y}px) scale(${scale}) translate(${-x}px, ${-y}px)`,
-      );
+          : `translate(${x}px, ${y}px) scale(${scale}) translate(${-x}px, ${-y}px)`;
+      for (const el of els) write.style(el, "transform", transform);
     });
 
     const { dx, dy } = offsets.get(POINTED)!;
-    write.style(pointer, "transform", translate(dx, dy));
+    for (const pointer of pointers) write.style(pointer, "transform", translate(dx, dy));
   };
 }
 </script>

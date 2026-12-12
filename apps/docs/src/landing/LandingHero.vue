@@ -18,6 +18,7 @@ import { HeroStack } from "./stack";
 import { armBox, frameClip, sweepMask } from "./sweep";
 import { HeroTear } from "./tears";
 import { useHeroMotion } from "./useHeroMotion";
+import type { SceneGroup } from "./viewports";
 
 interface Line {
   x: number;
@@ -65,19 +66,28 @@ const lowerWindow = {
   w: width,
   h: height - band.bottom + BAND_EDGE,
 };
-const nameRowShows = [ids.sheet, ids.pen, ids.ring, ids.pin, ids.ties, ids.band];
-const lowerWindowShows = [
-  ids.sheet,
-  ids.pen,
-  ids.levels,
-  ids.sources,
-  ids.ring,
-  ids.pin,
-  ids.ties,
-  ids.ghosts,
-  ids.glitches,
-  ids.band,
-  ids.marks,
+// Safari re-clones a <use> whenever its target changes, so the windows render their own band and marks, which move every tick: https://bugs.webkit.org/show_bug.cgi?id=97905
+const nameRowIds = createIds(useId());
+const lowerWindowIds = createIds(useId());
+const below = [ids.sheet, ids.pen];
+const pictureScene: SceneGroup[] = [
+  "levels",
+  "sources",
+  "ring",
+  "pin",
+  "ties",
+  "plates",
+  "glitches",
+];
+const nameRowScene: SceneGroup[] = ["ring", "pin", "ties"];
+const lowerWindowScene: SceneGroup[] = [
+  "levels",
+  "sources",
+  "ring",
+  "pin",
+  "ties",
+  "ghosts",
+  "glitches",
 ];
 
 const { h1, side } = SCORE.intro;
@@ -138,7 +148,9 @@ const placeLine = ({ x, baseline, size, leading }: Line) => ({
     }"
   >
     <div class="relative flex flex-col xl:block xl:h-[calc(var(--stage)*var(--u))]">
-      <div class="h-[calc(var(--upper)*var(--u))] overflow-hidden xl:absolute xl:inset-0 xl:h-auto">
+      <div
+        class="relative isolate h-[calc(var(--upper)*var(--u))] overflow-hidden xl:absolute xl:inset-0 xl:h-auto"
+      >
         <div
           ref="picture"
           class="picture relative h-[calc(var(--stage)*var(--u))]"
@@ -150,7 +162,7 @@ const placeLine = ({ x, baseline, size, leading }: Line) => ({
           </svg>
           <div
             data-sweep
-            class="layer sweep"
+            class="layer sweep z-1"
             :style="{ clipPath: frameClip(stage), ...sweepMask(stage) }"
           >
             <svg :viewBox="viewBox" class="layer">
@@ -166,7 +178,7 @@ const placeLine = ({ x, baseline, size, leading }: Line) => ({
               </g>
             </svg>
           </div>
-          <div class="layer sweep" :style="{ clipPath: frameClip(stage) }">
+          <div class="layer sweep z-1" :style="{ clipPath: frameClip(stage) }">
             <svg
               data-arm
               :viewBox="`0 0 ${width} ${height}`"
@@ -180,21 +192,26 @@ const placeLine = ({ x, baseline, size, leading }: Line) => ({
               <rect :x="cx - 3" :y="cy - radius + 42" width="6" height="6" />
             </svg>
           </div>
-          <svg :viewBox="viewBox" class="layer">
-            <HeroBand :ids="ids" />
+          <svg :viewBox="viewBox" class="layer z-1">
+            <HeroBand :ids="ids" wipes />
             <HeroMarks :ids="ids" />
             <HeroTear :ids="ids" />
           </svg>
         </div>
+        <canvas :data-viewport="pictureScene.join(' ')" class="viewport" aria-hidden="true" />
       </div>
 
       <div class="bg-(--band) px-6 pt-2 pb-10 text-(--band-ink) xl:contents">
         <PictureWindow
           :box="NAME_ROW"
-          :shows="nameRowShows"
+          :ids="ids"
+          :below="below"
+          :scene="nameRowScene"
           :style="{ maxWidth: `${NAME_ROW.w}px` }"
-          class="block w-full xl:hidden"
-        />
+          class="w-full xl:hidden"
+        >
+          <HeroBand :ids="nameRowIds" />
+        </PictureWindow>
         <h1
           class="title placed mt-4 text-[1.75rem] leading-[1.1] font-extrabold font-stretch-125% tracking-[-0.01em] text-balance xl:mt-0 xl:text-[calc(var(--size)*var(--u))] xl:leading-[calc(var(--leading)*var(--u))] xl:whitespace-nowrap"
           :style="placeLine(TITLE)"
@@ -239,9 +256,17 @@ const placeLine = ({ x, baseline, size, leading }: Line) => ({
         </div>
       </div>
 
-      <div class="h-[calc(var(--lower)*var(--u))] overflow-hidden xl:hidden">
-        <PictureWindow :box="lowerWindow" :shows="lowerWindowShows" class="lower h-full" />
-      </div>
+      <PictureWindow
+        :box="lowerWindow"
+        :ids="ids"
+        :below="below"
+        :scene="lowerWindowScene"
+        inner-class="lower h-full"
+        class="h-[calc(var(--lower)*var(--u))] xl:hidden"
+      >
+        <HeroBand :ids="lowerWindowIds" />
+        <HeroMarks :ids="lowerWindowIds" />
+      </PictureWindow>
     </div>
   </section>
 </template>
@@ -326,10 +351,17 @@ const placeLine = ({ x, baseline, size, leading }: Line) => ({
 }
 
 .vuesho-hero .lower {
-  display: block;
   width: calc(var(--width) * var(--u));
-  max-width: none;
   margin-inline-start: calc(50% - var(--width) * var(--u) / 2);
+}
+
+.vuesho-hero .viewport {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: no-preference) and (width < 80rem) {

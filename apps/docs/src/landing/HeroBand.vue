@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Box } from "./geometry";
 import { blinkIn, hiddenDuring, intro, shownDuring, steps } from "./intro";
-import { findElement, type Draw, type Writer } from "./motion";
+import { findElements, type Draw, type Writer } from "./motion";
 import { hash, SCORE } from "./score";
 import { SHEET } from "./sheet";
 
@@ -138,16 +138,18 @@ for (let x = cell; x < width; x += cell) {
 
 export function playBand(root: HTMLElement, write: Writer): Draw {
   const { period } = SCORE.loop.cursor;
-  const cursorRect = findElement(root, "data-cursor");
+  const cursors = findElements(root, "data-cursor");
 
-  return ({ tau }) => write.style(cursorRect, "opacity", tau % period < period / 2 ? 1 : 0);
+  return ({ tau }) => {
+    for (const cursor of cursors) write.style(cursor, "opacity", tau % period < period / 2 ? 1 : 0);
+  };
 }
 </script>
 
 <script setup lang="ts">
 import type { HeroIds } from "./ids";
 
-defineProps<{ ids: HeroIds }>();
+defineProps<{ ids: HeroIds; wipes?: boolean }>();
 </script>
 
 <template>
@@ -196,6 +198,7 @@ defineProps<{ ids: HeroIds }>();
     </g>
   </g>
   <rect
+    v-if="wipes"
     x="0"
     :y="top"
     :width="cell / 2"
