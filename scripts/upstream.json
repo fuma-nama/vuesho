@@ -2,12 +2,10 @@
   "fumadocs": {
     "repository": "https://github.com/fuma-nama/fumadocs.git",
     "branch": "dev",
-    "commit": "adfc4d2e355e611da3dc957bae7e2cad7c95e4f7",
+    "commit": "06c41c394344e127ce04944f6bd1495aa4165aba",
     "ports": {
       "packages/ai-chat": ["packages/ai"],
       "packages/asyncapi": ["packages/asyncapi"],
-      "packages/base-ui": ["packages/vuesho", "packages/flux"],
-      "packages/basehub": ["apps/docs"],
       "packages/changelog": ["packages/changelog"],
       "packages/cli": ["packages/vuesho"],
       "packages/content": ["packages/vuesho"],
@@ -22,7 +20,6 @@
       ],
       "packages/create-app": ["packages/create-vuesho"],
       "packages/create-app-versions": ["packages/create-vuesho-versions"],
-      "packages/doc-gen": ["packages/vuesho"],
       "packages/epub": ["packages/epub"],
       "packages/graphql": ["packages/graphql"],
       "packages/image-size": ["packages/vuesho", "packages/obsidian"],
@@ -57,21 +54,23 @@
       "packages/tailwind": ["packages/vuesho"],
       "packages/twoslash": ["packages/twoslash"],
       "packages/typescript": ["packages/typescript"],
+      "packages/ui": ["packages/vuesho", "packages/flux"],
       "packages/vite": ["packages/vuesho"],
       "apps/docs/content": ["apps/docs"],
       "apps/docs/components/graph-view.tsx": ["packages/graph-view"]
     },
     "skipped": {
       "packages/astro": "The adapter of Fumadocs for Astro, a framework that Vuesho takes the place of.",
+      "packages/base-ui": "A mirror of `packages/ui` under its former name `@fumadocs/base-ui`, which its `build.ts` generates with no code of its own.",
       "packages/oxc-wasm": "Parses the code of MDX for Fumadocs MDX. Vuesho's pages are markdown-it, which reads its frontmatter itself.",
-      "packages/radix-ui": "Fumadocs UI on Radix UI, the twin of `packages/base-ui`, which Vuesho ports to Reka UI.",
+      "packages/radix-ui": "Fumadocs UI on Radix UI, the twin of `packages/ui`, which Vuesho ports to Reka UI.",
       "packages/tsconfig": "The TypeScript config of the repository of Fumadocs."
     }
   },
   "fumapress": {
     "repository": "https://github.com/fuma-nama/fumapress.git",
     "branch": "dev",
-    "commit": "75c2bc903f15622d501dbe1c9ba3ba28faa88487",
+    "commit": "356d400601190c3a055d81eb0123e8164a347283",
     "ports": {
       "packages/ai": ["packages/ai"],
       "packages/blog": ["packages/blog"],

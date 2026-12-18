@@ -4,8 +4,8 @@
   "private": true,
   "description": "The versions of the packages that create-vuesho writes into a new site",
   "dependencies": {
-    "@ai-sdk/openai-compatible": "^3.0.96",
-    "@ai-sdk/vue": "4.0.191",
+    "@ai-sdk/openai-compatible": "^3.0.107",
+    "@ai-sdk/vue": "4.0.200",
     "@llmgateway/ai-sdk-provider": "^4.1.0",
     "@mixedbread/sdk": "^0.81.0",
     "@openrouter/ai-sdk-provider": "^3.1.0",
@@ -16,20 +16,20 @@
     "@vuesho/mixedbread": "workspace:*",
     "@vuesho/orama-cloud": "workspace:*",
     "@vuesho/typesense": "workspace:*",
-    "ai": "7.1.1",
-    "algoliasearch": "^5.65.0",
-    "meilisearch": "^0.63.0",
-    "takumi-js": "^2.22.1",
+    "ai": "7.1.10",
+    "algoliasearch": "^5.68.0",
+    "meilisearch": "^0.64.2",
+    "takumi-js": "^2.23.2",
     "typesense": "^3.3.0",
-    "vue": "^3.5.46",
+    "vue": "^3.5.47",
     "vuesho": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "oxlint": "^1.95.0",
-    "typescript": "^6.0.3",
-    "vite": "^8.3.8",
-    "vue-tsc": "^3.3.14"
+    "@types/node": "^26.6.12",
+    "@vue/content-mapper": "4.0.0-alpha.13",
+    "oxlint": "^1.98.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
   }
 }

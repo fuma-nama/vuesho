@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { createSSRApp, defineComponent, h, ref } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { useSite } from "../../src/app/composables";
-import { parseAcceptLanguage, getUiTranslations, type UIKey } from "../../src/i18n/i18n";
+import { negotiateLanguage, getUiTranslations, type UIKey } from "../../src/i18n/i18n";
 import { defineI18n, type I18nConfig } from "../../src/i18n/index";
 import {
   FOOTNOTE_KEYS,
@@ -184,6 +184,17 @@ test("files of a custom source with their own `locale` are the languages of one 
       "/",
     ),
   ).rejects.toThrow('The content source has two files at "guide.md" in the language "en"');
+});
+
+test("a translation without a title is named after its file, without its language", async () => {
+  const content = collectionOf({
+    "guide/getting-started.md": {},
+    "guide/getting-started.cn.md": {},
+  });
+  const ctx = await contextOf(createSite(content.toSource(), { i18n: enCn() }));
+  for (const url of ["/en/guide/getting-started", "/cn/guide/getting-started"]) {
+    expect(ctx.getPage(url)?.data.title).toBe("Getting started");
+  }
 });
 
 test("`site.languages` gives a language its label, tag, name and link, and an invalid tag fails", async () => {
@@ -608,8 +619,71 @@ test("`ui.layoutProps` as a function of the language gives each language its own
   }
 });
 
-test("a weight of `Accept-Language` that isn't a number counts as 1, as Fumadocs reads it", () => {
-  expect(parseAcceptLanguage("fr;q=abc, en;q=0.5, de;q=0")).toEqual(["fr", "en"]);
+describe("the language that `Accept-Language` prefers", () => {
+  const negotiate = (header: string, languages: string[]) =>
+    negotiateLanguage(
+      header,
+      languages.map((tag) => [tag, tag] as const),
+      undefined,
+    );
+
+  test("is a language the header accepts, or none", () => {
+    expect(negotiate("fr", ["en", "fr", "cn"])).toBe("fr");
+    expect(negotiate("de", ["en", "fr"])).toBeUndefined();
+    expect(negotiate("", ["en", "fr"])).toBeUndefined();
+  });
+
+  test("goes by quality, then by the order of the header", () => {
+    expect(negotiate("fr;q=0.8, en", ["fr", "en"])).toBe("en");
+    expect(negotiate("en; q=0.5, fr", ["en", "fr"])).toBe("fr");
+    expect(negotiate("fr-CA, en", ["en", "fr"])).toBe("fr");
+    expect(negotiate("en-US, fr-FR, en-GB", ["fr", "en"])).toBe("en");
+    expect(negotiate("en-US, zh-Hant-TW", ["zh-Hant", "en"])).toBe("en");
+  });
+
+  test("matches prefixes both ways, and prefers the closest language", () => {
+    expect(negotiate("en", ["en-US", "fr"])).toBe("en-US");
+    expect(negotiate("en-US", ["en", "fr"])).toBe("en");
+    expect(negotiate("zh-Hant", ["en", "zh-Hans-CN", "zh-Hant-TW"])).toBe("zh-Hant-TW");
+    expect(negotiate("zh-Hant-TW", ["zh", "zh-Hant", "zh-Hans"])).toBe("zh-Hant");
+    expect(negotiate("en", ["eng"])).toBeUndefined();
+  });
+
+  test("takes the quality of the closest range of a language", () => {
+    expect(negotiate("en", ["en-US", "en"])).toBe("en");
+    expect(negotiate("en-US, en;q=0.9", ["en", "en-US"])).toBe("en-US");
+    expect(negotiate("zh, zh-Hant;q=0.5, ja;q=0.8", ["zh-Hant-TW", "ja"])).toBe("ja");
+    expect(negotiate("en-US;q=0.5, en-Latn, fr;q=0.8", ["fr", "en"])).toBe("en");
+  });
+
+  test("rejects a language of quality 0", () => {
+    expect(negotiate("en;q=0, *", ["en", "fr"])).toBe("fr");
+    expect(negotiate("*;q=0, fr", ["en", "fr"])).toBe("fr");
+    expect(negotiate("en, en-US;q=0", ["en-US"])).toBeUndefined();
+    expect(negotiate("en;q=0, en-US", ["en-US"])).toBe("en-US");
+    expect(negotiate("zh, zh-Hant;q=0", ["zh-Hant-TW", "zh-Hans-CN"])).toBe("zh-Hans-CN");
+  });
+
+  test("ignores a malformed range, and reads tags and `q` in any case", () => {
+    expect(negotiate("en;q=abc, fr;q=0.5", ["en", "fr"])).toBe("fr");
+    expect(negotiate("en;q=2, fr;q=0.5", ["en", "fr"])).toBe("fr");
+    expect(negotiate(" , ;q=1, fr", ["en", "fr"])).toBe("fr");
+    expect(negotiate("EN-us; Q=0.5", ["en-US"])).toBe("en-US");
+  });
+
+  test("runs from its source alone, as the redirect page of a static output embeds it", () => {
+    const run = new Function(`return (${negotiateLanguage.toString()})(...arguments)`);
+    expect(
+      run(
+        "zh-Hant-TW,en",
+        [
+          ["zh", "/zh/"],
+          ["zh-Hant", "/tw/"],
+        ],
+        "/",
+      ),
+    ).toBe("/tw/");
+  });
 });
 
 function readUiKeys(dir: string): { file: string; key: string }[] {

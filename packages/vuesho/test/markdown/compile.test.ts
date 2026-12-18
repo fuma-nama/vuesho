@@ -290,7 +290,7 @@ npm i vuesho
     const own = await render("```ts\nconst a = 1;\n```", {
       highlight: { themes: { light: ayuLight, dark: dracula } },
     });
-    expect(own.html).toContain("shiki-themes ayu-light dracula-theme");
+    expect(own.html).toContain("shiki-themes ayu-light dracula");
     expect(own.html).toContain("--shiki-dark:#ff79c6;--shiki-light:#fa8d3e");
     expect((await render("```ts\nconst a = 1;\n```")).html).toContain(
       "shiki-themes github-light github-dark",

@@ -2,7 +2,7 @@
 
 `@vuesho/notion` publishes code of these packages, bundled into `dist` or copied into its source, under their licenses.
 
-## @fumadocs/notion 0.3.4
+## @fumadocs/notion 0.3.6
 
 ```text
 MIT License
@@ -28,7 +28,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @lucide/vue 1.83.0
+## @lucide/vue 1.94.0
 
 ```text
 ISC License

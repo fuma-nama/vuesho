@@ -9,6 +9,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { JSDOM } from "jsdom";
 import { afterAll, beforeAll, describe, expect, onTestFinished, test, vi } from "vitest";
 import { createSite, type Plugin, type Site } from "vuesho/config";
+import { defineI18n } from "vuesho/i18n";
 import { build } from "@vuesho/testing/cli";
 import { createProject, listenDev, startDev } from "@vuesho/testing/project";
 import { serve as serveSite } from "@vuesho/testing/serve";
@@ -53,6 +54,25 @@ async function buildBook(site: Site, files: Record<string, string> = {}, at = "/
 
 const bookOf = async (site: Site, files?: Record<string, string>) =>
   open(await buildBook(site, files));
+
+const i18n = defineI18n({ languages: ["en", "ja"], defaultLanguage: "en" });
+
+const i18nSiteOf = (...plugins: Plugin[]) =>
+  createSite(
+    {
+      files: [
+        { type: "meta", path: "meta.json", data: { pages: ["index", "guide"] } },
+        ...["index.md", "index.ja.md", "guide.md", "guide.ja.md"].map((path) => ({
+          type: "page" as const,
+          path,
+          data: { title: path.replace(/\.md$/, "") },
+        })),
+      ],
+    },
+    { i18n },
+  )
+    .plugins({ name: "text", getPageText: (page) => `Text of ${page.path}.\n` }, ...plugins)
+    .config({ site: { name: "Acme", languages: { ja: { lang: "ja-JP", name: "アクメ" } } } });
 
 function open(book: Uint8Array) {
   const files = unzipSync(book);
@@ -236,6 +256,30 @@ A note[^1].
     const titles = [...book.text("OEBPS/toc.xhtml").matchAll(/\.xhtml">([^<]+)</g)];
     expect(titles.map(([, title]) => title)).toEqual(["Guide"]);
     expect(envs).toEqual(["en /", "en /draft", "en /guide"]);
+  });
+
+  test("`lang` makes the book of a language's pages, with its name and tag, and a language the site lacks fails", async () => {
+    const pagesOf = (lang: "en" | "ja") => i18nSiteOf(epubPlugin({ lang, path: "/ja/docs.epub" }));
+
+    const book = open(await buildBook(pagesOf("ja"), {}, "/ja/docs.epub"));
+    const opf = book.text("OEBPS/content.opf");
+    expect(opf).toContain("<dc:title>アクメ</dc:title>");
+    expect(opf).toContain("<dc:language>ja-JP</dc:language>");
+    const titles = [...book.text("OEBPS/toc.xhtml").matchAll(/\.xhtml">([^<]+)</g)];
+    expect(titles.map(([, title]) => title)).toEqual(["index.ja", "guide.ja"]);
+    expect(book.text("OEBPS/chapter-1.xhtml")).toContain("Text of guide.ja.md.");
+
+    await expect(serveSite(pagesOf("fr" as "en")).build()).rejects.toThrow(
+      '`lang` of `epubPlugin()` is "fr", which isn\'t a language of the site: use one of "en", "ja".',
+    );
+  });
+
+  test("two books at one path fail the build, naming both plugins", async () => {
+    await expect(
+      serveSite(i18nSiteOf(epubPlugin({ lang: "en" }), epubPlugin({ lang: "ja" }))).build(),
+    ).rejects.toThrow(
+      'The plugin "epub:/docs.epub" emits "/docs.epub", which the plugin "epub:/docs.epub" emitted already. Emit it at another path.',
+    );
   });
 
   test("the title is `title`, or else `site.name`, and a book without either fails with the fix", async () => {

@@ -201,7 +201,7 @@ Collections have different defaults from `fumadocs-mdx`:
 
 ## Packages
 
-Vuesho is one framework. Install `vuesho` in place of `fumadocs-mdx`, `fumadocs-ui`, `fumadocs-core` and `@fumadocs/tailwind`:
+Vuesho is one framework. Install `vuesho` in place of `fumadocs-mdx`, `fumadocs-ui`, `fumadocs-core` and `@fumadocs/tailwind`, and of `@fumadocs/base-ui` or `@fumadocs/radix-ui`, which a site may install as `fumadocs-ui`:
 
 ```json tab="Fumadocs"
 {
@@ -218,7 +218,7 @@ Vuesho is one framework. Install `vuesho` in place of `fumadocs-mdx`, `fumadocs-
 }
 ```
 
-It includes [collections](/markdown/collections), [Markdown](/markdown) with image sizing, the [UI](/theme#ui-components) with color presets, [search](/search), [i18n](/i18n) with [language packs](/i18n#language-packs), and [code highlighting](/markdown/code-blocks). The [source plugin system](/content-sources) replaces `fumadocs-core/source`, with `statusBadgesPlugin()` and [icons](/navigation#icons) in code. `fumadocs-core/highlight` is `vuesho/highlight`, and the link, TOC and breadcrumb components are in `vuesho/client` and `vuesho/ui`. `fumadocs-docgen` becomes `npm` code blocks, `<include>`, `v-if` and `ts2jsPlugin()`. `@fumadocs/mdx-remote` becomes [dynamic sources](/dynamic-rendering).
+It includes [collections](/markdown/collections), [Markdown](/markdown) with image sizing, the [UI](/theme#ui-components) with color presets, [search](/search), [i18n](/i18n) with [language packs](/i18n#language-packs), and [code highlighting](/markdown/code-blocks). The [source plugin system](/content-sources) replaces `fumadocs-core/source`, with `statusBadgesPlugin()` and [icons](/navigation#icons) in code. `fumadocs-core/highlight` is `vuesho/highlight`, and the link, TOC and breadcrumb components are in `vuesho/client` and `vuesho/ui`. `remarkNpm`, `<include>` and `<show>` become `npm` code blocks, `<include>` and `v-if`, and `remarkTs2js` becomes `ts2jsPlugin()` from `vuesho/ts2js`. `@fumadocs/mdx-remote` becomes [dynamic sources](/dynamic-rendering).
 
 ### Integrations
 

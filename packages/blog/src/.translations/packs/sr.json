@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Све ознаке",
+  "Back to Home(blog)": "Назад на почетну",
+  "Blog(blog)": "Блог",
+  "Copied(blog panel)": "Копирано",
+  "Newer post(blog post navigation)": "Новија објава",
+  "Older post(blog post navigation)": "Старија објава",
+  "Share(blog panel)": "Поделите",
+  "Table of Contents(blog panel)": "Садржај",
+  "Tag \"{tag}\"(blog tag page)": "Ознака „{tag}“",
+  "{count} matching blog posts.(blog tag page)": "Број одговарајућих објава: {count}",
+  "{count} tags in total.(blog tags page)": "Укупан број ознака: {count}"
+}

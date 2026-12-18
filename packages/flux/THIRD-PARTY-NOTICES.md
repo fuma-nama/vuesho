@@ -2,7 +2,7 @@
 
 `@vuesho/flux` publishes code of these packages, bundled into `dist` or copied into its source, under their licenses.
 
-## @lucide/vue 1.83.0
+## @lucide/vue 1.94.0
 
 ```text
 ISC License

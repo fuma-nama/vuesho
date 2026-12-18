@@ -67,6 +67,19 @@ test("the dialog searches the index with a client of the search key of the plugi
   expect(document.body.textContent).not.toContain("Search powered by Algolia");
 });
 
+test("the dialog filters by the selected tag as a quoted value", async () => {
+  await open({
+    ...options,
+    tags: [{ name: "Ops", value: "Ops AND Dev" }],
+    defaultTag: "Ops AND Dev",
+  });
+  await typeQuery("node");
+  await vi.waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0]).toMatchObject({
+    args: { requests: [{ filters: 'tag:"Ops AND Dev"' }] },
+  });
+});
+
 test("`showAlgolia` shows the label of Algolia", async () => {
   await open({ ...options, showAlgolia: true });
   expect(document.body.textContent).toContain("Search powered by Algolia");

@@ -1,7 +1,13 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import {
+  API,
+  flattenDiagnosticMessage,
+  ModuleKind,
+  ModuleResolutionKind,
+  ScriptTarget,
+} from "typescript/sync";
 import { expect, test } from "vitest";
 import { listFiles } from "@vuesho/testing/cli";
 
@@ -25,17 +31,15 @@ function declarations(): string[] {
   return files;
 }
 
+// The specifier of an import, an `import()` type, an export or a reference to types.
+const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*|\btypes=)["']([^"']+)["']/g;
+
 test("no published declaration imports React", () => {
   const found: string[] = [];
   for (const file of declarations()) {
-    const { importedFiles, typeReferenceDirectives } = ts.preProcessFile(
-      readFileSync(file, "utf8"),
-      true,
-      true,
-    );
-    for (const { fileName } of [...importedFiles, ...typeReferenceDirectives]) {
-      if (/^react(-dom)?(\/|$)/.test(fileName)) {
-        found.push(`${path.relative(packages, file)} imports "${fileName}"`);
+    for (const [, specifier] of readFileSync(file, "utf8").matchAll(SPECIFIER)) {
+      if (/^react(-dom)?(\/|$)/.test(specifier!)) {
+        found.push(`${path.relative(packages, file)} imports "${specifier}"`);
       }
     }
   }
@@ -67,24 +71,36 @@ test("every name in a published declaration resolves", () => {
   }
 
   const own = new Set(declarations());
-  const program = ts.createProgram(entries, {
-    target: ts.ScriptTarget.ES2023,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    lib: ["lib.es2023.d.ts", "lib.dom.d.ts", "lib.dom.iterable.d.ts"],
-    strict: true,
-    noEmit: true,
-  });
-
-  const unresolved = ts
-    .getPreEmitDiagnostics(program)
-    .filter(
-      ({ file, code }) => file && UNRESOLVED.has(code) && own.has(path.resolve(file.fileName)),
-    )
-    .map(({ file, start = 0, messageText }) => {
-      const { line } = file!.getLineAndCharacterOfPosition(start);
-      const message = ts.flattenDiagnosticMessageText(messageText, " ");
-      return `${path.relative(packages, file!.fileName)}:${line + 1}: ${message}`;
+  const api = new API();
+  try {
+    const snapshot = api.createSnapshot({
+      createPrograms: [
+        {
+          rootFiles: entries,
+          compilerOptions: {
+            target: ScriptTarget.ES2023,
+            module: ModuleKind.ESNext,
+            moduleResolution: ModuleResolutionKind.Bundler,
+            lib: ["lib.es2023.d.ts", "lib.dom.d.ts", "lib.dom.iterable.d.ts"],
+            strict: true,
+            noEmit: true,
+          },
+        },
+      ],
     });
-  expect(unresolved).toEqual([]);
+    const { program } = snapshot.getProject(snapshot.operation.createdPrograms[0]!.id)!;
+
+    const unresolved: string[] = [];
+    for (const diagnostic of program.getSemanticDiagnostics()) {
+      const { fileName, startPosition, code } = diagnostic;
+      if (!fileName || !UNRESOLVED.has(code) || !own.has(path.resolve(fileName))) continue;
+      const message = flattenDiagnosticMessage(diagnostic, " ");
+      unresolved.push(
+        `${path.relative(packages, fileName)}:${startPosition!.line + 1}: ${message}`,
+      );
+    }
+    expect(unresolved).toEqual([]);
+  } finally {
+    api.close();
+  }
 });

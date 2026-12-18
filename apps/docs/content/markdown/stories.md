@@ -23,12 +23,11 @@ description: Live previews of Vue components.
 
 ### Install the Packages [step]
 
-The plugin needs TypeScript 6's JavaScript API, which TypeScript 7 doesn't have:
-
 ```npm
 npm i @vuesho/story
-npm i -D typescript@6
 ```
+
+The controls come from the props of a component, which TypeScript reads through the content mapper that `tsconfig.json` lists for `.vue` files, as the [type check](/markdown/type-checking) does.
 
 ### Add the Plugin [step]
 

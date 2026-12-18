@@ -401,11 +401,11 @@ test("serves the default plugins", async () => {
   );
 });
 
-test("a page without a title is named by its last slug, and one named like the site has the name once", async () => {
+test("a page without a title is named after its file, as in the sidebar, and one named like the site has the name once", async () => {
   const site = serveWithTheme(
     createSite({
       files: [
-        { type: "page", path: "guide/untitled.md", data: {} } as SourceFile<{
+        { type: "page", path: "guide/getting-started.md", data: {} } as SourceFile<{
           pageData: { title?: string };
           metaData: {};
         }>,
@@ -413,9 +413,11 @@ test("a page without a title is named by its last slug, and one named like the s
       ],
     }).config({ site: { name: "Docs" } }),
   );
-  const untitled: PageContent = await (await site(toPageDataPath("/guide/untitled"))).json();
-  expect(untitled.pageData.title).toBe("untitled");
-  expect(await (await site("/guide/untitled")).text()).toContain("<title>untitled | Docs</title>");
+  const untitled: PageContent = await (await site(toPageDataPath("/guide/getting-started"))).json();
+  expect(untitled.pageData.title).toBe("Getting started");
+  expect(await (await site("/guide/getting-started")).text()).toContain(
+    "<title>Getting started | Docs</title>",
+  );
   expect(await (await site("/docs")).text()).toContain("<title>Docs</title>");
 });
 

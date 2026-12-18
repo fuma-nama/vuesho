@@ -28,7 +28,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @fumadocs/json-schema 0.3.9
+## @fumadocs/json-schema 0.3.11
 
 ```text
 MIT License
@@ -54,7 +54,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @lucide/vue 1.83.0
+## @lucide/vue 1.94.0
 
 ```text
 ISC License
@@ -102,7 +102,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @scalar/json-magic 0.24.2
+## @scalar/json-magic 0.24.6
 
 ```text
 MIT License

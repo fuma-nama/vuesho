@@ -7,7 +7,9 @@ import type { Element, Root } from "hast";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { createSite, llmsPlugin, type Site } from "vuesho/config";
+import { createHighlights } from "vuesho/highlight";
 import { createPython, pythonPlugin } from "../src";
+import { createPythonComponents } from "../src/ui/components";
 import { getPythonPage } from "../src/source";
 import type { PyModule } from "../src/pages";
 import { escapeDocstring } from "../src/escape";
@@ -77,6 +79,27 @@ describe("the pages", () => {
     await expect(content("demo/GitInfo.md")).toMatchFileSnapshot("__snapshots__/demo-GitInfo.snap");
   });
 
+  test("a class that inherits its constructor shows the parameters of it", async () => {
+    const mod: PyModule = JSON.parse(readFileSync(demo, "utf8"));
+    delete mod.classes.GitInfo!.functions.__init__;
+    const files = await pagesOf(createPython({ file: writePackage("inherited", mod) }));
+    expect(files.find((file) => file.path === "demo/GitInfo.md")!.markdown).toContain(
+      '## Parameters\n\n<div>\n\n<PyParameter name="repository" type="Path">',
+    );
+  });
+
+  test("a function shows each return value that its docstring documents", async () => {
+    const mod: PyModule = JSON.parse(readFileSync(demo, "utf8"));
+    mod.functions.sys_path!.returns.items = [
+      { annotation: "str", description: "The resolved path." },
+      { annotation: "int", description: "The number of bytes." },
+    ];
+    const files = await pagesOf(createPython({ file: writePackage("returns", mod) }));
+    expect(files.find((file) => file.path === "demo/index.md")!.markdown).toMatch(
+      /<PyFunctionReturn type="str">\s+The resolved path\.\s+<\/PyFunctionReturn>\s+<PyFunctionReturn type="int">\s+The number of bytes\.\s+<\/PyFunctionReturn>/,
+    );
+  });
+
   test("`groupBy: none` puts the pages at the root, where the package is the index", async () => {
     const files = await pagesOf(createPython({ file: demo, groupBy: "none" }));
     expect(files.map((file) => file.path)).toEqual([
@@ -100,6 +123,7 @@ describe("the pages", () => {
                 path: "pkg._impl.Thing",
                 description: null,
                 docstring: null,
+                parameters: [],
                 attributes: [],
                 functions: {},
               },
@@ -190,6 +214,15 @@ describe("the source", () => {
       /<span class="not-prose text-xs text-fd-muted-foreground shiki shiki-themes github-light github-dark" style="[^"]*" tabindex="0"><code>/,
     );
     expect(html).not.toMatch(/<(pyfunction|pyparameter|pysourcecode|accordion)/);
+  });
+
+  test("the components of `createPythonComponents()` load Python into the highlighter they're given", async () => {
+    const { PyFunctionReturn } = createPythonComponents({ highlighter: createHighlights() });
+    const html = await renderToString(
+      createSSRApp({ render: () => h(PyFunctionReturn, { type: "list[int]" }) }),
+    );
+    expect(html).toMatch(/<span class="[^"]*shiki[^"]*"[^>]*><code>.*list.*int.*<\/code><\/span>/s);
+    expect(html).toMatch(/<span style="[^"]*--shiki-light/);
   });
 
   test("adds a badge after the name of a page in the page tree, and keeps a folder plain", async () => {

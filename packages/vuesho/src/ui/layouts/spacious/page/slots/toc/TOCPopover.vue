@@ -60,7 +60,12 @@ const chevronClass = computed(() =>
 </script>
 
 <template>
-  <Collapsible v-model:open="open" v-bind="{ ...container, class: containerClass }">
+  <Collapsible
+    v-model:open="open"
+    role="navigation"
+    :aria-label="t('On this page')"
+    v-bind="{ ...container, class: containerClass }"
+  >
     <!-- The header has `role="none"`, because it isn't the banner of the page. -->
     <header ref="header" role="none" class="bg-fd-card">
       <CollapsibleTrigger v-bind="{ ...trigger, class: triggerClass }">

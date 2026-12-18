@@ -2,7 +2,7 @@
 
 `@vuesho/graphql` publishes code of these packages, bundled into `dist` or copied into its source, under their licenses.
 
-## @fumadocs/graphql 0.5.6
+## @fumadocs/graphql 0.6.0
 
 ```text
 MIT License
@@ -28,7 +28,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @lucide/vue 1.83.0
+## @lucide/vue 1.94.0
 
 ```text
 ISC License

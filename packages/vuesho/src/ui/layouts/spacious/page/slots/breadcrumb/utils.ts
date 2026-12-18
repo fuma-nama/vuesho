@@ -1,5 +1,5 @@
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from "vue";
-import { useTreeContext, useTreePath } from "../../../../../contexts/tree";
+import { useTreePath } from "../../../../../contexts/tree";
 import {
   getBreadcrumbItemsFromPath,
   type BreadcrumbItem,
@@ -10,12 +10,11 @@ export function useBreadcrumbItems(
   options: MaybeRefOrGetter<BreadcrumbOptions> = {},
 ): ComputedRef<BreadcrumbItem[]> {
   const path = useTreePath();
-  const { root } = useTreeContext();
 
   return computed(() => {
     const { includeRoot, includeSeparator, includePage } = toValue(options);
 
-    return getBreadcrumbItemsFromPath(root.value, path.value, {
+    return getBreadcrumbItemsFromPath(path.value, {
       includePage,
       includeSeparator,
       includeRoot,

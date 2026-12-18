@@ -1,5 +1,7 @@
 // Copied from `packages/asyncapi/src/utils/schema.ts` of Fumadocs.
 
+import { decodeUriFragment } from "@scalar/helpers/json/decode-uri-fragment";
+import { unescapeJsonPointerSegment } from "@scalar/helpers/json/unescape-json-pointer-segment";
 import { idToTitle } from "@vuesho/api-docs";
 import { dereference, getRaw, type JsonSchema } from "@vuesho/api-docs/json-schema";
 import type {
@@ -178,17 +180,19 @@ function getMessages(
   if (messages) {
     for (let i = 0; i < messages.length; i++) {
       const value = messages[i];
-      add("$ref" in value ? decodePointer(getRefKey(value.$ref)) : String(i), value);
+      // The key decodes like the magic proxy reads the reference, so a message has one ID however it is referenced.
+      add(
+        "$ref" in value
+          ? unescapeJsonPointerSegment(getRefKey(decodeUriFragment(value.$ref)))
+          : String(i),
+        value,
+      );
     }
   } else if (channel?.messages) {
     for (const key in channel.messages) add(key, channel.messages[key]);
   }
 
   return out;
-}
-
-function decodePointer(segment: string): string {
-  return segment.replaceAll("~1", "/").replaceAll("~0", "~");
 }
 
 function getReply(

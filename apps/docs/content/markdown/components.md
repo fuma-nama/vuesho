@@ -417,6 +417,8 @@ This feature is <Badge text="new" />.
 
 A page loads only the components it uses. [Type Checking](/markdown/type-checking) types each component's props automatically.
 
+Vue's compiler reads the props of `defineProps<Props>()` from their type, and one that the component imports from a package, like `HTMLAttributes` of `vue`, through the JavaScript API of TypeScript 6, which TypeScript 7 doesn't have. With TypeScript 7, install `@typescript/typescript6` for it, or the build fails naming the package. A type of your own files needs nothing.
+
 A capitalized tag that the folder and the plugins don't provide fails with `E-UNKNOWN-COMPONENT`. A lowercase tag is an HTML element, except Vue's built-in components, like `<component>` and `<transition>`. A [collection](/markdown/collections#components) can have a components folder of its own.
 
 ### Replacing Elements

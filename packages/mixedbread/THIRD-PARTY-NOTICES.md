@@ -2,7 +2,7 @@
 
 `@vuesho/mixedbread` publishes code of these packages, bundled into `dist` or copied into its source, under their licenses.
 
-## fumadocs-core 16.20.0
+## fumadocs-core 17.0.2
 
 ```text
 MIT License

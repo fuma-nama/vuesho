@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "すべてのタグ",
+  "Back to Home(blog)": "ホームに戻る",
+  "Blog(blog)": "ブログ",
+  "Copied(blog panel)": "コピーしました",
+  "Newer post(blog post navigation)": "新しい投稿",
+  "Older post(blog post navigation)": "古い投稿",
+  "Share(blog panel)": "共有",
+  "Table of Contents(blog panel)": "目次",
+  "Tag \"{tag}\"(blog tag page)": "タグ「{tag}」",
+  "{count} matching blog posts.(blog tag page)": "{count} 件のブログ投稿が一致しました。",
+  "{count} tags in total.(blog tags page)": "合計 {count} 個のタグ。"
+}

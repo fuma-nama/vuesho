@@ -16,30 +16,32 @@
     "tegami": "node scripts/tegami.mts"
   },
   "devDependencies": {
-    "@oxlint/plugins": "^1.96.0",
-    "@types/node": "^26.6.6",
-    "@vitejs/plugin-vue": "^6.0.11",
+    "@oxlint/plugins": "^1.98.0",
+    "@types/node": "^26.6.12",
+    "@typescript/typescript6": "6.0.2",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/content-mapper": "4.0.0-alpha.13",
     "@vuesho/changelog": "workspace:*",
     "@vuesho/testing": "workspace:*",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.2.0",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-gfm": "^3.1.0",
     "mdast-util-mdx": "^3.0.0",
     "micromark-extension-gfm": "^3.0.0",
     "micromark-extension-mdxjs": "^3.0.0",
     "npm-to-yarn": "3.2.0",
-    "oxfmt": "^0.80.0",
-    "oxlint": "^1.96.0",
-    "tegami": "^1.5.0",
-    "tsdown": "0.23.7",
-    "turbo": "^2.11.13",
-    "typescript": "^6.0.3",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "tegami": "^1.5.1",
+    "tsdown": "0.23.10",
+    "turbo": "^2.11.17",
+    "typescript": "^7.1.2",
     "unplugin-vue": "^8.0.1",
-    "vitest": "^5.1.1",
+    "vitest": "^5.1.2",
     "yaml": "^2.9.1"
   },
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@12.21.0"
+  "packageManager": "pnpm@12.30.1"
 }

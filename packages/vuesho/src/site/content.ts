@@ -180,6 +180,7 @@ export function createContent(
         i18n?.hideLocale === "always" ? { ...i18n, hideLocale: "never" as const } : i18n;
       const getUrl = url ?? createGetUrl("/", loaderI18n);
 
+      // Its `serializePageTree()` gives the tree as text, unlike Vuesho's, which replaces it below.
       reader.loader = dynamicLoader(
         // The loader types an icon as text and passes any other icon on, so the sources are cast here.
         (single ? own[0]![1] : Object.fromEntries(own)) as never,
@@ -194,7 +195,7 @@ export function createContent(
           url: (names: string[], locale?: string) => getUrl(names.map(escapeSitePath), locale),
           i18n: loaderI18n,
         } as never,
-      ) as DynamicLoader;
+      ) as unknown as DynamicLoader;
 
       readers.set(id, reader);
 

@@ -2,7 +2,7 @@
 
 `@vuesho/epub` publishes code of these packages, bundled into `dist` or copied into its source, under their licenses.
 
-## fflate 0.8.3
+## fflate 0.8.4
 
 ```text
 MIT License

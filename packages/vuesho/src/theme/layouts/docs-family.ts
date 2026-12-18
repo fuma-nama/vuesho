@@ -6,8 +6,8 @@ import type { LayoutParts } from "./layout-slots";
 type DocsFamilyProps = InstanceType<typeof DocsFamilyLayout>["$props"];
 
 /**
- * A layout of the docs family, typed as vue-tsc types a generic component of a single-file component, so it fits any
- * content page, which `layouts` of a theme give it, and its slots are those of its parts.
+ * A layout of the docs family, typed as `@vue/content-mapper` types a generic component of a single-file component, so it
+ * fits any content page, which `layouts` of a theme give it, and its slots are those of its parts.
  */
 export type DocsFamilyLayoutOf<LayoutProps, PageProps, Slots extends Record<string, any>> = <
   Page extends ContentPage,

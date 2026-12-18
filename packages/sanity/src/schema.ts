@@ -8,7 +8,7 @@
 // A port of the schemas of the Sanity registry of Fumadocs (`registry/<name>.ts`). Their types are written here instead
 // of imported from `@sanity/types`. pnpm would install its required peer `@types/react` where the declarations of the
 // bundled Fumadocs find it, so their React nodes would be real in the type checks of this repository, and Vuesho's Vue
-// nodes don't fit them: with it, `vue-tsc` fails on the page tree in `vuesho` and in this package.
+// nodes don't fit them: with it, the type check fails on the page tree in `vuesho` and in this package.
 
 /** The part of Sanity's `Rule` that these schemas use. */
 interface Rule {

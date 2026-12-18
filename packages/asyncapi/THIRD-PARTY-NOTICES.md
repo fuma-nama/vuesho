@@ -2,7 +2,7 @@
 
 `@vuesho/asyncapi` publishes code of these packages, bundled into `dist` or copied into its source, under their licenses.
 
-## @fumadocs/asyncapi 0.6.7
+## @fumadocs/asyncapi 0.7.0
 
 ```text
 MIT License
@@ -28,7 +28,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @lucide/vue 1.83.0
+## @lucide/vue 1.94.0
 
 ```text
 ISC License

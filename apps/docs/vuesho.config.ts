@@ -11,16 +11,12 @@ import { createOpenAPI, openapiPlugin } from "@vuesho/openapi";
 import { createPython, pythonPlugin } from "@vuesho/python";
 import { storyPlugin } from "@vuesho/story";
 import { twoslashPlugin } from "@vuesho/twoslash";
-import {
-  autoTypeTablePlugin,
-  generatorFileCache,
-  createGenerator,
-  ts2jsPlugin,
-} from "@vuesho/typescript";
+import { autoTypeTablePlugin, generatorFileCache, createGenerator } from "@vuesho/typescript";
 import { createSite, recommendedPreset } from "vuesho/config";
 import { defineCollections, defineDocs } from "vuesho/content";
 import { filesPlugin, stepsPlugin } from "vuesho/markdown";
 import { ogImagePlugin } from "vuesho/og";
+import { ts2jsPlugin } from "vuesho/ts2js";
 import archivo from "@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url";
 import martianMono from "@fontsource-variable/martian-mono/files/martian-mono-latin-wdth-normal.woff2?url";
 import { ArrowLeft, Braces, Code, FileJson, Radio } from "@lucide/vue";

@@ -270,7 +270,7 @@ export default createSite(docs.toSource())
 
 ## Translations
 
-The forms have language packs for `zh-CN` and `zh-TW`. For another language, or to change a label, set `ui.translations`, as in [Internationalization](/i18n):
+The forms have the [language packs](/i18n#language-packs) of the rest of the UI. To change a label, or for a language without a pack, set `ui.translations`, as in [Internationalization](/i18n):
 
 ```ts title="vuesho.config.ts"
 createSite(docs.toSource(), { i18n }).config({

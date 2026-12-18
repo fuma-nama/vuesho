@@ -444,8 +444,7 @@ export function createPages({
 
       return transformPage(
         {
-          // Without a `title`, the page is named by its last slug, as in Fumapress.
-          title: toText(title) ?? page.slugs.at(-1),
+          title: toText(title),
           description: toText(description),
           full: full === true || undefined,
           layout: typeof layout === "string" ? layout : undefined,

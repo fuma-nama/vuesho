@@ -62,31 +62,30 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
-    "types:check": "vue-tsc --noEmit"
+    "types:check": "tsc --runExternalCode --noEmit"
   },
   "dependencies": {
-    "@scalar/helpers": "^0.21.2",
+    "@scalar/helpers": "^0.21.4",
     "@vuesho/stf": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "github-slugger": "^2.0.0",
     "json-schema-typed": "^9.0.0",
-    "reka-ui": "^2.11.0",
+    "reka-ui": "^2.12.0",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@fumadocs/json-schema": "0.3.9",
+    "@fumadocs/json-schema": "0.3.11",
     "@fumadocs/language": "^0.2.22",
     "@fumari/json-schema-ts": "1.0.2",
-    "@lucide/vue": "^1.83.0",
-    "@scalar/json-magic": "0.24.2",
-    "@types/node": "^26.6.6",
+    "@lucide/vue": "^1.94.0",
+    "@scalar/json-magic": "0.24.6",
+    "@types/node": "^26.6.12",
     "@vuesho/testing": "workspace:*",
-    "tsdown": "0.23.7",
-    "typescript": "^6.0.3",
-    "vite": "^8.3.8",
-    "vue": "^3.5.46",
-    "vue-tsc": "^3.3.14",
+    "tsdown": "0.23.10",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vue": "^3.5.47",
     "vuesho": "workspace:*"
   },
   "peerDependencies": {
@@ -98,9 +97,9 @@
   },
   "inlinedDependencies": {
     "@fuma-translate/react": "1.0.2",
-    "@fumadocs/json-schema": "0.3.9",
+    "@fumadocs/json-schema": "0.3.11",
     "@fumari/json-schema-ts": "1.0.2",
-    "@scalar/json-magic": "0.24.2",
+    "@scalar/json-magic": "0.24.6",
     "pathe": "2.0.3"
   }
 }

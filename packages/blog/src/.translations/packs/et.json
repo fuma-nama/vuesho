@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Kõik sildid",
+  "Back to Home(blog)": "Tagasi avalehele",
+  "Blog(blog)": "Blogi",
+  "Copied(blog panel)": "Kopeeritud",
+  "Newer post(blog post navigation)": "Uuem postitus",
+  "Older post(blog post navigation)": "Vanem postitus",
+  "Share(blog panel)": "Jagage",
+  "Table of Contents(blog panel)": "Sisukord",
+  "Tag \"{tag}\"(blog tag page)": "Silt „{tag}“",
+  "{count} matching blog posts.(blog tag page)": "Sobivaid blogipostitusi: {count}",
+  "{count} tags in total.(blog tags page)": "Silte kokku: {count}"
+}

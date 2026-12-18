@@ -323,7 +323,7 @@ export function createObsidian<
                     continue;
                   }
 
-                  const url = folder.src(encodeURI(href), from);
+                  const url = folder.src(href, from);
                   if (url === undefined) continue;
 
                   // The `a` component of the site adds the base path to a link.

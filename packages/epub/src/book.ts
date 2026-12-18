@@ -204,7 +204,14 @@ export async function makeBook<C extends AppShape>(
     }
   };
 
-  const site = ctx.getSite(ctx.defaultLanguage);
+  const { lang: bookLang = ctx.defaultLanguage } = options;
+  if (!ctx.languages.includes(bookLang)) {
+    throw new VueshoError(
+      `\`lang\` of \`epubPlugin()\` is "${bookLang}", which isn't a language of the site: use one of ${ctx.languages.map((lang) => `"${lang}"`).join(", ")}.`,
+    );
+  }
+
+  const site = ctx.getSite(bookLang);
   const title = options.title ?? site.name;
   if (title === undefined) {
     throw new VueshoError(
@@ -212,7 +219,7 @@ export async function makeBook<C extends AppShape>(
     );
   }
 
-  const tree = ctx.getPageTree();
+  const tree = ctx.getPageTree(bookLang);
   const items = [...flattenTree(tree.children), ...flattenTree(tree.fallback?.children ?? [])];
   const pages: C["page"][] = [];
   for (const item of items) {

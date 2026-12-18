@@ -1,7 +1,7 @@
-import { statSync } from "node:fs";
 import path from "node:path";
 import { stringify } from "@ungap/structured-clone/json";
-import { createVueProject, type VueProject } from "@vuesho/typescript/vue";
+import { createProject, loadTypeScript, readComponent, type Project } from "@vuesho/typescript";
+import type { NodeHandle } from "typescript/sync";
 import { createTypeTreeBuilder } from "./type-tree/builder";
 import { getPropertyValue } from "./type-tree/collapse";
 import type { ObjectNode } from "./type-tree/types";
@@ -13,34 +13,21 @@ interface ComponentControls {
   files: string[];
 }
 
-const getFileVersion = (file: string) => {
-  const stat = statSync(file, { throwIfNoEntry: false });
-  return stat ? `${stat.mtimeMs}:${stat.size}` : "";
-};
+const toPlace = (handle: NodeHandle) => `${handle.sourceFileId}:${handle.index}`;
 
 export function createControlsReader(tsconfigPath: string | undefined, owner: string) {
-  let project: VueProject | undefined;
+  let project: Project | undefined;
   let idle: ReturnType<typeof setTimeout> | undefined;
-  const readFiles = new Map<string, string>();
 
   return function readControls(specifier: string, name: string, from: string): ComponentControls {
     clearTimeout(idle);
     try {
-      for (const [file, version] of readFiles) {
-        if (getFileVersion(file) === version) continue;
-
-        project = undefined;
-        readFiles.clear();
-        break;
-      }
-
-      project ??= createVueProject(tsconfigPath, owner);
-      const { ts, meta, checker, siteFiles } = project;
+      project ??= createProject(tsconfigPath, owner);
+      const { siteFiles } = project;
 
       const moduleFile = path.join(path.dirname(from), "__vuesho_story__.ts");
       const imported = name === "default" ? "Component" : `{ ${name} as Component }`;
-      // `vue-component-meta` reads the component of an export that a declaration of a variable gives. `Attributes` are those
-      // of every element.
+      // `Attributes` are those of every element.
       const moduleLines = [
         `import ${imported} from ${JSON.stringify(specifier)};`,
         'import type { IntrinsicElementAttributes } from "vue";',
@@ -48,83 +35,68 @@ export function createControlsReader(tsconfigPath: string | undefined, owner: st
         "export type Attributes = IntrinsicElementAttributes[keyof IntrinsicElementAttributes];",
         "",
       ];
-      checker.updateFile(moduleFile, moduleLines.join("\n"));
 
-      let controls: ComponentControls;
-
-      try {
-        const program = checker.getProgram()!;
-        const source = program.getSourceFile(moduleFile)!;
+      return project.read(moduleFile, moduleLines.join("\n"), (tsProject, source) => {
+        const { flattenDiagnosticMessage, isTypeAliasDeclaration } = loadTypeScript();
+        const { program, checker } = tsProject;
         const problem =
-          program.getSyntacticDiagnostics(source)[0] ?? program.getSemanticDiagnostics(source)[0];
-        if (problem) throw new Error(ts.flattenDiagnosticMessageText(problem.messageText, "\n"));
+          program.getSyntacticDiagnostics(moduleFile)[0] ??
+          program.getSemanticDiagnostics(moduleFile)[0];
+        if (problem) throw new Error(flattenDiagnosticMessage(problem, "\n"));
 
-        const component = checker.getComponentMeta(moduleFile, "component");
-        if (component.type === meta.TypeMeta.Unknown) {
-          throw new Error(`\`${name}\` of \`${specifier}\` is not a component.`);
-        }
+        const module = checker.getSymbolAtLocation(source)!;
+        const component = readComponent(
+          tsProject,
+          checker.getMemberInModuleExports(module, "component")!,
+        );
+        if (!component) throw new Error(`\`${name}\` of \`${specifier}\` is not a component.`);
 
-        const siteSourceFiles = siteFiles(program);
-        const typeChecker = program.getTypeChecker();
-        const builder = createTypeTreeBuilder({ ts, checker: typeChecker });
+        const files = siteFiles(tsProject);
+        const builder = createTypeTreeBuilder(tsProject);
 
         const places = new Set<string>();
-        const elements = typeChecker.getTypeAtLocation(
-          source.statements.find(ts.isTypeAliasDeclaration)!,
-        );
-        for (const element of elements.isUnion() ? elements.types : [elements]) {
-          for (const attribute of typeChecker.getPropertiesOfType(element)) {
-            for (const node of attribute.declarations ?? []) {
-              places.add(`${node.getSourceFile().fileName}:${node.getStart()}:${node.getEnd()}`);
-            }
+        const elements = checker.getTypeAtLocation(source.statements.find(isTypeAliasDeclaration)!);
+        for (const element of elements.isUnionType() ? elements.getTypes() : [elements]) {
+          for (const attribute of checker.getPropertiesOfType(element)) {
+            for (const handle of attribute.declarations) places.add(toPlace(handle));
           }
         }
 
         const properties: ObjectNode["properties"] = [];
         const keys: string[] = [];
         const attributes: string[] = [];
-        for (const prop of component.props) {
-          if (prop.global) continue;
-
-          const declarations = prop.getDeclarations();
+        for (const { symbol, type, required } of component.props) {
+          const { declarations } = symbol;
           const isAttribute =
-            declarations.length > 0 &&
-            declarations.every(({ file, range }) => places.has(`${file}:${range[0]}:${range[1]}`));
+            declarations.length > 0 && declarations.every((handle) => places.has(toPlace(handle)));
           if (isAttribute) {
-            attributes.push(prop.name);
+            attributes.push(symbol.name);
             continue;
           }
 
-          keys.push(prop.name);
-          const value = getPropertyValue(builder.typeToNode(prop.getTypeObject(), source));
-          if (value) properties.push({ name: prop.name, type: value, required: prop.required });
+          keys.push(symbol.name);
+          const value = getPropertyValue(builder.typeToNode(type, source));
+          if (value) properties.push({ name: symbol.name, type: value, required });
         }
 
         for (const event of component.events) {
-          const name = event.name.replace(/-(\w)/g, (_, char: string) => char.toUpperCase());
-          keys.push(`on${name.charAt(0).toUpperCase()}${name.slice(1)}`);
+          const camel = event.replace(/-(\w)/g, (_, char: string) => char.toUpperCase());
+          keys.push(`on${camel.charAt(0).toUpperCase()}${camel.slice(1)}`);
         }
 
         // Fumadocs edits a prop of React nodes as text, and a slot holds what a React node holds in Vue.
         for (const slot of component.slots) {
-          keys.push(`#${slot.name}`);
-          properties.push({ name: `#${slot.name}`, type: { type: "string" }, required: false });
+          keys.push(`#${slot}`);
+          properties.push({ name: `#${slot}`, type: { type: "string" }, required: false });
         }
 
-        const files = siteSourceFiles.map((sourceFile) => path.resolve(sourceFile.fileName));
-        controls = { controls: { type: "object", properties }, keys, attributes, files };
-      } finally {
-        checker.deleteFile(moduleFile);
-      }
-
-      for (const file of controls.files) readFiles.set(file, getFileVersion(file));
-
-      return controls;
+        return { controls: { type: "object", properties }, keys, attributes, files };
+      });
     } finally {
-      // Bundlers keep their workers for the whole build, so the checker is freed once stories stop coming.
+      // Bundlers keep their workers for the whole build, so TypeScript is stopped once stories stop coming.
       idle = setTimeout(() => {
+        project?.close();
         project = undefined;
-        readFiles.clear();
       }, 1000).unref();
     }
   };

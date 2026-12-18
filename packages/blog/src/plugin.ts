@@ -133,8 +133,12 @@ export function blogPlugin<
 
     const tags = new Map<string, TagInfo>();
     for (const entry of entries) {
+      const slugs = new Set<string>();
       for (const tag of entry.tags) {
         const slug = toTagSlug(tag);
+        if (slugs.has(slug)) continue;
+
+        slugs.add(slug);
         const info = tags.get(slug);
         if (info) {
           info.count++;

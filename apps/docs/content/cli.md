@@ -119,4 +119,4 @@ npx vuesho add layouts/docs/slots/sidebar
 
 A copy takes effect once one of your files imports it, and the command warns when none does. A copied Markdown component, like `Card`, needs a file in [`src/components/content/`](/markdown/components#custom-components) that re-exports it.
 
-Many copies pass an imported type to `defineProps()`, which Vue's compiler reads with TypeScript, so install `typescript` in the project.
+Many copies pass a type of `vue` to `defineProps()`, which Vue's compiler reads with [`@typescript/typescript6`](/markdown/components#custom-components), so the command installs it with them.

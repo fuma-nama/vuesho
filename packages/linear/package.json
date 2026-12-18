@@ -31,24 +31,23 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
-    "types:check": "vue-tsc --noEmit"
+    "types:check": "tsc --runExternalCode --noEmit"
   },
   "dependencies": {
     "hast-util-from-parse5": "^8.0.4",
-    "markdown-it": "^15.0.3",
+    "markdown-it": "^15.1.0",
     "parse5": "^8.1.1"
   },
   "devDependencies": {
-    "@linear/sdk": "^104.1.0",
+    "@linear/sdk": "^104.2.0",
     "@types/hast": "^3.0.5",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@vuesho/testing": "workspace:*",
     "hast-util-to-html": "^9.0.7",
-    "tsdown": "0.23.7",
-    "typescript": "^6.0.3",
-    "vite": "^8.3.8",
-    "vue": "^3.5.46",
-    "vue-tsc": "^3.3.14",
+    "tsdown": "0.23.10",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vue": "^3.5.47",
     "vuesho": "workspace:*"
   },
   "peerDependencies": {

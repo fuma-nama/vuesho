@@ -453,8 +453,11 @@ test("names the packages the copies import that the project lacks", async () => 
     "package.json": JSON.stringify({ dependencies: { vue: "^3.5.0", "@lucide/vue": "^1.0.0" } }),
   });
   const { missing } = await add(target, ["components/ui/button", "components/ui/collapsible"]);
-  const { dependencies, devDependencies } = JSON.parse(read(path.join(vueshoDir, "package.json")));
+  const { dependencies, devDependencies, peerDependencies } = JSON.parse(
+    read(path.join(vueshoDir, "package.json")),
+  );
   expect(missing).toEqual({
+    "@typescript/typescript6": peerDependencies["@typescript/typescript6"],
     "class-variance-authority": { ...devDependencies, ...dependencies }["class-variance-authority"],
     cn: dependencies.cn,
     "reka-ui": dependencies["reka-ui"],

@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHighlighter, type HighlighterCore } from "shiki";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { createCache } from "vuesho/config";
 import { createShikiHighlighter } from "vuesho/highlight/shiki";
 import {
   buildPage,
@@ -13,8 +14,12 @@ import {
   type PageCase,
 } from "@vuesho/testing/pages";
 import { defaultHoverInfoProcessor, twoslashFileCache, twoslashPlugin } from "../src";
-import type { TwoslashShikiFunction } from "@shikijs/twoslash/core";
-import { transformerTwoslash, type TransformerTwoslashOptions } from "../src/transformer";
+import { getTwoslasherVersions } from "../src/twoslasher";
+import {
+  transformerTwoslash,
+  type TransformerTwoslashOptions,
+  type TwoslashFunction,
+} from "../src/transformer";
 
 const fixtures = fileURLToPath(new URL("./fixtures/", import.meta.url));
 const tmp = mkdtempSync(path.join(tmpdir(), "vuesho-twoslash-"));
@@ -23,7 +28,6 @@ afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 const popups = path.join(fixtures, "stand-in.ts");
 
 // Twoslash resolves the modules of a block from the working folder, which is the root of a site, where `vuesho` runs.
-// `twoslash-vue` names the types of Vue's language tools from it too, so `vfsRoot` can't stand in for it.
 const started = process.cwd();
 beforeAll(() => process.chdir(fixtures));
 afterAll(() => process.chdir(started));
@@ -116,7 +120,7 @@ describe("code blocks", () => {
       `<button id="${id}-2" class="twoslash-hover" type="button" aria-haspopup="dialog" aria-expanded="false" data-state="closed">player</button>`,
     );
     expect(page).toContain(
-      '<template><div class="twoslash shiki fd-codeblock prose-no-margin"><code class="twoslash-popup-code"><span style="--shiki-dark:#e1e4e8;--shiki-light:#24292e">name</span>',
+      '<template><div class="twoslash shiki fd-codeblock prose-no-margin"><code class="twoslash-popup-code"><span style="--shiki-dark:#e1e4e8;--shiki-light:#24292e">player</span><span style="--shiki-dark:#f97583;--shiki-light:#d73a49">.</span><span style="--shiki-dark:#79b8ff;--shiki-light:#005cc5">name</span>',
     );
   });
 
@@ -217,6 +221,52 @@ describe("code blocks", () => {
   test("`// @showEmit` shows the JavaScript TypeScript emits", async () => {
     const page = await html(block("ts twoslash", "// @showEmit", "const a: string = 'a';"));
     expect(codeText(page)).toBe("const a = 'a';\nexport {};\n");
+  });
+
+  test("`// @showEmittedFile` shows another file that TypeScript emits", async () => {
+    const page = await html(
+      block(
+        "ts twoslash",
+        "// @showEmit",
+        "// @showEmittedFile: index.d.ts",
+        "export const a: string = 'a';",
+      ),
+    );
+    expect(codeText(page)).toBe("export declare const a: string;\n");
+  });
+
+  test("a `tsx` block is checked as Vue JSX", async () => {
+    const page = await html(
+      block("tsx twoslash", 'const link = <a class="link" href="/">Home</a>;'),
+    );
+    expect(page).toMatch(/<button id="[^"]+" class="twoslash-hover"[^>]*>link<\/button>/);
+  });
+
+  test("a name of the template of a Vue block has its popup", async () => {
+    const page = await html(
+      block(
+        "vue twoslash",
+        '<script setup lang="ts">',
+        "const count = 1;",
+        "</script>",
+        "",
+        "<template>",
+        "  <p>{{ count }}</p>",
+        "</template>",
+      ),
+    );
+    const buttons = [
+      ...page.matchAll(/<button id="[^"]+" class="twoslash-hover"[^>]*>(\w+)<\/button>/g),
+    ];
+    expect(buttons.map(([, name]) => name)).toEqual(["count", "p", "count", "p"]);
+  });
+
+  test("the blocks of a page are files of their own", async () => {
+    expect(
+      await problems(
+        ["# Page", "", block("ts twoslash", "const a = 1;"), block("ts twoslash", "a;")].join("\n"),
+      ),
+    ).toEqual(["E-CODE-BLOCK@page.md:7"]);
   });
 
   test("cuts, files and includes", async () => {
@@ -327,7 +377,7 @@ describe("the cache of types", () => {
   test("the file system cache keeps a result by its code, its language and the options", async () => {
     const dir = path.join(tmp, "cache");
     const calls: string[] = [];
-    const twoslasher: TwoslashShikiFunction = (code, lang) => {
+    const twoslasher: TwoslashFunction = (code, lang) => {
       calls.push(`${lang}:${code}`);
       return { code, nodes: [] };
     };
@@ -346,6 +396,34 @@ describe("the cache of types", () => {
     await run("ts twoslash", { strict: false });
     expect(calls).toEqual(["ts:const a = 1;", "tsx:const a = 1;", "ts:const a = 1;"]);
     expect(readdirSync(dir)).toHaveLength(3);
+  });
+
+  test("the file system cache doesn't read a result of other versions", () => {
+    const dir = mkdtempSync(path.join(tmp, "versions-"));
+    const code = "const a = 1;";
+    const versions = getTwoslasherVersions(code, "ts");
+    const stale = { code, nodes: [], meta: { extension: "js" } };
+    const results = createCache<unknown>({ persistIn: dir });
+    // as the cache kept it before it had versions, and from another version of TypeScript
+    results.write(["ts", "{}", code], stale);
+    results.write(["ts", "{}", code, versions[0], "typescript@7.0.0"], stale);
+    expect(twoslashFileCache({ dir }).read(code, "ts", {})).toBeNull();
+
+    results.write(["ts", "{}", code, ...versions], stale);
+    expect(twoslashFileCache({ dir }).read(code, "ts", {})).toEqual(stale);
+  });
+
+  test("the result of a block with a Vue file is of the version of `@vue/content-mapper`", () => {
+    const mapper = /^@vue\/content-mapper@4\.0\.0-alpha\.13$/;
+    expect(getTwoslasherVersions("const a = 1;", "ts")).not.toContainEqual(
+      expect.stringMatching(mapper),
+    );
+    expect(getTwoslasherVersions("<template />", "vue")).toContainEqual(
+      expect.stringMatching(mapper),
+    );
+    expect(
+      getTwoslasherVersions("// @filename: a.vue\n<template />\n// @filename: b.ts\n", "ts"),
+    ).toContainEqual(expect.stringMatching(mapper));
   });
 
   test("the file system cache is in `node_modules/.vuesho/twoslash` of the root of the site", async () => {

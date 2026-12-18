@@ -25,13 +25,13 @@ test("the slot `actions` replaces the wrapper of the copy button, with its class
   expect(titled).toMatch(/<div class="flex -me-2"><select aria-label="Language"><\/select><button/);
   const untitled = await render(CodeBlock, {}, actions);
   expect(untitled).toContain(
-    '<div class="flex absolute top-2 right-2 z-2 backdrop-blur-lg rounded-lg text-fd-muted-foreground"><select',
+    '<div class="flex absolute top-3 right-2 z-2 backdrop-blur-lg rounded-lg text-fd-muted-foreground"><select',
   );
   expect(await render(CodeBlock, { title: "a.ts" })).toContain(
     '<div class="empty:hidden -me-2"><button',
   );
   expect(await render(CodeBlock, {})).toContain(
-    '<div class="empty:hidden absolute top-2 right-2 z-2 backdrop-blur-lg rounded-lg text-fd-muted-foreground"><button',
+    '<div class="empty:hidden absolute top-3 right-2 z-2 backdrop-blur-lg rounded-lg text-fd-muted-foreground"><button',
   );
 });
 

@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Na clibeanna go léir",
+  "Back to Home(blog)": "Ar ais go dtí an leathanach baile",
+  "Blog(blog)": "Blag",
+  "Copied(blog panel)": "Cóipeáilte",
+  "Newer post(blog post navigation)": "Post níos nuaí",
+  "Older post(blog post navigation)": "Post níos sine",
+  "Share(blog panel)": "Comhroinn",
+  "Table of Contents(blog panel)": "Clár ábhair",
+  "Tag \"{tag}\"(blog tag page)": "Clib \"{tag}\"",
+  "{count} matching blog posts.(blog tag page)": "Postálacha blag comhoiriúnacha: {count}",
+  "{count} tags in total.(blog tags page)": "Clibeanna san iomlán: {count}"
+}

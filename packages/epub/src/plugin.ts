@@ -9,7 +9,9 @@ export interface EpubPluginOptions<C extends AppShape = AppShape> {
    * for a book written only to `outputPath`. @defaultValue "/docs.epub"
    */
   path?: string | false;
-  /** The book's title. @defaultValue `site.name` of the config */
+  /** The language of the book: its pages, and its title and language from `site`. @defaultValue the default language */
+  lang?: C["lang"];
+  /** The book's title. @defaultValue `site.name` of the book's language */
   title?: string;
   /** The author, or a list of authors. @defaultValue "anonymous" */
   author?: string | string[];
@@ -34,8 +36,8 @@ export interface EpubPluginOptions<C extends AppShape = AppShape> {
 }
 
 /**
- * The pages of the default language as an EPUB book, which the build writes to `/docs.epub` of the output, as a reader
- * without cookies reads them when the site builds, with the images of the build.
+ * The pages of a language as an EPUB book, which the build writes to `/docs.epub` of the output, as a reader without
+ * cookies reads them when the site builds, with the images of the build.
  */
 export function epubPlugin<C extends AppShape = AppShape>(
   options: EpubPluginOptions<NoInfer<C>> = {},

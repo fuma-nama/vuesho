@@ -1,4 +1,4 @@
-// The types are copied from `packages/openapi/src/playground/fetcher.ts` of Fumadocs at `fumadocs-openapi@12.6.12`, and
+// The types are copied from `packages/openapi/src/playground/fetcher.ts` of Fumadocs at `fumadocs-openapi@13.0.0`, and
 // the build bundles its `createBrowserFetcher()`. The declarations of `fumadocs-openapi/playground` import a module for
 // its side effects, which augment `estree` and import `hast` for its React renderer, so the declarations of this
 // package name none of them.

@@ -125,6 +125,8 @@ The plugin adds three pages beside the posts:
 - `/blog/tags`: every tag, with its post count
 - `/blog/tags/announcement`: the posts with a tag, like `Announcement`
 
+A tag's URL is its name in lowercase, with `-` for spaces and slashes, so `News` and `news` are one tag.
+
 `paths` changes their URLs, and `false` removes a page. With `tags: false`, a post's tags show without links:
 
 ```ts title="vuesho.config.ts"
@@ -239,16 +241,15 @@ npx vuesho add components/layouts --from @vuesho/blog
 
 ## Translations
 
-The UI has language packs for `zh-CN` and `zh-TW`. For another language, or to change a label, set `ui.translations`, as in [Internationalization](/i18n):
+The UI has the [language packs](/i18n#language-packs) of the rest of the UI. To change a label, or for a language without a pack, set `ui.translations`, as in [Internationalization](/i18n):
 
 ```ts title="vuesho.config.ts"
 createSite(sources).config({
-  site: { lang: "ja" },
   ui: {
     translations: {
-      "All Tags(blog tags page)": "すべてのタグ",
-      "Newer post(blog post navigation)": "新しい記事",
-      "Older post(blog post navigation)": "古い記事",
+      "All Tags(blog tags page)": "Topics",
+      "Newer post(blog post navigation)": "Next",
+      "Older post(blog post navigation)": "Previous",
     },
   },
 });

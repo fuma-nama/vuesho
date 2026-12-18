@@ -49,11 +49,6 @@ export interface OramaCloudOptions {
 
   /** Filters the results by tag. */
   tag?: string;
-
-  /**
-   * @deprecated It never had an effect: each language has its own index, which `params.datasources` searches.
-   */
-  locale?: string;
 }
 
 async function searchOramaCloud(

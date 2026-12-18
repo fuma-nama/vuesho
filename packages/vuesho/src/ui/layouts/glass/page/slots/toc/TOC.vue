@@ -105,6 +105,8 @@ function onPointerLeave(e: PointerEvent) {
     <div :class="overlayClass" @click="mobileOpen = false" />
     <Base.TOCScrollArea
       id="nd-toc"
+      role="navigation"
+      aria-labelledby="nd-toc-title"
       v-bind="containerProps"
       @focusin="onFocusIn"
       @focusout="onFocusOut"

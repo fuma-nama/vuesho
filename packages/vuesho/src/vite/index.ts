@@ -7,7 +7,7 @@ import { assetsPlugins } from "../assets/vite";
 import { frontmatterModulePlugin } from "../content/data-in-code";
 import { collectionsPlugin } from "../content/vite";
 import { customPagesPlugin } from "../custom-pages/vite";
-import { codeThemesPlugin } from "../highlight/vite";
+import { highlightOptionsPlugin } from "../highlight/vite";
 import { markdownFormPlugin } from "../markdown/vite/markdown-form";
 import { createPageComponents, createSlugModules } from "../markdown/vite/modules";
 import { markdownPagesPlugins } from "../markdown/vite/plugin";
@@ -137,7 +137,7 @@ export default function vuesho(options: VueshoOptions = {}): PluginOption[] {
     frontmatterModulePlugin(),
     ...stylesheet.plugins,
     state.components.plugin,
-    codeThemesPlugin(state),
+    highlightOptionsPlugin(state),
     vaporPlugin(),
     ...markdownPagesPlugins(state),
     customPagesPlugin(state),

@@ -6,6 +6,11 @@ import { build } from "@vuesho/testing/cli";
 import { writeProject } from "@vuesho/testing/project";
 
 const pkg = fileURLToPath(new URL("..", import.meta.url));
+// The controls read the props of a `.vue` file through the content mapper of the config.
+const TSCONFIG = JSON.stringify({
+  contentMappers: [{ package: "@vue/content-mapper" }],
+  include: ["src"],
+});
 
 async function buildSite(page: string) {
   const dir = await writeProject(
@@ -14,6 +19,7 @@ async function buildSite(page: string) {
         type: "module",
         dependencies: { "@vuesho/story": "*", vuesho: "*" },
       }),
+      "tsconfig.json": TSCONFIG,
       "vuesho.config.ts": `import { createSite } from "vuesho/config";
 import { defineDocs } from "vuesho/content";
 import { storyPlugin } from "@vuesho/story";
@@ -26,7 +32,7 @@ export default createSite(docs.toSource()).plugins(storyPlugin());
       "content/index.md": `---\ntitle: Notice\n---\n\n${page}\n`,
     },
     undefined,
-    ["@vuesho/story"],
+    ["@vuesho/story", "@vue/content-mapper", "typescript"],
   );
   build(dir);
   return dir;
@@ -63,6 +69,7 @@ test("a story of `defineStory()` renders on a page, and the Markdown of the page
         type: "module",
         dependencies: { "@vuesho/story": "*", vuesho: "*" },
       }),
+      "tsconfig.json": TSCONFIG,
       "vuesho.config.ts": `import { createSite, llmsPlugin } from "vuesho/config";
 import { defineDocs } from "vuesho/content";
 import { storyPlugin } from "@vuesho/story";
@@ -85,7 +92,7 @@ export const NoticeStory = defineStory(Notice, {
       "content/index.md": "---\ntitle: Notice\n---\n\n<NoticeStory />\n",
     },
     undefined,
-    ["@vuesho/story"],
+    ["@vuesho/story", "@vue/content-mapper", "typescript"],
   );
   build(dir);
   const out = path.join(dir, ".output/public");

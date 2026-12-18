@@ -1,11 +1,10 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ShikiTransformer } from "@shikijs/types";
-import { createHighlights } from "fumadocs-core/highlight/highlights";
 import type { MarkdownIt } from "markdown-it";
 import { createHighlighter, type HighlighterCore } from "shiki";
 import { describe, expect, test } from "vitest";
-import { formatAttributes, toHtml } from "../../src/highlight/highlighter";
+import { createHighlights, formatAttributes, toHtml } from "../../src/highlight/highlighter";
 import { highlightCode, type HighlightedCode, type Highlighter } from "../../src/highlight/index";
 import { createSite } from "../../src/site/site";
 import { createShikiHighlighter } from "../../src/highlight/shiki";
@@ -207,10 +206,11 @@ describe("a highlighter of the site", () => {
         transformers: [badge],
         highlighter({ transformers }) {
           created.push(transformers.map((transformer) => transformer.name ?? ""));
-          const highlights = createHighlights({ shikiTransformers: transformers });
+          const highlights = createHighlights({ transformers });
           return {
             async loadLanguage(...langs) {
               loaded.push(langs);
+              await highlights.loadLanguage(...langs);
             },
             codeToHast: (code, options) => highlights.codeToHast(code, options),
           } satisfies Highlighter;
@@ -247,10 +247,11 @@ describe("a highlighter of the site", () => {
       highlight: {
         transformers: [prepare],
         highlighter: ({ transformers }) => {
-          const highlights = createHighlights({ shikiTransformers: transformers });
+          const highlights = createHighlights({ transformers });
           return {
             async loadLanguage(...langs) {
               order.push(`load ${langs.join(" ")}`);
+              await highlights.loadLanguage(...langs);
             },
             codeToHast(code, options) {
               order.push(`highlight ${code} ${String(options.meta?._prepared)}`);
@@ -280,10 +281,13 @@ describe("a highlighter of the site", () => {
     const own = (loadLanguage?: Highlighter["loadLanguage"]): MarkdownOptions => ({
       highlight: {
         transformers: [failing],
-        highlighter: ({ transformers }) => ({
-          loadLanguage,
-          codeToHast: createHighlights({ shikiTransformers: transformers }).codeToHast,
-        }),
+        highlighter: ({ transformers }) => {
+          const highlights = createHighlights({ transformers });
+          return {
+            loadLanguage: loadLanguage ?? highlights.loadLanguage,
+            codeToHast: highlights.codeToHast,
+          };
+        },
       },
     });
     expect(
@@ -307,7 +311,7 @@ describe("a highlighter of the site", () => {
     expect(
       await problems(`# Title\n\n${block("ts", "a")}`, { highlight: { transformers: [failing] } }),
     ).toEqual(["E-CODE-BLOCK@3: The code block fails to highlight: cannot transform"]);
-    const highlighter = createHighlights({ shikiTransformers: [failing] });
+    const highlighter = createHighlights({ transformers: [failing] });
     await expect(highlightCode("a", { lang: "ts", highlighter })).rejects.toThrow(
       "cannot transform",
     );
@@ -316,6 +320,17 @@ describe("a highlighter of the site", () => {
       '<span class="line"><span style="--shiki-dark:#e1e4e8;--shiki-light:#24292e">a &lt; b</span></span>',
     );
   });
+});
+
+test("a code theme that Highlights doesn't have fails when the site starts, naming its option", async () => {
+  const start = (highlight: MarkdownOptions["highlight"]) =>
+    serve(createSite({ files: [] }).config({ markdown: { highlight } })).build();
+  await expect(start({ themes: { light: "github-lite", dark: "nord" } })).rejects.toThrow(
+    '`markdown.highlight.themes.light` is "github-lite", which isn\'t a theme of @pierre/highlights: use the name of one, like "github-dark", or a theme object.',
+  );
+  await expect(start({ theme: "dracul" })).rejects.toThrow(
+    '`markdown.highlight.theme` is "dracul"',
+  );
 });
 
 test("`highlightCode()` on the server of a site highlights with the site's highlighter, made once per start, in development too", async () => {
@@ -347,7 +362,7 @@ test("`highlightCode()` on the server of a site highlights with the site's highl
           transformers: [mark("site")],
           highlighter({ transformers }) {
             created++;
-            return createHighlights({ shikiTransformers: transformers });
+            return createHighlights({ transformers });
           },
         },
       },

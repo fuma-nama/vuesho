@@ -112,15 +112,11 @@ export function detectReaderLanguage(ctx: Context, request: Request): string {
   const own = getCookie({ req: request }, ctx.i18n?.cookieName ?? LANGUAGE_COOKIE);
   if (own !== undefined && ctx.languages.includes(own)) return own;
 
-  const accepted = parseAcceptLanguage(request.headers.get("Accept-Language"));
-  return matchPreferredLanguage(accepted, listTags(ctx), ctx.defaultLanguage);
+  const header = request.headers.get("Accept-Language") ?? "";
+  return negotiateLanguage(header, listTags(ctx), ctx.defaultLanguage);
 }
 
-export function findLanguageRedirect(
-  ctx: Context,
-  path: string,
-  accepted: readonly string[] = [],
-): string | undefined {
+export function findLanguageRedirect(ctx: Context, path: string, header = ""): string | undefined {
   const { i18n } = ctx;
   if (!i18n) return;
 
@@ -135,50 +131,76 @@ export function findLanguageRedirect(
 
   if ((i18n.hideLocale ?? "never") !== "never") return;
 
-  const preferred = matchPreferredLanguage(accepted, listTags(ctx), ctx.defaultLanguage);
+  const preferred = negotiateLanguage(header, listTags(ctx), ctx.defaultLanguage);
   for (const lang of new Set([preferred, ctx.defaultLanguage])) {
     const other = redirectTo(lang, path);
     if (other) return other;
   }
 }
 
-export function parseAcceptLanguage(header: string | null): string[] {
-  const tags: { tag: string; quality: number }[] = [];
-
-  for (const part of header?.split(",") ?? []) {
-    const [tag, ...params] = part.split(";").map((each) => each.trim());
-
-    // A weight that isn't a number counts as 1, as Fumadocs reads it (`utils/accept-language.ts`).
-    const weight = params.find((param) => /^q=/i.test(param))?.slice(2);
-    const q = Number.parseFloat(weight ?? "");
-    const quality = Number.isNaN(q) ? 1 : q;
-    if (tag && quality > 0) tags.push({ tag, quality });
-  }
-
-  return tags.sort((a, b) => b.quality - a.quality).map(({ tag }) => tag);
-}
-
 // The redirect page of a static output embeds the source of this function, so it reads nothing outside its arguments.
-export function matchPreferredLanguage<T>(
-  preferred: readonly string[],
+export function negotiateLanguage<T>(
+  header: string,
   choices: readonly (readonly [tag: string, value: T])[],
   fallback: T,
 ): T {
-  for (const each of preferred) {
-    const tag = each.toLowerCase();
-    if (tag === "*") break;
+  const ranges: { tag: string; subtags: number; quality: number }[] = [];
+  for (const item of header.split(",")) {
+    const [range = "", ...params] = item.split(";");
+    const tag = range.trim().toLowerCase();
+    let quality = 1;
+    for (const param of params) {
+      const [name = "", value = ""] = param.split("=");
+      if (name.trim().toLowerCase() === "q") quality = Number.parseFloat(value);
+    }
 
-    const equal = choices.find(([other]) => other.toLowerCase() === tag);
-    const match =
-      equal ??
-      choices.find(
-        ([other]) =>
-          other.toLowerCase().startsWith(`${tag}-`) || tag.startsWith(`${other.toLowerCase()}-`),
-      );
-    if (match) return match[1];
+    if (tag && quality >= 0 && quality <= 1) {
+      ranges.push({ tag, subtags: tag.split("-").length, quality });
+    }
   }
 
-  return fallback;
+  const isPrefix = (prefix: string, tag: string) =>
+    tag.startsWith(prefix) && (tag.length === prefix.length || tag[prefix.length] === "-");
+
+  let result = fallback;
+  let best: { quality: number; order: number; distance: number } | undefined;
+
+  for (const [own, value] of choices) {
+    const tag = own.toLowerCase();
+    const subtags = tag.split("-").length;
+    let match: typeof best;
+
+    for (let order = 0; order < ranges.length; order++) {
+      const range = ranges[order]!;
+      let distance: number;
+      if (range.tag === "*") distance = Infinity;
+      else if (isPrefix(range.tag, tag) || isPrefix(tag, range.tag)) {
+        distance = Math.abs(range.subtags - subtags);
+      } else continue;
+
+      if (
+        !match ||
+        distance < match.distance ||
+        (distance === match.distance && range.quality > match.quality)
+      ) {
+        match = { quality: range.quality, order, distance };
+      }
+    }
+
+    if (!match || match.quality === 0) continue;
+    if (
+      !best ||
+      match.quality > best.quality ||
+      (match.quality === best.quality &&
+        (match.order < best.order ||
+          (match.order === best.order && match.distance < best.distance)))
+    ) {
+      best = match;
+      result = value;
+    }
+  }
+
+  return result;
 }
 
 /** The texts of a language, by key. */

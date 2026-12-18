@@ -32,7 +32,7 @@ The build writes the book to `/docs.epub`, so it's there once deployed and in `v
 
 ## Chapters
 
-Each page is a chapter, in sidebar order, and pages the sidebar doesn't list come last. Pages with `noindex` are left out. With [Internationalization](/i18n), the book has the default language's pages. To leave more pages out, set `filter`:
+Each page is a chapter, in sidebar order, and pages the sidebar doesn't list come last. Pages with `noindex` are left out. With [Internationalization](/i18n), the book has the default language's pages, or those of [`lang`](#configuring-the-book). To leave more pages out, set `filter`:
 
 ```ts title="vuesho.config.ts"
 epubPlugin({ filter: ({ page }) => !page.path.startsWith("changelog/") });
@@ -64,6 +64,15 @@ The book is a snapshot of the docs from the build. A page from a [dynamic source
 
 ```ts title="vuesho.config.ts"
 epubPlugin({ path: "/downloads/acme-guide.epub" });
+```
+
+`lang` makes the book of another language's pages, with the name and the language tag of that language from [`site.languages`](/i18n#name-the-languages). For a book in each language, add one per language:
+
+```ts title="vuesho.config.ts"
+export default createSite(docs.toSource(), { i18n }).plugins(
+  epubPlugin(), // The default language's book, at `/docs.epub`
+  epubPlugin({ lang: "ja", path: "/ja/docs.epub" }),
+);
 ```
 
 `css` replaces the book's stylesheet. To extend the default one, start from `defaultEpubStyles`:

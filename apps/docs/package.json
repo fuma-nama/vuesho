@@ -6,15 +6,15 @@
     "dev": "vuesho dev",
     "build": "vuesho build",
     "preview": "vuesho preview",
-    "types:check": "vuesho prepare && vue-tsc --noEmit"
+    "types:check": "vuesho prepare && tsc --runExternalCode --noEmit"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
-    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/martian-mono": "^5.3.1",
-    "@fontsource/newsreader": "^5.3.0",
-    "@fontsource/playfair-display": "^5.3.0",
-    "@lucide/vue": "^1.83.0",
+    "@fontsource/newsreader": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
+    "@lucide/vue": "^1.94.0",
     "@vuesho/asyncapi": "workspace:*",
     "@vuesho/changelog": "workspace:*",
     "@vuesho/epub": "workspace:*",
@@ -25,14 +25,17 @@
     "@vuesho/python": "workspace:*",
     "@vuesho/story": "workspace:*",
     "graphql": "^17.1.0",
-    "takumi-js": "^2.22.1",
-    "vue": "^3.5.46",
+    "takumi-js": "^2.23.2",
+    "vue": "^3.5.47",
     "vuesho": "workspace:*"
   },
   "devDependencies": {
-    "@pierre/highlights": "^0.6.0",
-    "@shikijs/transformers": "4.6.0",
-    "@types/node": "^26.6.6",
+    "@fumari/oxc-wasm": "^0.1.0",
+    "@pierre/highlights": "^0.7.0",
+    "@shikijs/transformers": "4.6.1",
+    "@types/node": "^26.6.12",
+    "@typescript/typescript6": "6.0.2",
+    "@vue/content-mapper": "4.0.0-alpha.13",
     "@vuesho/ai": "workspace:*",
     "@vuesho/algolia": "workspace:*",
     "@vuesho/api-docs": "workspace:*",
@@ -51,10 +54,8 @@
     "@vuesho/twoslash": "workspace:*",
     "@vuesho/typescript": "workspace:*",
     "@vuesho/typesense": "workspace:*",
-    "twoslash-vue": "^0.3.9",
-    "typescript": "^6.0.3",
-    "vite": "^8.3.8",
-    "vue-tsc": "^3.3.14"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
   },
   "engines": {
     "node": "24.x"

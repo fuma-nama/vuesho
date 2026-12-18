@@ -29,7 +29,7 @@ test("on the server of a site, the transformers of the site run, with their `_fd
   const transformer: ShikiTransformer = {
     name: "site",
     async _fd_prepare(_code, options) {
-      prepared.push(options.meta!._position!);
+      prepared.push(options.meta!._position as number);
       return ["rust"];
     },
     pre(node) {

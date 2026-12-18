@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Kaikki tunnisteet",
+  "Back to Home(blog)": "Takaisin etusivulle",
+  "Blog(blog)": "Blogi",
+  "Copied(blog panel)": "Kopioitu",
+  "Newer post(blog post navigation)": "Uudempi julkaisu",
+  "Older post(blog post navigation)": "Vanhempi julkaisu",
+  "Share(blog panel)": "Jakakaa",
+  "Table of Contents(blog panel)": "Sisällysluettelo",
+  "Tag \"{tag}\"(blog tag page)": "Tunniste ”{tag}”",
+  "{count} matching blog posts.(blog tag page)": "Vastaavia blogijulkaisuja: {count}",
+  "{count} tags in total.(blog tags page)": "Tunnisteita yhteensä: {count}"
+}

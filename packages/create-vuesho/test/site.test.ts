@@ -39,7 +39,7 @@ const bin = (name: string, file: string) => path.join(versions, "node_modules", 
 function expectTypes(root: string) {
   const prepare = runVuesho(["prepare"], { cwd: root });
   expect(prepare.status, prepare.log).toBe(0);
-  const types = run(root, bin("vue-tsc", "bin/vue-tsc.js"), ["--noEmit"]);
+  const types = run(root, bin("typescript", "bin/tsc"), ["--runExternalCode", "--noEmit"]);
   expect(types.status, types.log).toBe(0);
 }
 

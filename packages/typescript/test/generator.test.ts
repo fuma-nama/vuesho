@@ -97,7 +97,7 @@ test("the properties of a module that re-exports declarations have their JSDoc",
   ]);
 });
 
-test("the inline links of a doc comment are Markdown", () => {
+test("a description has the links of a doc comment as TypeScript writes them, and a tag has them as Markdown", () => {
   const [doc] = one(
     `/** Options, see {@link Other}. */
     export interface Options {
@@ -115,11 +115,62 @@ test("the inline links of a doc comment are Markdown", () => {
   expect(doc!.description).toBe("Options, see Other.");
   expect(doc!.entries[0]).toMatchObject({
     description:
-      "Uses Other, `Other`, the other, piped,\n[https://vuesho.dev](https://vuesho.dev), [the docs](https://vuesho.dev) and [`code`](https://vuesho.dev).",
+      "Uses Other, Other, the other, piped,\nhttps://vuesho.dev, the docs (https://vuesho.dev) and code (https://vuesho.dev).",
     tags: [
       { name: "returns", text: "the `Missing`" },
       { name: "see", text: "its text" },
     ],
+  });
+  const [linked] = one(
+    `export interface Linked {
+      /** @see {@link https://vuesho.dev | the docs} and {@linkcode https://vuesho.dev code} */
+      a: string;
+    }`,
+    "Linked",
+  );
+  expect(linked!.entries[0]!.tags).toEqual([
+    { name: "see", text: "[the docs](https://vuesho.dev) and [`code`](https://vuesho.dev)" },
+  ]);
+});
+
+test("a property keeps the doc comment and tags of every declaration of it and of the one it inherits", () => {
+  const source = `interface Base {
+      /**
+       * The size.
+       * @defaultValue 1
+       */
+      size?: number;
+    }
+    export interface Child extends Base {
+      size?: number;
+    }
+    export class Parent {
+      /** From the parent. @deprecated use \`kind\` */
+      mode = 1;
+    }
+    export class Kid extends Parent {
+      mode = 2;
+    }
+    export interface Merged {
+      merged: string;
+    }
+    export interface Merged {
+      /** The merged one. @remarks \`Short\` */
+      merged: string;
+    }`;
+  const entry = (name: string) => one(source, name)[0]!.entries[0]!;
+  expect(entry("Child")).toMatchObject({
+    description: "The size.",
+    tags: [{ name: "defaultValue", text: "1" }],
+  });
+  expect(entry("Kid")).toMatchObject({
+    description: "From the parent.",
+    deprecated: true,
+    tags: [{ name: "deprecated", text: "use `kind`" }],
+  });
+  expect(entry("Merged")).toMatchObject({
+    description: "The merged one.",
+    simplifiedType: "Short",
   });
 });
 
@@ -262,7 +313,8 @@ describe("tags", () => {
   test("`typeSimplifier` writes the short types", () => {
     const [doc] = one(source, "Options", {
       typeSimplifier: {
-        override: ({ type, checker }) => (type.isUnion() ? checker.typeToString(type) : undefined),
+        override: ({ type, checker }) =>
+          type.isUnionType() ? checker.typeToString(type) : undefined,
       },
     });
     expect(doc!.entries.find((entry) => entry.name === "mode")!.simplifiedType).toBe(

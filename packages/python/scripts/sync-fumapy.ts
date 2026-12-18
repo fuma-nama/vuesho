@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const VERSION = "1.0.6";
+const VERSION = "2.0.0";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dir = mkdtempSync(path.join(tmpdir(), "fumapy-"));

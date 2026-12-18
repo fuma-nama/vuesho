@@ -10,6 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import type { Node } from "typescript/ast";
 
 interface Upstream {
   repository: string;
@@ -213,13 +214,32 @@ for (const [name, upstream] of Object.entries(record)) {
 }
 
 if (command === "code") {
-  const { default: ts } = await import("typescript");
+  const { API, ScriptKind } = await import("typescript/sync");
+  const { getLeadingCommentRanges, getTrailingCommentRanges } =
+    await import("typescript/ast/scanner");
   const { format } = await import("oxfmt");
-  const printer = ts.createPrinter({ removeComments: true });
+  const api = new API();
   async function readCode(fileName: string, text: string): Promise<string> {
-    const kind = fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-    const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, false, kind);
-    return (await format(fileName, printer.printFile(sourceFile))).code;
+    const scriptKind = fileName.endsWith(".tsx") ? ScriptKind.TSX : ScriptKind.TS;
+    const { sourceFile } = api.createSourceFile(fileName, text, { scriptKind });
+    const comments = new Map<number, number>();
+    const visit = (node: Node): void => {
+      const ranges = [
+        ...(getLeadingCommentRanges(text, node.pos) ?? []),
+        ...(getTrailingCommentRanges(text, node.end) ?? []),
+      ];
+      for (const { pos, end } of ranges) comments.set(pos, end);
+      node.forEachChild(visit);
+    };
+    visit(sourceFile);
+
+    let code = "";
+    let at = 0;
+    for (const [pos, end] of [...comments].sort(([a], [b]) => a - b)) {
+      code += text.slice(at, pos);
+      at = end;
+    }
+    return (await format(fileName, (code + text.slice(at)).replace(/\n\s*\n/g, "\n"))).code;
   }
 
   const out = mkdtempSync(path.join(tmpdir(), "vuesho-copies-"));
@@ -248,6 +268,7 @@ if (command === "code") {
       });
     }
   } finally {
+    api.close();
     rmSync(out, { recursive: true, force: true });
   }
 }

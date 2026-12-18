@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Toutes les étiquettes",
+  "Back to Home(blog)": "Retour à l’accueil",
+  "Blog(blog)": "Blog",
+  "Copied(blog panel)": "Copié",
+  "Newer post(blog post navigation)": "Article plus récent",
+  "Older post(blog post navigation)": "Article plus ancien",
+  "Share(blog panel)": "Partager",
+  "Table of Contents(blog panel)": "Table des matières",
+  "Tag \"{tag}\"(blog tag page)": "Étiquette « {tag} »",
+  "{count} matching blog posts.(blog tag page)": "{count} articles de blog correspondants.",
+  "{count} tags in total.(blog tags page)": "{count} étiquettes au total."
+}

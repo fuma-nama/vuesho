@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { HomeSlots } from "../../ui/layouts/home";
-import type { PartSlots, ThemeSlotsOf } from "./layout-slots";
+import type { PartSlots, ThemeSlotsOf } from "vuesho/theme";
 
 declare module "vuesho/client" {
   interface ThemeSlots extends ThemeSlotsOf<{}, PartSlots<HomeSlots, "layout">> {}

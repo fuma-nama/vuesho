@@ -9,6 +9,7 @@ import { listScannedPages } from "../custom-pages/vite";
 import { RELOAD_EVENT } from "../server/dev-events";
 import { mergeLayers } from "../site/merge";
 import { resolveBuiltFile, OWN_MANIFEST, scanVueshoPackages } from "./deps";
+import { registerSfcTypeScript, sfcFiles } from "./sfc-typescript";
 import { scanPattern, type State } from "./state";
 import { listScannedThemes } from "./theme";
 
@@ -96,8 +97,10 @@ export function appPlugins(state: State): Plugin[] {
         // The packages import the virtual modules of the plugin. Reka UI is bundled since Node would resolve its 694
         // modules again for each page that the generation imports.
         ssr: { noExternal: ["vuesho", ...ofVuesho, "reka-ui"] },
+        // Highlights is ESM without dependencies, and the highlighter imports each of its 187 languages and 75 themes
+        // on demand, which the dev server would otherwise pre-bundle at every start.
         optimizeDeps: {
-          exclude: ["vuesho", ...ofVuesho],
+          exclude: ["vuesho", ...ofVuesho, "@pierre/highlights"],
           ...(scanned && {
             rolldownOptions: {
               plugins: [
@@ -195,13 +198,23 @@ export function appPlugins(state: State): Plugin[] {
     // The options of a custom page are a module of its `.vue` file, which only `exclude` keeps from the plugin.
     include: [/\.vue$/],
     exclude: [new RegExp(`[?&]${PAGE_QUERY}\\b`)],
+    script: { fs: sfcFiles },
     // In production, `@vitejs/plugin-vue` hashes the source of a component into the scope of its styles, but the
     // server and the browser compile different sources of one, like one with a Markdown form, so the scope comes
     // from its path alone, as for a Markdown page.
     features: { componentIdGenerator: "filepath" },
   };
 
-  return [vue(mergeLayers<VueOptions>([own, state.options.vue], { joinLists: true })), app];
+  const sfcTypeScript: Plugin = {
+    name: "vuesho:sfc-typescript",
+    configResolved: (config) => registerSfcTypeScript(config.root),
+  };
+
+  return [
+    vue(mergeLayers<VueOptions>([own, state.options.vue], { joinLists: true })),
+    sfcTypeScript,
+    app,
+  ];
 }
 
 function isServerOnlyChange(

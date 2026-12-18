@@ -118,7 +118,6 @@ export const sources = {
 
 const shared: UserConfig = {
   ...BUILD_DEFAULTS,
-  dts: true,
   exports: {
     exclude: [
       "cli",
@@ -151,7 +150,7 @@ const external = [
   /^node:/,
   /^algoliasearch(\/|$)/,
   /^@orama\/core(\/|$)/,
-  /^@vue\/language-core$/,
+  /^@vue\/content-mapper$/,
   /^virtual:vuesho\//,
   /^vuesho\//,
   /^#vuesho\//,
@@ -168,6 +167,7 @@ export const entries = {
   "page-tree": "src/content/page-tree.ts",
   highlight: "src/highlight/index.ts",
   "highlight/shiki": "src/highlight/shiki.ts",
+  ts2js: "src/markdown/ts2js/index.ts",
   search: "src/search/index.ts",
   markdown: "src/markdown/index.ts",
   "markdown/gfm": "src/markdown/gfm.ts",
@@ -206,7 +206,9 @@ export default defineConfig([
       vite: "src/vite/index.ts",
       typography: createRequire(import.meta.url).resolve("@fumadocs/tailwind/typography"),
       cli: "src/cli/bin.ts",
-      "type-check": "src/markdown/type-check.ts",
+      "type-check": "src/markdown/type-check/index.ts",
+      "type-check/vue": "src/markdown/type-check/vue.ts",
+      "type-check/vue/jsx-runtime": "src/markdown/type-check/jsx-runtime.ts",
     },
     platform: "neutral",
     deps: { alwaysBundle: bundled, onlyBundle: false, neverBundle: external },

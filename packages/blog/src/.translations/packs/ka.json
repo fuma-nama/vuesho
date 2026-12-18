@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "ყველა თეგი",
+  "Back to Home(blog)": "მთავარ გვერდზე დაბრუნება",
+  "Blog(blog)": "ბლოგი",
+  "Copied(blog panel)": "კოპირებულია",
+  "Newer post(blog post navigation)": "უფრო ახალი პოსტი",
+  "Older post(blog post navigation)": "უფრო ძველი პოსტი",
+  "Share(blog panel)": "გაზიარება",
+  "Table of Contents(blog panel)": "სარჩევი",
+  "Tag \"{tag}\"(blog tag page)": "თეგი „{tag}“",
+  "{count} matching blog posts.(blog tag page)": "შესაბამისი პოსტები: {count}",
+  "{count} tags in total.(blog tags page)": "სულ თეგები: {count}"
+}

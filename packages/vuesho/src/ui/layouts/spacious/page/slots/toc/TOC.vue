@@ -32,10 +32,12 @@ const className = computed(() => {
   <div
     v-if="items.length > 0 || $slots.header || $slots.footer"
     id="nd-toc"
+    role="navigation"
+    aria-labelledby="toc-title"
     v-bind="{ ...container, class: className }"
   >
     <slot name="header" />
-    <h3 class="inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground">
+    <h3 id="toc-title" class="inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground">
       <TextIcon class="size-4" />{{ t("On this page") }}
     </h3>
     <TOCList :style="props.style" :list="props.list" />

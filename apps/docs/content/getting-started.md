@@ -96,7 +96,7 @@ A new site has these scripts:
     "build": "vuesho build", // build into `.output`
     "preview": "vuesho preview", // serve the build locally
     "postinstall": "vuesho prepare", // let the editor check pages after install
-    "types:check": "vuesho prepare && vue-tsc --noEmit", // type-check the code and the pages
+    "types:check": "vuesho prepare && tsc --runExternalCode --noEmit", // type-check the code and the pages
   },
 }
 ```

@@ -405,7 +405,7 @@ chatPlugin({
 
 ### Customizing the Chat
 
-The chat panel is the `aiChat.panel` layout prop, which the theme's [`layoutProps`](/theme#layout-props) sets. `AIChat` takes `suggestions`, a list of questions for the reader to pick, and the `description` and `renderPart` slots:
+The chat panel is the `aiChat.panel` layout prop, which the theme's [`layoutProps`](/theme#layout-props) sets. Its answers highlight code with the site's [code themes](/markdown/code-blocks#code-themes). `AIChat` takes `suggestions`, a list of questions for the reader to pick, and the `description` and `renderPart` slots:
 
 ```ts title="src/theme.ts"
 import { h } from "vue";

@@ -1,5 +1,5 @@
 // Copied from `packages/openapi/src/requests/media/adapter.ts`, `packages/openapi/src/requests/string-utils.ts` and
-// `packages/shared-api/src/codegen.ts` of Fumadocs at `fumadocs-openapi@12.6.12`, since no entry of the package exports
+// `packages/shared-api/src/codegen.ts` of Fumadocs at `fumadocs-openapi@13.0.0`, since no entry of the package exports
 // `defaultAdapters`.
 // @ts-expect-error -- `xml-js` has no types for this module
 import js2xml from "xml-js/lib/js2xml";

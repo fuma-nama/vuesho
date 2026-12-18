@@ -37,10 +37,10 @@
   },
   "devDependencies": {
     "@clack/prompts": "^1.9.0",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@vuesho/testing": "workspace:*",
-    "tsdown": "0.23.7",
-    "typescript": "^6.0.3"
+    "tsdown": "0.23.10",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=24"
@@ -50,7 +50,7 @@
     "@clack/prompts": "1.9.0",
     "fast-string-truncated-width": "3.0.3",
     "fast-string-width": "3.0.2",
-    "fast-wrap-ansi": "0.2.2",
-    "sisteransi": "2.0.0"
+    "fast-wrap-ansi": "0.2.4",
+    "sisteransi": "2.0.1"
   }
 }

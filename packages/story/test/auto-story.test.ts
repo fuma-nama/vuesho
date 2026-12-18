@@ -1,6 +1,8 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { parse } from "@ungap/structured-clone/json";
-import { describe, expect, test } from "vitest";
+import { afterAll, describe, expect, test } from "vitest";
 import { buildPage, compilePage, MarkdownError, type MarkdownOptions } from "@vuesho/testing/pages";
 import { storyPlugin } from "../src";
 import type { GeneratedControls } from "../src/client/types";
@@ -8,6 +10,8 @@ import type { ObjectNode } from "../src/type-tree";
 import { notice } from "./fixtures/notice";
 
 const fixtures = path.join(import.meta.dirname, "fixtures");
+const tmp = mkdtempSync(path.join(tmpdir(), "vuesho-story-"));
+afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 const pages = path.join(fixtures, "pages");
 const components = path.join(fixtures, "components.ts");
 const standIn = path.join(fixtures, "stand-in.ts");
@@ -92,16 +96,16 @@ describe("controls", () => {
             "type": {
               "members": [
                 {
+                  "label": ""lg"",
+                  "value": "lg",
+                },
+                {
                   "label": ""md"",
                   "value": "md",
                 },
                 {
                   "label": ""sm"",
                   "value": "sm",
-                },
-                {
-                  "label": ""lg"",
-                  "value": "lg",
                 },
               ],
               "type": "enum",
@@ -307,8 +311,8 @@ describe("controls", () => {
         type: {
           type: "enum",
           members: [
-            { label: '"solid"', value: "solid" },
             { label: '"outline"', value: "outline" },
+            { label: '"solid"', value: "solid" },
           ],
         },
         required: true,
@@ -332,7 +336,7 @@ test("the Markdown of the page has the props of the story's component in place o
   );
   if (!("pages" in result)) throw new Error(JSON.stringify(result));
   expect(result.pages[0]!.markdown).toBe(
-    'Text.\n\n**Badge**\n\n| Prop      | Type                   |\n| --------- | ---------------------- |\n| `variant` | `"solid" \\| "outline"` |\n',
+    'Text.\n\n**Badge**\n\n| Prop      | Type                   |\n| --------- | ---------------------- |\n| `variant` | `"outline" \\| "solid"` |\n',
   );
 });
 
@@ -362,5 +366,23 @@ describe("problems, at the line of the element", () => {
     ).toEqual([
       "E-AUTO-STORY@page.md:1: `<auto-story>` fails: `notAComponent` of `../components/widget.ts` is not a component.",
     ]);
+  });
+
+  test("a `.vue` file with a config that has no content mapper of it", async () => {
+    const tsconfigPath = path.join(tmp, "tsconfig.unmapped.json");
+    writeFileSync(
+      tsconfigPath,
+      JSON.stringify({ extends: path.join(fixtures, "tsconfig.json"), contentMappers: null }),
+    );
+    const unmapped = await syntaxOf({ tsconfigPath });
+    await expect(
+      compilePage(page('<auto-story path="../components/Button.vue" />\n', unmapped)),
+    ).rejects.toThrow(
+      "TypeScript can't read `" +
+        path.relative(process.cwd(), path.join(fixtures, "components/Button.vue")) +
+        "` with `" +
+        path.relative(process.cwd(), tsconfigPath) +
+        "`: list the content mapper of its files in `contentMappers` of the config",
+    );
   });
 });

@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "ሁሉም መለያዎች",
+  "Back to Home(blog)": "ወደ መነሻ ይመለሱ",
+  "Blog(blog)": "ብሎግ",
+  "Copied(blog panel)": "ተቀድቷል",
+  "Newer post(blog post navigation)": "አዲስ ልጥፍ",
+  "Older post(blog post navigation)": "የቆየ ልጥፍ",
+  "Share(blog panel)": "ያጋሩ",
+  "Table of Contents(blog panel)": "ማውጫ",
+  "Tag \"{tag}\"(blog tag page)": "መለያ \"{tag}\"",
+  "{count} matching blog posts.(blog tag page)": "{count} ተዛማጅ የብሎግ ልጥፎች።",
+  "{count} tags in total.(blog tags page)": "በአጠቃላይ {count} መለያዎች።"
+}

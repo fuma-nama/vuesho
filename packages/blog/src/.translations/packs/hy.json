@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Բոլոր պիտակները",
+  "Back to Home(blog)": "Վերադառնալ գլխավոր էջ",
+  "Blog(blog)": "Բլոգ",
+  "Copied(blog panel)": "Պատճենված է",
+  "Newer post(blog post navigation)": "Ավելի նոր գրառում",
+  "Older post(blog post navigation)": "Ավելի հին գրառում",
+  "Share(blog panel)": "Կիսվեք",
+  "Table of Contents(blog panel)": "Բովանդակություն",
+  "Tag \"{tag}\"(blog tag page)": "«{tag}» պիտակ",
+  "{count} matching blog posts.(blog tag page)": "Համապատասխան գրառումներ՝ {count}",
+  "{count} tags in total.(blog tags page)": "Ընդամենը պիտակներ՝ {count}"
+}

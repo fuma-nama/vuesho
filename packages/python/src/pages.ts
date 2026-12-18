@@ -18,6 +18,8 @@ export interface PyClass {
   path: string;
   description: string | null;
   docstring: DocstringSection[] | null;
+  /** The parameters of its constructor, also of one it inherits. */
+  parameters: PyParameter[];
   attributes: PyAttribute[];
   functions: Record<string, PyFunction>;
 }
@@ -28,8 +30,16 @@ export interface PyFunction {
   description: string | null;
   docstring: DocstringSection[] | null;
   parameters: PyParameter[];
-  returns: { annotation: string | null; description: string | null };
+  returns: PyReturn & {
+    /** Each value that the docstring documents, when it documents several. */
+    items?: PyReturn[];
+  };
   source: string;
+}
+
+export interface PyReturn {
+  annotation: string | null;
+  description: string | null;
 }
 
 export interface PyAttribute {
@@ -95,6 +105,9 @@ export function buildPages(root: PyModule, groupBy: PythonGroupBy = "module"): P
       kind: "class",
       write() {
         const out = describe(cls.description, cls.docstring);
+        if (!cls.functions.__init__ && cls.parameters.length > 0) {
+          out.push("## Parameters", renderElement("div", {}, cls.parameters.map(renderParameter)));
+        }
         if (cls.attributes.length > 0) out.push("## Attributes", renderAttributes(cls.attributes));
 
         const functions = Object.values(cls.functions);
@@ -196,13 +209,15 @@ function renderFunction(func: PyFunction): string {
   if (func.parameters.length > 0) {
     children.push(renderElement("div", {}, func.parameters.map(renderParameter)));
   }
-  children.push(
-    renderElement(
-      "PyFunctionReturn",
-      { type: func.returns.annotation },
-      func.returns.description ? [escapeDocstring(func.returns.description)] : [],
-    ),
-  );
+  for (const { annotation, description } of func.returns.items ?? [func.returns]) {
+    children.push(
+      renderElement(
+        "PyFunctionReturn",
+        { type: annotation },
+        description ? [escapeDocstring(description)] : [],
+      ),
+    );
+  }
 
   return renderElement(
     "PyFunction",

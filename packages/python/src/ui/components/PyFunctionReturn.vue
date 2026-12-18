@@ -3,7 +3,7 @@ import type { VNodeChild } from "vue";
 import type { Highlighter } from "vuesho/highlight";
 import InlineCode from "./InlineCode.vue";
 
-defineProps<{ highlighter: Pick<Highlighter, "codeToHast">; type?: string }>();
+defineProps<{ highlighter: Highlighter; type?: string }>();
 defineSlots<{ default?: () => VNodeChild }>();
 </script>
 

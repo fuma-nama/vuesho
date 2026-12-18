@@ -57,7 +57,8 @@ export type CollectionSchema<Schema extends StandardSchemaV1> =
 export interface DefaultPageData {
   /** The values of the params of a file with `[param]` in its path, one page each. */
   staticParams?: Record<string, string>[];
-  title: string;
+  /** The page's title. A page without one is named after its file, as in the sidebar. */
+  title?: string;
   /** A summary of the page, which is its meta description. */
   description?: string;
   /** A name, or a component that frontmatter in code imports. */
@@ -153,7 +154,7 @@ const colorMode = createField(
 
 const pageFields: Record<keyof DefaultPageData, Field> = {
   staticParams,
-  title: { ...string, optional: undefined },
+  title: string,
   description: string,
   icon,
   full: boolean,

@@ -34,18 +34,17 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
-    "types:check": "vue-tsc --noEmit"
+    "types:check": "tsc --runExternalCode --noEmit"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@vuesho/testing": "workspace:*",
-    "fumadocs-core": "^16.20.0",
-    "meilisearch": "^0.63.0",
-    "tsdown": "0.23.7",
-    "typescript": "^6.0.3",
-    "vite": "^8.3.8",
-    "vue": "^3.5.46",
-    "vue-tsc": "^3.3.14",
+    "fumadocs-core": "^17.0.2",
+    "meilisearch": "^0.64.2",
+    "tsdown": "0.23.10",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vue": "^3.5.47",
     "vuesho": "workspace:*"
   },
   "peerDependencies": {
@@ -57,6 +56,6 @@
     "node": ">=24"
   },
   "inlinedDependencies": {
-    "fumadocs-core": "16.20.0"
+    "fumadocs-core": "17.0.2"
   }
 }

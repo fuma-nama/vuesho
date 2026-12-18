@@ -1,4 +1,13 @@
 {
   "files": [],
-  "references": [{ "path": "./tsconfig.app.json" }]
+  "contentMappers": [
+    {
+      "package": "@vue/content-mapper"
+    }
+  ],
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
+    }
+  ]
 }

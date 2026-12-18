@@ -5,6 +5,7 @@ import {
   Kind,
   parse,
   print,
+  visit,
   type DocumentNode,
   type FieldNode,
   type GraphQLField,
@@ -23,6 +24,18 @@ export function syncOperationVariables(
     document = parse(query);
   } catch {
     return query;
+  }
+
+  // An argument without a value is left out anyway, so pruning only tidies the document: it keeps a variable whose
+  // default is its value, and one that other references need.
+  const references = new Map<string, number>();
+  if (prune) {
+    visit(document, {
+      VariableDefinition: () => false,
+      Variable(node) {
+        references.set(node.name.value, (references.get(node.name.value) ?? 0) + 1);
+      },
+    });
   }
 
   let changed = false;
@@ -61,7 +74,15 @@ export function syncOperationVariables(
         continue;
       }
 
-      if (!prune || !argNode || !isOurs) continue;
+      if (
+        !prune ||
+        !argNode ||
+        !isOurs ||
+        variables[variableIndex]?.defaultValue ||
+        references.get(arg.name)! > 1
+      ) {
+        continue;
+      }
       args.splice(argIndex, 1);
       if (variableIndex !== -1) variables.splice(variableIndex, 1);
       updated = true;

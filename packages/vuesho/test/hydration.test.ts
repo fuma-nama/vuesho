@@ -12,6 +12,21 @@ const layouts = ["docs", "notebook", "glass", "spacious"] as const;
 
 const hydrate = (name: CaseName) => hydrateApp(name, siteOf(name), "h1");
 
+/** The tables of contents of the HTML, which are navigation landmarks named "On this page". */
+function expectTocLandmarks(html: string) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const tocs = [...doc.querySelectorAll("#nd-toc, [data-toc-popover]")];
+  expect(tocs.length).toBeGreaterThan(0);
+  for (const toc of tocs) {
+    expect(toc.getAttribute("role")).toBe("navigation");
+    const labelledBy = toc.getAttribute("aria-labelledby");
+    const name = labelledBy
+      ? doc.getElementById(labelledBy)?.textContent
+      : toc.getAttribute("aria-label");
+    expect(name?.trim()).toBe("On this page");
+  }
+}
+
 test.each(layouts)(
   "the theme of the %s layout renders the page on the server and hydrates without a warning",
   async (name) => {
@@ -32,6 +47,7 @@ test.each(layouts)(
     expect(html).toContain("Copy Markdown");
     expect(html).toMatch(/Open(<!--]-->)?<svg[^>]*lucide-chevron-down/);
     expect(html).not.toContain("Edit on GitHub");
+    expectTocLandmarks(html);
 
     const wrappers = modules.filter((id) => id.startsWith("src/theme/layouts/"));
     expect(wrappers).toEqual(["src/theme/layouts/DocsFamilyLayout.vue"]);
@@ -152,7 +168,7 @@ test("a slot of a layout filled after the page rendered shows, like a node of it
   expect(container.textContent).not.toContain("Action that came later");
 });
 
-test("a component of `slots` of the theme replaces a part, and receives its props", async () => {
+test("a component of `slots` of the theme replaces a part, and receives its props, and a language select of the theme shows on a site of one language", async () => {
   const { html, warnings, error } = rendered.parts;
   expect(error).toBeUndefined();
   expect(warnings).toEqual([]);
@@ -160,8 +176,10 @@ test("a component of `slots` of the theme replaces a part, and receives its prop
   expect(html).toContain(
     '<span data-part="Title of the theme" class="inline-flex text-[0.9375rem] items-center gap-2.5 font-medium me-auto">',
   );
+  expect(rendered.docs.html).not.toContain("Choose a language");
   for (const text of [
     "Switch of the theme",
+    "Languages of the theme",
     "Trigger of the theme",
     "Footer of the theme",
     "Contents of the theme",

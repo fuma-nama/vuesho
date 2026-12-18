@@ -13,12 +13,12 @@ const { preference, isDark } = useColorMode();
 
 ## Setup
 
-### Install the Packages [step]
+### Install the Package [step]
 
-Twoslash needs TypeScript 6's JavaScript API, which TypeScript 7 doesn't have. `twoslash-vue` adds Vue support:
+It runs on TypeScript 7.1, which it installs for TypeScript and JavaScript blocks:
 
 ```npm
-npm i -D @vuesho/twoslash twoslash-vue typescript@6
+npm i -D @vuesho/twoslash
 ```
 
 ### Add the Plugin [step]
@@ -52,16 +52,17 @@ const greeting = "Hello";
 
 A Twoslash comment changes what the block shows, and doesn't appear in the output:
 
-| Notation             | Result                                                                                              |
-| -------------------- | --------------------------------------------------------------------------------------------------- |
-| `// ^?`              | Shows the type of the name above the caret                                                          |
-| `// ^\|`             | Shows the completions at the caret                                                                  |
-| `// ^^^`             | Highlights the code above the carets                                                                |
-| `// @log: text`      | Adds a message under the line above, and `@warn`, `@error` or `@annotate` adds one in another style |
-| `// ---cut---`       | Hides the code above it, which is still type-checked                                                |
-| `// @filename: a.ts` | Starts another file, which the next files can import                                                |
-| `// @strict: false`  | Sets a `tsconfig.json` option for the block                                                         |
-| `// @showEmit`       | Shows the JavaScript that TypeScript emits, instead of the code                                     |
+| Notation                          | Result                                                                                              |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `// ^?`                           | Shows the type of the name above the caret                                                          |
+| `// ^\|`                          | Shows the completions at the caret                                                                  |
+| `// ^^^`                          | Highlights the code above the carets                                                                |
+| `// @log: text`                   | Adds a message under the line above, and `@warn`, `@error` or `@annotate` adds one in another style |
+| `// ---cut---`                    | Hides the code above it, which is still type-checked                                                |
+| `// @filename: a.ts`              | Starts another file, which the next files can import                                                |
+| `// @strict: false`               | Sets a `tsconfig.json` option for the block                                                         |
+| `// @showEmit`                    | Shows the JavaScript that TypeScript emits, instead of the code                                     |
+| `// @showEmittedFile: index.d.ts` | With `@showEmit`, shows another emitted file, like the declarations                                 |
 
 ```ts twoslash tab="Output"
 // @noErrors
@@ -156,7 +157,13 @@ user.name;
 
 ## Vue Code Blocks
 
-A `vue` block is type-checked as a single-file component, including its `<template>`. A `tsx` or `jsx` block is checked as Vue JSX:
+A `vue` block is type-checked as a single-file component, including its `<template>`, by [`@vue/content-mapper`](/markdown/type-checking), which reads Vue files for TypeScript 7.1. It runs on the project's own TypeScript, so a project with `vue` blocks installs both:
+
+```npm
+npm i -D typescript@7.1 @vue/content-mapper@4.0.0-alpha.13
+```
+
+`twoslashOptions.vueCompilerOptions` sets the options of `@vue/content-mapper`. A `tsx` or `jsx` block is checked as Vue JSX:
 
 ```vue twoslash tab="Output"
 <script setup lang="ts">
@@ -186,7 +193,7 @@ const { isDark } = useColorMode();
 
 ## Options
 
-`twoslashPlugin()` takes the options of [Shiki's Twoslash transformer](https://shiki.style/packages/twoslash), like `processHoverInfo`:
+`twoslashPlugin()` takes these options, like `processHoverInfo`:
 
 <auto-type-table name="TwoslashPluginOptions" type='NonNullable<Parameters<typeof import("@vuesho/twoslash").twoslashPlugin>[0]>' />
 

@@ -9,12 +9,14 @@ import {
   type HTMLAttributes,
 } from "vue";
 import { Collapsible } from "vuesho/ui/components/ui/collapsible";
+import { useTranslations } from "vuesho/ui/translate";
 import { cn } from "cn";
 import { TocPopoverKey } from "./context";
 
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{ class?: HTMLAttributes["class"] } & /* @vue-ignore */ HTMLAttributes>();
+const t = useTranslations({ note: "table of contents" });
 const headerRef = useTemplateRef<HTMLElement>("header");
 const open = shallowRef(false);
 const setOpen = (value: boolean) => {
@@ -51,6 +53,8 @@ const headerClass = computed(() =>
   <Collapsible
     :open="open"
     data-toc-popover=""
+    role="navigation"
+    :aria-label="t('On this page')"
     :class="className"
     v-bind="$attrs"
     @update:open="setOpen"

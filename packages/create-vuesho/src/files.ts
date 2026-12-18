@@ -474,7 +474,9 @@ export function listEnvKeys({ search, aiChat }: SiteChoices): string[] {
 export function listDependencies({ search, aiChat }: SiteChoices, lint = false, typescript = true) {
   const dependencies = ["vuesho", "vue", "takumi-js"];
   const devDependencies = ["vite"];
-  if (typescript) devDependencies.push("typescript", "vue-tsc", "@types/node");
+  if (typescript) {
+    devDependencies.push("typescript", "@vue/content-mapper", "@types/node");
+  }
   if (search !== "default") dependencies.push(...SERVICES[search].packages);
   if (aiChat) dependencies.push("@vuesho/ai", "ai", "@ai-sdk/vue", "zod", CHATS[aiChat].package);
   if (lint) devDependencies.push("oxlint");
@@ -495,7 +497,7 @@ export function generateProjectFiles(
     dev: "vuesho dev",
     build: "vuesho build",
     preview: "vuesho preview",
-    "types:check": "vuesho prepare && vue-tsc --noEmit",
+    "types:check": "vuesho prepare && tsc --runExternalCode --noEmit",
     postinstall: "vuesho prepare",
   };
   const files: Record<string, string> = {
@@ -569,13 +571,18 @@ const TSCONFIG = `{
     "types": ["node", "vite/client"]
   },
   "include": ["*.ts", "src", "content"],
-  "vueCompilerOptions": {
-    "vitePressExtensions": [".md"],
-    "plugins": ["vuesho/type-check"],
-    "checkUnknownProps": true,
-    "checkUnknownComponents": true,
-    "dataAttributes": ["data-*"]
-  }
+  "contentMappers": [
+    { "package": "@vue/content-mapper", "options": { "plugins": ["vuesho/type-check"] } },
+    {
+      "package": "@vue/content-mapper",
+      "extensions": [".md"],
+      "options": {
+        "format": "vuesho",
+        "lib": "vuesho/type-check/vue",
+        "plugins": ["vuesho/type-check"]
+      }
+    }
+  ]
 }
 `;
 

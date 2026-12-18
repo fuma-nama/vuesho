@@ -60,7 +60,10 @@
     "./search/zbsearch/client": "./dist/search/zbsearch/client.js",
     "./server": "./dist/server.js",
     "./status-badges": "./dist/status-badges.js",
+    "./ts2js": "./dist/ts2js.js",
     "./type-check": "./dist/type-check.js",
+    "./type-check/vue": "./dist/type-check/vue.js",
+    "./type-check/vue/jsx-runtime": "./dist/type-check/vue/jsx-runtime.js",
     "./vite": "./dist/vite.js",
     "./package.json": "./package.json",
     "./theme": "./dist/theme/index.js",
@@ -167,25 +170,25 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch --clean false",
-    "types:check": "vue-tsc --noEmit"
+    "types:check": "tsc --runExternalCode --noEmit"
   },
   "dependencies": {
     "@fumari/image-size": "^0.1.1",
-    "@pierre/highlights": "^0.6.0",
-    "@rolldown/pluginutils": "^1.1.1",
+    "@pierre/highlights": "^0.7.0",
+    "@rolldown/pluginutils": "^1.1.2",
     "@tailwindcss/vite": "^4.3.5",
-    "@vitejs/plugin-vue": "^6.0.11",
+    "@vitejs/plugin-vue": "^6.1.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "entities": "^9.0.0",
     "github-slugger": "^2.0.0",
-    "h3": "^2.0.8",
-    "markdown-it": "^15.0.3",
+    "h3": "^2.1.1",
+    "markdown-it": "^15.1.0",
     "markdown-it-container": "^4.0.0",
-    "markdown-it-footnote": "^4.0.0",
+    "markdown-it-footnote": "^4.1.0",
     "minisearch": "^7.2.0",
-    "nitro": "3.0.261103-rc",
-    "reka-ui": "^2.11.0",
+    "nitro": "3.0.261211-rc",
+    "reka-ui": "^2.12.0",
     "rou3": "^1.0.0",
     "scroll-into-view-if-needed": "^3.2.1",
     "tailwindcss": "^4.3.5",
@@ -194,39 +197,42 @@
   "devDependencies": {
     "@fumadocs/language": "^0.2.22",
     "@fumadocs/tailwind": "^0.1.5",
-    "@lucide/vue": "^1.83.0",
+    "@fumari/oxc-wasm": "^0.1.0",
+    "@lucide/vue": "^1.94.0",
     "@orama/core": "^1.2.19",
-    "@shikijs/types": "4.6.0",
+    "@shikijs/types": "4.6.1",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
-    "@types/node": "^26.6.6",
-    "@vue/compiler-dom": "^3.5.46",
-    "@vue/language-core": "^3.3.14",
-    "algoliasearch": "^5.65.0",
+    "@types/node": "^26.6.12",
+    "@typescript/typescript6": "6.0.2",
+    "@vue/compiler-dom": "^3.5.47",
+    "@vue/content-mapper": "4.0.0-alpha.13",
+    "algoliasearch": "^5.68.0",
     "flexsearch": "^0.8.212",
-    "fumadocs-core": "^16.20.0",
+    "fumadocs-core": "^17.0.2",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-mdx": "^3.0.0",
     "micromark-extension-mdxjs": "^3.0.0",
     "npm-to-yarn": "3.2.0",
-    "sharp": "^0.35.5",
-    "shiki": "4.6.0",
-    "takumi-js": "^2.22.1",
-    "tsdown": "0.23.7",
-    "typescript": "^6.0.3",
+    "sharp": "^0.35.6",
+    "shiki": "4.6.1",
+    "takumi-js": "^2.23.2",
+    "tsdown": "0.23.10",
+    "typescript": "^7.1.2",
     "unenv": "^2.0.0-rc.25",
-    "vite": "^8.3.8",
-    "vue": "^3.5.46",
-    "vue-tsc": "^3.3.14",
+    "vite": "^8.4.4",
+    "vue": "^3.5.47",
     "zbsearch": "^4.0.4",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
+    "@fumari/oxc-wasm": "^0.1.0",
     "@lucide/vue": "1.x.x",
     "@orama/core": "1.x.x",
     "@shikijs/types": "4.x.x",
     "@types/hast": "3.x.x",
-    "@vue/language-core": "3.x.x",
+    "@typescript/typescript6": "^6.0.2",
+    "@vue/content-mapper": "^4.0.0-alpha.13",
     "algoliasearch": "5.x.x",
     "flexsearch": "^0.8.0",
     "sharp": "^0.34.0 || ^0.35.0",
@@ -238,6 +244,9 @@
     "zod": "4.x.x"
   },
   "peerDependenciesMeta": {
+    "@fumari/oxc-wasm": {
+      "optional": true
+    },
     "@lucide/vue": {
       "optional": true
     },
@@ -250,7 +259,10 @@
     "@types/hast": {
       "optional": true
     },
-    "@vue/language-core": {
+    "@typescript/typescript6": {
+      "optional": true
+    },
+    "@vue/content-mapper": {
       "optional": true
     },
     "algoliasearch": {
@@ -280,7 +292,7 @@
   },
   "inlinedDependencies": {
     "@fumadocs/tailwind": "0.1.5",
-    "fumadocs-core": "16.20.0",
+    "fumadocs-core": "17.0.2",
     "npm-to-yarn": "3.2.0"
   }
 }

@@ -3,8 +3,8 @@ import { describe, expect, test } from "vitest";
 import { dereferenceBundledDocument } from "@vuesho/api-docs/json-schema";
 import { generateTypeScriptDefinitions } from "@vuesho/api-docs/json-schema/typescript";
 import { getExampleMessages } from "../src/document/get-example-messages";
-import { resolveMultiFormatSchema } from "../src/document/schema";
-import { getUrlParts } from "../src/document/server-url";
+import { resolveMultiFormatSchema, resolveOperation } from "../src/document/schema";
+import { getUrlParts, resolveServerUrl } from "../src/document/server-url";
 import { fromSchema } from "../src/pages/builder";
 import { createAutoPreset } from "../src/pages/preset-auto";
 import { toMarkdown } from "../src/pages/to-markdown";
@@ -38,6 +38,36 @@ describe("getUrlParts", () => {
       "/",
     ]);
   });
+
+  test("a WebSocket endpoint keeps its trailing slash without a channel path", () => {
+    const socket = { ...server, pathname: "/{mount}/" };
+    const variables = { host: "example.com", mount: "events" };
+
+    expect(getUrlParts(socket, variables, "")).toEqual(["wss://example.com/events/", ""]);
+    expect(getUrlParts(socket, variables, "/")).toEqual(["wss://example.com/events/", ""]);
+    expect(resolveServerUrl(socket, variables)).toBe("wss://example.com/events/");
+    expect(getUrlParts(socket, variables, "/messages")).toEqual([
+      "wss://example.com/events",
+      "/messages",
+    ]);
+  });
+});
+
+test("a percent-encoded message reference has the key of the message in its channel", () => {
+  const doc = dereferenceBundledDocument({
+    asyncapi: "3.0.0",
+    info: { title: "Orders", version: "1.0.0" },
+    channels: { orders: { messages: { "order/ready v2": {} } } },
+    operations: {
+      notify: {
+        action: "send",
+        channel: { $ref: "#/channels/orders" },
+        messages: [{ $ref: "#/channels/orders/messages/order~1ready%20v2" }],
+      },
+    },
+  } as unknown as AsyncAPIObject).dereferenced;
+
+  expect(resolveOperation(doc, "notify")?.messages[0]?.id).toBe("order/ready v2");
 });
 
 describe("resolveMultiFormatSchema", () => {
@@ -285,5 +315,34 @@ describe("toMarkdown", () => {
     expect(text).toContain("user?: string;");
     expect(text).toContain("order?: string;");
     expect(text).toContain("````\n```sh\nnpm i\n```\n````");
+  });
+
+  test("messages whose IDs differ only in their separators keep a type each", () => {
+    const message = (name: string) => ({
+      payload: { type: "object", properties: { [name]: { type: "string" } } },
+    });
+    const doc = {
+      asyncapi: "3.0.0",
+      info: { title: "Shop", version: "1.0.0" },
+      channels: {
+        events: {
+          address: "/events",
+          messages: { "order.created": message("id"), "order-created": message("number") },
+        },
+      },
+      operations: { onEvent: { action: "receive", channel: { $ref: "#/channels/events" } } },
+    } as unknown as AsyncAPIObject;
+
+    const text = toMarkdown(
+      { document: "shop", operations: [{ id: "onEvent", action: "receive" }] },
+      doc,
+    );
+    expect(text).toContain("Payload: `OrderCreatedPayload`");
+    expect(text).toContain("Payload: `OrderCreated2Payload`");
+    expect(text).toContain(
+      "export type OnEventMessage = OrderCreatedPayload | OrderCreated2Payload;",
+    );
+    expect(text).toContain("id?: string;");
+    expect(text).toContain("number?: string;");
   });
 });

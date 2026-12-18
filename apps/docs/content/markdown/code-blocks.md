@@ -7,22 +7,17 @@ description: Code highlighting, themes and code tabs.
 
 ## Code Themes
 
-Code blocks are highlighted with [`@pierre/highlights`](https://www.npmjs.com/package/@pierre/highlights), in GitHub Light and GitHub Dark. To use other themes, install the package and import them from `@pierre/highlights/themes`:
-
-```npm
-npm i @pierre/highlights
-```
+Code blocks are highlighted with [`@pierre/highlights`](https://www.npmjs.com/package/@pierre/highlights), in GitHub Light and GitHub Dark. To use other themes, name them, like `dracula`:
 
 ```ts title="vuesho.config.ts"
-import ayuLight from "@pierre/highlights/themes/ayu-light"; // [!code ++]
-import dracula from "@pierre/highlights/themes/dracula"; // [!code ++]
-
 createSite(docs.toSource()).config({
-  markdown: { highlight: { themes: { light: ayuLight, dark: dracula } } }, // [!code ++]
+  markdown: { highlight: { themes: { light: "ayu-light", dark: "dracula" } } }, // [!code ++]
 });
 ```
 
-A language the highlighter doesn't support renders as plain text. The same themes apply to code that the UI highlights in the browser, and to code that a plugin highlights with [`highlightCode()`](/content-hooks#page-bodies).
+`themes` also takes theme objects, which you import from `@pierre/highlights/themes` after you install the package. `theme` gives one theme in place of `themes`, with its colors inline.
+
+A language the highlighter doesn't support renders as plain text. `langAlias` highlights a language as another, like `{ "my-lang": "ts" }`, and `langs` adds languages, as the `Language` objects of `@pierre/highlights`. The same themes and languages apply to code that the UI highlights in the browser, and to code that a plugin highlights with [`highlightCode()`](/content-hooks#page-bodies).
 
 ## Transformers
 
@@ -119,14 +114,14 @@ createSite(docs.toSource()).plugins(
 
 ## JavaScript Tabs
 
-With `ts2jsPlugin()` from `@vuesho/typescript`, a TypeScript code block can also show its JavaScript. Install the package and add the plugin:
+With `ts2jsPlugin()` from `vuesho/ts2js`, a TypeScript code block can also show its JavaScript. Install `@fumari/oxc-wasm`, which removes the types, and add the plugin:
 
 ```npm
-npm i -D @vuesho/typescript typescript@6
+npm i -D @fumari/oxc-wasm
 ```
 
 ```ts title="vuesho.config.ts"
-import { ts2jsPlugin } from "@vuesho/typescript"; // [!code ++]
+import { ts2jsPlugin } from "vuesho/ts2js"; // [!code ++]
 
 createSite(docs.toSource()).plugins(
   recommendedPreset(),
@@ -154,4 +149,4 @@ A syntax error fails the build at its line. Code that needs types to run, like a
 
 Both tabs take the block's other attributes, like `title`. To give the JavaScript tab another title, write `ts2js='title="add.js"'`. The options below can turn every TypeScript block into tabs, and `tabGroup` keeps the reader's language across blocks:
 
-<auto-type-table name="Ts2jsPluginOptions" type='import("@vuesho/typescript").Ts2jsPluginOptions' />
+<auto-type-table name="Ts2jsPluginOptions" type='import("vuesho/ts2js").Ts2jsPluginOptions' />

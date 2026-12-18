@@ -275,4 +275,6 @@ export default defineConfig({
 });
 ```
 
+Code highlighted in the browser, like `components/dynamic-codeblock` of the [UI](/theme), the playgrounds of the [API docs](/api-docs/openapi) and the [AI chat](/ai), runs WebAssembly, which needs `'wasm-unsafe-eval'` in `script-src`.
+
 On another static host, set the header in the host's config, as [Redirects and Headers](#redirects-and-headers) describes. A page rendered on request can use a nonce instead: a plugin's [middleware](/routes#middleware) sets the policy with the nonce on the request it passes to `next()`, and on the response.

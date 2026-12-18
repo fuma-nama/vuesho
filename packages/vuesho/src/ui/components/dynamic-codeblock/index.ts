@@ -2,6 +2,4 @@ import type { DynamicCodeblockProps as BaseProps } from "../dynamic-codeblock.co
 
 export { default as DynamicCodeBlock } from "./DynamicCodeBlock.vue";
 
-export type DynamicCodeblockProps = Omit<BaseProps, "highlighter" | "options"> & {
-  options?: BaseProps["options"];
-};
+export type DynamicCodeblockProps = Omit<BaseProps, "highlighter">;

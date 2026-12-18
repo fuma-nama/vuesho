@@ -2,7 +2,7 @@
 import { RenderNode } from "../../../../shared";
 import { computed, type HTMLAttributes } from "vue";
 import { ChevronRight } from "../../../../../icons";
-import { useTreeContext, useTreePath } from "../../../../../contexts/tree";
+import { useTreePath } from "../../../../../contexts/tree";
 import { getBreadcrumbItemsFromPath } from "../../../../../breadcrumb";
 import { Link } from "vuesho/client";
 import { cn } from "cn";
@@ -14,9 +14,8 @@ const props = withDefaults(
   { includeRoot: undefined, includeSeparator: undefined, includePage: undefined },
 );
 const path = useTreePath();
-const { root } = useTreeContext();
 const items = computed(() => {
-  return getBreadcrumbItemsFromPath(root.value, path.value, {
+  return getBreadcrumbItemsFromPath(path.value, {
     includePage: props.includePage,
     includeSeparator: props.includeSeparator,
     includeRoot: props.includeRoot,

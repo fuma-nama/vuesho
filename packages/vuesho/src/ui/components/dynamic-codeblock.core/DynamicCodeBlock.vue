@@ -9,7 +9,7 @@ import type { DynamicCodeblockProps } from "./index";
 const props = withDefaults(defineProps<DynamicCodeblockProps>(), { wrapInSuspense: true });
 const slots = defineSlots<CodeBlockSlots>();
 const instance = createHighlighter(props.highlighter);
-const components = computed(() => ({ pre: DefaultPre, ...props.options?.components }));
+const components = computed(() => ({ pre: DefaultPre, ...props.components }));
 </script>
 
 <template>

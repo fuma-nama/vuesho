@@ -1,7 +1,7 @@
 import { escapeUTF8 } from "entities/escape";
 import type { Load } from "../app/data-routes";
 import { collectAssets } from "../assets/client-build";
-import { parseAcceptLanguage, findLanguageRedirect } from "../i18n/i18n";
+import { findLanguageRedirect } from "../i18n/i18n";
 import { parseLocale, toPagePath } from "../i18n/locale";
 import {
   DOCUMENT,
@@ -136,11 +136,7 @@ export async function renderDocument(
   const other =
     own || showsError
       ? undefined
-      : findLanguageRedirect(
-          ctx,
-          pathname,
-          parseAcceptLanguage(request.headers.get("Accept-Language")),
-        );
+      : findLanguageRedirect(ctx, pathname, request.headers.get("Accept-Language") ?? "");
 
   if (other !== undefined) {
     const negotiated =

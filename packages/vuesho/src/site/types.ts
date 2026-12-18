@@ -275,23 +275,31 @@ type JsonValue<T> = T extends { toJSON(): infer J }
   ? Jsonify<J>
   : T extends string | number | boolean | null
     ? T
-    : T extends readonly (infer E)[]
-      ? (E extends undefined ? null : JsonNode<E>)[]
-      : T extends (...args: never[]) => unknown
+    : T extends readonly unknown[]
+      ? { -readonly [I in keyof T]: JsonItem<T[I]> }
+      : T extends Unsent | ((...args: never[]) => unknown)
         ? never
         : T extends object
           ? {
               [
-                K in keyof T as K extends symbol
-                  ? never
-                  : [JsonNode<T[K]>] extends [never]
-                    ? never
-                    : K
+                K in keyof T as K extends symbol ? never : [T[K]] extends [Unsent] ? never : K
               ]: JsonNode<T[K]>;
             }
           : never;
+type JsonItem<T> = T extends undefined ? null : JsonNode<T>;
+// What an object leaves out, as JSON does, and what the server can't send, which fails as it serializes.
+type Unsent =
+  | undefined
+  | symbol
+  | bigint
+  | RegExp
+  | ReadonlyMap<unknown, unknown>
+  | ReadonlySet<unknown>;
+// A type that takes any value, like an interface of no members as `Data` of hast, takes a component too.
 type JsonNode<T> = Component extends T
-  ? string | Jsonify<Exclude<T, Component>>
+  ? symbol extends T
+    ? Jsonify<T>
+    : string | Jsonify<Exclude<T, Component>>
   : T extends VNode | ((...args: never[]) => unknown) | (abstract new (...args: never[]) => unknown)
     ? string
     : Jsonify<T>;

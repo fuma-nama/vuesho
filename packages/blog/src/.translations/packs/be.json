@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Усе тэгі",
+  "Back to Home(blog)": "Вярнуцца на галоўную",
+  "Blog(blog)": "Блог",
+  "Copied(blog panel)": "Скапіявана",
+  "Newer post(blog post navigation)": "Навейшы допіс",
+  "Older post(blog post navigation)": "Старэйшы допіс",
+  "Share(blog panel)": "Падзяліцца",
+  "Table of Contents(blog panel)": "Змест",
+  "Tag \"{tag}\"(blog tag page)": "Тэг «{tag}»",
+  "{count} matching blog posts.(blog tag page)": "Адпаведных допісаў: {count}",
+  "{count} tags in total.(blog tags page)": "Усяго тэгаў: {count}"
+}

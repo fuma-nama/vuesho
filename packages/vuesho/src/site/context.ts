@@ -17,6 +17,7 @@ import {
 } from "../i18n/i18n";
 import type { I18nConfig } from "../i18n/index";
 import { parseLocale, localizePath, toPageUrl } from "../i18n/locale";
+import { checkThemeNames } from "../highlight/highlighter";
 import type { MarkdownOptions } from "../markdown/compile";
 import { toJson } from "../pages/serialize";
 import { createPages, type Pages } from "../pages/pages";
@@ -213,6 +214,8 @@ async function createRuntime(app: Site<any, any>, env: SiteEnv): Promise<Runtime
       `\`site.baseUrl\` is "${site.baseUrl}", which is not a URL: write it with its protocol, like "https://docs.example.com".`,
     );
   }
+
+  if (config.markdown?.highlight) checkThemeNames(config.markdown.highlight);
 
   if (site.git?.url !== undefined && !URL.canParse(site.git.url)) {
     throw new VueshoError(

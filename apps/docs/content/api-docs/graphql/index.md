@@ -150,7 +150,7 @@ query CustomerProfile($id: ID! = "cus_42") {
 }
 ```
 
-Pass each argument as a variable of the same name, like `id: $id`, since the playground edits arguments as variables.
+Pass each argument as a variable of the same name, like `id: $id`, since the playground edits arguments as variables. The query leaves out the default values, so a variable that fills a required argument is non-null, like `$id: ID!`.
 
 ## Schemas
 

@@ -1,7 +1,28 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node", "vite/client", "nitro/vite/types"]
+    "types": ["node", "vite/client", "nitro/vite/types"],
+    // The modules that import the package itself, which resolve to `dist`. The build cleans `dist` before it writes the
+    // declarations, and TypeScript writes a type of an import that doesn't resolve with the names of its source, out of
+    // the scope of the declaration that uses it.
+    "paths": {
+      "vuesho/client": ["./src/app/index.ts"],
+      "vuesho/config": ["./src/site/index.ts"],
+      "vuesho/content": ["./src/content/index.ts"],
+      "vuesho/highlight": ["./src/highlight/index.ts"],
+      "vuesho/internal": ["./src/app/internal.ts"],
+      "vuesho/markdown": ["./src/markdown/index.ts"],
+      "vuesho/markdown/gfm": ["./src/markdown/gfm.ts"],
+      "vuesho/page-tree": ["./src/content/page-tree.ts"],
+      "vuesho/search": ["./src/search/index.ts"],
+      "vuesho/status-badges": ["./src/plugins/status-badges.ts"],
+      "vuesho/theme": ["./src/theme/index.ts"],
+      "vuesho/ui/layouts/shared": ["./src/ui/layouts/shared/index.ts"],
+      "vuesho/vite": ["./src/vite/index.ts"],
+      "#vuesho/collections": ["./src/content/collections-fallback.ts"],
+      "#vuesho/minisearch-modules": ["./src/search/minisearch/modules.ts"],
+      "#vuesho/zbsearch-database": ["./src/search/zbsearch/database.ts"]
+    }
   },
   "exclude": ["test/fixtures/vapor", "test/fixtures/plugin-theme", "test/fixtures/declarations"]
 }

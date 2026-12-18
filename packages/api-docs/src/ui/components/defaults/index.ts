@@ -8,7 +8,7 @@ import {
 import Markdown from "./Markdown.vue";
 import PageHeading from "./PageHeading.vue";
 
-export type CodeBlockProps = Omit<DynamicCodeblockProps, "highlighter" | "options">;
+export type CodeBlockProps = Omit<DynamicCodeblockProps, "highlighter">;
 
 /** The components an API page renders its content with. */
 export interface PageComponents {
@@ -52,7 +52,7 @@ function defaultCodeBlock(highlighter: DynamicCodeblockProps["highlighter"] | un
   if (!highlighter) return DynamicCodeBlock;
   if (typeof highlighter !== "function") return createDynamicCodeBlock({ highlighter });
   const LoadingCodeBlock: FunctionalComponent<CodeBlockProps> = (props, { slots }) =>
-    h(BaseCodeBlock, { ...props, highlighter, options: {} }, slots);
-  LoadingCodeBlock.props = ["lang", "code", "codeblock", "wrapInSuspense"];
+    h(BaseCodeBlock, { ...props, highlighter }, slots);
+  LoadingCodeBlock.props = ["lang", "code", "codeblock", "wrapInSuspense", "components"];
   return LoadingCodeBlock;
 }

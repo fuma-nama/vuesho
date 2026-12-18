@@ -6,7 +6,7 @@ import { badgeVariants } from "../badge";
 import InlineCode from "./InlineCode.vue";
 
 defineProps<{
-  highlighter: Pick<Highlighter, "codeToHast">;
+  highlighter: Highlighter;
   name: string;
   type?: string;
   value?: string;
