@@ -2,11 +2,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { DiagnosticDirectivePolicy, type TransformResult } from "@vue/content-mapper";
 import { afterAll, expect, test } from "vitest";
 import type { TwoslashNode } from "../src/notations";
 import { createTwoslasher } from "../src/twoslasher";
-import { toMappedFile } from "../src/vue";
 
 const twoslasher = createTwoslasher({
   cwd: fileURLToPath(new URL("./fixtures/", import.meta.url)),
@@ -124,51 +122,4 @@ test("a Vue file without `@vue/content-mapper` fails its block, with the fix", (
   expect(() => isolated("<template><p /></template>", "vue")).toThrow(
     /Missing @vue\/content-mapper[\s\S]*npm i -D @vue\/content-mapper@4\.0\.0-alpha\.13`/,
   );
-});
-
-const withDirectives = (
-  directives: NonNullable<TransformResult["diagnosticDirectives"]>["directives"],
-  shared: string[],
-): TransformResult => ({
-  text: "",
-  extension: ".ts",
-  mappings: [],
-  diagnosticDirectives: {
-    unusedExpectDirectiveDiagnostics: shared.map((messageText) => ({ code: 2578, messageText })),
-    directives,
-  },
-});
-
-test("an expect directive without an index has the only shared diagnostic", () => {
-  const file = toMappedFile(
-    withDirectives([[3, 4, 10, 20, DiagnosticDirectivePolicy.Expect]], ["Unused"]),
-  );
-  expect(file.applyDirectives([]).unused).toEqual([
-    { start: 3, length: 4, code: 2578, text: "Unused" },
-  ]);
-  expect(file.applyDirectives([{ pos: 12 }])).toEqual({ kept: [], unused: [] });
-});
-
-test("an expect directive with an index has that shared diagnostic", () => {
-  const file = toMappedFile(
-    withDirectives(
-      [
-        [3, 4, 10, 20, DiagnosticDirectivePolicy.Expect, 1],
-        [0, 0, 20, 30, DiagnosticDirectivePolicy.Ignore],
-      ],
-      ["First", "Second"],
-    ),
-  );
-  expect(file.applyDirectives([{ pos: 25 }, { pos: 40 }])).toEqual({
-    kept: [{ pos: 40 }],
-    unused: [{ start: 3, length: 4, code: 2578, text: "Second" }],
-  });
-});
-
-test("an expect directive without an index beside several shared diagnostics breaks the protocol", () => {
-  expect(() =>
-    toMappedFile(
-      withDirectives([[3, 4, 10, 20, DiagnosticDirectivePolicy.Expect]], ["First", "Second"]),
-    ),
-  ).toThrow(/without the index of its diagnostic, beside 2 diagnostics instead of one/);
 });

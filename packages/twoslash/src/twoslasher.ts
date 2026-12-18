@@ -10,17 +10,13 @@ import {
   SymbolFormatFlags,
   TypeFormatFlags,
   type Checker,
-  type CompilerOptions,
-  type CreateSnapshotProgramParams,
   type Diagnostic,
   type EmitOutputFile,
   type Printer,
   type Project,
-  type ReconfigureSnapshotProgramParams,
   type Signature,
   type Snapshot,
   type Symbol,
-  type SyntheticProjectId,
   type Type,
 } from "typescript/sync";
 import {
@@ -32,7 +28,9 @@ import {
   type NodeArray,
   type PropertyAccessExpression,
   type SourceFile,
+  SpanMap,
   SpanMapFeature,
+  SpanMapFidelity,
 } from "typescript/ast";
 import { createFileSystemLayer } from "typescript/fs";
 import {
@@ -61,8 +59,7 @@ import {
 } from "./notations";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { version } from "../package.json";
-import { createVueFileReader, getVueMapperVersion, type MappedFile } from "./vue";
+import { peerDependencies, version } from "../package.json";
 
 export type ExtraFiles = Record<string, string | { prepend?: string; append?: string }>;
 
@@ -122,6 +119,8 @@ const defaultCompilerOptions = {
 };
 
 const supportedExtensions = ["ts", "tsx", "js", "jsx", "vue"];
+// TypeScript's code of a content mapper that doesn't resolve
+const MISSING_CONTENT_MAPPER = 18075;
 export const defaultCustomTags = ["annotate", "log", "warn", "error"];
 /** the time to wait for other code blocks to join a batch */
 const batchDelay = 10;
@@ -335,11 +334,13 @@ interface Name {
   length: number;
 }
 
-/** a set of compiler options, and the program of blocks using it */
+/** a set of compiler options, and the project of blocks using it */
 interface Config {
-  options: CompilerOptions;
+  /** the compiler options in `tsconfig.json` form */
+  compilerOptions: Record<string, unknown>;
   errors: Diagnostic[];
-  id?: SyntheticProjectId;
+  /** the config of its project, which is never written to disk */
+  path: string;
 }
 
 interface Block {
@@ -353,10 +354,6 @@ interface Block {
   files: VirtualFile[];
   /** files outside of the code block */
   extraFiles: [filename: string, content: string][];
-  /** the code that TypeScript checks of the Vue files, in the last batch */
-  mapped: Map<VirtualFile, MappedFile>;
-  /** the failure to read its Vue files, in the last batch */
-  error?: unknown;
   pc: PositionConverter;
 }
 
@@ -372,7 +369,8 @@ export function createTwoslasher(options: TwoslasherOptions = {}): Twoslasher {
   let scheduled: Promise<void> | undefined;
   let api: API | undefined;
   let snapshot: Snapshot | undefined;
-  let readVueFile: ReturnType<typeof createVueFileReader> | undefined;
+  /** the configs of the projects open in the snapshot */
+  let opened: string[] = [];
 
   /** directory of the block at `index` of a batch, the block is placed in a stable slot to keep the root files unchanged */
   const slot = (index: number) => `${root}${index}/`;
@@ -396,15 +394,17 @@ export function createTwoslasher(options: TwoslasherOptions = {}): Twoslasher {
     const compilerOptions = JSON.stringify(notations.compilerOptions);
     let config = configs.get(compilerOptions);
     if (!config) {
-      api ??= new API({ cwd });
+      // TypeScript runs the content mapper of Vue files
+      api ??= new API({ cwd, runExternalCode: true });
       // `files` keeps cwd from being globbed, its emptiness is reported as error 18002
       const parsed = api.parseJsonConfigFileContent(
         { compilerOptions: notations.compilerOptions, files: [] },
         { configDirectory: cwd },
       );
       config = {
-        options: parsed.options,
+        compilerOptions: notations.compilerOptions,
         errors: parsed.errors.filter((error) => error.code !== 18002),
+        path: path.join(cwd, `tsconfig.twoslash-${configs.size}.json`),
       };
       configs.set(compilerOptions, config);
     }
@@ -450,40 +450,45 @@ export function createTwoslasher(options: TwoslasherOptions = {}): Twoslasher {
       notations,
       files,
       extraFiles: extra,
-      mapped: new Map(),
       pc,
     };
   }
 
   /**
-   * Load the blocks into the programs of their configs, in one snapshot
+   * Load the blocks into the projects of their configs, in one snapshot
    */
   function open(blocks: Block[]): Snapshot {
     const next = new Map<string, string>();
     const roots = new Map<Config, string[]>();
     for (let i = 0; i < blocks.length; i++) {
       const block = blocks[i]!;
-      if (block.error !== undefined) continue;
       const dir = slot(i);
       const rootFiles = roots.get(block.config) ?? [];
       roots.set(block.config, rootFiles);
       for (const file of block.files) {
         // the layer rejects two spellings of a path, like `./index.ts` and `index.ts`
         const filePath = path.posix.join(dir, file.filename);
-        const mapped = block.mapped.get(file);
-        if (mapped) {
-          next.set(filePath + mapped.extension, mapped.text);
-          rootFiles.push(filePath + mapped.extension);
-        } else {
-          next.set(filePath, (file.prepend ?? "") + file.content + (file.append ?? ""));
-          rootFiles.push(filePath);
-        }
+        next.set(filePath, (file.prepend ?? "") + file.content + (file.append ?? ""));
+        rootFiles.push(filePath);
       }
       for (const [filename, content] of block.extraFiles) {
         const filePath = path.posix.join(dir, filename);
         next.set(filePath, content);
         rootFiles.push(filePath);
       }
+    }
+    for (const [config, rootFiles] of roots) {
+      const contentMappers = rootFiles.some((file) => file.endsWith(".vue"))
+        ? [{ package: "@vue/content-mapper" }]
+        : undefined;
+      next.set(
+        config.path,
+        JSON.stringify({
+          compilerOptions: config.compilerOptions,
+          files: rootFiles,
+          contentMappers,
+        }),
+      );
     }
 
     const changed: [string, string][] = [];
@@ -495,59 +500,29 @@ export function createTwoslasher(options: TwoslasherOptions = {}): Twoslasher {
     for (const file of files.keys()) {
       if (!next.has(file)) removedPaths.push(file);
     }
-    const createPrograms: CreateSnapshotProgramParams[] = [];
-    const reconfigurePrograms: ReconfigureSnapshotProgramParams[] = [];
-    for (const [config, rootFiles] of roots) {
-      const { id, options: compilerOptions } = config;
-      if (id) reconfigurePrograms.push({ id, rootFiles, compilerOptions });
-      else createPrograms.push({ rootFiles, compilerOptions });
-    }
+    const openProjects = Array.from(roots.keys(), (config) => config.path);
 
     snapshot ??= api!.createSnapshot({
       userPreferences: { includeCompletionsForModuleExports: false },
     });
     const updated = snapshot.update({
       fileSystem: createFileSystemLayer(changed, { removedPaths }),
-      createPrograms,
-      reconfigurePrograms,
+      openProjects,
+      closeProjects: opened.filter((config) => !openProjects.includes(config)),
     });
-    // configs without a program are in the order of `createPrograms`
-    const created = updated.operation.createdPrograms;
-    let index = 0;
-    for (const config of roots.keys()) config.id ??= created[index++]!.id;
     snapshot.dispose();
     snapshot = updated;
+    opened = openProjects;
     files = next;
     return snapshot;
   }
 
-  /** Reads the Vue files of the block, in the folder of its slot, as their code references files by relative paths */
-  function readVueFiles(block: Block, dir: string) {
-    block.mapped.clear();
-    block.error = undefined;
-    try {
-      for (const file of block.files) {
-        if (file.extension !== "vue") continue;
-        readVueFile ??= createVueFileReader(cwd);
-        const content = (file.prepend ?? "") + file.content + (file.append ?? "");
-        block.mapped.set(file, readVueFile(path.posix.join(dir, file.filename), content));
-      }
-    } catch (error) {
-      block.error = error;
-    }
-  }
-
   function run(blocks: Block[]) {
-    for (let i = 0; i < blocks.length; i++) readVueFiles(blocks[i]!, slot(i));
     const snapshot = open(blocks);
     for (let i = 0; i < blocks.length; i++) {
       const block = blocks[i]!;
-      if (block.error !== undefined) {
-        results.set(block.key, { refs: block.refs, error: block.error });
-        continue;
-      }
       try {
-        const project = snapshot.getProject(block.config.id!)!;
+        const project = snapshot.getConfiguredProject(block.config.path)!;
         const value = analyze(block, project, api!.printer, slot(i), options);
         results.set(block.key, { refs: block.refs, value });
       } catch (error) {
@@ -563,6 +538,7 @@ export function createTwoslasher(options: TwoslasherOptions = {}): Twoslasher {
     api = undefined;
     configs.clear();
     files = new Map();
+    opened = [];
   }
 
   function twoslasher(code: string, extension = "ts"): TwoslashReturn {
@@ -627,7 +603,12 @@ export function getTwoslasherVersions(
   };
   const versions = [`@vuesho/twoslash@${version}`, `typescript@${typescript.version}`];
   if (splitFiles(code, `index.${extension}`).some((file) => file.extension === "vue")) {
-    versions.push(`@vue/content-mapper@${getVueMapperVersion(path.resolve(cwd))}`);
+    let mapper = "missing";
+    try {
+      const require = createRequire(path.join(path.resolve(cwd), "package.json"));
+      mapper = (require("@vue/content-mapper/package.json") as { version: string }).version;
+    } catch {}
+    versions.push(`@vue/content-mapper@${mapper}`);
   }
   return versions;
 }
@@ -650,16 +631,32 @@ function analyze(
     index >= code.length || index < 0 || isInRanges(index, removals, false);
 
   const { checker, program, languageService } = project;
+  const getPath = (file: VirtualFile): string => dir + file.filename;
 
-  /** the path of the file in the program, which is the code TypeScript checks of a Vue file */
-  function getPath(file: VirtualFile): string {
-    return dir + file.filename + (block.mapped.get(file)?.extension ?? "");
+  if (block.files.some((file) => file.extension === "vue")) {
+    const missing = program
+      .getConfigFileParsingDiagnostics()
+      .find((diagnostic) => diagnostic.code === MISSING_CONTENT_MAPPER);
+    if (missing) {
+      throw new TwoslashError(
+        "Missing @vue/content-mapper",
+        `A \`vue\` code block is read by \`@vue/content-mapper\`: ${flattenDiagnosticMessage(missing, "\n")}`,
+        `Install it with \`npm i -D @vue/content-mapper@${peerDependencies["@vue/content-mapper"].replace(/^\^/, "")}\`.`,
+      );
+    }
+  }
+
+  /** the source file of a Vue file is the code TypeScript checks, with the map of its positions to the file */
+  const sourceFiles = new Map<VirtualFile, SourceFile | undefined>();
+  function getSourceFile(file: VirtualFile): SourceFile | undefined {
+    if (!sourceFiles.has(file)) sourceFiles.set(file, program.getSourceFile(getPath(file)));
+    return sourceFiles.get(file);
   }
   const identifiersMap = new Map<VirtualFile, Identifier[]>();
   function getIdentifiersOfFile(file: VirtualFile): Identifier[] {
     let identifiers = identifiersMap.get(file);
     if (!identifiers) {
-      const sourceFile = program.getSourceFile(getPath(file));
+      const sourceFile = getSourceFile(file);
       identifiers = sourceFile ? getIdentifiers(sourceFile) : [];
       identifiersMap.set(file, identifiers);
     }
@@ -679,24 +676,28 @@ function analyze(
     feature: SpanMapFeature,
   ): number | undefined {
     const original = position - file.offset + (file.prepend?.length ?? 0);
-    const mapped = block.mapped.get(file);
-    return mapped ? mapped.toVirtual(original, feature) : original;
+    const spanMap = getSourceFile(file)?.spanMap;
+    if (!spanMap) return original;
+
+    const [mapped] = spanMap.originalToVirtualPositions(original, feature);
+    return mapped && SpanMap.isExact(mapped.fidelity) ? mapped.position : undefined;
   }
   /** identifiers of the file at their range in the code block, one for each place */
   function getNamesInCode(file: VirtualFile): Name[] {
-    const mapped = block.mapped.get(file);
+    const spanMap = getSourceFile(file)?.spanMap;
     const out: Name[] = [];
     const starts = new Set<number>();
     for (const identifier of getIdentifiersOfFile(file)) {
-      const end = identifier.pos + identifier.text.length;
-      const range: [number, number] | undefined = mapped
-        ? mapped.toOriginalRange(identifier.pos, end, SpanMapFeature.Hover)
-        : [identifier.pos, end];
-      if (!range) continue;
-      const start = fromFile(file, range[0]);
+      let range = { pos: identifier.pos, end: identifier.pos + identifier.text.length };
+      if (spanMap) {
+        const original = spanMap.virtualToOriginalSpanForFeature(range, SpanMapFeature.Hover);
+        if (original.fidelity === SpanMapFidelity.None) continue;
+        range = original.range;
+      }
+      const start = fromFile(file, range.pos);
       if (starts.has(start)) continue;
       starts.add(start);
-      out.push({ identifier, start, length: range[1] - range[0] });
+      out.push({ identifier, start, length: range.end - range.pos });
     }
     return out;
   }
@@ -892,31 +893,19 @@ function analyze(
     }
     for (const file of block.files) {
       const filepath = getPath(file);
-      const diagnostics = [
+      // TypeScript gives the diagnostics of a Vue file in its positions, with the directives of Vue applied
+      for (const diagnostic of [
         ...program.getSemanticDiagnostics(filepath),
         ...program.getSyntacticDiagnostics(filepath),
-      ];
-      const mapped = block.mapped.get(file);
-      const { kept, unused } = mapped
-        ? mapped.applyDirectives(diagnostics)
-        : { kept: diagnostics, unused: [] };
-      for (const diagnostic of kept) {
-        const range: [number, number] | undefined = mapped
-          ? mapped.toOriginalRange(diagnostic.pos, diagnostic.end)
-          : [diagnostic.pos, diagnostic.end];
-        // the code that a Vue file's code adds for its checks
-        if (!range) continue;
+      ]) {
         addError(
           file,
-          fromFile(file, range[0]),
-          fromFile(file, range[1]),
+          fromFile(file, diagnostic.pos),
+          fromFile(file, diagnostic.end),
           diagnostic.code,
           flattenDiagnosticMessage(diagnostic, "\n"),
           (["warning", "error", "suggestion", "message"] as const)[diagnostic.category],
         );
-      }
-      for (const { start, length, code, text } of [...(mapped?.diagnostics ?? []), ...unused]) {
-        addError(file, fromFile(file, start), fromFile(file, start + length), code, text);
       }
     }
   }
