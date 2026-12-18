@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "అన్ని ట్యాగ్‌లు",
+  "Back to Home(blog)": "హోమ్‌కు తిరిగి వెళ్లండి",
+  "Blog(blog)": "బ్లాగ్",
+  "Copied(blog panel)": "కాపీ చేయబడింది",
+  "Newer post(blog post navigation)": "కొత్త పోస్ట్",
+  "Older post(blog post navigation)": "పాత పోస్ట్",
+  "Share(blog panel)": "షేర్ చేయండి",
+  "Table of Contents(blog panel)": "విషయ సూచిక",
+  "Tag \"{tag}\"(blog tag page)": "ట్యాగ్ \"{tag}\"",
+  "{count} matching blog posts.(blog tag page)": "సరిపోలే బ్లాగ్ పోస్ట్‌లు: {count}",
+  "{count} tags in total.(blog tags page)": "మొత్తం ట్యాగ్‌లు: {count}"
+}

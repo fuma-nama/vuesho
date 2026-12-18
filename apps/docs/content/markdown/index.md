@@ -7,7 +7,7 @@ Each page is a Markdown file in `content/`, with [GitHub Flavored Markdown](http
 
 ## Frontmatter
 
-Frontmatter is the YAML block at the top of a page. Only `title` is required:
+Frontmatter is the YAML block at the top of a page. Every field is optional:
 
 ```yaml title="content/install.md"
 ---
@@ -22,7 +22,7 @@ ogImage: # The texts of the Open Graph image, with `ogImagePlugin()`
 ---
 ```
 
-The title renders as the page heading, so start the body at `##`. To add custom fields, define a [frontmatter schema](/markdown/collections#frontmatter-schema).
+The title renders as the page heading, so start the body at `##`. A page without a title is named after its file, as in the sidebar: `getting-started.md` is "Getting started", and an `index.md` is "Index". To add custom fields, define a [frontmatter schema](/markdown/collections#frontmatter-schema).
 
 ### Computed Frontmatter
 

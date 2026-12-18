@@ -10,17 +10,17 @@ async function scanned(root: string) {
   return Object.keys({ ...optimizer.metadata.optimized, ...optimizer.metadata.discovered });
 }
 
-test("Vite's scan finds the dependencies of the UI that a site uses, and none that only the server imports", async () => {
+test("Vite's scan finds the dependencies of the UI that a site uses, and none that only the server imports or that load on demand", async () => {
   const root = await writeProject({
     "content/index.md": "---\ntitle: Home\n---\n\n<Code />\n",
     "src/components/content/Code.ts":
       'export { DynamicCodeBlock as default } from "vuesho/ui/components/dynamic-codeblock";\n',
   });
   const found = await scanned(root);
-  expect(found).toEqual(
-    expect.arrayContaining(["vue", "@pierre/highlights", "reka-ui", "markdown-it"]),
-  );
-  for (const id of found) expect(id).not.toMatch(/yaml|vue\/server-renderer/);
+  expect(found).toEqual(expect.arrayContaining(["vue", "reka-ui", "markdown-it"]));
+  for (const id of found) {
+    expect(id).not.toMatch(/^yaml(\/|$)|vue\/server-renderer|^@pierre\/highlights/);
+  }
 });
 
 test("the dependencies of what the site imports from the packages built on Vuesho, and of its components, are pre-bundled from the start", async () => {

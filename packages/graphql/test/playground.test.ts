@@ -160,6 +160,14 @@ describe("syncOperationVariables", () => {
     );
   });
 
+  test.each([
+    "query Orders($filter: OrderFilter) { orders(filter: $filter) { id } other: orders(filter: $filter) { id } }",
+    "query Orders($filter: OrderFilter) { orders(filter: $filter) { id } ...More } fragment More on Query { other: orders(filter: $filter) { id } }",
+    "query Orders($filter: OrderFilter = { status: PENDING }) { orders(filter: $filter) { id } }",
+  ])("pruning keeps an argument whose variable has another reference or a default %#", (query) => {
+    expect(sync(query, [], true)).toBe(query);
+  });
+
   test("returns the query when nothing changes", () => {
     const query = "query Orders {\n  orders {\n    id\n  }\n}";
     expect(sync(query, [])).toBe(query);

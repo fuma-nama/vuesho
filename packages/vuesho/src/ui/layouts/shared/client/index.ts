@@ -61,15 +61,19 @@ export interface BaseParts {
   languageSelect: { root: Component; text: Component } | false;
 }
 
+export interface SlotParts<Name extends string> {
+  (name: Name, fallback: Component): Component;
+  /** Whether the layout has the slot `name`. */
+  has(name: Name): boolean;
+}
+
 /**
  * Returns the parts of a layout as components. `part(name, fallback)` renders the slot `name` of the layout with the
  * props that the part receives, or `fallback` without the slot. The slots of the part reach the slot as VNode props, as
  * they are props of a component of the source: its default slot as `children`, and each other slot by its name. A part
  * is the same component on every call, and renders again when a slot is added or removed.
  */
-export function useSlotParts<S extends object>(
-  slots: S,
-): (name: keyof S & string, fallback: Component) => Component {
+export function useSlotParts<S extends object>(slots: S): SlotParts<keyof S & string> {
   const given = slots as Slots;
   const keys = () => Object.keys(given).join(" ");
   const names = shallowRef(keys());
@@ -78,7 +82,7 @@ export function useSlotParts<S extends object>(
   });
   const parts = new Map<string, Component>();
 
-  return (name, fallback) => {
+  const toPart = (name: string, fallback: Component) => {
     let part = parts.get(name);
     if (!part) {
       const render: FunctionalComponent = (props, { slots: children }) => {
@@ -99,6 +103,8 @@ export function useSlotParts<S extends object>(
     }
     return part;
   };
+  toPart.has = (name: string) => names.value.split(" ").includes(name);
+  return toPart;
 }
 
 export interface BaseSlotsProps<P extends BaseLayoutProps = BaseLayoutProps> extends Pick<
@@ -165,7 +171,7 @@ export function baseSlots({ useProps }: { useProps: () => MaybeRefOrGetter<BaseS
   return {
     useBaseSlots(
       options: MaybeRefOrGetter<BaseLayoutProps>,
-      part: (name: keyof BaseSlots, fallback: Component) => Component,
+      part: SlotParts<keyof BaseSlots>,
     ): {
       baseSlots: ComputedRef<BaseParts>;
       baseProps: ComputedRef<BaseSlotsProps>;
@@ -178,7 +184,10 @@ export function baseSlots({ useProps }: { useProps: () => MaybeRefOrGetter<BaseS
             searchToggle: { enabled: searchToggleEnabled = true } = {},
             themeSwitch: { enabled: themeSwitchEnabled = true } = {},
           } = toValue(options);
-          const i18n = (locales.value ?? []).length > 1;
+          const i18n =
+            (locales.value ?? []).length > 1 ||
+            part.has("language-select") ||
+            part.has("language-select-text");
 
           return {
             navTitle: part("nav-title", InlineNavTitle),

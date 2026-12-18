@@ -1,5 +1,6 @@
 export { SelectGroup } from "reka-ui";
 export { default as Select } from "./Select.vue";
+export type { SelectItemData } from "./context";
 export { default as SelectValue } from "./SelectValue.vue";
 export { default as SelectTrigger } from "./SelectTrigger.vue";
 export { default as SelectContent } from "./SelectContent.vue";

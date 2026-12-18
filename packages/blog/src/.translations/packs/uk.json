@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Усі теги",
+  "Back to Home(blog)": "На головну",
+  "Blog(blog)": "Блог",
+  "Copied(blog panel)": "Скопійовано",
+  "Newer post(blog post navigation)": "Новіший допис",
+  "Older post(blog post navigation)": "Старіший допис",
+  "Share(blog panel)": "Поділитися",
+  "Table of Contents(blog panel)": "Зміст",
+  "Tag \"{tag}\"(blog tag page)": "Тег «{tag}»",
+  "{count} matching blog posts.(blog tag page)": "Відповідних дописів: {count}",
+  "{count} tags in total.(blog tags page)": "Усього тегів: {count}"
+}

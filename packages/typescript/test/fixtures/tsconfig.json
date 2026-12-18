@@ -6,5 +6,10 @@
     "strict": true,
     "skipLibCheck": true,
     "types": []
-  }
+  },
+  "contentMappers": [
+    {
+      "package": "@vue/content-mapper"
+    }
+  ]
 }

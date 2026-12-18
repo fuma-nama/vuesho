@@ -32,10 +32,8 @@ A row opens on click to show its full type and description.
 
 ### Install the Packages [step]
 
-The package needs TypeScript 6's JavaScript API, which TypeScript 7 doesn't have:
-
 ```npm
-npm i -D @vuesho/typescript typescript@6
+npm i -D @vuesho/typescript
 ```
 
 ### Add the Plugin [step]
@@ -76,15 +74,17 @@ export type IconButtonProps = ButtonProps & { icon: Icon };"
 
 ## Vue Components
 
-When `path` points to a `.vue` file, the table lists the component's props, without the attributes every element takes, like `class`. `name` names an export, and defaults to the default export.
+When `path` points to a `.vue` file, the table lists the props of the component, without the ones every component takes, like `class`, or the listeners of its events. A default from `withDefaults()`, a destructure of `defineProps()` or the `default` option of a prop is its default value. `name` names an export, and defaults to the default export.
 
 ```md
 <auto-type-table path="../src/components/Button.vue" />
 ```
 
+TypeScript reads the file through the content mapper that `tsconfig.json` lists for it, as the [type check](/markdown/type-checking) does. A table of a file without one fails and names the fix.
+
 ## Doc Comments
 
-A description is Markdown. `{@link}` and `{@linkplain}` render as their text, or the name they link. `{@linkcode}` renders as code. A link to a URL renders as a link. These tags change a row:
+A description is Markdown, with its links as TypeScript writes them: the text of a link, or the name it links, and a link to a URL followed by the URL. In a tag, `{@link}` and `{@linkplain}` render as their text, or the name they link, `{@linkcode}` renders as code, and a link to a URL renders as a link. A property declared again without a comment, like in an interface that extends another, takes the comment and the tags of the one it overrides. These tags change a row:
 
 | Tag                         | Effect                                                                   |
 | --------------------------- | ------------------------------------------------------------------------ |

@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Барлық тегтер",
+  "Back to Home(blog)": "Басты бетке оралу",
+  "Blog(blog)": "Блог",
+  "Copied(blog panel)": "Көшірілді",
+  "Newer post(blog post navigation)": "Жаңарақ жазба",
+  "Older post(blog post navigation)": "Ескірек жазба",
+  "Share(blog panel)": "Бөлісу",
+  "Table of Contents(blog panel)": "Мазмұны",
+  "Tag \"{tag}\"(blog tag page)": "«{tag}» тегі",
+  "{count} matching blog posts.(blog tag page)": "Сәйкес жазбалар: {count}",
+  "{count} tags in total.(blog tags page)": "Барлық тегтер саны: {count}"
+}

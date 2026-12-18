@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync, symlinkSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { beforeAll, describe, expect, onTestFinished, test } from "vitest";
@@ -86,16 +86,14 @@ export default createSite({ docs: docs.toSource(), blog: blog.toSource({ baseDir
     expect(status, log).toBe(0);
     expect(existsSync(path.join(root, ".output"))).toBe(false);
     expect(existsSync(path.join(root, "node_modules/.vuesho/json-schema/blog.json"))).toBe(true);
-    const written = JSON.parse(
-      readFileSync(path.join(root, "node_modules/.vuesho/page-components.json"), "utf8"),
+    const written = readFileSync(
+      path.join(root, "node_modules/.vuesho/page-components.d.ts"),
+      "utf8",
     );
-    expect(written).toMatchObject({
-      Callout: { from: "vuesho/components", export: "Callout" },
-      Note: {
-        from: path.join(realpathSync(root), "src/components/blog/Note.vue"),
-        export: "default",
-      },
-    });
+    expect(written).toContain('Callout: typeof import("vuesho/components")["Callout"];');
+    expect(written).toContain(
+      `Note: typeof import(${JSON.stringify(path.join(realpathSync(root), "src/components/blog/Note.vue"))})["default"];`,
+    );
   },
 );
 
@@ -122,25 +120,38 @@ test(
   },
 );
 
-test("a site without TypeScript builds with the UI", { timeout: 120_000 }, async () => {
-  const env = { ...process.env, NODE_OPTIONS: `--import=${WITHOUT_TYPESCRIPT}` };
-  const root = await writeProject({
-    "content/index.md": '---\ntitle: Home\n---\n\n<Callout title="Note">Hello.</Callout>\n',
-  });
-  const { status, log } = runVuesho(["build", root], { env });
-  expect(status, log).toBe(0);
-  expect(readFileSync(path.join(root, ".output/public/index.html"), "utf8")).toContain("Hello.");
+test(
+  "a site without TypeScript builds with the UI and with prop types of its own files",
+  { timeout: 120_000 },
+  async () => {
+    const env = { ...process.env, NODE_OPTIONS: `--import=${WITHOUT_TYPESCRIPT}` };
+    const root = await writeProject({
+      "content/index.md": '---\ntitle: Home\n---\n\n<Callout title="Note">Hello.</Callout>\n',
+    });
+    const { status, log } = runVuesho(["build", root], { env });
+    expect(status, log).toBe(0);
+    expect(readFileSync(path.join(root, ".output/public/index.html"), "utf8")).toContain("Hello.");
 
-  const typed = await writeProject({
-    "content/index.md": "---\ntitle: Home\n---\n\nHello.\n",
-    "src/pages/about.vue":
-      '<script setup lang="ts">\nimport type { Props } from "./_props";\ndefineProps<Props>();\n</script>\n<template><p>About</p></template>\n',
-    "src/pages/_props.ts": "export interface Props { title?: string }\n",
-  });
-  const failed = runVuesho(["build", typed], { env });
-  expect(failed.status).not.toBe(0);
-  expect(failed.log).toContain("Failed to load TypeScript");
-});
+    const typed = await writeProject({
+      "content/index.md": "---\ntitle: Home\n---\n\nHello.\n",
+      "src/pages/about.vue":
+        '<script setup lang="ts">\nimport type { Props } from "./_props";\ndefineProps<Props>();\n</script>\n<template><p>About</p></template>\n',
+      "src/pages/_props.ts": "export interface Props { title?: string }\n",
+    });
+    const relative = runVuesho(["build", typed], { env });
+    expect(relative.status, relative.log).toBe(0);
+
+    writeFileSync(
+      path.join(typed, "src/pages/about.vue"),
+      '<script setup lang="ts">\nimport type { AnchorHTMLAttributes } from "vue";\ndefineProps<AnchorHTMLAttributes>();\n</script>\n<template><p>About</p></template>\n',
+    );
+    const failed = runVuesho(["build", typed], { env });
+    expect(failed.status).not.toBe(0);
+    expect(failed.log).toContain(
+      "Vue's SFC compiler resolves the prop types that a component imports from a package with the JS API of TypeScript 6, which TypeScript 7 doesn't have: install `@typescript/typescript6`.",
+    );
+  },
+);
 
 test(
   "`vuesho run` starts the site and runs a script that reads it, with its compiled pages and its config",

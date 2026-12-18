@@ -1,73 +1,61 @@
 import path from "node:path";
-import type * as TS from "typescript";
-import { isPageFile, toRoutePath } from "../routes/paths";
+import type { VueCodegenFile, VueCodegenWriters } from "@vue/content-mapper";
+import { isPageFile, PAGES_DIR, toRoutePath } from "../routes/paths";
 import { toPosixPath } from "../site/file-path";
 
-export function findRouteTypes(
-  ts: typeof TS,
-  pagesDir: string,
-  fileName: string,
-  blocks: { name: string; ast: TS.SourceFile }[],
-  typed: boolean,
-): { block: string; offset: number; text: string }[] | undefined {
-  const relative = toPosixPath(path.relative(pagesDir, fileName));
+/** Gives `definePage()` and `usePage()` of `vuesho/client` in a custom page the route of its file. */
+export function rewriteRouteTypes(
+  { ts, ir, fileName }: VueCodegenFile,
+  projectDirectory: string,
+  writers: VueCodegenWriters,
+): void {
+  const relative = toPosixPath(path.relative(path.join(projectDirectory, PAGES_DIR), fileName));
   if (relative.startsWith("../") || !isPageFile(relative)) return;
+  const route = JSON.stringify(toRoutePath(relative));
 
-  const names = new Map<string, string>();
+  for (const [block, writer] of [
+    [ir.script, writers.script],
+    [ir.scriptSetup, writers.scriptSetup],
+  ] as const) {
+    if (!block || !writer) continue;
+    const typed = block.lang.startsWith("ts");
+    const names = new Map<string, string>();
 
-  for (const { ast } of blocks) {
-    for (const statement of ast.statements) {
-      if (statement.kind !== ts.SyntaxKind.ImportDeclaration) continue;
-      const { moduleSpecifier, importClause } = statement as TS.ImportDeclaration;
+    for (const statement of block.ast.statements) {
+      if (!ts.isImportDeclaration(statement)) continue;
+      const { moduleSpecifier, importClause } = statement;
       const bindings = importClause?.namedBindings;
-      if (
-        (moduleSpecifier as TS.StringLiteral).text !== "vuesho/client" ||
-        importClause?.isTypeOnly
-      ) {
-        continue;
-      }
-      if (bindings?.kind !== ts.SyntaxKind.NamedImports) continue;
+      const fromClient =
+        ts.isStringLiteral(moduleSpecifier) && moduleSpecifier.text === "vuesho/client";
+      if (!fromClient || importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword) continue;
+      if (!bindings || !ts.isNamedImports(bindings)) continue;
 
-      for (const element of (bindings as TS.NamedImports).elements) {
-        // The compiler's identifiers have no `text`, which only the API of the language service adds.
-        const name = element.propertyName ?? element.name;
-        const imported = name.kind === ts.SyntaxKind.Identifier ? ts.idText(name) : name.text;
+      for (const element of bindings.elements) {
+        const imported = (element.propertyName ?? element.name).text;
         if (!element.isTypeOnly && (imported === "definePage" || imported === "usePage")) {
-          names.set(ts.idText(element.name), imported);
+          names.set(element.name.text, imported);
         }
       }
     }
-  }
+    if (names.size === 0) continue;
 
-  const literal = JSON.stringify(toRoutePath(relative));
-  const out: { block: string; offset: number; text: string }[] = [];
+    block.ast.forEachChild(function visit(node) {
+      const name =
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        names.get(node.expression.text);
 
-  const visit = (block: (typeof blocks)[number], node: TS.Node): void => {
-    const { expression: callee, typeArguments: args } = node as TS.CallExpression;
-    const name =
-      node.kind === ts.SyntaxKind.CallExpression &&
-      callee.kind === ts.SyntaxKind.Identifier &&
-      names.get(ts.idText(callee as TS.Identifier));
-
-    if (name) {
-      if (!typed) {
-        let start = callee.pos;
-        while (/\s/.test(block.ast.text[start] ?? "")) start++;
-
-        const type = `typeof import("vuesho/client").${name}<never, ${literal}>`;
-
-        out.push({ block: block.name, offset: callee.end, text: ")" });
-        out.push({ block: block.name, offset: start, text: `/** @type {${type}} */ (` });
-      } else if (!args) {
-        out.push({ block: block.name, offset: callee.end, text: `<never, ${literal}>` });
-      } else if (args.length === 1) {
-        out.push({ block: block.name, offset: args.end, text: `, ${literal}` });
+      if (name && ts.isCallExpression(node)) {
+        const { expression: callee, typeArguments: args } = node;
+        if (!typed) {
+          const type = `typeof import("vuesho/client").${name}<never, ${route}>`;
+          writer.insertBefore(callee.getStart(block.ast), `/** @type {${type}} */ (`);
+          writer.insertAfter(callee.end, ")");
+        } else if (!args) writer.insertAfter(callee.end, `<never, ${route}>`);
+        else if (args.length === 1) writer.insertAfter(args.end, `, ${route}`);
       }
-    }
 
-    ts.forEachChild(node, (child) => visit(block, child));
-  };
-
-  if (names.size > 0) for (const block of blocks) visit(block, block.ast);
-  return out;
+      node.forEachChild(visit);
+    });
+  }
 }

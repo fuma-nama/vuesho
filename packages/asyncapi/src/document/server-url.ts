@@ -20,7 +20,9 @@ export function fillVariables(template: string, variables: Record<string, string
 }
 
 function getPathname(server: ServerObject, variables: Record<string, string>): string {
-  const pathname = fillVariables(server.pathname ?? "", variables).replace(/\/$/, "");
+  let pathname = fillVariables(server.pathname ?? "", variables);
+  // An endpoint keeps its trailing slash, since a server may tell `/events/` apart from `/events`.
+  if (!isUrlProtocol(server.protocol)) pathname = pathname.replace(/\/$/, "");
   return pathname && !pathname.startsWith("/") ? `/${pathname}` : pathname;
 }
 
@@ -63,7 +65,9 @@ export function getUrlParts(
   const pathname = getPathname(server, variables);
   const path = address.startsWith("/") ? address : `/${address}`;
 
-  if (path === "/") return [origin + pathname, pathname ? "" : "/"];
-  if (!pathname || path === pathname || path.startsWith(`${pathname}/`)) return [origin, path];
-  return [origin + pathname, path];
+  const base = pathname.replace(/\/$/, "");
+
+  if (path === "/") return base ? [origin + pathname, ""] : [origin, "/"];
+  if (!base || path === base || path.startsWith(`${base}/`)) return [origin, path];
+  return [origin + base, path];
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, provide, type PropType } from "vue";
+import { computed, h, provide } from "vue";
 import type { HighlightedCode } from "vuesho/highlight";
 import {
   richTextToPlainText,
@@ -18,13 +18,16 @@ import MeetingNotes from "./MeetingNotes.vue";
  * of the source lead to their pages of the site, and meeting notes show the dates that the server formatted.
  * `components` replace the components of the blocks of a type.
  */
-const props = defineProps({
-  blocks: { type: Array as PropType<NotionBlock[]>, required: true },
-  code: { type: Object as PropType<Record<string, HighlightedCode>>, default: () => ({}) },
-  pages: { type: Object as PropType<NotionPageLinks>, default: () => ({}) },
-  dates: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
-  components: { type: Object as PropType<NotionComponents>, default: () => ({}) },
-});
+const props = withDefaults(
+  defineProps<{
+    blocks: NotionBlock[];
+    code: Record<string, HighlightedCode>;
+    pages: NotionPageLinks;
+    dates?: Record<string, string>;
+    components?: NotionComponents;
+  }>(),
+  { dates: () => ({}), components: () => ({}) },
+);
 
 provide(PagesKey, () => props.pages);
 provide(DatesKey, () => props.dates);

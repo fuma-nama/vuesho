@@ -65,7 +65,6 @@ const props = (highlighter: Highlighter) => ({
   lang: "ts",
   code: "const a = 1;",
   highlighter,
-  options: {},
 });
 const flush = async () => {
   for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve));
@@ -149,6 +148,26 @@ test("`createDynamicCodeBlock()` gives the block with the highlighter, and its s
   await flush();
   expect(container.innerHTML).toContain('<span class="highlighted">const a = 1;</span>');
   expect(container.querySelector("figcaption")?.textContent).toBe("a.ts");
+});
+
+test("`components` render the elements of the highlighted code, of the block and of `createDynamicCodeBlock()`", async () => {
+  const { highlighter, load } = fakeHighlighter();
+  const components = {
+    code: (_: object, { slots }: { slots: { default?: () => unknown } }) =>
+      h("code", { "data-own": "" }, slots.default?.() as never),
+  };
+  const Block = createDynamicCodeBlock({ highlighter });
+  const { container } = mount(
+    createApp(() => [
+      h(DynamicCodeBlock, { ...props(highlighter), components }),
+      h(Block, { lang: "ts", code: "const b = 2;", components }),
+    ]),
+  );
+  load();
+  await flush();
+  const own = [...container.querySelectorAll("code[data-own]")].map((code) => code.textContent);
+  expect(own).toEqual(["const a = 1;", "const b = 2;"]);
+  expect(container.querySelectorAll("figure")).toHaveLength(2);
 });
 
 test("a highlighter from a function is created once, so it keeps the languages it loaded", async () => {

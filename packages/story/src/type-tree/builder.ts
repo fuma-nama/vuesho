@@ -1,31 +1,26 @@
-// The builder of `src/type-tree/builder.ts` of `@fumadocs/story`, on the JS API of TypeScript 6 in place of the API of
-// TypeScript 7 (`typescript/sync`), since Vue's tools run on the former. The union branch merges the literals, as the
-// one handler that Fumadocs adds to its chain does, since no entry here takes other handlers.
-import type * as TS from "typescript";
+// The builder of `src/type-tree/builder.ts` of `@fumadocs/story`. The union branch merges the literals, as the one
+// handler that Fumadocs adds to its chain does, since no entry here takes other handlers.
+import {
+  SyntaxKind,
+  isEnumDeclaration,
+  isNumericLiteral,
+  isStringLiteral,
+  type Node,
+} from "typescript/ast";
+import {
+  SignatureKind,
+  SymbolFlags,
+  TypeFlags,
+  TypeFormatFlags,
+  isLiteralType,
+  isTypeReference,
+  type Project,
+  type Type,
+} from "typescript/sync";
 import { getPropertyValue, unwrapUnion } from "./collapse";
 import type { LiteralNode, TypeNode, UnionNode } from "./types";
 
-export interface TypeChecker {
-  ts: typeof TS;
-  checker: TS.TypeChecker;
-}
-
 const NO_INTERSECTION = 1;
-
-/** TypeScript names a private member of a class (`#name`) with its escaped name (`__#1@#name`). */
-const isPrivateName = (name: string) => name.startsWith("#") || name.startsWith("__#");
-
-function getLiteralValue(
-  { ts, checker }: TypeChecker,
-  type: TS.Type,
-): string | number | boolean | bigint {
-  if (type.flags & ts.TypeFlags.BooleanLiteral) return checker.typeToString(type) === "true";
-  if (type.flags & ts.TypeFlags.BigIntLiteral) {
-    const { negative, base10Value } = (type as TS.BigIntLiteralType).value;
-    return BigInt(`${negative ? "-" : ""}${base10Value}`);
-  }
-  return (type as TS.LiteralType).value as string | number;
-}
 
 /**
  * A union of literals is an enum, and `true | false` is `boolean`, like an optional boolean. The node is changed in
@@ -59,15 +54,16 @@ function mergeLiterals(union: UnionNode): TypeNode {
 }
 
 export interface TypeTreeBuilder {
-  typeToNode: (type: TS.Type, location: TS.Node) => TypeNode;
+  typeToNode: (type: Type, location: Node) => TypeNode;
 }
 
-export function createTypeTreeBuilder(program: TypeChecker): TypeTreeBuilder {
-  const { ts, checker } = program;
+/** A builder of the trees of the types of `project`, the program of TypeScript (`typescript/sync`) that holds them. */
+export function createTypeTreeBuilder(project: Project): TypeTreeBuilder {
+  const { checker } = project;
   // A type is read once per flag, so a recursive type is a tree with a cycle.
-  const cache = new Map<number, WeakMap<TS.Type, TypeNode>>();
+  const cache = new Map<number, WeakMap<Type, TypeNode>>();
 
-  function buildNode(type: TS.Type, flag: number, location: TS.Node): TypeNode {
+  function buildNode(type: Type, flag: number, location: Node): TypeNode {
     const cached = cache.get(flag)?.get(type);
     if (cached) return cached;
     const setCache = (value: TypeNode) => {
@@ -77,31 +73,31 @@ export function createTypeTreeBuilder(program: TypeChecker): TypeTreeBuilder {
     };
     const { flags } = type;
 
-    if (flags & ts.TypeFlags.String) return { type: "string" };
-    if (flags & ts.TypeFlags.Number) return { type: "number" };
-    if (flags & ts.TypeFlags.Boolean) return { type: "boolean" };
-    if (flags & ts.TypeFlags.BigInt) return { type: "bigint" };
+    if (flags & TypeFlags.String) return { type: "string" };
+    if (flags & TypeFlags.Number) return { type: "number" };
+    if (flags & TypeFlags.Boolean) return { type: "boolean" };
+    if (flags & TypeFlags.BigInt) return { type: "bigint" };
     const symbol = type.getSymbol();
     if (symbol?.name === "Date") return { type: "date" };
-    if (flags & ts.TypeFlags.Undefined) return { type: "undefined" };
-    if (flags & ts.TypeFlags.Unknown) return { type: "unknown" };
-    if (flags & ts.TypeFlags.Null) return { type: "null" };
+    if (flags & TypeFlags.Undefined) return { type: "undefined" };
+    if (flags & TypeFlags.Unknown) return { type: "unknown" };
+    if (flags & TypeFlags.Null) return { type: "null" };
     if (
-      flags & ts.TypeFlags.Never ||
-      checker.getSignaturesOfType(type, ts.SignatureKind.Call).length > 0
+      flags & TypeFlags.Never ||
+      checker.getSignaturesOfType(type, SignatureKind.Call).length > 0
     ) {
       return { type: "never" };
     }
 
-    if (type.isUnion()) {
+    if (type.isUnionType()) {
       const result: TypeNode = { type: "union", types: [] };
       setCache(result);
-      for (const member of type.types) result.types.push(buildNode(member, flag, location));
+      for (const member of type.getTypes()) result.types.push(buildNode(member, flag, location));
       Object.assign(result, unwrapUnion(result));
       return result.type === "union" ? mergeLiterals(result) : result;
     }
 
-    if (type.isIntersection() && (flag & NO_INTERSECTION) === 0) {
+    if (type.isIntersectionType() && (flag & NO_INTERSECTION) === 0) {
       const result: TypeNode = {
         type: "intersection",
         members: [],
@@ -109,22 +105,17 @@ export function createTypeTreeBuilder(program: TypeChecker): TypeTreeBuilder {
       };
       setCache(result);
       result.intersection = buildNode(type, flag | NO_INTERSECTION, location);
-      for (const member of type.types) {
+      for (const member of type.getTypes()) {
         const child = buildNode(member, flag, location);
         if (child.type !== "never") result.members.push(child);
       }
       return result;
     }
 
-    const literal =
-      ts.TypeFlags.StringLiteral |
-      ts.TypeFlags.NumberLiteral |
-      ts.TypeFlags.BigIntLiteral |
-      ts.TypeFlags.BooleanLiteral;
-    if (flags & literal) return { type: "literal", value: getLiteralValue(program, type) };
+    if (isLiteralType(type)) return { type: "literal", value: type.value };
 
     if (checker.isArrayType(type)) {
-      const [element] = checker.getTypeArguments(type as TS.TypeReference);
+      const [element] = isTypeReference(type) ? checker.getTypeArguments(type) : [];
       const result: TypeNode = { type: "array", elementType: { type: "never" } };
       setCache(result);
       result.elementType = element ? buildNode(element, flag, location) : { type: "unknown" };
@@ -132,7 +123,7 @@ export function createTypeTreeBuilder(program: TypeChecker): TypeTreeBuilder {
     }
 
     if (checker.isTupleType(type)) {
-      const elements = checker.getTypeArguments(type as TS.TypeReference);
+      const elements = isTypeReference(type) ? checker.getTypeArguments(type) : [];
       if (elements.length === 0) return { type: "array", elementType: { type: "unknown" } };
       const result: TypeNode = { type: "array", elementType: { type: "never" } };
       setCache(result);
@@ -143,9 +134,9 @@ export function createTypeTreeBuilder(program: TypeChecker): TypeTreeBuilder {
       return result;
     }
 
-    if (symbol && symbol.flags & ts.SymbolFlags.Enum) {
-      const declaration = symbol.valueDeclaration;
-      if (declaration && ts.isEnumDeclaration(declaration)) {
+    if (symbol && symbol.flags & SymbolFlags.Enum) {
+      const declaration = symbol.valueDeclaration?.resolve(project);
+      if (declaration && isEnumDeclaration(declaration)) {
         return {
           type: "enum",
           displayName: symbol.name,
@@ -153,11 +144,11 @@ export function createTypeTreeBuilder(program: TypeChecker): TypeTreeBuilder {
             const name = member.name.getText();
             const { initializer } = member;
             let value: unknown = name;
-            if (initializer && ts.isStringLiteral(initializer)) value = initializer.text;
-            else if (initializer && ts.isNumericLiteral(initializer)) {
+            if (initializer && isStringLiteral(initializer)) value = initializer.text;
+            else if (initializer && isNumericLiteral(initializer)) {
               value = Number.parseFloat(initializer.text);
-            } else if (initializer?.kind === ts.SyntaxKind.TrueKeyword) value = true;
-            else if (initializer?.kind === ts.SyntaxKind.FalseKeyword) value = false;
+            } else if (initializer?.kind === SyntaxKind.TrueKeyword) value = true;
+            else if (initializer?.kind === SyntaxKind.FalseKeyword) value = false;
             return { label: name, value };
           }),
         };
@@ -165,25 +156,25 @@ export function createTypeTreeBuilder(program: TypeChecker): TypeTreeBuilder {
     }
 
     const properties = checker.getPropertiesOfType(type);
-    if (flags & ts.TypeFlags.Object || properties.length > 0) {
-      const alias = type.aliasSymbol;
+    if (type.isObjectType() || properties.length > 0) {
+      const alias = type.getAliasSymbol();
       const result: TypeNode = {
         type: "object",
-        ...(alias && !type.aliasTypeArguments?.length && { displayName: alias.name }),
+        ...(alias && type.getAliasTypeArguments().length === 0 && { displayName: alias.name }),
         properties: [],
       };
       setCache(result);
       for (const property of properties) {
-        if (isPrivateName(property.name)) continue;
+        if (property.name.startsWith("#")) continue;
         const propertyType = checker.getTypeOfSymbolAtLocation(property, location);
         const child = getPropertyValue(
-          buildNode(propertyType, flag, property.valueDeclaration ?? location),
+          buildNode(propertyType, flag, property.valueDeclaration?.resolve(project) ?? location),
         );
         if (child) {
           result.properties.push({
             name: property.name,
             type: child,
-            required: (property.flags & ts.SymbolFlags.Optional) === 0,
+            required: (property.flags & SymbolFlags.Optional) === 0,
           });
         }
       }
@@ -195,7 +186,7 @@ export function createTypeTreeBuilder(program: TypeChecker): TypeTreeBuilder {
       displayName: checker.typeToString(
         type,
         location,
-        ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope,
+        TypeFormatFlags.UseAliasDefinedOutsideCurrentScope,
       ),
     };
   }

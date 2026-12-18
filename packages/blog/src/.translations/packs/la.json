@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Omnes notae",
+  "Back to Home(blog)": "Ad paginam principalem redite",
+  "Blog(blog)": "Blogus",
+  "Copied(blog panel)": "Descriptum",
+  "Newer post(blog post navigation)": "Nuntius recentior",
+  "Older post(blog post navigation)": "Nuntius antiquior",
+  "Share(blog panel)": "Communicate",
+  "Table of Contents(blog panel)": "Index capitum",
+  "Tag \"{tag}\"(blog tag page)": "Nota \"{tag}\"",
+  "{count} matching blog posts.(blog tag page)": "Nuntii congruentes: {count}",
+  "{count} tags in total.(blog tags page)": "Notae in summa: {count}"
+}

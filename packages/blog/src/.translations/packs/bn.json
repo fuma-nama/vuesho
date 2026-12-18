@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "সব ট্যাগ",
+  "Back to Home(blog)": "হোমে ফিরে যান",
+  "Blog(blog)": "ব্লগ",
+  "Copied(blog panel)": "কপি করা হয়েছে",
+  "Newer post(blog post navigation)": "নতুন পোস্ট",
+  "Older post(blog post navigation)": "পুরোনো পোস্ট",
+  "Share(blog panel)": "শেয়ার করুন",
+  "Table of Contents(blog panel)": "সূচিপত্র",
+  "Tag \"{tag}\"(blog tag page)": "ট্যাগ \"{tag}\"",
+  "{count} matching blog posts.(blog tag page)": "{count}টি মিলে যাওয়া ব্লগ পোস্ট।",
+  "{count} tags in total.(blog tags page)": "মোট {count}টি ট্যাগ।"
+}

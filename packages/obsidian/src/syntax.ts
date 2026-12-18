@@ -42,7 +42,11 @@ const getNotePath = (env: ObsidianEnv) =>
   env.vault && path.relative(env.vault.dir, env.file).split(path.sep).join("/");
 
 function toHref(file: VaultFile, from: string, heading?: string) {
-  let href = path.posix.relative(path.posix.dirname(from), file.path);
+  let href = path.posix
+    .relative(path.posix.dirname(from), file.path)
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
   if (!href.startsWith("../")) href = `./${href}`;
 
   return heading ? `${href}#${toHeadingHash(heading)}` : href;
@@ -91,6 +95,15 @@ function resolveWikilink(env: ObsidianEnv, content: string) {
   return file && { page, file, name, heading, alias, self };
 }
 
+function decode(text: string) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    // A URL that isn't percent-encoded resolves as written.
+    return text;
+  }
+}
+
 function markdownLinks(state: StateCore) {
   const env = state.env as ObsidianEnv;
   const from = getNotePath(env);
@@ -110,16 +123,9 @@ function markdownLinks(state: StateCore) {
       const url = child.attrGet(attr);
       if (typeof url !== "string" || !url || /^([a-z][a-z\d+.-]*:|\/)/i.test(url)) continue;
 
-      let decoded = url;
-      try {
-        decoded = decodeURIComponent(url);
-      } catch {
-        // A URL that isn't percent-encoded resolves as written.
-      }
-
-      const at = decoded.indexOf("#");
-      const name = at < 0 ? decoded : decoded.slice(0, at);
-      const heading = at < 0 ? undefined : decoded.slice(at + 1);
+      const at = url.indexOf("#");
+      const name = decode(at < 0 ? url : url.slice(0, at));
+      const heading = at < 0 ? undefined : decode(url.slice(at + 1));
       if (!name) {
         if (child.type === "link_open" && heading) {
           child.attrSet(attr, `#${toHeadingHash(heading)}`);

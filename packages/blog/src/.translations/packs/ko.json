@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "모든 태그",
+  "Back to Home(blog)": "홈으로 돌아가기",
+  "Blog(blog)": "블로그",
+  "Copied(blog panel)": "복사됨",
+  "Newer post(blog post navigation)": "다음 글",
+  "Older post(blog post navigation)": "이전 글",
+  "Share(blog panel)": "공유",
+  "Table of Contents(blog panel)": "목차",
+  "Tag \"{tag}\"(blog tag page)": "\"{tag}\" 태그",
+  "{count} matching blog posts.(blog tag page)": "일치하는 블로그 글 {count}개",
+  "{count} tags in total.(blog tags page)": "태그 총 {count}개"
+}

@@ -31,7 +31,13 @@ const className = computed(() =>
     id="nd-toc-placeholder"
     class="hidden xl:layout:[--fd-toc-width:268px]"
   />
-  <div v-else id="nd-toc" v-bind="{ ...container, class: className }">
+  <div
+    v-else
+    id="nd-toc"
+    role="navigation"
+    aria-labelledby="toc-title"
+    v-bind="{ ...container, class: className }"
+  >
     <slot name="header" />
     <h3 id="toc-title" class="inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground">
       <Text class="size-4" />{{ t("On this page") }}

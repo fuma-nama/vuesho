@@ -159,7 +159,7 @@ test("the build reads the links of its pages once a hook reads them", async () =
   expect(links).toEqual([{ href: "/", fromPathname: "/" }]);
 });
 
-test("a `build` hook that emits a file the output has fails, naming the plugin and the path", async () => {
+test("a `build` hook that emits a file the output or another plugin has fails, naming the plugins and the path", async () => {
   const emits = (file: string): Plugin => ({
     name: "emits",
     build: ({ emitFile }) => emitFile(file, "x"),
@@ -180,6 +180,13 @@ test("a `build` hook that emits a file the output has fails, naming the plugin a
   );
   await expect(build(emits("logo.svg/index.html"))).rejects.toThrow(
     'The plugin "emits" emits "/logo.svg/index.html", which the output has already: "logo.svg" is served at "/logo.svg".',
+  );
+  const twice = createSite({ files: [page("index.md", "")] }).plugins(body, emits("feed.html"), {
+    name: "again",
+    build: ({ emitFile }) => emitFile("feed/index.html", "y"),
+  });
+  await expect(serve(twice).build()).rejects.toThrow(
+    'The plugin "again" emits "/feed/index.html", which the plugin "emits" emitted already: "feed.html" is served at "/feed". Emit it at another path.',
   );
 });
 

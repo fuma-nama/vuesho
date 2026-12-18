@@ -72,6 +72,27 @@ test("`showResponseSchema: false` leaves out the fields of the responses", async
   ]);
 });
 
+test("the description of an operation follows its title, before the endpoint bar", async () => {
+  const described: Document = {
+    ...notes,
+    paths: {
+      "/notes": { post: { ...notes.paths!["/notes"]!.post!, description: "Writes a note." } },
+    },
+  };
+  const html = await renderPage(
+    createOpenAPIPage(),
+    { document: "notes", showTitle: true, showDescription: true, operations: [createNote] },
+    await documentData(described),
+  );
+  const title = html.indexOf('<div class="mb-4 flex gap-2 items-center justify-between">');
+  const description = html.indexOf("Writes a note.");
+
+  expect(html).toContain('<div class="min-w-0 flex-1 prose-no-margin">');
+  expect(title).toBeGreaterThan(-1);
+  expect(description).toBeGreaterThan(title);
+  expect(description).toBeLessThan(html.indexOf("not-prose flex min-h-11 items-center"));
+});
+
 const layoutOf =
   <P = object>(layout: string, names: string[]): FunctionalComponent<P> =>
   (_props, { slots }) =>

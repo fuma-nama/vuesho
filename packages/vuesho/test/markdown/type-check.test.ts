@@ -1,46 +1,35 @@
-import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { rm, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import * as dom from "@vue/compiler-dom";
-import * as core from "@vue/language-core";
-import type { VueLanguagePlugin, VueLanguagePluginReturn } from "@vue/language-core";
-import ts from "typescript";
-import { afterAll, expect, test } from "vitest";
-import type { ComponentSource } from "../../src/markdown/page-components";
+import type { VueFormatResult } from "@vue/content-mapper";
+import { API } from "typescript/sync";
+import { expect, test } from "vitest";
+import {
+  generatePageComponentTypes,
+  type ComponentSource,
+} from "../../src/markdown/page-components";
 import { markdownPlugin } from "../../src/markdown/site";
-import * as entry from "../../src/markdown/type-check";
-import { createProject, writeProject } from "@vuesho/testing/project";
+import { ir } from "../../src/markdown/type-check";
+import { writeProject } from "@vuesho/testing/project";
 
 const pkg = path.resolve(import.meta.dirname, "../..");
 
-const BUILT_INS: Record<string, ComponentSource> = Object.fromEntries(
-  Object.keys(markdownPlugin().components!).map((name) => [
-    name,
-    { from: "vuesho/components", export: name },
-  ]),
+const BUILT_INS: [string, ComponentSource][] = Object.keys(markdownPlugin().components!).map(
+  (name) => [name, { from: "vuesho/components", export: name }],
 );
 
-const PREPARED = { "node_modules/.vuesho/page-components.json": JSON.stringify(BUILT_INS) };
+const PREPARED = {
+  "node_modules/.vuesho/page-components.d.ts": generatePageComponentTypes(new Map(BUILT_INS)),
+};
 
-const writePrepared = (root: string, components: Record<string, ComponentSource>) =>
+const writePrepared = (root: string, components: [string, ComponentSource][]) =>
   writeFile(
-    path.join(root, "node_modules/.vuesho/page-components.json"),
-    JSON.stringify(components),
+    path.join(root, "node_modules/.vuesho/page-components.d.ts"),
+    generatePageComponentTypes(new Map(components)),
   );
 
-const createPlugin = (root: string) =>
-  (entry["module.exports"] as VueLanguagePlugin)({
-    modules: { typescript: ts, "@vue/compiler-dom": dom, "@vue/language-core": core },
-    compilerOptions: { configFilePath: path.join(root, "tsconfig.json") },
-    vueCompilerOptions: core.getDefaultCompilerOptions(),
-    config: {},
-  }) as VueLanguagePluginReturn[];
-
-const readerRoot = await createProject(PREPARED);
-afterAll(() => rm(readerRoot, { recursive: true, force: true }));
-const [reader] = createPlugin(readerRoot);
-const sfcOf = (text: string) => reader!.parseSFC2!("/site/content/page.md", "markdown", text)!;
+const { formats } = ir({ config: {}, vueCompilerOptions: { format: "vuesho" } as never });
+const read = (text: string) => formats!.vuesho!.parse("/site/content/page.md", text)!;
 
 function kept(text: string, pieces: (string | { skip: string })[]) {
   const out = text.replace(/[^\r\n]/g, " ").split("");
@@ -91,7 +80,7 @@ title: "{{ frontmatter }}"
 
 ![<Image /> {{ alt }}](/a.png)
 `;
-  const { template } = sfcOf(text).descriptor;
+  const { template } = read(text);
   expect(template?.content).toBe(
     kept(text, [
       "{{ name }}",
@@ -107,7 +96,7 @@ title: "{{ frontmatter }}"
       "<!-- a comment -->",
     ]),
   );
-  expect(template?.loc.start.offset).toBe(0);
+  expect(template?.offset).toBe(0);
 });
 
 test("a cell's `\\|` and an inline note's later line keep their tags at their places", () => {
@@ -118,17 +107,15 @@ test("a cell's `\\|` and an inline note's later line keep their tags at their pl
 Text^[first line
 with <Badge n="2" />]
 `;
-  const lines = sfcOf(text).descriptor.template!.content.split("\n");
+  const lines = read(text).template!.content.split("\n");
   expect(lines[2]).toBe('  <Badge title="a | b" n="1" />    {{ a || b }}    ');
   expect(lines[5]).toBe('     <Badge n="2" /> ');
 });
 
-test("an include of a `.md` file is the file's component, and one of another file, `.mdx` too, stays code", () => {
-  const { template } = sfcOf(
-    "<include>./a.md</include>\n\n<include>./b.mdx</include>\n",
-  ).descriptor;
+test("an include keeps its tag and its props, and its own options are blank", () => {
+  const { template } = read(`<include cwd name="Vue" meta='title="a"'>./a.md</include>\n`);
   expect(template!.content.trim()).toBe(
-    `<Inc0000>${" ".repeat(6)}</Inc0000>\n\n<include>${" ".repeat(7)}</include>`,
+    `<include     name="Vue"${" ".repeat(17)}>${" ".repeat(6)}</include>`,
   );
 });
 
@@ -147,21 +134,18 @@ test("the blocks of a page are at their places, with the line endings of the fil
     "</style>",
     "",
   ].join("\r\n");
-  const { descriptor } = sfcOf(text);
-  expect(descriptor.template?.content).toBe(kept(text, ['<Badge :n="1" />']));
-  const { scriptSetup, styles } = descriptor;
+  const { template, scriptSetup, styles } = read(text);
+  expect(template?.content).toBe(kept(text, ['<Badge :n="1" />']));
   expect(scriptSetup?.lang).toBe("ts");
-  expect(text.slice(scriptSetup!.loc.start.offset, scriptSetup!.loc.end.offset)).toBe(
-    "\r\nconst n = 1;\r\n",
-  );
+  const at = (block: VueFormatResult["styles"][number] | undefined) =>
+    text.slice(block!.offset, block!.offset + block!.content.length);
   expect(scriptSetup?.content).toBe("\r\nconst n = 1;\r\n");
+  expect(at(scriptSetup)).toBe(scriptSetup?.content);
   expect(styles[0]?.content).toBe("\r\n.a { color: red; }\r\n");
-  expect(text.slice(styles[0]!.loc.start.offset, styles[0]!.loc.end.offset)).toBe(
-    styles[0]!.content,
-  );
+  expect(at(styles[0])).toBe(styles[0]?.content);
 });
 
-const tsconfig = (options: object = {}, vueOptions: object = {}, include = ["src", "content"]) =>
+const tsconfig = (options: object = {}, include = ["src", "content"], pages: object = {}) =>
   JSON.stringify({
     compilerOptions: {
       target: "ES2023",
@@ -175,29 +159,53 @@ const tsconfig = (options: object = {}, vueOptions: object = {}, include = ["src
       types: [],
     },
     include,
-    vueCompilerOptions: {
-      vitePressExtensions: [".md"],
-      plugins: [{ name: "vuesho/type-check", ...options }],
-      checkUnknownProps: true,
-      checkUnknownComponents: true,
-      dataAttributes: ["data-*"],
-      ...vueOptions,
-    },
+    contentMappers: [
+      { package: "@vue/content-mapper", options: { plugins: ["vuesho/type-check"] } },
+      {
+        package: "@vue/content-mapper",
+        extensions: [".md"],
+        options: {
+          format: "vuesho",
+          lib: "vuesho/type-check/vue",
+          plugins: [{ name: "vuesho/type-check", ...options }],
+          ...pages,
+        },
+      },
+    ],
   });
 
-function typeErrors(project: string, cwd = project) {
+const writeSite = (files: Record<string, string>) =>
+  writeProject(files, undefined, ["@vue/content-mapper", "typescript"]);
+
+function typeErrors(root: string) {
   expect(existsSync(path.join(pkg, "dist/type-check.js")), "build the package first").toBe(true);
-  const vueTsc = path.join(pkg, "node_modules/vue-tsc/bin/vue-tsc.js");
-  const result = spawnSync(process.execPath, [vueTsc, "--noEmit", "-p", project], {
-    cwd,
-    encoding: "utf8",
-  });
-  const log = result.stdout + result.stderr;
-  const errors = [...log.matchAll(/^(\S+)\((\d+),(\d+)\): error (TS\d+)/gm)].map(
-    ([, file, line, column, code]) =>
-      `${path.relative(project, path.resolve(cwd, file!)).split(path.sep).join("/")}:${line}:${column} ${code}`,
-  );
-  return { errors: errors.sort(), log };
+  const api = new API({ cwd: root, runExternalCode: true });
+  try {
+    const tsconfig = path.join(root, "tsconfig.json");
+    const { program } = api
+      .createSnapshot({ openProjects: [tsconfig] })
+      .getConfiguredProject(tsconfig)!;
+    const diagnostics = [
+      ...program.getConfigFileParsingDiagnostics(),
+      ...program.getSyntacticDiagnostics(),
+      ...program.getSemanticDiagnostics(),
+    ];
+    const errors = diagnostics.map(({ fileName, startPosition, code, text }) => ({
+      at: `${path
+        .relative(root, fileName ?? root)
+        .split(path.sep)
+        .join(
+          "/",
+        )}:${(startPosition?.line ?? -1) + 1}:${(startPosition?.character ?? -1) + 1} TS${code}`,
+      text,
+    }));
+    return {
+      errors: errors.map(({ at }) => at).sort(),
+      log: errors.map(({ at, text }) => `${at} ${text}`).join("\n"),
+    };
+  } finally {
+    api.close();
+  }
 }
 
 const PAGE = `<script setup lang="ts">
@@ -208,10 +216,10 @@ const name: unknown = page.value.kind === "custom" ? page.value.params.name : un
 </script>
 `;
 
-const siteComponents = (root: string) => ({
+const siteComponents = (root: string): [string, ComponentSource][] => [
   ...BUILT_INS,
-  Badge: { from: path.join(root, "src/components/content/Badge.vue"), export: "default" },
-});
+  ["Badge", { from: path.join(root, "src/components/content/Badge.vue"), export: "default" }],
+];
 
 const BADGE = `<script setup lang="ts">
 defineProps<{ count: number }>();
@@ -221,15 +229,12 @@ defineProps<{ count: number }>();
 `;
 
 test(
-  "`vue-tsc` reports a wrong prop of a page and of an include at its place, reads the page as Vuesho reads it, and gives it its params",
+  "TypeScript reports a wrong prop of a page and of an include at its place, reads the page as Vuesho reads it, and gives it its params",
   { timeout: 120_000 },
   async () => {
-    const root = await writeProject({
+    const root = await writeSite({
       ...PREPARED,
-      "tsconfig.json": tsconfig(
-        { markdownItPlugins: ["./plugins/math.mjs#math"] },
-        { checkUnknownComponents: true },
-      ),
+      "tsconfig.json": tsconfig({ markdownItPlugins: ["./plugins/math.mjs#math"] }),
       "plugins/math.mjs": `export function math(md) {
   md.inline.ruler.before("escape", "math", (state, silent) => {
     const end = state.src.indexOf("$", state.pos + 1);
@@ -286,6 +291,10 @@ export const frontmatter = ({ framework }) => ({ description: framework.toUpperC
 const upper = framework.toUpperCase();
 </script>
 `,
+      "content/[framework]/generic.md": `<script setup lang="ts" generic="T">
+const upper = framework.toUpperCase() + framwork;
+</script>
+`,
       "content/[framework]/typed.md": `<template v-if="framework === 'netlfy'">Netlify</template>
 
 <script lang="ts">
@@ -301,6 +310,7 @@ defineProps<{ framework: "vercel" | "netlify" }>();
 </script>
 `,
       "content/unknown.md": '<Calout type="warn">Text.</Calout>\n',
+      "content/element.md": '# Files\n\n<auto-files dir="../src" />\n',
       "content/script.md": `<Callout :type="kind" />
 
 <script setup>
@@ -324,20 +334,28 @@ Hello {{ name.toUpperCase() }} and {{ nmae }}.
 
 <include lang="ts" :anything="1">./_part.md</include>
 `,
+      "content/js-include.md": `<script setup>
+const name = "Vue";
+</script>
+
+<include :nmae="name">./_greeting.md</include>
+`,
     });
     await writePrepared(root, siteComponents(root));
-    const { errors, log } = typeErrors(root, path.dirname(root));
+    const { errors, log } = typeErrors(root);
     expect(errors, log).toEqual([
+      "content/[framework]/generic.md:2:41 TS2552",
       "content/[framework]/typed.md:1:17 TS2367",
       "content/_greeting.md:5:39 TS2339",
-      "content/includes.md:3:11 TS2322",
-      "content/includes.md:5:21 TS2353",
-      "content/includes.md:7:2 TS2345",
+      "content/includes.md:3:2 TS2344",
+      "content/includes.md:5:2 TS2344",
+      "content/includes.md:7:2 TS2344",
       "content/index.md:20:9 TS2322",
       "content/index.md:23:15 TS2353",
       "content/index.md:3:10 TS2353",
       "content/index.md:7:23 TS2322",
       "content/index.md:8:31 TS2353",
+      "content/js-include.md:5:2 TS2344",
       "content/script.md:1:11 TS2322",
       "content/unknown.md:1:2 TS2339",
       "src/Widget.vue:1:12 TS2339",
@@ -346,18 +364,33 @@ Hello {{ name.toUpperCase() }} and {{ nmae }}.
   },
 );
 
-test("the type check doesn't start without the file of `vuesho prepare`", async () => {
-  const missing = await writeProject({});
-  expect(() => createPlugin(missing)).toThrow(
-    "`vuesho/type-check` reads the components of the pages from node_modules/.vuesho/page-components.json, which isn't written yet: run `vuesho prepare` before the check, like `vuesho prepare && vue-tsc --noEmit`.",
-  );
-});
-
 test(
-  "`vue-tsc` types the params of a custom page by the path of its file, in `definePage()` and `usePage()`",
+  "a page reports the file of `vuesho prepare` that isn't written yet, and the options its entry lacks",
   { timeout: 120_000 },
   async () => {
-    const root = await writeProject({
+    const root = await writeSite({
+      "tsconfig.json": tsconfig({}, ["content"], { lib: undefined }),
+      "content/index.md": "# Hello\n",
+    });
+    const missing = await writeSite({
+      "tsconfig.json": tsconfig(),
+      "content/index.md": "# Hello\n",
+      "content/typed.md": '<script setup lang="ts">\nconst a = 1;\n</script>\n\n# {{ a }}\n',
+    });
+    const { errors, log } = typeErrors(missing);
+    expect(errors, log).toEqual(["content/index.md:1:1 TS1360", "content/typed.md:1:1 TS1360"]);
+    expect(log).toContain("Run `vuesho prepare` before the type check");
+    expect(typeErrors(root).log).toContain(
+      "reads the components of the pages from `vuesho/type-check/vue` in the entry of `contentMappers` of the pages",
+    );
+  },
+);
+
+test(
+  "TypeScript types the params of a custom page by the path of its file, in `definePage()` and `usePage()`",
+  { timeout: 120_000 },
+  async () => {
+    const root = await writeSite({
       ...PREPARED,
       "tsconfig.json": tsconfig(),
       "src/pages/blog/[slug].vue": `<script setup lang="ts">
@@ -426,12 +459,12 @@ const page = usePage();
 );
 
 test(
-  "`vue-tsc` types the params of a page of `src/pages`, beside `tsconfig.json`, and a file elsewhere reads any",
+  "TypeScript types the params of a page of `src/pages`, beside `tsconfig.json`, and a file elsewhere reads any",
   { timeout: 120_000 },
   async () => {
-    const root = await writeProject({
+    const root = await writeSite({
       ...PREPARED,
-      "tsconfig.json": tsconfig({}, {}, ["src", "app"]),
+      "tsconfig.json": tsconfig({}, ["src", "app"]),
       "src/pages/[id].vue": PAGE,
       "app/pages/[id].vue": PAGE,
     });

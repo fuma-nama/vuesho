@@ -86,7 +86,7 @@ async function searchAlgolia(options: AlgoliaOptions, query: string): Promise<So
             query,
             distinct: 5,
             hitsPerPage: 10,
-            filters: tag ? `tag:${tag}` : undefined,
+            filters: tag ? `tag:${JSON.stringify(tag)}` : undefined,
           },
         ],
       });

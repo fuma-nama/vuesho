@@ -384,9 +384,14 @@ The ratio is 10^-3
 A block with a long id ^my-block
 
 [a](#R%26D) [b](Other.md#R%26D) [[my note]] [c](notes/MY%20NOTE.md)
+
+[[100%]] [d](C%23.md#C%23%20API) [e](100%25.md) ![[50% off.png]]
 `,
     "Other.md": "## R&D\n",
     "notes/My Note.md": "# Mine\n",
+    "100%.md": "# Percent\n",
+    "C#.md": "## C# API\n",
+    "50% off.png": png,
   });
   const get = serve(createSite(createObsidian({ dir }).source()).plugins(obsidianPlugin()));
 
@@ -420,6 +425,30 @@ A block with a long id ^my-block
       props: { id: "^my-block" },
       children: [{ tag: "p", children: ["A block with a long id"] }],
     });
+  });
+
+  test("a link reaches a note or a file whose name has `%` or `#`, and a heading with `#`", async () => {
+    expect(await treeOf(get)).toContainEqual({
+      tag: "p",
+      children: [
+        link("/100%25", "100%"),
+        " ",
+        link("/C%23#c-api", "d"),
+        " ",
+        link("/100%25", "e"),
+        " ",
+        {
+          tag: "img",
+          props: {
+            alt: "50% off.png",
+            src: "/obsidian-files/50%25%20off.png",
+            width: 2,
+            height: 3,
+          },
+        },
+      ],
+    });
+    expect((await get("/obsidian-files/50%25%20off.png")).status).toBe(200);
   });
 
   test("a link reaches a heading with encoded reserved characters, and a note regardless of case", async () => {

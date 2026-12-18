@@ -41,15 +41,19 @@ export default createSite(docs.toSource()).plugins({
 
     const server = path.join(root, ".output/server");
     const files = listFiles(server).map((file) => path.relative(server, file));
-    const isWasm = /^wasm\/highlights-\w+\.wasm$/;
-    expect(files).toContainEqual(expect.stringMatching(isWasm));
-    const wasm = files.find((file) => isWasm.test(file));
     const code = files
       .filter((file) => file.endsWith(".mjs"))
       .map((file) => readFileSync(path.join(server, file), "utf8"))
       .join("\n");
-    expect(code).toContain(`/${wasm}")`);
-    expect(code).not.toContain('"AGFzbQ');
+    // The highlighter and each language it loads are modules of WebAssembly, not text of the code.
+    for (const isWasm of [/^wasm\/emitter-\w+\.wasm$/, /^wasm\/typescript-\w+\.wasm$/]) {
+      const wasm = files.find((file) => isWasm.test(file));
+      expect(wasm).toBeDefined();
+      expect(code).toContain(`/${wasm}")`);
+    }
+    // Highlights keeps a copy of its emitter as text, for runtimes that compile WebAssembly from bytes, which Workers
+    // never load.
+    expect(code.split('"AGFzbQ').length - 1).toBe(1);
 
     expect(readFileSync(path.join(root, ".output/public/highlighted.html"), "utf8")).toContain(
       "--shiki-light:",

@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/local-html",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Local HTML files as a content source of Vuesho, read at runtime",
   "keywords": [
     "Docs",
@@ -41,12 +41,12 @@
   },
   "devDependencies": {
     "@types/hast": "^3.0.5",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@vuesho/testing": "workspace:*",
-    "tsdown": "0.23.7",
-    "typescript": "^6.0.3",
-    "vite": "^8.3.8",
-    "vue": "^3.5.46",
+    "tsdown": "0.23.10",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vue": "^3.5.47",
     "vuesho": "workspace:*"
   },
   "peerDependencies": {

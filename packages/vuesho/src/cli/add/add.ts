@@ -1,5 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
+import { parseSync } from "vite";
+import { parse as parseSfc } from "vue/compiler-sfc";
 import { createPageEnv } from "../../markdown/env";
 import { createSyntaxParser, parseLang, readSfcBlock } from "../../markdown/syntax";
 import {
@@ -60,6 +63,23 @@ const isPackageSpecifier = (specifier: string) => !/^(\.|node:|virtual:)/.test(s
 
 const getPackageName = (specifier: string) =>
   specifier.split("/", specifier.startsWith("@") ? 2 : 1).join("/");
+
+const TYPESCRIPT_6 = "@typescript/typescript6";
+
+/**
+ * Whether a component types its props or emits with a type it imports from a package, which Vue's SFC compiler resolves
+ * with the JS API of TypeScript 6.
+ */
+function typesPropsFromPackage(file: string, code: string): boolean {
+  const setup = parseSfc(code, { filename: file }).descriptor.scriptSetup;
+  if (!setup || !/\bdefine(Props|Emits)\s*</.test(setup.content)) return false;
+
+  const { module } = parseSync(`${file}.${setup.lang ?? "js"}`, setup.content);
+  return module.staticImports.some(
+    ({ moduleRequest, entries }) =>
+      isPackageSpecifier(moduleRequest.value) && entries.some(({ isType }) => isType),
+  );
+}
 
 export async function add(
   project: Project,
@@ -220,20 +240,29 @@ export async function add(
 
   const own = readManifest(project.root);
   const ofPackage = readManifest(project.packageDir);
+  const has = (name: string) =>
+    own.dependencies?.[name] ?? own.devDependencies?.[name] ?? own.peerDependencies?.[name];
   for (const file of result.written) {
     for (const { specifier } of imports.get(file) ?? []) {
       if (!isPackageSpecifier(specifier)) continue;
 
       const name = getPackageName(specifier);
-      const has =
-        own.dependencies?.[name] ?? own.devDependencies?.[name] ?? own.peerDependencies?.[name];
-      if (name === VUESHO_PACKAGE || name === project.packageName || has) continue;
+      if (name === VUESHO_PACKAGE || name === project.packageName || has(name)) continue;
 
       const range =
         ofPackage.dependencies?.[name] ??
         ofPackage.peerDependencies?.[name] ??
         ofPackage.devDependencies?.[name];
       if (range) result.missing[name] = range;
+    }
+
+    const code = files.get(file);
+    if (!file.endsWith(".vue") || code === undefined || has(TYPESCRIPT_6)) continue;
+    if (typesPropsFromPackage(file, code)) {
+      const vuesho = createRequire(import.meta.url).resolve(`${VUESHO_PACKAGE}/package.json`);
+      result.missing[TYPESCRIPT_6] = readManifest(path.dirname(vuesho)).peerDependencies![
+        TYPESCRIPT_6
+      ]!;
     }
   }
 

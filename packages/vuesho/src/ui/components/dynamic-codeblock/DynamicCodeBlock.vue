@@ -3,10 +3,7 @@ import { getHighlighter } from "vuesho/client";
 import * as Base from "../dynamic-codeblock.core";
 import type { DynamicCodeblockProps } from "./index";
 
-const props = withDefaults(defineProps<DynamicCodeblockProps>(), {
-  wrapInSuspense: true,
-  options: () => ({}),
-});
+const props = withDefaults(defineProps<DynamicCodeblockProps>(), { wrapInSuspense: true });
 const slots = defineSlots<InstanceType<typeof Base.DynamicCodeBlock>["$slots"]>();
 </script>
 

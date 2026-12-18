@@ -18,7 +18,11 @@ const page = (path: string, data: Record<string, unknown> = {}) => ({
 });
 
 const posts = [
-  page("old.md", { date: "2026-01-01", tags: ["News", "Release Notes"], authors: ["fuma"] }),
+  page("old.md", {
+    date: "2026-01-01",
+    tags: ["News", "news", "Release Notes"],
+    authors: ["fuma"],
+  }),
   page("new.md", { date: "2026-02-01", tags: ["news"], image: "/cover.png", description: "New" }),
   page("new.cn.md", { date: "2026-02-01", tags: ["新闻"] }),
 ];
@@ -129,18 +133,23 @@ test("the tags page lists the tags by their number of posts, and the page of a t
   );
 });
 
-test("the page of a tag is at one segment of the URL, so a tag like `C#` or `CI/CD` has a page", async () => {
-  const get = site({}, { blog: [page("tips.md", { date: "2026-03-01", tags: ["C#", "CI/CD"] })] });
+test("the page of a tag is at one segment of the URL, so a tag like `C#`, `CI/CD`, `100%` or `Why?` has a page", async () => {
+  const tips = page("tips.md", { date: "2026-03-01", tags: ["C#", "CI/CD", "100%", "Why?"] });
+  const get = site({}, { blog: [tips] });
   const { tags } = (await propsOf(get, "/en/blog/tags")) as { tags: { url: string }[] };
   const urls = tags.map((tag) => tag.url);
-  expect(urls).toEqual(["/en/blog/tags/c%23", "/en/blog/tags/ci-cd"]);
+  const expected = [
+    "/en/blog/tags/c%23",
+    "/en/blog/tags/ci-cd",
+    "/en/blog/tags/100%25",
+    "/en/blog/tags/why%3F",
+  ];
+  expect(urls).toEqual(expected);
   for (const url of urls) {
     const response = await get(url);
-    expect(response.status).toBe(200);
+    expect(response.status, url).toBe(200);
   }
-  expect((await get.build()).paths).toEqual(
-    expect.arrayContaining(["/en/blog/tags/c%23", "/en/blog/tags/ci-cd"]),
-  );
+  expect((await get.build()).paths).toEqual(expect.arrayContaining(expected));
 });
 
 test("a post renders with the layout `blog.post`, with the posts written around it, unless it names a layout", async () => {

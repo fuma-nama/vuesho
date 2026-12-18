@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "ⵜⵉⵎⴰⵜⴰⵔⵉⵏ ⴰⴽⴽ",
+  "Back to Home(blog)": "ⵓⵖⴰⵍⴰⵜ ⵖⵔ ⵜⴰⵙⵏⴰ ⵜⴰⵎⵣⵡⴰⵔⵓⵜ",
+  "Blog(blog)": "ⴰⴱⵍⵓⴳ",
+  "Copied(blog panel)": "ⵉⵜⵜⵓⵙⵏⵖⵍ",
+  "Newer post(blog post navigation)": "ⴰⵎⴰⴳⵔⴰⴷ ⴰⵎⴰⵢⵏⵓ",
+  "Older post(blog post navigation)": "ⴰⵎⴰⴳⵔⴰⴷ ⴰⵇⴱⵓⵔ",
+  "Share(blog panel)": "ⴱⴹⵓⵜ",
+  "Table of Contents(blog panel)": "ⵜⴰⴱⴷⴰⵔⵜ ⵏ ⵓⴳⴱⵓⵔ",
+  "Tag \"{tag}\"(blog tag page)": "ⵜⴰⵎⴰⵜⴰⵔⵜ «{tag}»",
+  "{count} matching blog posts.(blog tag page)": "ⴰⵎⴹⴰⵏ ⵏ ⵉⵎⴰⴳⵔⴰⴷⵏ: {count}",
+  "{count} tags in total.(blog tags page)": "ⴰⵎⴹⴰⵏ ⵏ ⵜⵎⴰⵜⴰⵔⵉⵏ: {count}"
+}

@@ -1,17 +1,15 @@
 <script setup lang="ts">
-import { computed, type PropType } from "vue";
+import { computed } from "vue";
 import type { JsonSchema } from "@vuesho/api-docs/json-schema";
 import { useFieldValue, type FieldKey } from "@vuesho/stf";
 import { cn } from "cn";
 import { useResolvedSchema } from "../schema";
 
 /** A parameter of a URL edited in place, like `{id}` of `/users/{id}`. */
-const props = defineProps({
-  fieldName: { type: Array as PropType<FieldKey>, required: true },
-  name: { type: String, required: true },
-  schema: { type: [Object, Boolean] as PropType<JsonSchema>, default: true },
-  description: { type: String, default: undefined },
-});
+const props = withDefaults(
+  defineProps<{ fieldName: FieldKey; name: string; schema?: JsonSchema; description?: string }>(),
+  { schema: true },
+);
 const className =
   "mx-px rounded-md bg-fd-primary/10 px-1.5 py-0.5 text-fd-primary outline-hidden transition-colors placeholder:text-fd-primary/50 hover:bg-fd-primary/15 focus-visible:bg-fd-primary/15 focus-visible:ring-2 focus-visible:ring-fd-primary/30";
 const selectClassName = cn(className, "cursor-pointer appearance-none");

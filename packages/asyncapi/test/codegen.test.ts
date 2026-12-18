@@ -26,6 +26,39 @@ test("the default generators write a sample of a supported protocol, and none of
   }
 });
 
+test.each([
+  [undefined, "amqps://broker.example.com:5671/city"],
+  ["city", "amqps://broker.example.com:5671/city"],
+  ["events/eu", "amqps://broker.example.com:5671/events%2Feu"],
+  ["/", "amqps://broker.example.com:5671/%2F"],
+])("AMQP samples connect to one virtual host when the binding gives %s", (vhost, url) => {
+  const amqp: CodeUsageData = {
+    protocol: "amqps",
+    server: "amqps://broker.example.com:5671/city",
+    address: "measurements",
+    received: true,
+    bindings: { channel: { is: "queue", queue: { name: "measurements", vhost } } },
+  };
+
+  expect(registry.get("js")!.generate(amqp, {})).toContain(`connect("${url}")`);
+  expect(registry.get("python")!.generate(amqp, {})).toContain(`pika.URLParameters("${url}")`);
+});
+
+test.each([
+  ["[2001:db8::1]:1884", 'client.connect("2001:db8::1", 1884)'],
+  ["[::1]", 'client.connect("::1", 1883)'],
+])("Python MQTT samples connect to the IPv6 host %s", (host, connect) => {
+  const mqtt: CodeUsageData = {
+    protocol: "mqtt",
+    server: `mqtt://${host}`,
+    address: "lights",
+    received: true,
+    bindings: {},
+  };
+
+  expect(registry.get("python")!.generate(mqtt, {})).toContain(connect);
+});
+
 test("x-codeSamples of operations", () => {
   const generators = createOperationRegistry(registry, {
     action: "receive",

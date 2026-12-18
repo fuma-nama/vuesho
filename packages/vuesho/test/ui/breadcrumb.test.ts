@@ -17,7 +17,7 @@ const tree: Root = {
 };
 
 const treeWithRoot: Root = {
-  name: "Docs",
+  name: "Site",
   children: [
     {
       type: "folder",
@@ -38,7 +38,7 @@ const treeWithRoot: Root = {
   ],
 };
 
-test("the breadcrumb of a page lists the folders above it, by their index pages", () => {
+test("the breadcrumb of a page lists the folders above it, by their index pages, from the root folder", () => {
   expect(getBreadcrumbItems("/docs/folder", tree, { includePage: true })).toStrictEqual([
     { name: "World", url: "/docs/folder" },
   ]);

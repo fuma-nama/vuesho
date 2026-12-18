@@ -320,6 +320,7 @@ export const cases = {
     slots: {
       "nav-title": part("Title of the theme"),
       "color-mode-switch": part("Switch of the theme"),
+      "language-select": frame("Languages of the theme"),
       "sidebar-trigger": part("Trigger of the theme"),
       footer: part("Footer of the theme"),
       toc,

@@ -2,6 +2,7 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, onTestFinished, test } from "vitest";
+import { writeProject } from "@vuesho/testing/project";
 import { createGenerator } from "../src";
 import { getFilesRead } from "../src/generator";
 
@@ -102,6 +103,13 @@ test("runtime props, and a named export of the Options API", () => {
   });
 });
 
+test("the defaults of a destructure of `defineProps()`", () => {
+  expect(table("Destructured.vue")[0]!.entries.map(({ name, tags }) => [name, tags])).toEqual([
+    ["size", [{ name: "default", text: '"md"' }]],
+    ["count", [{ name: "default", text: "1" }]],
+  ]);
+});
+
 test("`allowInternal`, `transform` and `typeSimplifier` apply to a component", () => {
   const [doc] = table("Button.vue", undefined, {
     allowInternal: true,
@@ -117,19 +125,31 @@ test("`allowInternal`, `transform` and `typeSimplifier` apply to a component", (
   });
 });
 
-test("the inline links of the JSDoc of a prop are Markdown, as in a TypeScript file", () => {
+test("the links of the JSDoc of a prop are as in a TypeScript file", () => {
   expect(table("Linked.vue")[0]!.entries[0]).toMatchObject({
-    description: "Like `Other`, see [the docs](https://vuesho.dev).",
+    description: "Like Other, see the docs (https://vuesho.dev).",
     tags: [{ name: "see", text: "the other" }],
   });
 });
 
 describe("problems", () => {
-  test("`type` with a `.vue` file, and an export that isn't there", () => {
+  test("`type` with a `.vue` file, and an export that isn't there or is no component", () => {
     expect(() =>
       generator.generateTypeTable({ path: path.join(vue, "Button.vue"), type: "{ a: 1 }" }),
     ).toThrow("`type` isn't read there");
     expect(() => table("Button.vue", "Nope")).toThrow("Nope");
+    expect(() => table("Button.vue", "ButtonProps")).toThrow("`ButtonProps` of");
+  });
+
+  test("a config without a content mapper of `.vue` fails, naming the fix", () => {
+    const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "vuesho-vue-")));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    writeFileSync(path.join(dir, "tsconfig.json"), JSON.stringify({ include: ["*"] }));
+    expect(() =>
+      createGenerator({ tsconfigPath: path.join(dir, "tsconfig.json") }).generateTypeTable({
+        path: path.join(vue, "Button.vue"),
+      }),
+    ).toThrow("list the content mapper of its files in `contentMappers` of the config");
   });
 });
 
@@ -151,40 +171,29 @@ test("a component that imports a module TypeScript can't find fails, rather than
   );
 });
 
-test("the program holds the component and the declaration files of the config, like `env.d.ts`", () => {
-  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "vuesho-vue-")));
-  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-  const modules = path.join(import.meta.dirname, "../node_modules/*");
-  const compilerOptions = {
-    module: "ESNext",
-    moduleResolution: "bundler",
-    strict: true,
-    types: [],
-    paths: { "*": [modules] },
-  };
-  writeFileSync(
-    path.join(dir, "tsconfig.json"),
-    JSON.stringify({ compilerOptions, include: ["*"] }),
-  );
-  writeFileSync(
-    path.join(dir, "env.d.ts"),
-    'declare module "*.svg" {\n  const src: string;\n  export default src;\n}\n',
-  );
-  writeFileSync(path.join(dir, "other.ts"), "export const other = 1;\n");
-  writeFileSync(
-    path.join(dir, "Logo.vue"),
-    [
-      '<script setup lang="ts">',
-      'import icon from "./logo.svg";',
-      "defineProps<{ size: number }>();",
-      "</script>",
-      '<template><img :src="icon" :width="size" /></template>',
-    ].join("\n"),
+test("the program holds the component and the declaration files of the config, like `env.d.ts`", async () => {
+  const dir = await writeProject(
+    {
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: { module: "ESNext", moduleResolution: "bundler", strict: true, types: [] },
+        contentMappers: [{ package: "@vue/content-mapper" }],
+        include: ["*"],
+      }),
+      "env.d.ts": 'declare module "*.svg" {\n  const src: string;\n  export default src;\n}\n',
+      "other.ts": "export const other = 1;\n",
+      "Logo.vue": [
+        '<script setup lang="ts">',
+        'import icon from "./logo.svg";',
+        "defineProps<{ size: number }>();",
+        "</script>",
+        '<template><img :src="icon" :width="size" /></template>',
+      ].join("\n"),
+    },
+    undefined,
+    ["@vue/content-mapper", "typescript"],
   );
   const docs = createGenerator({ tsconfigPath: path.join(dir, "tsconfig.json") }).generateTypeTable(
-    {
-      path: path.join(dir, "Logo.vue"),
-    },
+    { path: path.join(dir, "Logo.vue") },
   );
   expect(docs[0]!.entries.map((entry) => entry.name)).toEqual(["size"]);
   expect(getFilesRead(docs)).not.toContain(path.join(dir, "other.ts"));

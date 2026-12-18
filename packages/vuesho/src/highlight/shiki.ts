@@ -3,10 +3,7 @@
  *
  * @module
  */
-import {
-  createShikiFactory,
-  createShikiHighlighter as create,
-} from "fumadocs-core/highlight/shiki";
+import { createShikiHighlighter as create } from "fumadocs-core/highlight/shiki";
 import type {
   BundledLanguage,
   BundledTheme,
@@ -37,18 +34,10 @@ export function createShikiHighlighter(
   shiki: HighlighterCore | (() => HighlighterCore | PromiseLike<HighlighterCore>),
   options: Options = {},
 ): ShikiHighlighter {
-  // Fumadocs calls the function for each language it loads.
-  const factory =
-    typeof shiki === "function" ? createShikiFactory({ init: async () => shiki() }) : undefined;
-
   const themes =
     "theme" in options || "themes" in options
       ? {}
       : { themes: { light: "github-light", dark: "github-dark" } };
 
-  return create(factory ? () => factory.getOrInit() : (shiki as HighlighterCore), {
-    defaultColor: false,
-    ...themes,
-    ...options,
-  } as never);
+  return create(shiki as never, { defaultColor: false, ...themes, ...options } as never);
 }

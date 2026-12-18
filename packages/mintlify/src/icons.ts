@@ -1,9 +1,17 @@
-import { icons } from "@lucide/vue";
-import { h, type VNode } from "vue";
+import * as lucide from "@lucide/vue";
+import { h, type Component, type VNode } from "vue";
 import type { MintlifyIcon } from "./docs-json";
 
 const toPascalCase = (name: string) =>
   name.replace(/(^|-)([a-z0-9])/g, (_, __, char: string) => char.toUpperCase());
+
+const lucideIcons = new Set<unknown>(Object.values(lucide.icons));
+
+/** An icon of Lucide by its name or one of its aliases, which Lucide exports as the icon itself. */
+function findLucideIcon(name: string): Component | undefined {
+  const own = (lucide as Record<string, unknown>)[toPascalCase(name)];
+  return lucideIcons.has(own) ? (own as Component) : undefined;
+}
 
 export function renderMintlifyIcon(
   icon: MintlifyIcon | undefined,
@@ -17,10 +25,7 @@ export function renderMintlifyIcon(
     .toLowerCase()
     .replace(/^fa-/, "")
     .replace(/[\s_]+/g, "-");
-  const alias = ICON_ALIASES[normalized] ?? "";
-  const Icon =
-    icons[toPascalCase(normalized) as keyof typeof icons] ??
-    icons[toPascalCase(alias) as keyof typeof icons];
+  const Icon = findLucideIcon(normalized) ?? findLucideIcon(ICON_ALIASES[normalized] ?? "");
   if (Icon) return h(Icon);
 
   if (!warned.has(normalized)) {

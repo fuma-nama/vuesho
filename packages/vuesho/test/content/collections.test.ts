@@ -833,7 +833,6 @@ it("without a schema, the fields of `pageSchema` of Fumadocs, `draft`, `layout`,
   await expect(site.data("content/install.md")).rejects.toThrow(
     [
       "[Vuesho] content/install.md doesn't match the schema of its collection:",
-      "  - title: expected a string, received undefined",
       "  - description: expected a string, received number",
       "  - date: expected a date, like 2026-01-31, received string",
       '  - colorMode: expected "light", "dark" or "system", received string',
@@ -1404,7 +1403,9 @@ const authors = defineCollections({ type: "meta", dir: "authors", schema: z.obje
     properties: { title: { type: "string" }, tags: { type: "array", items: { type: "string" } } },
     required: ["title", "tags"],
   });
-  expect(await read("content.docs.json")).toMatchObject({ required: ["title"] });
+  const docs = await read("content.docs.json");
+  expect(docs.properties.title).toEqual({ type: "string" });
+  expect(docs.required).toBeUndefined();
   expect(Object.keys((await read("content.meta.json")).properties)).toContain("pages");
 });
 
@@ -1435,18 +1436,18 @@ export default createSite({ docs: docs.toSource(), blog: blog.toSource({ baseDir
   });
 
   await (await buildOf(root)).collections();
-  const written = JSON.parse(
-    await readFile(path.join(root, "node_modules/.vuesho/page-components.json"), "utf8"),
+  const written = await readFile(
+    path.join(root, "node_modules/.vuesho/page-components.d.ts"),
+    "utf8",
   );
   const real = realpathSync(root);
-  const file = (name: string) => ({ from: path.join(real, name), export: "default" });
-  expect(written).toMatchObject({
-    Callout: { from: path.join(real, "src/acme.ts"), export: "Callout" },
-    Badge: { from: path.join(real, "src/later.ts"), export: "Badge" },
-    Note: file("src/components/blog/Note.vue"),
-    blockquote: file("src/components/blog/blockquote.vue"),
-    Cards: { from: "vuesho/components", export: "Cards" },
-  });
+  const type = (name: string, file: string, own: string) =>
+    `${name}: typeof import(${JSON.stringify(path.join(real, file))})[${JSON.stringify(own)}];`;
+  expect(written).toContain(type("Callout", "src/acme.js", "Callout"));
+  expect(written).toContain(type("Badge", "src/later.js", "Badge"));
+  expect(written).toContain(type("Note", "src/components/blog/Note.vue", "default"));
+  expect(written).toContain('Cards: typeof import("vuesho/components")["Cards"];');
+  expect(written).not.toContain("blockquote");
   expect(written).not.toHaveProperty("Inner");
 });
 

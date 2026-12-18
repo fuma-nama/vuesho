@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "جميع الوسوم",
+  "Back to Home(blog)": "العودة إلى الرئيسية",
+  "Blog(blog)": "المدونة",
+  "Copied(blog panel)": "تم النسخ",
+  "Newer post(blog post navigation)": "المقالة الأحدث",
+  "Older post(blog post navigation)": "المقالة الأقدم",
+  "Share(blog panel)": "مشاركة",
+  "Table of Contents(blog panel)": "جدول المحتويات",
+  "Tag \"{tag}\"(blog tag page)": "الوسم \"{tag}\"",
+  "{count} matching blog posts.(blog tag page)": "عدد المقالات المطابقة: {count}",
+  "{count} tags in total.(blog tags page)": "إجمالي عدد الوسوم: {count}"
+}

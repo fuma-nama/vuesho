@@ -5,11 +5,11 @@ defineOptions({ inheritAttrs: false });
 
 <template>
   <div class="flex flex-col gap-x-6 gap-y-4 @4xl:flex-row @4xl:items-start">
-    <div class="min-w-0 flex-1">
+    <div class="min-w-0 flex-1 prose-no-margin">
       <slot name="header" />
+      <div class="my-6 empty:hidden"><slot name="description" /></div>
       <slot name="deprecated" />
       <slot name="playground" />
-      <div class="my-6 empty:hidden"><slot name="description" /></div>
       <slot name="arguments" />
       <slot name="returns" />
     </div>

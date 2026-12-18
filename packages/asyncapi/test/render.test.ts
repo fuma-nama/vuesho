@@ -6,7 +6,9 @@ import { TranslationProvider } from "vuesho/ui/translate";
 import { serve } from "@vuesho/testing/serve";
 import { asyncapiPlugin, createAsyncAPI } from "../src";
 import { createAsyncAPIPage } from "../src/ui";
+import { toStaticData } from "../src/pages/to-static-data";
 import { DirectionIcon } from "../src/ui/components/direction";
+import { billing } from "./fixtures/billing";
 import { chat } from "./fixtures/chat";
 import { renderPage } from "./render";
 
@@ -34,6 +36,14 @@ describe("the page", async () => {
     expect(html).toContain("ws://localhost:8080");
   });
 
+  test("the description follows the title, before the connection", () => {
+    const column = html.indexOf('<div class="min-w-0 flex-1 prose-no-margin">');
+    const description = html.indexOf("Receives <strong>what is said</strong>.");
+    expect(column).toBeGreaterThan(-1);
+    expect(description).toBeGreaterThan(column);
+    expect(description).toBeLessThan(html.indexOf('title="Chat sends these messages to you"'));
+  });
+
   test("the descriptions render from Markdown, and their HTML and expressions stay text", () => {
     expect(html).toContain("Receives <strong>what is said</strong>.");
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt; by {{ owner }}.");
@@ -51,6 +61,27 @@ describe("the page", async () => {
     expect(html).toContain("Someone said something.");
     expect(html).toContain("Code Sample");
     expect(html.replace(/<[^>]*>/g, "")).toContain("const socket = new WebSocket(");
+  });
+});
+
+test("the search records of messages link to their headings, those of the reply too", async () => {
+  const props = {
+    document: "billing",
+    showTitle: true,
+    operations: [{ id: "find", action: "receive" as const }],
+  };
+  const html = await renderPage(Page, props, billing);
+  const { structuredData } = toStaticData(props, billing);
+
+  expect(structuredData.headings.length).toBe(3);
+  for (const { id } of structuredData.headings) expect(html).toContain(`id="${id}"`);
+  expect(structuredData.headings).toContainEqual({
+    id: "find-invoice.reply.invoicefound",
+    content: "Invoice found",
+  });
+  expect(structuredData.contents).toContainEqual({
+    heading: "find-invoice.reply.invoicefound",
+    content: "A reply with the invoice.",
   });
 });
 

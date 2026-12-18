@@ -136,7 +136,12 @@ test("the packages built on Vuesho that the site's packages built on it depend o
   const config = await resolved(root);
   const named = [config.ssr.noExternal].flat().filter((entry) => typeof entry === "string");
   expect(named).toEqual(["vuesho", "acme-md", "acme-content", "reka-ui"]);
-  expect(config.optimizeDeps.exclude).toEqual(["vuesho", "acme-md", "acme-content"]);
+  expect(config.optimizeDeps.exclude).toEqual([
+    "vuesho",
+    "acme-md",
+    "acme-content",
+    "@pierre/highlights",
+  ]);
 });
 
 test("the options of the site's Vue plugin join those Vuesho sets", () => {

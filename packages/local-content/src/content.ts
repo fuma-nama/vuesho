@@ -78,8 +78,9 @@ export interface LocalContent {
   /** Creates a dynamic content source of the files of the folder, which `localContentPlugin()` serves. */
   source: (options?: LocalSourceOptions) => Source;
   /**
-   * Gives the URL of a relative image or file in a page of the folder, from `files.url` or the route of the files, or
-   * `undefined` for a file the route doesn't serve.
+   * Gives the site path of a relative image or file in a page of the folder, from `files.url` or the route of the files,
+   * or `undefined` for a file the route doesn't serve. A site path is decoded but for `%`, `?` and `#`, and
+   * `addBasePath()` encodes it.
    */
   src: (url: string, file: string) => string | undefined;
 }
@@ -352,7 +353,7 @@ export function createLocalContent<T>(
 
       file = getPathInFolder(root, path.resolve(path.dirname(from), file));
       if (file === undefined || !isServed(file)) return;
-      return files!.url?.(file) ?? `${route}/${file.split("/").map(encodeURIComponent).join("/")}`;
+      return files!.url?.(file) ?? `${route}/${file.replace(/[%?#]/g, encodeURIComponent)}`;
     },
   };
 

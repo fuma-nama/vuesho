@@ -12,7 +12,7 @@ interface SearchOptions extends SearchProviderProps {
   enabled?: boolean;
 }
 
-interface ThemeOptions {
+export interface ThemeOptions {
   /**
    * Enables the hot key of the color mode.
    *

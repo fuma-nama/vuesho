@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef } from "vue";
 import * as Base from "../../../../../components/toc";
+import { useTranslations } from "../../../../../translate";
 import { Collapsible } from "../../../../../components/ui/collapsible";
 import { cn } from "cn";
 import { useNotebookLayout } from "../../../client";
@@ -12,6 +13,7 @@ import PageTOCPopoverTrigger from "./PageTOCPopoverTrigger.vue";
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<TOCPopoverProps>(), { style: "normal" });
+const t = useTranslations({ note: "table of contents" });
 const items = Base.useTOCItems();
 const headerRef = useTemplateRef<HTMLElement>("header");
 const open = shallowRef(false);
@@ -60,6 +62,8 @@ const headerClass = computed(() =>
   <Collapsible
     :open="open"
     data-toc-popover=""
+    role="navigation"
+    :aria-label="t('On this page')"
     v-bind="{ ...container, class: className }"
     @update:open="setOpen"
   >

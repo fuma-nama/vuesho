@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Etiketa guztiak",
+  "Back to Home(blog)": "Itzuli hasierara",
+  "Blog(blog)": "Bloga",
+  "Copied(blog panel)": "Kopiatuta",
+  "Newer post(blog post navigation)": "Argitalpen berriagoa",
+  "Older post(blog post navigation)": "Argitalpen zaharragoa",
+  "Share(blog panel)": "Partekatu",
+  "Table of Contents(blog panel)": "Aurkibidea",
+  "Tag \"{tag}\"(blog tag page)": "\"{tag}\" etiketa",
+  "{count} matching blog posts.(blog tag page)": "Bat datozen blogeko argitalpenak: {count}",
+  "{count} tags in total.(blog tags page)": "Etiketak guztira: {count}"
+}

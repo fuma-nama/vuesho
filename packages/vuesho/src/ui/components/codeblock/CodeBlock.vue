@@ -74,7 +74,7 @@ function viewportStyle() {
 
 const titleActionsClass = "-me-2";
 const actionsClass =
-  "absolute top-2 right-2 z-2 backdrop-blur-lg rounded-lg text-fd-muted-foreground";
+  "absolute top-3 right-2 z-2 backdrop-blur-lg rounded-lg text-fd-muted-foreground";
 const defaultActionsClass = (className: string) => cn("empty:hidden", className);
 
 // Rendered with `h()` so that the copy button receives the ref itself, which a template would unwrap.

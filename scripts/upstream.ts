@@ -213,7 +213,7 @@ for (const [name, upstream] of Object.entries(record)) {
 }
 
 if (command === "code") {
-  const { default: ts } = await import("typescript");
+  const { default: ts } = await import("@typescript/typescript6");
   const { format } = await import("oxfmt");
   const printer = ts.createPrinter({ removeComments: true });
   async function readCode(fileName: string, text: string): Promise<string> {

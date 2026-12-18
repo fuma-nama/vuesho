@@ -1,6 +1,6 @@
 import { escapeUTF8 } from "entities/escape";
 import { PAGE_CHUNKS, parsePageChunkFile } from "../assets/client-build";
-import { findLanguageRedirect, matchPreferredLanguage } from "../i18n/i18n";
+import { findLanguageRedirect, negotiateLanguage } from "../i18n/i18n";
 import { normalizeUrlPath, listServedPaths, toSitePath, toSiteUrl } from "../routes/paths";
 import { toNotFoundPath } from "../routes/routes";
 import { createStart, type Context } from "../site/context";
@@ -84,7 +84,7 @@ function redirectPage(
   const href = escapeUTF8(location);
   const negotiate = choices && {
     tag: "script",
-    content: `location.replace((${matchPreferredLanguage.toString()})(navigator.languages||[navigator.language],${toHtmlJson(choices)},${toHtmlJson(location)})+location.search+location.hash)`,
+    content: `location.replace((${negotiateLanguage.toString()})((navigator.languages||[navigator.language]).join(","),${toHtmlJson(choices)},${toHtmlJson(location)})+location.search+location.hash)`,
   };
 
   return renderHtmlDocument(
@@ -469,7 +469,7 @@ export async function buildSite(
     }
 
     const negotiated: Negotiation[] = [];
-    const emitted = new Set<string>();
+    const emitted = new Map<string, string>();
 
     if (plugins.some((plugin) => plugin.build)) {
       let links: BuildOutput["links"] | undefined;
@@ -535,34 +535,18 @@ export async function buildSite(
               );
             }
 
-            const taken = at.find((each) => {
-              const other = servedFiles.get(each);
-              return other !== undefined && !emitted.has(`/${other}`);
-            });
+            const taken = at.find((each) => servedFiles.has(each));
             if (taken !== undefined) {
               const other = servedFiles.get(taken)!;
+              const by = emitted.get(`/${other}`);
+              const owner = by === undefined ? "the output has" : `the plugin "${by}" emitted`;
               throw new VueshoError(
-                `The plugin "${plugin.name}" emits "${path}", which the output has already${other === path.slice(1) ? "" : `: "${other}" is served at "${taken}"`}. Emit it at another path.`,
+                `The plugin "${plugin.name}" emits "${path}", which ${owner} already${other === path.slice(1) ? "" : `: "${other}" is served at "${taken}"`}. Emit it at another path.`,
               );
             }
 
-            for (const each of at) {
-              const other = servedFiles.get(each);
-              if (other === undefined) continue;
-
-              emitted.delete(`/${other}`);
-              for (const list of [buildFiles, own]) {
-                const i = list.findIndex((file) => file.file === other);
-                if (i !== -1) list.splice(i, 1);
-              }
-              for (const served of listServedPaths(other)) {
-                if (servedFiles.get(served) === other) servedFiles.delete(served);
-              }
-              if (other !== path.slice(1)) emits.push(output.remove(other));
-            }
-
             for (const each of at) servedFiles.set(each, path.slice(1));
-            emitted.add(path);
+            emitted.set(path, plugin.name);
             own.push(createBuildFile(path.slice(1)));
 
             const writing = output.write(path.slice(1), content);
@@ -578,7 +562,7 @@ export async function buildSite(
     }
 
     const files = new Set(written.values());
-    for (const path of emitted) {
+    for (const path of emitted.keys()) {
       for (const at of listServedPaths(path.slice(1))) files.add(at);
     }
 
@@ -592,7 +576,7 @@ export async function buildSite(
 
     const outputPaths = new Set<string>();
     for (const { path } of generated) outputPaths.add(path);
-    for (const path of emitted) outputPaths.add(path);
+    for (const path of emitted.keys()) outputPaths.add(path);
 
     const serverFiles = await Promise.all(
       runtime.plugins.map(async (plugin) => (await plugin.serverFiles?.call(ctx)) ?? []),

@@ -340,6 +340,34 @@ describe("<GraphQLPage />", () => {
     expect(html).not.toContain("text-red-400");
   });
 
+  test("the description of an operation follows its title, before the playground", async () => {
+    const html = await renderPage(
+      GraphQLPage,
+      {
+        schema: "store",
+        items: [{ type: "operation", kind: "query", name: "orders" }],
+        showDescription: true,
+      },
+      { ...data, playground: { url: "https://api.example.com/graphql" } },
+    );
+    const column = html.indexOf('<div class="min-w-0 flex-1 prose-no-margin">');
+    const description = html.indexOf("List all orders.");
+
+    expect(column).toBeGreaterThan(-1);
+    expect(description).toBeGreaterThan(column);
+    expect(description).toBeLessThan(html.indexOf("Try in Playground"));
+  });
+
+  test("the description of a type follows its title, before its definition", async () => {
+    const html = await render([{ type: "type", kind: "object", name: "Customer" }]);
+    const column = html.indexOf('<div class="min-w-0 flex-1 prose-no-margin">');
+    const description = html.indexOf("A registered customer.");
+
+    expect(column).toBeGreaterThan(-1);
+    expect(description).toBeGreaterThan(column);
+    expect(description).toBeLessThan(html.indexOf('<pre data-lang="graphql"><code>type Customer'));
+  });
+
   test("the page of an operation with the playground of its schema", async () => {
     const Page = createGraphQLPage({ components: { CodeBlock } });
     const items: GraphQLPageItem[] = [{ type: "operation", kind: "query", name: "orders" }];

@@ -13,11 +13,12 @@ import type { Slug } from "../heading-ids";
 import {
   COMPONENTS_DIR,
   generateComponentImports,
+  generatePageComponentTypes,
   PAGE_COMPONENTS_FILE,
   type ComponentMap,
   type ComponentSource,
 } from "../page-components";
-import { loadTemplateCompiler } from "./component";
+import { loadTemplateCompiler } from "../render";
 import { ifExists } from "../../site/file-path";
 
 function toRootPath(root: string, file: string) {
@@ -102,7 +103,7 @@ export function createPageComponents(project: () => Project) {
     const file = path.join(project().root, PAGE_COMPONENTS_FILE);
     try {
       await mkdir(path.dirname(file), { recursive: true });
-      await writeFile(file, `${JSON.stringify(Object.fromEntries(await resolveAll()), null, 2)}\n`);
+      await writeFile(file, generatePageComponentTypes(await resolveAll()));
     } catch (error) {
       warn(
         `The components of the pages for the type check fail to write to "${PAGE_COMPONENTS_FILE}": ${getErrorDetail(error)}`,

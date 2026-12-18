@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { expect, inject, test } from "vitest";
+import { nextTick } from "vue";
 import { hydrate as hydrateApp, setupHydration } from "@vuesho/testing/hydrate";
 import type { ServerRender } from "@vuesho/testing/render";
 import { siteOf, type CaseName } from "./layouts";
@@ -8,6 +9,20 @@ setupHydration();
 const rendered = inject("rendered") as Record<CaseName, ServerRender>;
 
 const hydrate = (name: CaseName) => hydrateApp(name, siteOf(name), "h1");
+
+/** The tables of contents of the page, which are navigation landmarks named "On this page". */
+function expectTocLandmarks(root: ParentNode) {
+  const tocs = [...root.querySelectorAll("#nd-toc, [data-toc-popover]")];
+  expect(tocs.length).toBeGreaterThan(0);
+  for (const toc of tocs) {
+    expect(toc.getAttribute("role")).toBe("navigation");
+    const labelledBy = toc.getAttribute("aria-labelledby");
+    const name = labelledBy
+      ? root.querySelector(`#${labelledBy}`)?.textContent
+      : toc.getAttribute("aria-label");
+    expect(name?.trim()).toBe("On this page");
+  }
+}
 
 test("the flux layout renders the page on the server and hydrates without a warning", async () => {
   const { html, warnings, error, modules } = rendered.flux;
@@ -33,7 +48,9 @@ test("the flux layout renders the page on the server and hydrates without a warn
     modules.some((id) => /vuesho\/src\/ui\/layouts\/(docs|notebook|glass|spacious)\//.test(id)),
   ).toBe(false);
 
-  await hydrate("flux");
+  const { container } = await hydrate("flux");
+  await nextTick();
+  expectTocLandmarks(container);
 });
 
 test("a part of the flux layout, rendered with a render function, is replaced too, and so is its navigation panel", async () => {

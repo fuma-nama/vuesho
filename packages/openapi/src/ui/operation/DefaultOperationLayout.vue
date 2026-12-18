@@ -5,10 +5,10 @@ defineOptions({ inheritAttrs: false });
 
 <template>
   <div class="flex flex-col gap-x-6 gap-y-4 @4xl:flex-row @4xl:items-start">
-    <div class="min-w-0 flex-1">
+    <div class="min-w-0 flex-1 prose-no-margin">
       <slot name="header" />
-      <slot name="api-playground" />
       <slot name="description" />
+      <slot name="api-playground" />
       <slot name="auth-schemes" />
       <slot name="parameters" />
       <slot name="body" />

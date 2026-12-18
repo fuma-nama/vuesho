@@ -15,7 +15,5 @@
     "noEmit": true
   },
   "include": ["${configDir}/src", "${configDir}/test", "${configDir}/*.ts"],
-  // The CLI copies the UI into a site, whose type check reports an unknown prop, so the templates pass that check here.
-  // No interface of Vue's elements types the attributes `data-*`.
-  "vueCompilerOptions": { "checkUnknownProps": true, "dataAttributes": ["data-*"] }
+  "contentMappers": [{ "package": "@vue/content-mapper" }]
 }

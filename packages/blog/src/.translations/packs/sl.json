@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Vse oznake",
+  "Back to Home(blog)": "Nazaj na domačo stran",
+  "Blog(blog)": "Blog",
+  "Copied(blog panel)": "Kopirano",
+  "Newer post(blog post navigation)": "Novejša objava",
+  "Older post(blog post navigation)": "Starejša objava",
+  "Share(blog panel)": "Delite",
+  "Table of Contents(blog panel)": "Kazalo vsebine",
+  "Tag \"{tag}\"(blog tag page)": "Oznaka »{tag}«",
+  "{count} matching blog posts.(blog tag page)": "Število ujemajočih se objav: {count}",
+  "{count} tags in total.(blog tags page)": "Skupno število oznak: {count}"
+}

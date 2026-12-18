@@ -371,7 +371,7 @@ function loadZoomImg() {
     const img = new Image();
     img.sizes = zoomImg.sizes ?? "";
     img.srcset = zoomImg.srcset ?? "";
-    img.crossOrigin = zoomImg.crossorigin ?? null;
+    img.crossOrigin = zoomImg.crossorigin === "" ? "anonymous" : (zoomImg.crossorigin ?? null);
     img.src = zoomImgSrc;
     const setLoaded = () => {
       setState({ isZoomImgLoaded: true });

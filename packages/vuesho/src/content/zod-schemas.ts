@@ -26,7 +26,7 @@ export const metaSchema = z.object({
 /** The fields of a page's frontmatter that Vuesho reads, as a Zod object to extend. */
 export const pageSchema = z.object({
   staticParams,
-  title: z.string(),
+  title: z.string().optional(),
   description: z.string().optional(),
   icon: icon.optional(),
   full: z.boolean().optional(),

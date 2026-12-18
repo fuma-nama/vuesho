@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Бүх шошго",
+  "Back to Home(blog)": "Нүүр хуудас руу буцах",
+  "Blog(blog)": "Блог",
+  "Copied(blog panel)": "Хуулсан",
+  "Newer post(blog post navigation)": "Шинэ нийтлэл",
+  "Older post(blog post navigation)": "Хуучин нийтлэл",
+  "Share(blog panel)": "Хуваалцах",
+  "Table of Contents(blog panel)": "Агуулгын жагсаалт",
+  "Tag \"{tag}\"(blog tag page)": "«{tag}» шошго",
+  "{count} matching blog posts.(blog tag page)": "Тохирох нийтлэл: {count}",
+  "{count} tags in total.(blog tags page)": "Нийт шошго: {count}"
+}

@@ -54,8 +54,8 @@ declare module "virtual:vuesho/components" {
   export default components;
 }
 
-declare module "virtual:vuesho/code-themes" {
-  import type { Theme } from "@pierre/highlights";
-  const themes: Record<string, Theme> | undefined;
-  export default themes;
+declare module "virtual:vuesho/highlight-options" {
+  import type { AppHighlightOptions } from "../highlight/highlighter";
+  const options: AppHighlightOptions;
+  export default options;
 }

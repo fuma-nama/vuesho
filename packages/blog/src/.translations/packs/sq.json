@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Të gjitha etiketat",
+  "Back to Home(blog)": "Kthehuni në faqen kryesore",
+  "Blog(blog)": "Blogu",
+  "Copied(blog panel)": "U kopjua",
+  "Newer post(blog post navigation)": "Postim më i ri",
+  "Older post(blog post navigation)": "Postim më i vjetër",
+  "Share(blog panel)": "Ndani",
+  "Table of Contents(blog panel)": "Pasqyra e përmbajtjes",
+  "Tag \"{tag}\"(blog tag page)": "Etiketa \"{tag}\"",
+  "{count} matching blog posts.(blog tag page)": "Postime që përputhen: {count}",
+  "{count} tags in total.(blog tags page)": "Etiketa gjithsej: {count}"
+}

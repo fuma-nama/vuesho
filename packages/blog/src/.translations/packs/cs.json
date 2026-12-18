@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "Všechny štítky",
+  "Back to Home(blog)": "Zpět na úvodní stránku",
+  "Blog(blog)": "Blog",
+  "Copied(blog panel)": "Zkopírováno",
+  "Newer post(blog post navigation)": "Novější příspěvek",
+  "Older post(blog post navigation)": "Starší příspěvek",
+  "Share(blog panel)": "Sdílet",
+  "Table of Contents(blog panel)": "Obsah",
+  "Tag \"{tag}\"(blog tag page)": "Štítek „{tag}“",
+  "{count} matching blog posts.(blog tag page)": "Počet odpovídajících příspěvků: {count}",
+  "{count} tags in total.(blog tags page)": "Celkový počet štítků: {count}"
+}

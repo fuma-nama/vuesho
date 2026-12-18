@@ -1,4 +1,4 @@
-import type { Theme } from "@pierre/highlights";
+import type { Language, Theme } from "@pierre/highlights/core";
 import type { ShikiTransformer } from "@shikijs/types";
 import { createHighlights as create } from "fumadocs-core/highlight/highlights";
 import type { Element, ElementContent, Literal, Properties, Root } from "hast";
@@ -19,7 +19,7 @@ export interface HighlightCodeOptions {
   /** @defaultValue "classic" */
   structure?: "classic" | "inline";
   /** Attributes of `<pre>`, except the keys starting with `_`, which are data for the transformers. */
-  meta?: Record<string, unknown> & { _position?: number };
+  meta?: Record<string, unknown>;
 }
 
 declare module "@shikijs/types" {
@@ -46,32 +46,43 @@ interface Raw extends Literal {
 }
 
 export interface HighlightsOptions {
-  /** Code themes from `@pierre/highlights/themes`. @defaultValue GitHub Light and GitHub Dark */
+  /**
+   * Code themes from `@pierre/highlights/themes` by key, like `{ light, dark }`, which the UI shows with CSS variables
+   * like `--shiki-light`.
+   *
+   * @defaultValue GitHub Light and GitHub Dark
+   */
   themes?: Record<string, Theme>;
+  /** Languages that Highlights doesn't have, as the `Language` objects of `@pierre/highlights`. */
+  langs?: Language[];
   /** Shiki transformers. An element one adds with a capitalized name is that component of the pages. */
   transformers?: ShikiTransformer[];
 }
 
-/** The highlighter of code blocks, `@pierre/highlights`, which works on the server and in the browser. */
-export function createHighlights(options: HighlightsOptions = {}): Highlighter {
-  return create({ themes: options.themes, shikiTransformers: options.transformers });
-}
+/**
+ * The highlighter of code blocks, `@pierre/highlights`, which works on the server and in the browser. It loads the
+ * languages in use, so call `loadLanguage()` before `codeToHast()`.
+ */
+export const createHighlights = (options: HighlightsOptions = {}): Required<Highlighter> =>
+  create(options);
+
+/** The options of the built-in highlighter that the app reads too, without `transformers`, which hold functions. */
+export type AppHighlightOptions = Omit<HighlightsOptions, "transformers">;
 
 /** How code blocks are highlighted: the built-in highlighter, or `highlighter`, which creates another one. */
 export type HighlightOptions =
   | (HighlightsOptions & { highlighter?: undefined })
-  | (Omit<HighlightsOptions, "themes"> & {
+  | (Pick<HighlightsOptions, "transformers"> & {
       themes?: undefined;
+      langs?: undefined;
       /** Creates the highlighter, with the notations of Fumadocs, then `transformers`, then the icons. */
       highlighter: (options: { transformers: ShikiTransformer[] }) => Highlighter;
     });
 
 export const createHighlighter = (
-  options: HighlightOptions,
+  { highlighter, ...options }: HighlightOptions,
   transformers: ShikiTransformer[],
-): Highlighter =>
-  options.highlighter?.({ transformers }) ??
-  create({ themes: options.themes, shikiTransformers: transformers });
+): Highlighter => highlighter?.({ transformers }) ?? createHighlights({ ...options, transformers });
 
 export function toAttributeEntries(properties: Properties | undefined, schema: Schema = html) {
   const out: [string, string | true][] = [];

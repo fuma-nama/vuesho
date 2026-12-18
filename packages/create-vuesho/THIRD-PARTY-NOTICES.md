@@ -42,7 +42,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## fast-wrap-ansi 0.2.2
+## fast-wrap-ansi 0.2.4
 
 ```text
 MIT License
@@ -70,7 +70,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## sisteransi 2.0.0
+## sisteransi 2.0.1
 
 ```text
 MIT License

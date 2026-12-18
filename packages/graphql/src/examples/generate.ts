@@ -2,6 +2,7 @@
 
 import {
   getNamedType,
+  GraphQLError,
   isAbstractType,
   isEnumType,
   isInterfaceType,
@@ -16,9 +17,12 @@ import {
   parseType,
   print,
   typeFromAST,
+  validate,
   valueFromASTUntyped,
+  VariablesInAllowedPositionRule,
   type ArgumentNode,
   type ConstValueNode,
+  type DocumentNode,
   type ExecutableDefinitionNode,
   type FieldNode,
   type FragmentDefinitionNode,
@@ -97,12 +101,15 @@ export function createOperationExample(
 ): OperationExample {
   let variables: Record<string, unknown> | undefined;
   const variableDefinitions: VariableDefinitionNode[] = [];
+  let nullableDefault = false;
 
   for (const definition of operation.variableDefinitions ?? []) {
     const { defaultValue, type } = definition;
     let value: unknown;
-    if (defaultValue) value = literalValue(defaultValue);
-    else if (type.kind === Kind.NON_NULL_TYPE) {
+    if (defaultValue) {
+      value = literalValue(defaultValue);
+      nullableDefault ||= type.kind !== Kind.NON_NULL_TYPE;
+    } else if (type.kind === Kind.NON_NULL_TYPE) {
       value = sampleInput(typeFromAST(schema, type) as GraphQLInputType, 0);
     }
 
@@ -114,9 +121,21 @@ export function createOperationExample(
     { ...operation, description: undefined, variableDefinitions },
   ];
   for (const fragment of fragments) definitions.push({ ...fragment, description: undefined });
+  const document: DocumentNode = { kind: Kind.DOCUMENT, definitions };
+
+  // Only its default lets a nullable variable fill a non-null argument, and the query leaves the default out.
+  if (nullableDefault) {
+    const [error] = validate(schema, document, [VariablesInAllowedPositionRule]);
+    if (error) {
+      throw new GraphQLError(
+        `${error.message} Defaults are example values and left out of the query, so declare the variable non-null.`,
+        { nodes: error.nodes },
+      );
+    }
+  }
 
   return {
-    query: print({ kind: Kind.DOCUMENT, definitions }),
+    query: print(document),
     variables,
     response: {
       data: sampleSelections(

@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/typescript",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "TypeScript for Vuesho: tables generated from types, and the JavaScript of TypeScript code blocks",
   "keywords": [
     "Docs",
@@ -22,7 +22,6 @@
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
-    "./vue": "./dist/vue.js",
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -31,25 +30,21 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
-    "types:check": "vue-tsc --noEmit"
+    "types:check": "tsc --runExternalCode --noEmit"
   },
   "dependencies": {
-    "@fumari/oxc-wasm": "^0.1.0",
-    "vue-component-meta": "^3.3.14"
+    "typescript": "^7.1.2"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@vuesho/testing": "workspace:*",
-    "markdown-it": "^15.0.3",
-    "tsdown": "0.23.7",
-    "typescript": "^6.0.3",
-    "vite": "^8.3.8",
-    "vue": "^3.5.46",
-    "vue-tsc": "^3.3.14",
+    "markdown-it": "^15.1.0",
+    "tsdown": "0.23.10",
+    "vite": "^8.4.4",
+    "vue": "^3.5.47",
     "vuesho": "workspace:*"
   },
   "peerDependencies": {
-    "typescript": "^6.0.0",
     "vue": "^3.5.0 || ^3.6.0-rc.15",
     "vuesho": "workspace:^"
   },

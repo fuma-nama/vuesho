@@ -7,6 +7,11 @@ import { writeProject } from "@vuesho/testing/project";
 import { launchBrowser } from "@vuesho/testing/browser";
 
 const pkg = fileURLToPath(new URL("..", import.meta.url));
+// The controls read the props of a `.vue` file through the content mapper of the config.
+const TSCONFIG = JSON.stringify({
+  contentMappers: [{ package: "@vue/content-mapper" }],
+  include: ["src"],
+});
 const notice = readFileSync(path.join(pkg, "test/fixtures/components/Notice.vue"), "utf8");
 
 test(
@@ -19,6 +24,7 @@ test(
           type: "module",
           dependencies: { "@vuesho/story": "*", vuesho: "*" },
         }),
+        "tsconfig.json": TSCONFIG,
         "vuesho.config.ts": `import { createSite } from "vuesho/config";
 import { defineDocs } from "vuesho/content";
 import { storyPlugin } from "@vuesho/story";
@@ -38,7 +44,7 @@ export const NoticeStory = defineStory(Notice, { displayName: "Notice", args: { 
         "content/index.md": "---\ntitle: Notice\n---\n\n<NoticeStory />\n",
       },
       undefined,
-      ["@vuesho/story"],
+      ["@vuesho/story", "@vue/content-mapper", "typescript"],
     );
     // The packages are links outside the project, so the dev server must be allowed to read them.
     const allow = JSON.stringify([root, path.resolve(pkg, "../..")]);

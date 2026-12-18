@@ -3,7 +3,7 @@
 import Slugger, { slug } from "github-slugger";
 import type { StructuredData, TOCEntry } from "vuesho/config";
 import { dereferenceBundledDocument } from "@vuesho/api-docs/json-schema";
-import { resolveOperation } from "../document/schema";
+import { resolveOperation, type OperationMessage } from "../document/schema";
 import type { AsyncAPIObject } from "../types";
 import type { AsyncAPIPageProps } from "./builder";
 
@@ -23,6 +23,16 @@ export function toStaticData(
     if (text) structuredData.contents.push({ content: text, heading });
   }
 
+  function addMessages(messages: OperationMessage[], section: string) {
+    for (const { id, name, message } of messages) {
+      const anchor = `${section}.${slug(id)}`;
+
+      structuredData.headings.push({ content: name, id: anchor });
+      content(message.summary, anchor);
+      content(message.description, anchor);
+    }
+  }
+
   for (const item of page.operations ?? []) {
     const info = resolveOperation(doc, item.id);
     if (!info) continue;
@@ -40,13 +50,8 @@ export function toStaticData(
     content(info.description, heading);
     if (info.channel.description !== info.description) content(info.channel.description, heading);
 
-    for (const { id, name, message } of info.messages) {
-      const anchor = `${prefix}messages.${slug(id)}`;
-
-      structuredData.headings.push({ content: name, id: anchor });
-      content(message.summary, anchor);
-      content(message.description, anchor);
-    }
+    addMessages(info.messages, `${prefix}messages`);
+    if (info.reply) addMessages(info.reply.messages, `${prefix}reply`);
   }
 
   return { toc, structuredData };

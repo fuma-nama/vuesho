@@ -133,7 +133,7 @@ function canFetch(method: string): boolean {
     :path-item="info.pathItem"
   >
     <template #header>
-      <div v-if="showTitle" class="flex gap-2 items-center justify-between">
+      <div v-if="showTitle" class="mb-4 flex gap-2 items-center justify-between">
         <Heading :id="info.title" :depth="headingLevel" class="my-0!">{{ info.title }}</Heading>
         <Badge v-if="info.operation.deprecated" color="yellow" class="text-xs not-prose">
           {{ t("Deprecated") }}

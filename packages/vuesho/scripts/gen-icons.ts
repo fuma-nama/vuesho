@@ -91,7 +91,9 @@ const RENDERER = `import { h, mergeProps, type FunctionalComponent, type SVGAttr
 
 type IconNode = [tag: string, attrs: Record<string, string | number>][];
 
-interface IconProps extends SVGAttributes {
+// Exported for the declarations of the components that render an icon, which TypeScript 7 can only emit when it can
+// name the props (TS4023).
+export interface IconProps extends SVGAttributes {
   /** @defaultValue 2 */
   strokeWidth?: number | string;
 }

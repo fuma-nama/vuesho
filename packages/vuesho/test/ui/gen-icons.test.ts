@@ -24,7 +24,10 @@ test("the icons a package imports from Lucide are generated in its `src/ui/icons
     'import { h, mergeProps, type FunctionalComponent, type SVGAttributes } from "vue";',
   ]);
   expect(icons).toMatch(/^function createIcon\(/m);
-  expect(icons).not.toMatch(/^export (function|type|interface|\{ createIcon)/m);
+  expect(icons).not.toMatch(/^export (function|type|\{ createIcon)/m);
+  expect(icons.match(/^export interface .+$/gm)).toEqual([
+    "export interface IconProps extends SVGAttributes {",
+  ]);
   expect(icons).toMatch(/^export const ThumbsDown = createIcon\("thumbs-down", /m);
   expect(icons).toMatch(/^export const ThumbsUp = createIcon\("thumbs-up", /m);
 });

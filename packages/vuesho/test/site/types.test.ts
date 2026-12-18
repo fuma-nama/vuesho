@@ -1,5 +1,11 @@
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import {
+  API,
+  flattenDiagnosticMessage,
+  ModuleKind,
+  ModuleResolutionKind,
+  ScriptTarget,
+} from "typescript/sync";
 import { expect, expectTypeOf, test } from "vitest";
 import { defineComponent, h, shallowRef, type Component, type PropType, type Ref } from "vue";
 import {
@@ -33,11 +39,12 @@ import {
   type Renderable,
 } from "vuesho/config";
 import type { PageRouteEnv } from "../../src/site/plugin";
-import type { LoaderOptions } from "../../src/site/types";
+import type { Jsonify, LoaderOptions } from "../../src/site/types";
 import type { BuiltInLayoutSlots } from "../../src/app/theme";
 import { defineCollections, defineDocs } from "vuesho/content";
 import type { DefaultPageData } from "../../src/content/schema";
 import { defineI18n } from "vuesho/i18n";
+import type { Data, Root } from "hast";
 import MarkdownIt, { type StateCore, type Token } from "markdown-it";
 import { createHighlights } from "fumadocs-core/highlight/highlights";
 import {
@@ -541,6 +548,44 @@ test("a plugin renders a body it declares alone, and the theme's component recei
   defineTheme<typeof withCards>({ bodies: { card: Card } });
   // @ts-expect-error: the component expects a `Date`, which JSON doesn't carry
   defineTheme<typeof withCards>({ bodies: { card: Dated } });
+});
+
+test("the browser receives a value as the server sends it as JSON", () => {
+  interface Sent {
+    date: Date;
+    icon: Component;
+    data: Data;
+    range: [number, number];
+    items: (string | undefined)[];
+    title?: string;
+    pattern: RegExp;
+    nothing: undefined;
+    render: () => null;
+  }
+  type Received = Jsonify<Sent>;
+  expectTypeOf<Received["date"]>().toEqualTypeOf<string>();
+  expectTypeOf<Received["icon"]>().toEqualTypeOf<string>();
+  expectTypeOf<Received["data"]>().toEqualTypeOf<{}>();
+  expectTypeOf<Received["range"]>().toEqualTypeOf<[number, number]>();
+  expectTypeOf<Received["items"]>().toEqualTypeOf<(string | null)[]>();
+  expectTypeOf<Received["title"]>().toEqualTypeOf<string | undefined>();
+  expectTypeOf<Received["render"]>().toEqualTypeOf<string>();
+  expectTypeOf<keyof Received>().toEqualTypeOf<
+    "date" | "icon" | "data" | "range" | "items" | "title" | "render"
+  >();
+  expectTypeOf<Jsonify<Root>>().toExtend<Root>();
+});
+
+test("a theme renders a body of a hast tree with a component of the tree", () => {
+  type Trees<C extends AppShape> = Plugin<C, { bodies: { tree: { tree: Root } } }>;
+  const trees = <C extends AppShape>(): Trees<C> => ({ name: "test:trees" });
+  const Tree = defineComponent({
+    props: { tree: { type: Object as PropType<Root>, required: true } },
+    setup: () => () => null,
+  });
+  const withTrees = createSite(docs).plugins(trees()).config({});
+  defineTheme<typeof withTrees>({ bodies: { tree: Tree } });
+  defineTheme<typeof withTrees>({ bodies: { tree: async () => ({ default: Tree }) } });
 });
 
 test("`ogImagePlugin()` types the template of its images, which a site's theme can replace", () => {
@@ -1487,16 +1532,32 @@ test("the `nitro` key of a Vite config type-checks with `vuesho/vite` alone", ()
 
 function diagnosticsOf(name: string): string[] {
   const file = fileURLToPath(new URL(name, import.meta.url));
-  const program = ts.createProgram([file], {
-    target: ts.ScriptTarget.ES2023,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    strict: true,
-    noEmit: true,
-    skipLibCheck: true,
-    types: [],
-  });
-  return ts
-    .getPreEmitDiagnostics(program)
-    .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
+  const api = new API();
+  try {
+    const snapshot = api.createSnapshot({
+      createPrograms: [
+        {
+          rootFiles: [file],
+          compilerOptions: {
+            target: ScriptTarget.ES2023,
+            module: ModuleKind.ESNext,
+            moduleResolution: ModuleResolutionKind.Bundler,
+            strict: true,
+            noEmit: true,
+            skipLibCheck: true,
+            types: [],
+          },
+        },
+      ],
+    });
+    const { program } = snapshot.getProject(snapshot.operation.createdPrograms[0]!.id)!;
+    const diagnostics = [
+      ...program.getProgramDiagnostics(),
+      ...program.getSyntacticDiagnostics(),
+      ...program.getSemanticDiagnostics(),
+    ];
+    return diagnostics.map((diagnostic) => flattenDiagnosticMessage(diagnostic, "\n"));
+  } finally {
+    api.close();
+  }
 }

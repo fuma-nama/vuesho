@@ -4,5 +4,5 @@
  * @module
  */
 export { twoslashPlugin } from "./plugin";
-export { defaultHoverInfoProcessor } from "@shikijs/twoslash/core";
+export { defaultHoverInfoProcessor } from "./renderer";
 export { twoslashFileCache } from "./cache-fs";

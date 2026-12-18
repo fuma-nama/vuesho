@@ -100,7 +100,7 @@ export function blogPlugin<
   const S extends C["source"] = C["source"],
 >(options: BlogPluginOptions<NoInfer<C>, S>): Plugin<C, BlogPluginTypes> {
   type Post = PostOf<C, S>;
-  type PostEntry = { page: Post; date?: Date; tags: string[] };
+  type PostEntry = { page: Post; date?: Date; tags: Map<string, string> };
   const { paths = {}, authors = {} } = options;
   const indexPath = paths.index ?? "/blog";
   const tagsPath = paths.tags ?? "/blog/tags";
@@ -123,7 +123,14 @@ export function blogPlugin<
 
       const read = Promise.all([ctx.getPageCreatedAt(page), options.getTags?.call(ctx, page)]);
       pending.push(
-        read.then(([date, tags]) => ({ page, date, tags: tags ?? tagsField.read(page) ?? [] })),
+        read.then(([date, names]) => {
+          const tags = new Map<string, string>();
+          for (const name of names ?? tagsField.read(page) ?? []) {
+            const slug = toTagSlug(name);
+            if (!tags.has(slug)) tags.set(slug, name);
+          }
+          return { page, date, tags };
+        }),
       );
     }
 
@@ -133,8 +140,7 @@ export function blogPlugin<
 
     const tags = new Map<string, TagInfo>();
     for (const entry of entries) {
-      for (const tag of entry.tags) {
-        const slug = toTagSlug(tag);
+      for (const [slug, tag] of entry.tags) {
         const info = tags.get(slug);
         if (info) {
           info.count++;
@@ -149,7 +155,7 @@ export function blogPlugin<
       }
     }
 
-    async function readPost({ page, date, tags: names }: PostEntry) {
+    async function readPost({ page, date, tags: slugs }: PostEntry) {
       const [ids, image] = await Promise.all([
         options.getAuthors?.call(ctx, page),
         options.getImage?.call(ctx, page),
@@ -167,7 +173,7 @@ export function blogPlugin<
       for (const id of ids ?? authorsField.read(page) ?? []) {
         post.authors.push(authors[id] ?? { name: id });
       }
-      for (const slug of new Set(names.map(toTagSlug))) post.tags.push(tags.get(slug)!);
+      for (const slug of slugs.keys()) post.tags.push(tags.get(slug)!);
 
       return post;
     }
@@ -277,7 +283,7 @@ export function blogPlugin<
 
       const { posts, indexByUrl, readPost, indexUrl } = await getBlog(this, lang);
       const index = indexByUrl.get(page.url) ?? -1;
-      const post = index === -1 ? await readPost({ page, tags: [] }) : posts[index]!;
+      const post = index === -1 ? await readPost({ page, tags: new Map() }) : posts[index]!;
 
       return {
         ...(data.layout === undefined && { layout: "blog.post" }),

@@ -1,13 +1,23 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
-import type * as TS from "typescript";
+import type { Node } from "typescript/ast";
+import type {
+  Checker,
+  Diagnostic,
+  Project as TsProject,
+  Symbol as TsSymbol,
+  Type,
+} from "typescript/sync";
 import { version } from "../../package.json";
 import { createCachedGenerate, type Generated, type GeneratorCache } from "./cache";
-import { toMarkdown } from "./doc-comment";
+import { readComponent } from "./component";
+import { readDocComment } from "./doc-comment";
+import { readRuntimeDefault, readScriptSetupDefaults } from "./defaults";
+import { createProject, isInNodeModules, isScript, type Project } from "./project";
 import { getSimpleForm, type TypeSimplifierOptions } from "./simple-form";
-import { createProject, isInNodeModules, loadTypeScript, type Project } from "./project";
-import { createVueProject, findExport, inferPropsType, type VueProject } from "./vue";
+import { getTypeScriptVersion, loadTypeScript } from "./typescript";
 
 /** The table of an export: its properties, each an entry. */
 export interface GeneratedDoc {
@@ -44,20 +54,21 @@ export interface RawTag {
 }
 
 interface EntryContext extends GenerateOptions {
-  program: TS.Program;
-  checker: TS.TypeChecker;
-  /** The type of the export, or of the props of a component. */
-  type: TS.Type;
+  /** The program of TypeScript (`typescript/sync`) that holds the export. */
+  project: TsProject;
+  checker: Checker;
+  /** The type of the export, or of the component. */
+  type: Type;
   /** The declaration of the export. */
-  declaration: TS.Node;
+  declaration: Node;
 }
 
 /** Changes an entry, with the type and the symbol of its property. */
 export type Transformer = (
   this: EntryContext,
   entry: DocEntry,
-  propertyType: TS.Type,
-  propertySymbol: TS.Symbol,
+  propertyType: Type,
+  propertySymbol: TsSymbol,
 ) => void;
 
 export interface GenerateOptions {
@@ -71,7 +82,8 @@ export interface GenerateOptions {
 
 export interface GeneratorOptions {
   /**
-   * The `tsconfig.json` of the program, relative to the working directory.
+   * The `tsconfig.json` of the program, relative to the working directory. A file of a content mapper of it, like
+   * `@vue/content-mapper` for `.vue`, is read through the mapper.
    *
    * @defaultValue "tsconfig.json", or the options of a new Vite project without one
    */
@@ -83,11 +95,12 @@ export interface GeneratorOptions {
   cache?: GeneratorCache;
 }
 
-/** The tables of the exports of TypeScript files, from one program of TypeScript. */
+/** The tables of the exports of TypeScript files and components, from one program of TypeScript. */
 export interface Generator {
   /**
    * The table of the export `name` of the file at `path`, or of `type`: a type, which `name` names (`$Fumadocs` by
-   * default), or, on several lines, code after the file whose export `name` is. It fails when `name` is no export.
+   * default), or, on several lines, code after the file whose export `name` is. The table of a component, an export of
+   * a file of a content mapper like `.vue` (`default` by default), is of its props. It fails when `name` is no export.
    */
   generateTypeTable(
     props: { path?: string; name?: string; type?: string },
@@ -100,23 +113,38 @@ const filesRead = new WeakMap<GeneratedDoc[], string[]>();
 export const getFilesRead = (result: GeneratedDoc[]): readonly string[] =>
   filesRead.get(result) ?? [];
 
-/** A generator of tables, with the programs of TypeScript, which it frees once no table comes for a second. */
+function getTypeFormat(): number {
+  const { TypeFormatFlags } = loadTypeScript();
+  return TypeFormatFlags.UseAliasDefinedOutsideCurrentScope | TypeFormatFlags.NoTruncation;
+}
+
+/** A generator of tables, with a process of TypeScript, which it stops once no table comes for a second. */
 export function createGenerator(options: GeneratorOptions = {}): Generator {
   const { cache, tsconfigPath } = options;
   const generateCached = createCachedGenerate(cache);
   let project: Project | undefined;
-  let vue: VueProject | undefined;
   let idle: ReturnType<typeof setTimeout> | undefined;
 
-  // Bundlers keep their workers for the whole build, so the programs are freed once tables stop coming.
-  function runWithPrograms<T>(run: () => T): T {
+  // The table of a component is of what the content mapper of its file gives, `@vue/content-mapper` for Vue.
+  function getMapperVersion(): string | undefined {
+    const require = createRequire(path.resolve(tsconfigPath ?? "tsconfig.json"));
+    try {
+      return (require("@vue/content-mapper/package.json") as { version: string }).version;
+    } catch {
+      return undefined;
+    }
+  }
+
+  // Bundlers keep their workers for the whole build, so TypeScript is stopped once tables stop coming.
+  function runWithProject<T>(run: (project: Project) => T): T {
     clearTimeout(idle);
     try {
-      return run();
+      project ??= createProject(tsconfigPath, "createGenerator()");
+      return run(project);
     } finally {
       idle = setTimeout(() => {
+        project?.close();
         project = undefined;
-        vue = undefined;
       }, 1000).unref();
     }
   }
@@ -129,79 +157,66 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
         docName,
         content,
         version,
-        loadTypeScript().version,
+        getTypeScriptVersion(),
         tsconfigPath,
         generateOptions.allowInternal ?? false,
       ];
 
       let result: Generated;
-      if (fullPath?.endsWith(".vue")) {
+      if (fullPath && !isScript(fullPath)) {
         if (type !== undefined) {
-          throw new Error("A table of a `.vue` file is of its props: `type` isn't read there.");
+          throw new Error(
+            `A table of \`${toRelativePath(fullPath)}\` is of the props of a component: \`type\` isn't read there.`,
+          );
         }
 
         const docName = name ?? "default";
         const content = readFileText(fullPath);
-        result = generateCached(getCacheKey(content, docName), () =>
-          runWithPrograms(() => {
-            vue ??= createVueProject(tsconfigPath, "createGenerator()");
-            const { ts, checker: meta } = vue;
-            meta.updateFile(fullPath, content);
-            try {
-              const program = meta.getProgram()!;
+        result = generateCached([...getCacheKey(content, docName), getMapperVersion()], () =>
+          runWithProject((own) =>
+            own.read(fullPath, content, (tsProject, sourceFile) => {
               // Only for its check of the imports: the cache records the files of `listFilesRead()`, `node_modules` included.
-              vue.siteFiles(program);
+              own.siteFiles(tsProject);
 
-              const component = meta.getComponentMeta(fullPath, docName);
-              const checker = program.getTypeChecker();
-              const declaration = findExport(
-                ts,
-                checker,
-                program.getSourceFile(fullPath)!,
-                docName,
-              )!;
-              // `vue-component-meta` gives the type of each prop but not its symbol, which `transform` receives.
-              const props = inferPropsType(checker, checker.getTypeAtLocation(declaration));
-              const context = { ...generateOptions, program, checker, type: props!, declaration };
+              const { checker } = tsProject;
+              const module = checker.getSymbolAtLocation(sourceFile);
+              const exported = module && checker.getMemberInModuleExports(module, docName);
+              if (!exported) return { docs: [], files: listFilesRead(tsProject) };
 
+              const component = readComponent(tsProject, exported);
+              if (!component) {
+                throw new Error(
+                  `\`${docName}\` of \`${toRelativePath(fullPath)}\` is no component.`,
+                );
+              }
+
+              const defaults =
+                docName === "default" && fullPath.endsWith(".vue")
+                  ? readScriptSetupDefaults(own, fullPath, content)
+                  : undefined;
               const entries: DocEntry[] = [];
               for (const prop of component.props) {
-                if (prop.global) continue;
-
-                // `vue-component-meta` gives the JSDoc as text, while the symbol gives its links, which become Markdown.
-                const symbol = props?.getProperty(prop.name);
-                const { description, tags } = symbol
-                  ? {
-                      description: toMarkdown(symbol.getDocumentationComment(checker)),
-                      tags: symbol
-                        .getJsDocTags(checker)
-                        .map((tag): RawTag => ({ name: tag.name, text: toMarkdown(tag.text) })),
-                    }
-                  : {
-                      description: prop.description,
-                      tags: prop.tags.map((tag): RawTag => ({
-                        name: tag.name,
-                        text: tag.text ?? "",
-                      })),
-                    };
+                const { description, tags } = readDocComment(checker, prop.symbol);
                 if (!generateOptions.allowInternal && tags.some((tag) => tag.name === "internal")) {
                   continue;
                 }
 
+                const value =
+                  defaults?.get(prop.symbol.name) ??
+                  readRuntimeDefault(prop.symbol.declarations[0]?.resolve(tsProject));
                 if (
-                  prop.default !== undefined &&
+                  value !== undefined &&
                   !tags.some((tag) => /^default(Value)?$/.test(tag.name))
                 ) {
-                  tags.push({ name: "default", text: prop.default });
+                  tags.push({ name: "default", text: value });
                 }
 
-                const type = prop.getTypeObject();
                 const entry: DocEntry = {
-                  name: prop.name,
+                  name: prop.symbol.name,
                   description,
                   tags,
-                  type: prop.type,
-                  simplifiedType: getSimpleForm(type, checker, declaration, {
+                  type: checker.typeToString(prop.type, component.node, getTypeFormat()),
+                  simplifiedType: getSimpleForm(prop.type, checker, component.node, {
                     ...generateOptions.typeSimplifier,
                     noUndefined: !prop.required,
                   }),
@@ -210,21 +225,27 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
                 };
                 applyTags(entry);
 
-                if (symbol) generateOptions.transform?.call(context, entry, type, symbol);
+                const context = {
+                  ...generateOptions,
+                  project: tsProject,
+                  checker,
+                  type: checker.getTypeAtLocation(component.node),
+                  declaration: component.node,
+                };
+                generateOptions.transform?.call(context, entry, prop.type, prop.symbol);
                 entries.push(entry);
               }
 
               const doc: GeneratedDoc = {
                 id: encodeURI(`${path.basename(fullPath)}-${docName}`),
-                name: docName === "default" ? path.basename(fullPath, ".vue") : docName,
-                description: component.description,
+                name:
+                  docName === "default" ? path.basename(fullPath, path.extname(fullPath)) : docName,
+                description: readDocComment(checker, component.symbol).description || undefined,
                 entries,
               };
-              return { docs: [doc], files: listFilesRead(program) };
-            } finally {
-              meta.deleteFile(fullPath);
-            }
-          }),
+              return { docs: [doc], files: listFilesRead(tsProject) };
+            }),
+          ),
         );
       } else {
         let content = fullPath ? readFileText(fullPath) : "";
@@ -252,111 +273,65 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
         const rootFile = fullPath ?? path.resolve("temp.ts");
         const exportName = docName;
         result = generateCached(getCacheKey(content, exportName), () =>
-          runWithPrograms(() => {
-            const ts = loadTypeScript();
-            project ??= createProject(ts, tsconfigPath);
-            const { program, sourceFile } = project.load(rootFile, content);
-
-            // A type that doesn't resolve is TypeScript's error type, whose table has no rows. The file the written type
-            // follows is the site's code, which the site's own type check reads.
-            if (writtenType !== undefined) {
-              const isError = (diagnostic: TS.Diagnostic) =>
-                diagnostic.category === ts.DiagnosticCategory.Error &&
-                !diagnostic.reportsUnnecessary &&
-                (diagnostic.start ?? 0) >= writtenType.from;
-              const error =
-                program.getSyntacticDiagnostics(sourceFile).find(isError) ??
-                program.getSemanticDiagnostics(sourceFile).find(isError);
-              if (error) {
-                throw new Error(
-                  `\`type\` doesn't type-check: ${ts.flattenDiagnosticMessageText(error.messageText, " ")} Write a type that TypeScript accepts at the end of ${writtenType.file}, from where its imports resolve.`,
-                );
-              }
-            }
-
-            const checker = program.getTypeChecker();
-            const docs: GeneratedDoc[] = [];
-            const module = checker.getSymbolAtLocation(sourceFile);
-            for (const exported of module ? checker.getExportsOfModule(module) : []) {
-              if (exported.name !== exportName) continue;
-
-              const symbol =
-                exported.flags & ts.SymbolFlags.Alias
-                  ? checker.getAliasedSymbol(exported)
-                  : exported;
-              const declarations = symbol.declarations ?? [];
-              if (declarations.length > 1) {
-                console.warn(
-                  `The export \`${exportName}\` of \`${toRelativePath(rootFile)}\` has more than one declaration: the table is of the first.`,
-                );
-              }
-              const declaration = declarations[0];
-              if (!declaration) continue;
-
-              const type = checker.getTypeAtLocation(declaration);
-              const context: EntryContext = {
-                ...generateOptions,
-                program,
-                checker,
-                type,
-                declaration,
-              };
-
-              const isClass =
-                (type.flags & ts.TypeFlags.Object) !== 0 &&
-                ((type as TS.ObjectType).objectFlags & ts.ObjectFlags.Class) !== 0;
-              const entries: DocEntry[] = [];
-              for (const prop of checker.getPropertiesOfType(type)) {
-                // TypeScript names computed unique symbol properties with `__@name@id`.
-                if (prop.name.startsWith("__@")) continue;
-                // TypeScript names a private member of a class (`#name`) with its escaped name (`__#1@#name`).
-                if (isClass && (prop.name.startsWith("#") || prop.name.startsWith("__#"))) continue;
-
-                // The property of a module that re-exports a declaration, like one of `typeof import("pkg")` of a
-                // bundled `.d.ts`, is an alias, whose JSDoc is that of the declaration.
-                const resolved =
-                  prop.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(prop) : prop;
-                const tags: RawTag[] = resolved
-                  .getJsDocTags(checker)
-                  .map((tag) => ({ name: tag.name, text: toMarkdown(tag.text) }));
-                if (!generateOptions.allowInternal && tags.some((tag) => tag.name === "internal")) {
-                  continue;
+          runWithProject((own) =>
+            own.read(rootFile, content, (tsProject, sourceFile) => {
+              // A type that doesn't resolve is TypeScript's error type, whose table has no rows. The file the written
+              // type follows is the site's code, which the site's own type check reads.
+              if (writtenType !== undefined) {
+                const { DiagnosticCategory, flattenDiagnosticMessage } = loadTypeScript();
+                const isError = (diagnostic: Diagnostic) =>
+                  diagnostic.category === DiagnosticCategory.Error &&
+                  !diagnostic.reportsUnnecessary &&
+                  diagnostic.pos >= writtenType.from;
+                const { program } = tsProject;
+                const error =
+                  program.getSyntacticDiagnostics(rootFile).find(isError) ??
+                  program.getSemanticDiagnostics(rootFile).find(isError);
+                if (error) {
+                  throw new Error(
+                    `\`type\` doesn't type-check: ${flattenDiagnosticMessage(error, " ")} Write a type that TypeScript accepts at the end of ${writtenType.file}, from where its imports resolve.`,
+                  );
                 }
-
-                const subType = checker.getTypeOfSymbolAtLocation(prop, declaration);
-                const optional = (prop.flags & ts.SymbolFlags.Optional) !== 0;
-                const entry: DocEntry = {
-                  name: prop.name,
-                  description: toMarkdown(resolved.getDocumentationComment(checker)),
-                  tags,
-                  type: checker.typeToString(
-                    subType,
-                    declaration,
-                    ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope |
-                      ts.TypeFormatFlags.NoTruncation,
-                  ),
-                  simplifiedType: getSimpleForm(subType, checker, declaration, {
-                    ...generateOptions.typeSimplifier,
-                    noUndefined: optional,
-                  }),
-                  required: !optional,
-                  deprecated: false,
-                };
-                applyTags(entry);
-                generateOptions.transform?.call(context, entry, subType, prop);
-                entries.push(entry);
               }
 
-              docs.push({
-                id: unnamedId ?? encodeURI(`${path.basename(rootFile)}-${exportName}`),
-                name: exportName,
-                description: toMarkdown(symbol.getDocumentationComment(checker)),
-                entries,
-              });
-            }
+              const { SymbolFlags } = loadTypeScript();
+              const { checker } = tsProject;
+              const docs: GeneratedDoc[] = [];
+              const module = checker.getSymbolAtLocation(sourceFile);
+              const exported = module && checker.getMemberInModuleExports(module, exportName);
+              if (exported) {
+                const symbol =
+                  exported.flags & SymbolFlags.Alias
+                    ? checker.getAliasedSymbol(exported)
+                    : exported;
+                const declarations = symbol.declarations;
+                if (declarations.length > 1) {
+                  console.warn(
+                    `The export \`${exportName}\` of \`${toRelativePath(rootFile)}\` has more than one declaration: the table is of the first.`,
+                  );
+                }
+                const declaration = declarations[0]?.resolve(tsProject);
+                if (declaration) {
+                  const type = checker.getTypeAtLocation(declaration);
+                  const context: EntryContext = {
+                    ...generateOptions,
+                    project: tsProject,
+                    checker,
+                    type,
+                    declaration,
+                  };
+                  docs.push({
+                    id: unnamedId ?? encodeURI(`${path.basename(rootFile)}-${exportName}`),
+                    name: exportName,
+                    description: readDocComment(checker, symbol).description,
+                    entries: generateEntries(context),
+                  });
+                }
+              }
 
-            return { docs, files: listFilesRead(program) };
-          }),
+              return { docs, files: listFilesRead(tsProject) };
+            }),
+          ),
         );
       }
 
@@ -372,6 +347,45 @@ export function createGenerator(options: GeneratorOptions = {}): Generator {
       return docs;
     },
   };
+}
+
+function generateEntries(context: EntryContext): DocEntry[] {
+  const { ObjectFlags, SymbolFlags, isObjectType } = loadTypeScript();
+  const { checker, type, declaration } = context;
+  const isClass = isObjectType(type) && (type.objectFlags & ObjectFlags.Class) !== 0;
+  const entries: DocEntry[] = [];
+
+  for (const prop of checker.getPropertiesOfType(type)) {
+    // TypeScript names computed unique symbol properties with `__@name@id`.
+    if (prop.name.startsWith("__@")) continue;
+    if (isClass && prop.name.startsWith("#")) continue;
+
+    // The property of a module that re-exports a declaration, like one of `typeof import("pkg")` of a bundled `.d.ts`,
+    // is an alias, whose JSDoc is that of the declaration.
+    const resolved = prop.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(prop) : prop;
+    const { description, tags } = readDocComment(checker, resolved, type);
+    if (!context.allowInternal && tags.some((tag) => tag.name === "internal")) continue;
+
+    const subType = checker.getTypeOfSymbolAtLocation(prop, declaration);
+    const optional = (prop.flags & SymbolFlags.Optional) !== 0;
+    const entry: DocEntry = {
+      name: prop.name,
+      description,
+      tags,
+      type: checker.typeToString(subType, declaration, getTypeFormat()),
+      simplifiedType: getSimpleForm(subType, checker, declaration, {
+        ...context.typeSimplifier,
+        noUndefined: optional,
+      }),
+      required: !optional,
+      deprecated: false,
+    };
+    applyTags(entry);
+    context.transform?.call(context, entry, subType, prop);
+    entries.push(entry);
+  }
+
+  return entries;
 }
 
 const toRelativePath = (file: string) => path.relative(process.cwd(), file);
@@ -393,14 +407,20 @@ function readFileText(file: string): string {
   }
 }
 
-// The cache key holds the version of TypeScript, so its own files are left out.
-function listFilesRead(program: TS.Program): string[] {
+// The cache key holds the version of TypeScript, so its own files are left out. A file of the program that isn't on
+// disk, like a written type, is left out too.
+function listFilesRead({ program }: TsProject): string[] {
   const files: string[] = [];
-  for (const file of program.getSourceFiles()) {
-    if (program.isSourceFileDefaultLibrary(file)) continue;
-    if (!isInNodeModules(file.fileName) && !existsSync(file.fileName)) continue;
+  for (const file of program.getSourceFileNames()) {
+    if (
+      isInNodeModules(file)
+        ? program.getSourceFileMetadata(file)?.isDefaultLibrary
+        : !existsSync(file)
+    ) {
+      continue;
+    }
 
-    files.push(path.resolve(file.fileName));
+    files.push(path.resolve(file));
   }
 
   return files;

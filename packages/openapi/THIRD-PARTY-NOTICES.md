@@ -2,7 +2,7 @@
 
 `@vuesho/openapi` publishes code of these packages, bundled into `dist` or copied into its source, under their licenses.
 
-## @lucide/vue 1.83.0
+## @lucide/vue 1.94.0
 
 ```text
 ISC License
@@ -50,7 +50,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @scalar/openapi-upgrader 0.5.6
+## @scalar/openapi-upgrader 0.5.9
 
 ```text
 MIT License
@@ -76,7 +76,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## fumadocs-openapi 12.6.12
+## fumadocs-openapi 13.0.0
 
 ```text
 MIT License

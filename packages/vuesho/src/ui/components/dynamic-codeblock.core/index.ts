@@ -16,7 +16,7 @@ export interface DynamicCodeblockProps {
   /**
    * Extra props for the underlying `<CodeBlock />` component.
    *
-   * Ignored if you defined your own `pre` component in `options.components`.
+   * Ignored if you defined your own `pre` component in `components`.
    */
   codeblock?: CodeBlockProps;
   /**
@@ -25,7 +25,8 @@ export interface DynamicCodeblockProps {
    * @defaultValue true
    */
   wrapInSuspense?: boolean;
-  options: { components?: Partial<Components> };
+  /** Components to render the highlighted code with. */
+  components?: Partial<Components>;
 }
 
 /**
@@ -35,11 +36,12 @@ export function createDynamicCodeBlock({
   highlighter,
 }: {
   highlighter: Highlighter;
-}): FunctionalComponent<Omit<DynamicCodeblockProps, "highlighter" | "options">> {
-  const Block: FunctionalComponent<Omit<DynamicCodeblockProps, "highlighter" | "options">> = (
+}): FunctionalComponent<Omit<DynamicCodeblockProps, "highlighter">> {
+  const Block: FunctionalComponent<Omit<DynamicCodeblockProps, "highlighter">> = (
     props,
     { slots },
-  ) => h(Base, { highlighter, components: { pre: DefaultPre }, ...props }, slots);
-  Block.props = ["lang", "code", "codeblock", "wrapInSuspense"];
+  ) =>
+    h(Base, { highlighter, ...props, components: { pre: DefaultPre, ...props.components } }, slots);
+  Block.props = ["lang", "code", "codeblock", "wrapInSuspense", "components"];
   return Block;
 }

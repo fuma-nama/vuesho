@@ -191,6 +191,7 @@ test("the folder serves the files `files.serve` allows, never a hidden one or on
     "docs/report.zip": "zip",
     "docs/a#b.png": "a#b",
     "docs/50%.png": "50%",
+    "docs/my img.png": "my img",
   });
   const content = createLocalContent(
     async (file) => {
@@ -242,7 +243,9 @@ test("the folder serves the files `files.serve` allows, never a hidden one or on
   expect(src("../../outside.png")).toBeUndefined();
   expect(src("./a%23b.png")).toBe("/files/docs/a%23b.png");
   expect(src("./50%25.png")).toBe("/files/docs/50%25.png");
+  expect(src("./my%20img.png")).toBe("/files/docs/my img.png");
   expect(await (await get("/files/docs/a%23b.png")).text()).toBe("a#b");
+  expect(await (await get("/files/docs/my%20img.png")).text()).toBe("my img");
   expect(await (await get("/files/docs/50%25.png")).text()).toBe("50%");
 });
 

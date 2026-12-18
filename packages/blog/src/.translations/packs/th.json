@@ -1,0 +1,13 @@
+{
+  "All Tags(blog tags page)": "แท็กทั้งหมด",
+  "Back to Home(blog)": "กลับสู่หน้าแรก",
+  "Blog(blog)": "บล็อก",
+  "Copied(blog panel)": "คัดลอกแล้ว",
+  "Newer post(blog post navigation)": "โพสต์ที่ใหม่กว่า",
+  "Older post(blog post navigation)": "โพสต์ที่เก่ากว่า",
+  "Share(blog panel)": "แชร์",
+  "Table of Contents(blog panel)": "สารบัญ",
+  "Tag \"{tag}\"(blog tag page)": "แท็ก \"{tag}\"",
+  "{count} matching blog posts.(blog tag page)": "บล็อกโพสต์ที่ตรงกัน {count} รายการ",
+  "{count} tags in total.(blog tags page)": "แท็กทั้งหมด {count} รายการ"
+}

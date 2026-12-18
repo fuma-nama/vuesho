@@ -1,7 +1,8 @@
 /**
  * TypeScript for Vuesho, `@vuesho/typescript`: `autoTypeTablePlugin()` renders `<auto-type-table>` of a page, a table
- * of the properties of a type, with the generator of those tables, and `ts2jsPlugin()` shows the JavaScript of a code
- * block of TypeScript in a tab. List the ones you use in the plugins of the site.
+ * of the properties of a type or the props of a component, with the generator of those tables. List it in the plugins
+ * of the site. The program on the site's config and its reader of components serve a package that reads components the
+ * same way, like `@vuesho/story`.
  *
  * @module
  */
@@ -13,5 +14,6 @@ export {
   type RawTag,
 } from "./generator";
 export { generatorFileCache, type GeneratorCache } from "./generator/cache";
+export { createProject, type Project } from "./generator/project";
+export { readComponent, type Component, type ComponentProp } from "./generator/component";
 export { autoTypeTablePlugin, type AutoTypeTablePluginOptions } from "./auto-type-table/plugin";
-export { ts2jsPlugin, type Ts2jsPluginOptions } from "./ts2js/plugin";

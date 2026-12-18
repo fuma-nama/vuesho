@@ -27,19 +27,19 @@ test("a new site has its pages, its config and the files of a project", async ()
       dev: "vuesho dev",
       build: "vuesho build",
       preview: "vuesho preview",
-      "types:check": "vuesho prepare && vue-tsc --noEmit",
+      "types:check": "vuesho prepare && tsc --runExternalCode --noEmit",
       postinstall: "vuesho prepare",
     },
   });
   expect(Object.keys(manifest.dependencies)).toEqual(["takumi-js", "vue", "vuesho"]);
   expect(Object.keys(manifest.devDependencies)).toEqual([
     "@types/node",
+    "@vue/content-mapper",
     "typescript",
     "vite",
-    "vue-tsc",
   ]);
   expect(manifest.dependencies.vuesho).toMatch(/^\^\d+\.\d+\.\d+/);
-  expect(manifest.devDependencies.typescript).toMatch(/^\^6\./);
+  expect(manifest.devDependencies.typescript).toMatch(/^\^7\./);
 
   expect(read(path.join(root, "vuesho.config.ts")))
     .toBe(`import { createSite, recommendedPreset } from "vuesho/config";

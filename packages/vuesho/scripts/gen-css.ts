@@ -9,14 +9,14 @@ const NOT_COPIED = ["preset.css", "style.css"];
 const [source] = process.argv.slice(2);
 if (!source) {
   throw new Error(
-    "Name the folder of Fumadocs UI, like `node scripts/gen-css.ts ../fumadocs/packages/base-ui`.",
+    "Name the folder of Fumadocs UI, like `node scripts/gen-css.ts ../fumadocs/packages/ui`.",
   );
 }
 const uiDir = path.resolve(source);
 const cssDir = path.join(uiDir, "css");
 if (!existsSync(cssDir)) {
   throw new Error(
-    `${uiDir} has no folder \`css\`: name the folder of Fumadocs UI, \`packages/base-ui\` of Fumadocs.`,
+    `${uiDir} has no folder \`css\`: name the folder of Fumadocs UI, \`packages/ui\` of Fumadocs.`,
   );
 }
 const { name, version }: { name: string; version: string } = JSON.parse(

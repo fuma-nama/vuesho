@@ -1,50 +1,53 @@
-import type * as TS from "typescript";
+import type { Checker, JSDocTagInfo, Symbol as TsSymbol, Type } from "typescript/sync";
 import { md } from "vuesho/client";
+import type { RawTag } from ".";
 
-interface InlineLink {
-  code: boolean;
-  name?: string;
-  text: string;
+/** The JSDoc of a symbol and its tags, with the inline links of a tag as Markdown. */
+export interface DocComment {
+  description: string;
+  tags: RawTag[];
 }
 
-// The target of a link to another site, which TypeScript leaves in the text of the link.
+// The target of a link to another site.
 const URL_TARGET = /^[a-z][\w+.-]*:\/\//i;
 
-// `displayPartsToString()` of TypeScript writes an inline link as its source without the space before its text, like
-// `{@link Namethe text}`.
-export function toMarkdown(parts: readonly TS.SymbolDisplayPart[] | undefined): string {
-  let out = "";
-  let link: InlineLink | undefined;
+const INLINE_LINK = /\{@(link|linkcode|linkplain)\s+([^}]*)\}/g;
 
-  for (const { kind, text } of parts ?? []) {
-    if (kind === "link" && text.startsWith("{@")) {
-      link = { code: text.startsWith("{@linkcode"), text: "" };
-    } else if (kind === "link" && link) {
-      out += writeLink(link);
-      link = undefined;
-    } else if (!link) {
-      out += text;
-    } else if (kind === "linkName") {
-      link.name = text;
-    } else {
-      link.text += text;
-    }
+/**
+ * Reads the JSDoc of `symbol`, of every declaration of it and of the one it inherits, as TypeScript reads it for its
+ * quick info. `owner` is the type that has the symbol as a property, whose base types its tags are inherited from.
+ */
+export function readDocComment(checker: Checker, symbol: TsSymbol, owner?: Type): DocComment {
+  const tags: RawTag[] = [];
+  for (const { name, text = "" } of readTags(checker, symbol, owner)) {
+    tags.push({ name, text: text.replace(INLINE_LINK, writeLink) });
   }
 
-  return out;
+  return { description: checker.getDocumentationCommentOfSymbol(symbol), tags };
 }
 
-function writeLink({ code, name, text }: InlineLink): string {
-  let target = name;
-  let label = text.trim();
+// TypeScript 7 inherits the description of a member that a class or an interface declares again without a comment, but
+// not its tags, as TypeScript 6 did.
+function readTags(checker: Checker, symbol: TsSymbol, owner?: Type): readonly JSDocTagInfo[] {
+  const tags = checker.getJsDocTagsOfSymbol(symbol);
+  if (tags.length > 0 || !owner) return tags;
 
-  if (target === undefined) {
-    const space = label.search(/\s/);
-    target = space === -1 ? label : label.slice(0, space);
-    label = space === -1 ? "" : label.slice(space).trim();
+  for (const base of owner.getBaseTypes() ?? []) {
+    const inherited = checker.getPropertyOfType(base, symbol.name);
+    const baseTags = inherited ? readTags(checker, inherited, base) : [];
+    if (baseTags.length > 0) return baseTags;
   }
+  return tags;
+}
+
+// The text of a link is its target, or a link and its text, like `Other | the other` or `https://vuesho.dev the docs`.
+function writeLink(_: string, kind: string, text: string): string {
+  const source = text.trim();
+  const end = source.search(/[\s|]/);
+  const target = end === -1 ? source : source.slice(0, end);
+  const label = (end === -1 ? "" : source.slice(end)).trim().replace(/^\|\s*/, "");
 
   const shown = label || target;
-  const written = code ? md.code(shown) : shown;
+  const written = kind === "linkcode" ? md.code(shown) : shown;
   return URL_TARGET.test(target) ? `[${written}](${target})` : written;
 }

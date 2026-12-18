@@ -3,7 +3,7 @@ import { LocaleKey } from "./context";
 
 export { default as I18nProvider } from "./I18nProvider.vue";
 
-interface LocaleItem {
+export interface LocaleItem {
   name: string;
   locale: string;
 }

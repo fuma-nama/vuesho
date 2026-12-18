@@ -7,6 +7,7 @@ import type { DepsConfig, ExportsOptions, UserConfig } from "tsdown";
 import type { SourceList } from "../packages/vuesho/src/cli/add/sources.ts";
 import compileVue from "unplugin-vue/rolldown";
 import { configDefaults, defineConfig, type ViteUserConfig } from "vitest/config";
+import { registerSfcTypeScript } from "../packages/vuesho/src/vite/sfc-typescript.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
@@ -25,6 +26,12 @@ type BuildOptions = PackageExports &
 
 const SCRIPT = /\.(ts|vue)$/;
 const isBuilt = (file: string) => file.startsWith("./src/") && SCRIPT.test(file);
+
+const DTS = { generator: "tsgo", tsgo: { runExternalCode: true } } satisfies UserConfig["dts"];
+const sfcTypeScript = {
+  name: "sfc-typescript",
+  buildStart: () => registerSfcTypeScript(process.cwd()),
+};
 
 export function uiModules(dir: string, names: string[]): Record<string, string> {
   const modules: Record<string, string> = {};
@@ -76,6 +83,7 @@ export function sourcesBuild(sources: Record<string, string>): UserConfig {
     plugins: [
       // Otherwise `unplugin-vue` writes the paths of the build machine into each component.
       compileVue({ isProduction: true }),
+      sfcTypeScript,
       {
         name: "ui-sources",
         async generateBundle() {
@@ -136,7 +144,6 @@ export function sourcesBuild(sources: Record<string, string>): UserConfig {
         },
       },
     ],
-    dts: { tsc: { vue: true } },
   };
 }
 
@@ -145,6 +152,7 @@ export const BUILD_DEFAULTS = {
   platform: "neutral",
   fixedExtension: false,
   checks: { bundlerTimings: false },
+  dts: DTS,
 } satisfies UserConfig;
 
 export function packageBuild({
@@ -155,7 +163,7 @@ export function packageBuild({
   ...options
 }: BuildOptions): UserConfig[] {
   const { name } = readJson("package.json");
-  const { plugins = [], ...rest } = options;
+  const { plugins = [], dts, ...rest } = options;
   const ownEntries = new RegExp(`^${escape(name)}(/|$)`);
   const shared: UserConfig = {
     ...BUILD_DEFAULTS,
@@ -176,8 +184,8 @@ export function packageBuild({
     {
       ...shared,
       entry: entries,
-      dts: { tsc: { vue: true } },
-      plugins: [compileVue({ isProduction: true }), plugins],
+      dts: typeof dts === "object" ? { ...DTS, ...dts } : DTS,
+      plugins: [compileVue({ isProduction: true }), sfcTypeScript, plugins],
       exports: { customExports: sourceExports(sources), ...exports },
       onSuccess: async ({ cwd }) => (await import("./notices.ts")).writeNotices(cwd),
       ...rest,
@@ -260,13 +268,13 @@ export function packageTests(
     const aliases = [...alias];
     for (const own of await Promise.all(packages)) aliases.push(...own);
     aliases.push({
-      find: "virtual:vuesho/code-themes",
-      replacement: path.join(root, "packages/testing/src/code-themes.ts"),
+      find: "virtual:vuesho/highlight-options",
+      replacement: path.join(root, "packages/testing/src/highlight-options.ts"),
     });
 
     return {
       root: dir,
-      plugins: [vue()],
+      plugins: [vue(), sfcTypeScript],
       ...config,
       resolve: { alias: aliases },
       server: { fs: { allow: [root, realpathSync(tmpdir())] } },
