@@ -85,22 +85,9 @@ export interface TwoslasherOptions {
    */
   customTags?: string[];
   /**
-   * A custom hook to filter out hover info for certain identifiers
-   */
-  shouldGetHoverInfo?: (identifier: string, start: number, filename: string) => boolean;
-  /**
-   * A custom predicate to filter out nodes for further processing
-   */
-  filterNode?: (node: NodeWithoutPosition) => boolean;
-  /**
    * Extra files to be added next to the code block, or prepended/appended to existing files
    */
   extraFiles?: ExtraFiles;
-  /**
-   * The options of `@vue/content-mapper` for `.vue` files, like the `options` of its entry in `contentMappers` of
-   * `tsconfig.json`
-   */
-  vueCompilerOptions?: Record<string, unknown>;
 }
 
 export interface TwoslashReturn {
@@ -135,7 +122,7 @@ const defaultCompilerOptions = {
 };
 
 const supportedExtensions = ["ts", "tsx", "js", "jsx", "vue"];
-const defaultCustomTags = ["annotate", "log", "warn", "error"];
+export const defaultCustomTags = ["annotate", "log", "warn", "error"];
 /** the time to wait for other code blocks to join a batch */
 const batchDelay = 10;
 /** also used as node builder flags, which share the values */
@@ -541,7 +528,7 @@ export function createTwoslasher(options: TwoslasherOptions = {}): Twoslasher {
     try {
       for (const file of block.files) {
         if (file.extension !== "vue") continue;
-        readVueFile ??= createVueFileReader(cwd, options.vueCompilerOptions);
+        readVueFile ??= createVueFileReader(cwd);
         const content = (file.prepend ?? "") + file.content + (file.append ?? "");
         block.mapped.set(file, readVueFile(path.posix.join(dir, file.filename), content));
       }
@@ -654,7 +641,7 @@ function analyze(
   project: Project,
   printer: Printer,
   dir: string,
-  { shouldGetHoverInfo, filterNode, customTags = defaultCustomTags }: TwoslasherOptions,
+  { customTags = defaultCustomTags }: TwoslasherOptions,
 ): TwoslashReturn {
   const { code, notations, pc } = block;
   const { handbookOptions, removals } = notations;
@@ -805,8 +792,6 @@ function analyze(
       const names: Name[] = [];
       for (const name of getNamesInCode(file)) {
         if (isInRemoval(name.start)) continue;
-        const text = code.slice(name.start, name.start + name.length);
-        if (shouldGetHoverInfo && !shouldGetHoverInfo(text, name.start, file.filename)) continue;
         names.push(name);
       }
       nodes.push(...getHovers(file, names));
@@ -934,10 +919,6 @@ function analyze(
         addError(file, fromFile(file, start), fromFile(file, start + length), code, text);
       }
     }
-  }
-  if (filterNode) {
-    nodes = nodes.filter(filterNode);
-    errorNodes = errorNodes.filter(filterNode);
   }
   nodes.push(...errorNodes);
   if (!handbookOptions.noErrorValidation) validateCodeForErrors(errorNodes, handbookOptions);

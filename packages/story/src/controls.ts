@@ -1,7 +1,8 @@
 import path from "node:path";
 import { stringify } from "@ungap/structured-clone/json";
-import { createProject, loadTypeScript, readComponent, type Project } from "@vuesho/typescript";
-import type { NodeHandle } from "typescript/sync";
+import { createProject, readComponent, type Project } from "@vuesho/typescript";
+import { isTypeAliasDeclaration } from "typescript/ast";
+import { flattenDiagnosticMessage, type NodeHandle } from "typescript/sync";
 import { createTypeTreeBuilder } from "./type-tree/builder";
 import { getPropertyValue } from "./type-tree/collapse";
 import type { ObjectNode } from "./type-tree/types";
@@ -37,7 +38,6 @@ export function createControlsReader(tsconfigPath: string | undefined, owner: st
       ];
 
       return project.read(moduleFile, moduleLines.join("\n"), (tsProject, source) => {
-        const { flattenDiagnosticMessage, isTypeAliasDeclaration } = loadTypeScript();
         const { program, checker } = tsProject;
         const problem =
           program.getSyntacticDiagnostics(moduleFile)[0] ??

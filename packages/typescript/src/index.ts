@@ -15,6 +15,5 @@ export {
 } from "./generator";
 export { generatorFileCache, type GeneratorCache } from "./generator/cache";
 export { createProject, type Project } from "./generator/project";
-export { loadTypeScript, type TypeScript } from "./generator/typescript";
 export { readComponent, type Component, type ComponentProp } from "./generator/component";
 export { autoTypeTablePlugin, type AutoTypeTablePluginOptions } from "./auto-type-table/plugin";

@@ -18,7 +18,7 @@ import {
   type ComponentMap,
   type ComponentSource,
 } from "../page-components";
-import { loadTemplateCompiler } from "./component";
+import { loadTemplateCompiler } from "../render";
 import { ifExists } from "../../site/file-path";
 
 function toRootPath(root: string, file: string) {

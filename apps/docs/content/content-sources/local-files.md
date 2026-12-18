@@ -168,10 +168,12 @@ A page's title is its `<title>`, or else its file name, and its description is `
 `createLocalHtml()`'s options set the content element, the tags to remove, the styles and the highlighter. `selectContent` receives the document's [hast](https://github.com/syntax-tree/hast) tree, which `hast-util-select` queries:
 
 ```npm
-npm i hast-util-select
+npm i hast-util-select @pierre/highlights
 ```
 
 ```ts title="vuesho.config.ts"
+import ayuLight from "@pierre/highlights/themes/ayu-light";
+import dracula from "@pierre/highlights/themes/dracula";
 import { select } from "hast-util-select";
 import { createLocalHtml } from "@vuesho/local-html";
 import { createHighlights } from "vuesho/highlight";
@@ -184,7 +186,7 @@ const pages = createLocalHtml({
   exclude: ["figure"],
   // Keeps `class` and `style`.
   adaptStyles: false,
-  highlighter: createHighlights({ themes: { light: "ayu-light", dark: "dracula" } }),
+  highlighter: createHighlights({ themes: { light: ayuLight, dark: dracula } }),
 });
 ```
 

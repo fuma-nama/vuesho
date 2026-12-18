@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import path from "node:path";
 import { decodeHTML } from "entities/decode";
 import { escapeAttribute } from "entities/escape";
@@ -220,6 +221,29 @@ export const createPageCompilerOptions = (
   isCustomElement: (tag) =>
     (isElement(tag) && !isNativeTag(tag)) || options?.isCustomElement?.(tag) === true,
 });
+
+let siteCompiler:
+  | {
+      parse: typeof import("@vue/compiler-dom").parse;
+      isNativeTag: (tag: string) => boolean;
+      NodeTypes: typeof import("@vue/compiler-dom").NodeTypes;
+    }
+  | undefined;
+
+export function loadTemplateCompiler() {
+  if (siteCompiler) return siteCompiler;
+  const vue = createRequire(import.meta.resolve("vue/package.json"));
+  const dom = createRequire(vue.resolve("@vue/compiler-sfc"))(
+    "@vue/compiler-dom",
+  ) as typeof import("@vue/compiler-dom");
+
+  siteCompiler = {
+    parse: dom.parse,
+    isNativeTag: dom.parserOptions.isNativeTag!,
+    NodeTypes: dom.NodeTypes,
+  };
+  return siteCompiler;
+}
 
 export function createTemplateError(filename: string, error: CompilerError | string) {
   const at = typeof error === "string" ? undefined : error.loc?.start;

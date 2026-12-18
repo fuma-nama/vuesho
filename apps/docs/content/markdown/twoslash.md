@@ -163,7 +163,7 @@ A `vue` block is type-checked as a single-file component, including its `<templa
 npm i -D typescript@7.1 @vue/content-mapper@4.0.0-alpha.13
 ```
 
-`twoslashOptions.vueCompilerOptions` sets the options of `@vue/content-mapper`. A `tsx` or `jsx` block is checked as Vue JSX:
+A `tsx` or `jsx` block is checked as Vue JSX:
 
 ```vue twoslash tab="Output"
 <script setup lang="ts">
@@ -210,7 +210,7 @@ createSite(docs.toSource()).plugins(
 );
 ```
 
-An edit of a block's code runs it again, but an edit of a type it imports or an upgrade of a dependency does not. After either, clear the folder before the next build:
+An edit of a block's code, or an upgrade of `@vuesho/twoslash`, TypeScript or `@vue/content-mapper`, runs it again, but an edit of a type it imports does not. After one, clear the folder before the next build:
 
 ```bash
 rm -rf node_modules/.vuesho/twoslash

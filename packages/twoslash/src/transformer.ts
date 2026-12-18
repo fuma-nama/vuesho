@@ -1,13 +1,7 @@
 // Ported from `packages/twoslash/src/transformer.ts` of Fumadocs. The renderer's options are options of the
 // transformer, a page compiled again reads the results of its blocks, and the popups of a block are an element of it.
 import type { ElementContent, Text } from "hast";
-import type {
-  CodeToHastOptions,
-  ShikiTransformer,
-  ShikiTransformerContextCommon,
-  ShikiTransformerContextMeta,
-  ThemedToken,
-} from "@shikijs/types";
+import type { ShikiTransformer, ThemedToken } from "@shikijs/types";
 import { removeNotations, type NodeHover, type TwoslashNode } from "./notations";
 import {
   createPopupsElement,
@@ -18,6 +12,7 @@ import {
 } from "./renderer";
 import {
   createTwoslasher,
+  defaultCustomTags,
   type Twoslasher,
   type TwoslasherOptions,
   type TwoslashReturn,
@@ -29,86 +24,45 @@ declare module "@shikijs/types" {
   }
 }
 
-export type TwoslashFunction = (
-  code: string,
-  lang?: string,
-  options?: TwoslasherOptions,
-  meta?: ShikiTransformerContextMeta,
-) => TwoslashReturn;
-
 export interface TwoslashTypesCache {
-  /** Runs when the transformer is created. */
-  init?: () => void;
-  /** Changes the code before the cache reads it, like to normalize it. */
-  preprocess?: (
-    code: string,
-    lang?: string,
-    options?: TwoslasherOptions,
-    meta?: ShikiTransformerContextMeta,
-  ) => string | void;
   /** Reads the result of a code block. */
-  read: (
-    code: string,
-    lang?: string,
-    options?: TwoslasherOptions,
-    meta?: ShikiTransformerContextMeta,
-  ) => TwoslashReturn | null;
+  read: (code: string, lang: string, options: TwoslasherOptions) => TwoslashReturn | undefined;
   /** Saves the result of a code block. */
-  write: (
-    code: string,
-    data: TwoslashReturn,
-    lang?: string,
-    options?: TwoslasherOptions,
-    meta?: ShikiTransformerContextMeta,
-  ) => void;
+  write: (code: string, lang: string, options: TwoslasherOptions, result: TwoslashReturn) => void;
 }
 
 export interface TransformerTwoslashOptions extends RendererOptions {
-  /** The languages the transformer applies to. @defaultValue ['ts', 'tsx', 'js', 'jsx', 'json', 'vue'] */
-  langs?: string[];
   /**
-   * Applies the transformer only to code blocks with `twoslash` in their meta, or that the pattern matches.
+   * Applies Twoslash only to code blocks with `twoslash` in their meta. Without it, Twoslash applies to every
+   * TypeScript, JavaScript, JSON and Vue block, except those with `no-twoslash` in their meta.
    *
    * @defaultValue true
    */
-  explicitTrigger?: boolean | RegExp;
-  /** Words of the meta that skip the transformer. @defaultValue ['notwoslash', 'no-twoslash'] */
-  disableTriggers?: (string | RegExp)[];
-  /** Languages by their aliases, like `{ typescript: "ts" }`. */
-  langAlias?: Record<string, string>;
-  /** Decides which code blocks the transformer applies to, in place of `langs`, `explicitTrigger` and `disableTriggers`. */
-  filter?: (
-    lang: string,
-    code: string,
-    options: CodeToHastOptions,
-    context?: ShikiTransformerContextCommon,
-  ) => boolean;
-  /** A twoslasher instead of the one on TypeScript of the project. */
-  twoslasher?: TwoslashFunction;
-  /** The twoslasher's options, like `compilerOptions` and `vueCompilerOptions`. */
+  explicitTrigger?: boolean;
+  /** The twoslasher's options, like `compilerOptions`. */
   twoslashOptions?: TwoslasherOptions;
-  /** The code of the blocks of `include <name>`, which `// @include: <name>` inserts. */
-  includesMap?: Map<string, string>;
   /**
-   * Fails the code block when Twoslash fails on it.
+   * Fails the code block when Twoslash fails on it. Without it, the block shows its code without the notations.
    *
    * @defaultValue true
    */
   throws?: boolean;
-  /** Handles an error of Twoslash, in place of `throws`, and returns the code to show. */
-  onTwoslashError?: (
-    error: unknown,
-    code: string,
-    lang: string,
-    options: CodeToHastOptions,
-  ) => string | void;
-  /** Handles an error of placing the result in the highlighted code, in place of `throws`. */
-  onShikiError?: (error: unknown, code: string, lang: string) => void;
   /** Keeps the results of code blocks, like `twoslashFileCache()`. */
   typesCache?: TwoslashTypesCache;
 }
 
+const LANGS = new Map([
+  ["ts", "ts"],
+  ["typescript", "ts"],
+  ["tsx", "tsx"],
+  ["js", "js"],
+  ["javascript", "js"],
+  ["jsx", "jsx"],
+  ["json", "json"],
+  ["vue", "vue"],
+]);
 const RE_TWOSLASH = /\btwoslash\b/;
+const RE_NO_TWOSLASH = /\bno-twoslash\b/;
 const RE_INCLUDE_MARKER = /\/\/ @include: (.*)$/gm;
 const RE_INCLUDE_META = /include\s+([\w-]+)\b.*/;
 const RE_CODE_FENCE = /^[ \t>]*(?:`{3,}|~{3,})[ \t]*([^\s`{]+)/gm;
@@ -127,43 +81,24 @@ interface PreparedBlock {
 
 /** Applies Twoslash to code blocks with `twoslash` in their meta. */
 export function transformerTwoslash(options: TransformerTwoslashOptions = {}): ShikiTransformer {
-  const {
-    langs = ["ts", "tsx", "js", "jsx", "json", "vue"],
-    twoslashOptions = {},
-    langAlias = { typescript: "ts", javascript: "js", json5: "json", yml: "yaml" },
-    explicitTrigger = true,
-    disableTriggers = ["notwoslash", "no-twoslash"],
-    throws = true,
-    includesMap = new Map<string, string>(),
-    typesCache,
-    onTwoslashError = throws
-      ? (error) => {
-          throw error;
-        }
-      : (_, code) => removeNotations(code, twoslashOptions.customTags ?? defaultCustomTags),
-    onShikiError = throws
-      ? (error) => {
-          throw error;
-        }
-      : () => {},
-  } = options;
-  const trigger = explicitTrigger instanceof RegExp ? explicitTrigger : RE_TWOSLASH;
-  const {
-    filter = (lang, _code, options) => {
-      const meta = options.meta?.__raw ?? "";
-      return (
-        langs.includes(lang) &&
-        (!explicitTrigger || trigger.test(meta)) &&
-        !disableTriggers.some((i) => (typeof i === "string" ? meta.includes(i) : i.test(meta)))
-      );
-    },
-  } = options;
+  const { twoslashOptions = {}, explicitTrigger = true, throws = true, typesCache } = options;
   const renderer = createRenderer(options);
+  const includes = new Map<string, string>();
+
+  function langOf({ lang, meta }: { lang: string; meta?: { __raw?: unknown } }) {
+    const raw = String(meta?.__raw ?? "");
+    if (explicitTrigger ? !RE_TWOSLASH.test(raw) : RE_NO_TWOSLASH.test(raw)) return;
+
+    return LANGS.get(lang);
+  }
+
+  function fail(error: unknown) {
+    if (throws) throw error;
+  }
 
   // created on the first block, as the twoslasher reads the working folder then
   let instance: Twoslasher | undefined;
   const getInstance = () => (instance ??= createTwoslasher(twoslashOptions));
-  typesCache?.init?.();
 
   const recentResults = new Map<string, TwoslashReturn>();
   function remember(key: string, result: TwoslashReturn) {
@@ -181,60 +116,43 @@ export function transformerTwoslash(options: TransformerTwoslashOptions = {}): S
       const trimmed = line.trim();
       if (trimmed.startsWith("// - ")) {
         const key = trimmed.slice("// - ".length).split(" ")[0];
-        includesMap.set(`${name}-${key}`, lines.join("\n"));
+        includes.set(`${name}-${key}`, lines.join("\n"));
       } else {
         lines.push(line);
       }
     }
-    includesMap.set(name, lines.join("\n"));
+    includes.set(name, lines.join("\n"));
   }
 
   /** Resolves includes, registers the block for `@include`, and reads the earlier results. */
   function prepare(
     code: string,
     lang: string,
-    meta: Record<string, unknown> | undefined,
-    contextMeta?: ShikiTransformerContextMeta,
+    meta: { __raw?: unknown } | undefined,
   ): PreparedBlock {
     code = code.replaceAll(RE_INCLUDE_MARKER, (_, key: string) => {
-      const included = includesMap.get(key);
+      const included = includes.get(key);
       if (included === undefined) {
         throw new Error(
-          `Could not find an include with the key: '${key}'.\nThere is: ${Array.from(includesMap.keys()).join(", ")}.`,
+          `Could not find an include with the key: '${key}'.\nThere is: ${Array.from(includes.keys()).join(", ")}.`,
         );
       }
       return included;
     });
-    const include = RE_INCLUDE_META.exec((meta?.__raw as string | undefined) ?? "")?.[1];
+    const include = RE_INCLUDE_META.exec(String(meta?.__raw ?? ""))?.[1];
     if (include) addInclude(include, code);
-    code = typesCache?.preprocess?.(code, lang, twoslashOptions, contextMeta) ?? code;
     const result =
-      recentResults.get(`${lang}\0${code}`) ??
-      typesCache?.read(code, lang, twoslashOptions, contextMeta) ??
-      undefined;
+      recentResults.get(`${lang}\0${code}`) ?? typesCache?.read(code, lang, twoslashOptions);
     return { code, result };
   }
-
-  /** Runs a twoslasher of the options, on its own, which has no batches. */
-  function analyze(entry: PreparedBlock, lang: string): PromiseSettledResult<TwoslashReturn> {
-    try {
-      return { status: "fulfilled", value: options.twoslasher!(entry.code, lang, twoslashOptions) };
-    } catch (reason) {
-      return { status: "rejected", reason };
-    }
-  }
-
-  const getLang = (lang: string) => langAlias[lang] ?? lang;
 
   return {
     name: "vuesho:twoslash",
     // analyzes the code blocks of pages compiled together in one batch, and resolves the languages of their popups
     _fd_prepare(code, codeOptions) {
-      const meta = codeOptions.meta;
-      // only `lang` and `meta` are read, the highlighter adds its own options later
-      const hastOptions = codeOptions as CodeToHastOptions;
-      const lang = getLang(hastOptions.lang);
-      if (!meta || !filter(lang, code, hastOptions)) return;
+      const { meta } = codeOptions;
+      const lang = langOf(codeOptions);
+      if (!meta || !lang) return;
 
       let entry: PreparedBlock;
       try {
@@ -248,12 +166,6 @@ export function transformerTwoslash(options: TransformerTwoslashOptions = {}): S
       const langs = [toTypesLang(lang)];
       if (entry.result) return Promise.resolve(getPopupLanguages(entry.result, langs));
 
-      if (options.twoslasher) {
-        entry.analysis = analyze(entry, lang);
-        if (entry.analysis.status === "rejected") return;
-        return Promise.resolve(getPopupLanguages(entry.analysis.value, langs));
-      }
-
       const instance = getInstance();
       return instance.prepare(entry.code, lang).then(() => {
         try {
@@ -266,33 +178,26 @@ export function transformerTwoslash(options: TransformerTwoslashOptions = {}): S
       });
     },
     preprocess(code) {
-      const lang = getLang(this.options.lang);
-      if (!filter(lang, code, this.options, this)) return;
+      const lang = langOf(this.options);
+      if (!lang) return;
 
       try {
         const entry =
           (this.options.meta?._twoslash as PreparedBlock | undefined) ??
-          prepare(code, lang, this.options.meta, this.meta);
+          prepare(code, lang, this.options.meta);
         let { result } = entry;
         if (!result) {
           if (entry.analysis?.status === "rejected") throw entry.analysis.reason;
-          result =
-            entry.analysis?.value ??
-            (options.twoslasher ?? ((code, lang) => getInstance()(code, lang)))(
-              entry.code,
-              lang,
-              twoslashOptions,
-              this.meta,
-            );
-          typesCache?.write(entry.code, result, lang, twoslashOptions, this.meta);
+          result = entry.analysis?.value ?? getInstance()(entry.code, lang);
+          typesCache?.write(entry.code, lang, twoslashOptions, result);
         }
         remember(`${lang}\0${entry.code}`, result);
         this.meta.twoslash = result;
-        if (result.extension) this.options.lang = getLang(result.extension);
+        if (result.extension) this.options.lang = result.extension;
         return result.code;
       } catch (error) {
-        const replaced = onTwoslashError(error, code, lang, this.options);
-        if (typeof replaced === "string") return replaced;
+        fail(error);
+        return removeNotations(code, twoslashOptions.customTags ?? defaultCustomTags);
       }
     },
     tokens(tokens) {
@@ -319,8 +224,6 @@ export function transformerTwoslash(options: TransformerTwoslashOptions = {}): S
       const result = this.meta.twoslash;
       if (!result) return;
       const { lines } = this;
-      const shikiError = (message: string) =>
-        onShikiError(new Error(message), this.source, this.options.lang);
 
       function insertAfterLine(line: number, node: ElementContent) {
         let index: number;
@@ -329,7 +232,7 @@ export function transformerTwoslash(options: TransformerTwoslashOptions = {}): S
         } else {
           index = codeEl.children.indexOf(lines[line]!);
           if (index === -1) {
-            shikiError(`Cannot find line ${line} in code element`);
+            fail(new Error(`Cannot find line ${line} in code element`));
             return;
           }
         }
@@ -398,7 +301,7 @@ export function transformerTwoslash(options: TransformerTwoslashOptions = {}): S
         }
         const tokens = locateTextTokens(node);
         if (tokens.length === 0 && node.type !== "error") {
-          shikiError(`Cannot find tokens for node: ${JSON.stringify(node)}`);
+          fail(new Error(`Cannot find tokens for node: ${JSON.stringify(node)}`));
           continue;
         }
 
@@ -443,8 +346,6 @@ export function transformerTwoslash(options: TransformerTwoslashOptions = {}): S
     },
   };
 }
-
-const defaultCustomTags = ["annotate", "log", "warn", "error"];
 
 /** The language of the types of the block, and of the code blocks in the docs of popups. */
 function getPopupLanguages(result: TwoslashReturn, langs: string[]): string[] {

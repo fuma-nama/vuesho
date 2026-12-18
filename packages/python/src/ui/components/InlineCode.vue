@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { h, type FunctionalComponent } from "vue";
+import { h, type FunctionalComponent, type VNodeChild } from "vue";
 import type { Highlighter } from "vuesho/highlight";
-import { DynamicCodeBlock } from "vuesho/ui/components/dynamic-codeblock.core";
+import { toVNodes } from "vuesho/ui/hast";
 import { cn } from "cn";
 
 const props = defineProps<{
-  highlighter: Highlighter;
+  highlighter: Pick<Highlighter, "codeToHast">;
   lang: string;
   code: string;
   class?: string;
@@ -17,9 +17,14 @@ const props = defineProps<{
 const pre: FunctionalComponent<{ class?: string }> = (own, { slots }) =>
   h("span", { ...own, class: cn(props.class, own.class) }, slots);
 pre.inheritAttrs = false;
-const components = { pre };
+
+function Code(): VNodeChild {
+  return toVNodes(props.highlighter.codeToHast(props.code, { lang: props.lang }), {
+    components: { pre },
+  });
+}
 </script>
 
 <template>
-  <DynamicCodeBlock :highlighter="highlighter" :lang="lang" :code="code" :components="components" />
+  <Code />
 </template>

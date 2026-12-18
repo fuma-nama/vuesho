@@ -5,7 +5,7 @@ import { diagnose } from "../env";
 import type { Ts2jsPluginOptions } from "./index";
 
 // The grammar of the attributes of a code block of Fumadocs, `parseCodeBlockAttributes()` of `fumadocs-core`.
-const TRIGGER = /(?<=^|\s)ts2js(?![\w-])(?:=(?:"([^"]*)"|'([^']*)'|(\d+)))?/;
+const TRIGGER = /(?<=^|\s)ts2js(?![\w-])(?:=(?:"([^"]*)"|'([^']*)'|\d+))?/;
 
 export function ts2js(md: MarkdownIt, options: Ts2jsPluginOptions): void {
   const { disableTrigger = false, defaultValue = "ts", tabGroup } = options;
@@ -39,7 +39,7 @@ export function ts2js(md: MarkdownIt, options: Ts2jsPluginOptions): void {
       }
 
       const shared = trigger ? meta.replace(TRIGGER, "").trim() : meta;
-      const own = trigger?.[1] ?? trigger?.[2] ?? trigger?.[3];
+      const own = trigger?.[1] ?? trigger?.[2];
       const createFence = (info: string, content: string) => {
         const fence = new state.Token("fence", "code", 0);
         fence.info = info.trim();

@@ -4,7 +4,7 @@ import type * as Fs from "typescript/fs";
 import type * as Sync from "typescript/sync";
 
 /** The modules of the API of TypeScript 7 that reading a program takes: its syntax, its process and its files. */
-export type TypeScript = typeof Ast & typeof Sync & Pick<typeof Fs, "createFileSystemLayer">;
+type TypeScript = typeof Ast & typeof Sync & Pick<typeof Fs, "createFileSystemLayer">;
 
 const require = createRequire(import.meta.url);
 let typescript: TypeScript | undefined;

@@ -1,13 +1,7 @@
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import {
-  isArrayLiteralExpression,
-  isObjectLiteralExpression,
-  isPropertyAssignment,
-  type Node,
-} from "typescript/ast";
-import { API } from "typescript/sync";
+import ts from "@typescript/typescript6";
 import {
   attribute,
   copy,
@@ -580,25 +574,21 @@ for (const file of filesOf(DOCS, skip)) {
 }
 
 function literal(source: string, key: string): string | undefined {
-  const api = new API();
-  try {
-    const { sourceFile: file } = api.createSourceFile("config.ts", source);
-    const visit = (node: Node): string | undefined => {
-      if (
-        isPropertyAssignment(node) &&
-        node.name.getText(file) === key &&
-        (isObjectLiteralExpression(node.initializer) || isArrayLiteralExpression(node.initializer))
-      ) {
-        return node.initializer.getText(file);
-      }
+  const file = ts.createSourceFile("config.ts", source, ts.ScriptTarget.Latest);
+  const visit = (node: ts.Node): string | undefined => {
+    if (
+      ts.isPropertyAssignment(node) &&
+      node.name.getText(file) === key &&
+      (ts.isObjectLiteralExpression(node.initializer) ||
+        ts.isArrayLiteralExpression(node.initializer))
+    ) {
+      return node.initializer.getText(file);
+    }
 
-      return node.forEachChild(visit);
-    };
+    return ts.forEachChild(node, visit);
+  };
 
-    return visit(file);
-  } finally {
-    api.close();
-  }
+  return visit(file);
 }
 const configSource = readFileSync(path.join(DOCS, ".vitepress/config.ts"), "utf8");
 interface SidebarItem {

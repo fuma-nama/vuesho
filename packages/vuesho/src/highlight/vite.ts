@@ -16,15 +16,8 @@ export function highlightOptionsPlugin({ getProject: use }: State): Plugin {
         const plugins = await config.getBuildPlugins();
 
         for (const input of await config.listInputs()) this.addWatchFile(input);
-        const { themes, theme, langs, langAlias, tokenizeMaxLineLength } =
-          plugins.getSiteMarkdown()?.highlight ?? {};
-        return toValueModule({
-          themes,
-          theme,
-          langs,
-          langAlias,
-          tokenizeMaxLineLength,
-        } satisfies AppHighlightOptions);
+        const { themes, langs } = plugins.getSiteMarkdown()?.highlight ?? {};
+        return toValueModule({ themes, langs } satisfies AppHighlightOptions);
       },
     },
   };

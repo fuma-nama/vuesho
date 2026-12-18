@@ -25,13 +25,12 @@ export function registerSfcTypeScript(root: string): void {
   const require = createRequire(path.join(root, "package.json"));
   const load = (name: string): { sys?: unknown } | undefined => {
     try {
-      return require(name);
-    } catch (error) {
-      const { code, message } = error as { code?: unknown; message?: unknown };
-      const missing = new RegExp(`Cannot find module ['"]${name}['"]`);
-      if (code === "MODULE_NOT_FOUND" && missing.test(String(message))) return undefined;
-      throw error;
+      require.resolve(name);
+    } catch {
+      return undefined;
     }
+
+    return require(name);
   };
 
   // `registerTS()` is the compiler's one way to load TypeScript, marked private

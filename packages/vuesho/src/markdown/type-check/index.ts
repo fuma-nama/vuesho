@@ -31,7 +31,7 @@ import {
   type ContentSpan,
 } from "../env";
 import { PAGE_COMPONENTS_FILE } from "../page-components";
-import { createPageCompilerOptions } from "../render";
+import { createPageCompilerOptions, loadTemplateCompiler } from "../render";
 import { readSfcBlock, createSyntaxParser } from "../syntax";
 import { readTag } from "../vue-elements";
 
@@ -48,12 +48,8 @@ interface Config {
 const FORMAT = "vuesho";
 const LIB = "vuesho/type-check/vue";
 
-// The constants of the template's AST and the tags of HTML, from the site's Vue. The mapper compiles the templates with
-// its own `@vue/compiler-dom`, whose AST has the same constants.
-const dom = createRequire(createRequire(import.meta.url).resolve("vue/compiler-sfc"))(
-  "@vue/compiler-dom",
-) as typeof import("@vue/compiler-dom");
-const { NodeTypes } = dom;
+// The mapper compiles the templates with its own `@vue/compiler-dom`, whose AST has the same constants as the site's.
+const { NodeTypes, isNativeTag } = loadTemplateCompiler();
 
 // markdown-it reads `\|` in a table cell as `|`.
 const toPatternAllowingEscapedPipes = (piece: string) =>
@@ -232,7 +228,7 @@ export const ir = ({ config, vueCompilerOptions }: VuePluginContext): VueIRPlugi
     : {
         formats: { [FORMAT]: createFormat(config) },
         resolveTemplateCompilerOptions(options) {
-          const page = createPageCompilerOptions(options, dom.parserOptions.isNativeTag!);
+          const page = createPageCompilerOptions(options, isNativeTag);
           const isCustomElement = (tag: string) => tag !== "include" && page.isCustomElement!(tag);
           return {
             ...page,

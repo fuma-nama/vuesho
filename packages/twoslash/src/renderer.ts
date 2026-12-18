@@ -45,7 +45,7 @@ export function defaultHoverInfoProcessor(type: string): string {
 /** The language of the types of a block, which are TypeScript for JavaScript and Vue. */
 export function toTypesLang(lang: string): string {
   if (lang === "jsx") return "tsx";
-  if (lang === "js" || lang === "javascript" || lang === "vue") return "ts";
+  if (lang === "js" || lang === "vue") return "ts";
   return lang;
 }
 
@@ -147,7 +147,10 @@ export function createRenderer(options: RendererOptions = {}) {
         if (value) {
           tag.push(
             element("span", { class: "twoslash-popup-docs-tag-value" }, [
-              markdown.renderInline(this, value, `tag:${name}`),
+              markdown.renderInline(
+                this,
+                name === "param" ? value.replace(/^([\w$-]+)/, "`$1` ") : value,
+              ),
             ]),
           );
         }
@@ -316,10 +319,8 @@ function createMarkdownRenderer() {
   return {
     render: (block: ShikiTransformerContextCommon, value: string) =>
       renderIn(block, () => md.render(stripLinks(value))),
-    renderInline(block: ShikiTransformerContextCommon, value: string, kind: string) {
-      const source = stripLinks(
-        kind === "tag:param" ? value.replace(/^([\w$-]+)/, "`$1` ") : value,
-      );
+    renderInline(block: ShikiTransformerContextCommon, value: string) {
+      const source = stripLinks(value);
 
       return renderIn(block, () => {
         const tokens = md.parse(source, {});

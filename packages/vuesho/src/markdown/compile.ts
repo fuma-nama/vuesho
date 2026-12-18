@@ -29,13 +29,13 @@ import {
   renderTemplates,
   takeComponent,
   createTemplateError,
+  loadTemplateCompiler,
   toCode,
   type TemplateAst,
   type Written,
 } from "./render";
 import { generateComponentCode, readPageSfc, type PageOptions } from "./sfc";
 import { createSyntaxParser } from "./syntax";
-import { loadTemplateCompiler } from "./vite/component";
 
 // The options of a plugin are `any`: a plugin with typed options doesn't fit `unknown`, and a list can't relate each
 // plugin to the options beside it.

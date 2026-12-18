@@ -1,10 +1,8 @@
-import type { Language, Theme, ThemeFamily } from "@pierre/highlights/core";
+import type { Language, Theme } from "@pierre/highlights/core";
 import type { ShikiTransformer } from "@shikijs/types";
-import { themes as namedThemes } from "@pierre/highlights/themes/loader";
 import { createHighlights as create } from "fumadocs-core/highlight/highlights";
 import type { Element, ElementContent, Literal, Properties, Root } from "hast";
 import { escapeAttribute } from "entities/escape";
-import { VueshoError } from "../site/error";
 import { html, propertyName, svg, type Schema } from "../ui/hast";
 import { isVoid } from "../vue-template";
 
@@ -47,24 +45,16 @@ interface Raw extends Literal {
   type: "raw";
 }
 
-/** A theme of `@pierre/highlights/themes`, by its name like `"github-light"` or as the theme object. */
-export type ThemeInput = Theme | ThemeFamily | (string & {});
-
 export interface HighlightsOptions {
   /**
-   * Code themes by key, like `{ light, dark }`, which the UI shows with CSS variables like `--shiki-light`.
+   * Code themes from `@pierre/highlights/themes` by key, like `{ light, dark }`, which the UI shows with CSS variables
+   * like `--shiki-light`.
    *
    * @defaultValue GitHub Light and GitHub Dark
    */
-  themes?: Record<string, ThemeInput>;
-  /** One theme in place of `themes`, whose colors are inline. */
-  theme?: ThemeInput;
+  themes?: Record<string, Theme>;
   /** Languages that Highlights doesn't have, as the `Language` objects of `@pierre/highlights`. */
   langs?: Language[];
-  /** Highlights a language as another, like `{ "my-lang": "ts" }`. */
-  langAlias?: Record<string, string>;
-  /** Highlights the start of a longer line and leaves its rest as plain text. */
-  tokenizeMaxLineLength?: number;
   /** Shiki transformers. An element one adds with a capitalized name is that component of the pages. */
   transformers?: ShikiTransformer[];
 }
@@ -73,35 +63,8 @@ export interface HighlightsOptions {
  * The highlighter of code blocks, `@pierre/highlights`, which works on the server and in the browser. It loads the
  * languages in use, so call `loadLanguage()` before `codeToHast()`.
  */
-export function createHighlights({
-  langAlias,
-  ...options
-}: HighlightsOptions = {}): Required<Highlighter> {
-  const highlighter = create(options);
-  if (!langAlias) return highlighter;
-
-  const resolve = (lang: string) => (Object.hasOwn(langAlias, lang) ? langAlias[lang]! : lang);
-  return {
-    loadLanguage: (...langs) => highlighter.loadLanguage(...langs.map(resolve)),
-    codeToHast: (code, codeOptions) =>
-      highlighter.codeToHast(code, { ...codeOptions, lang: resolve(codeOptions.lang) }),
-  };
-}
-
-export function checkThemeNames({ themes, theme }: HighlightOptions) {
-  const named: [string, ThemeInput][] = Object.entries(themes ?? {}).map(([key, value]) => [
-    `themes.${key}`,
-    value,
-  ]);
-  if (theme !== undefined) named.push(["theme", theme]);
-
-  for (const [option, value] of named) {
-    if (typeof value !== "string" || Object.hasOwn(namedThemes, value)) continue;
-    throw new VueshoError(
-      `\`markdown.highlight.${option}\` is "${value}", which isn't a theme of @pierre/highlights: use the name of one, like "github-dark", or a theme object.`,
-    );
-  }
-}
+export const createHighlights = (options: HighlightsOptions = {}): Required<Highlighter> =>
+  create(options);
 
 /** The options of the built-in highlighter that the app reads too, without `transformers`, which hold functions. */
 export type AppHighlightOptions = Omit<HighlightsOptions, "transformers">;
@@ -109,10 +72,12 @@ export type AppHighlightOptions = Omit<HighlightsOptions, "transformers">;
 /** How code blocks are highlighted: the built-in highlighter, or `highlighter`, which creates another one. */
 export type HighlightOptions =
   | (HighlightsOptions & { highlighter?: undefined })
-  | ({ [K in keyof AppHighlightOptions]?: undefined } & Pick<HighlightsOptions, "transformers"> & {
-        /** Creates the highlighter, with the notations of Fumadocs, then `transformers`, then the icons. */
-        highlighter: (options: { transformers: ShikiTransformer[] }) => Highlighter;
-      });
+  | (Pick<HighlightsOptions, "transformers"> & {
+      themes?: undefined;
+      langs?: undefined;
+      /** Creates the highlighter, with the notations of Fumadocs, then `transformers`, then the icons. */
+      highlighter: (options: { transformers: ShikiTransformer[] }) => Highlighter;
+    });
 
 export const createHighlighter = (
   { highlighter, ...options }: HighlightOptions,

@@ -1,8 +1,22 @@
 // The builder of `src/type-tree/builder.ts` of `@fumadocs/story`. The union branch merges the literals, as the one
 // handler that Fumadocs adds to its chain does, since no entry here takes other handlers.
-import { loadTypeScript } from "@vuesho/typescript";
-import type { Node } from "typescript/ast";
-import type { Project, Type } from "typescript/sync";
+import {
+  SyntaxKind,
+  isEnumDeclaration,
+  isNumericLiteral,
+  isStringLiteral,
+  type Node,
+} from "typescript/ast";
+import {
+  SignatureKind,
+  SymbolFlags,
+  TypeFlags,
+  TypeFormatFlags,
+  isLiteralType,
+  isTypeReference,
+  type Project,
+  type Type,
+} from "typescript/sync";
 import { getPropertyValue, unwrapUnion } from "./collapse";
 import type { LiteralNode, TypeNode, UnionNode } from "./types";
 
@@ -45,18 +59,6 @@ export interface TypeTreeBuilder {
 
 /** A builder of the trees of the types of `project`, the program of TypeScript (`typescript/sync`) that holds them. */
 export function createTypeTreeBuilder(project: Project): TypeTreeBuilder {
-  const {
-    SignatureKind,
-    SymbolFlags,
-    SyntaxKind,
-    TypeFlags,
-    TypeFormatFlags,
-    isEnumDeclaration,
-    isLiteralType,
-    isNumericLiteral,
-    isStringLiteral,
-    isTypeReference,
-  } = loadTypeScript();
   const { checker } = project;
   // A type is read once per flag, so a recursive type is a tree with a cycle.
   const cache = new Map<number, WeakMap<Type, TypeNode>>();

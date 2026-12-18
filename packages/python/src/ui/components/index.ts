@@ -12,10 +12,14 @@ import PyParameter from "./PyParameter.vue";
 type Highlighted<C> = C extends new () => { $props: infer P } ? Omit<P, "highlighter"> : never;
 
 /**
- * Creates the components that highlight code, with your own highlighter. They load Python into it, and show the code
- * plain until it's loaded.
+ * Creates the components that highlight code, with your own highlighter. The components highlight as they render, so
+ * the highlighter has the languages loaded.
  */
-export function createPythonComponents({ highlighter }: { highlighter: Highlighter }) {
+export function createPythonComponents({
+  highlighter,
+}: {
+  highlighter: Pick<Highlighter, "codeToHast">;
+}) {
   const withHighlighter = <C extends Component>(component: C) => {
     const highlighted: FunctionalComponent<Highlighted<C>> = (props, { slots }) =>
       h(component, { ...props, highlighter }, slots);

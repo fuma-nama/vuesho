@@ -11,8 +11,6 @@ export const isScript = (file: string): boolean => /\.[cm]?[jt]sx?$/.test(file);
 
 /** A program of TypeScript on the config of the site, which reads a file of a content mapper, like `.vue`, through it. */
 export interface Project {
-  /** The config of the site, relative to the working directory, or `undefined` without one. */
-  readonly config: string | undefined;
   /**
    * Reads `file`, with `content` in place of the file on disk, in a program of it, the modules it imports and the
    * declaration files of the config, like `env.d.ts`. The program is released at the next read. It fails when the
@@ -87,7 +85,6 @@ export function createProject(tsconfigPath: string | undefined, owner: string): 
   let snapshot: Snapshot | undefined;
 
   return {
-    config,
     read(file, content, read) {
       const json = {
         extends: hasConfig ? configPath : undefined,

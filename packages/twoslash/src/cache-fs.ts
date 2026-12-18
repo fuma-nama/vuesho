@@ -26,8 +26,7 @@ export function twoslashFileCache(options: TwoslashFileCacheOptions = {}): Twosl
     persistIn: options.dir ?? "node_modules/.vuesho/twoslash",
   });
 
-  // The functions of the options don't serialize, so they stay out of the key.
-  const keysOf = (code: string, lang = "", twoslashOptions: TwoslasherOptions = {}) => [
+  const keysOf = (code: string, lang: string, twoslashOptions: TwoslasherOptions) => [
     lang,
     JSON.stringify(twoslashOptions),
     code,
@@ -35,9 +34,8 @@ export function twoslashFileCache(options: TwoslashFileCacheOptions = {}): Twosl
   ];
 
   return {
-    read: (code, lang, twoslashOptions) =>
-      results.read(keysOf(code, lang, twoslashOptions)) ?? null,
-    write: (code, data, lang, twoslashOptions) =>
-      results.write(keysOf(code, lang, twoslashOptions), data),
+    read: (code, lang, twoslashOptions) => results.read(keysOf(code, lang, twoslashOptions)),
+    write: (code, lang, twoslashOptions, result) =>
+      results.write(keysOf(code, lang, twoslashOptions), result),
   };
 }

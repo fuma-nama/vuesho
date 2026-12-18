@@ -7,9 +7,7 @@ import type { Element, Root } from "hast";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { createSite, llmsPlugin, type Site } from "vuesho/config";
-import { createHighlights } from "vuesho/highlight";
 import { createPython, pythonPlugin } from "../src";
-import { createPythonComponents } from "../src/ui/components";
 import { getPythonPage } from "../src/source";
 import type { PyModule } from "../src/pages";
 import { escapeDocstring } from "../src/escape";
@@ -214,15 +212,6 @@ describe("the source", () => {
       /<span class="not-prose text-xs text-fd-muted-foreground shiki shiki-themes github-light github-dark" style="[^"]*" tabindex="0"><code>/,
     );
     expect(html).not.toMatch(/<(pyfunction|pyparameter|pysourcecode|accordion)/);
-  });
-
-  test("the components of `createPythonComponents()` load Python into the highlighter they're given", async () => {
-    const { PyFunctionReturn } = createPythonComponents({ highlighter: createHighlights() });
-    const html = await renderToString(
-      createSSRApp({ render: () => h(PyFunctionReturn, { type: "list[int]" }) }),
-    );
-    expect(html).toMatch(/<span class="[^"]*shiki[^"]*"[^>]*><code>.*list.*int.*<\/code><\/span>/s);
-    expect(html).toMatch(/<span style="[^"]*--shiki-light/);
   });
 
   test("adds a badge after the name of a page in the page tree, and keeps a folder plain", async () => {

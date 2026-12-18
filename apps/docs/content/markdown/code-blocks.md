@@ -7,17 +7,22 @@ description: Code highlighting, themes and code tabs.
 
 ## Code Themes
 
-Code blocks are highlighted with [`@pierre/highlights`](https://www.npmjs.com/package/@pierre/highlights), in GitHub Light and GitHub Dark. To use other themes, name them, like `dracula`:
+Code blocks are highlighted with [`@pierre/highlights`](https://www.npmjs.com/package/@pierre/highlights), in GitHub Light and GitHub Dark. To use other themes, install the package and import them from `@pierre/highlights/themes`:
+
+```npm
+npm i @pierre/highlights
+```
 
 ```ts title="vuesho.config.ts"
+import ayuLight from "@pierre/highlights/themes/ayu-light"; // [!code ++]
+import dracula from "@pierre/highlights/themes/dracula"; // [!code ++]
+
 createSite(docs.toSource()).config({
-  markdown: { highlight: { themes: { light: "ayu-light", dark: "dracula" } } }, // [!code ++]
+  markdown: { highlight: { themes: { light: ayuLight, dark: dracula } } }, // [!code ++]
 });
 ```
 
-`themes` also takes theme objects, which you import from `@pierre/highlights/themes` after you install the package. `theme` gives one theme in place of `themes`, with its colors inline.
-
-A language the highlighter doesn't support renders as plain text. `langAlias` highlights a language as another, like `{ "my-lang": "ts" }`, and `langs` adds languages, as the `Language` objects of `@pierre/highlights`. The same themes and languages apply to code that the UI highlights in the browser, and to code that a plugin highlights with [`highlightCode()`](/content-hooks#page-bodies).
+A language the highlighter doesn't support renders as plain text, and `langs` adds languages, as the `Language` objects of `@pierre/highlights`. The same themes and languages apply to code that the UI highlights in the browser, and to code that a plugin highlights with [`highlightCode()`](/content-hooks#page-bodies).
 
 ## Transformers
 

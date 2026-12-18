@@ -322,17 +322,6 @@ describe("a highlighter of the site", () => {
   });
 });
 
-test("a code theme that Highlights doesn't have fails when the site starts, naming its option", async () => {
-  const start = (highlight: MarkdownOptions["highlight"]) =>
-    serve(createSite({ files: [] }).config({ markdown: { highlight } })).build();
-  await expect(start({ themes: { light: "github-lite", dark: "nord" } })).rejects.toThrow(
-    '`markdown.highlight.themes.light` is "github-lite", which isn\'t a theme of @pierre/highlights: use the name of one, like "github-dark", or a theme object.',
-  );
-  await expect(start({ theme: "dracul" })).rejects.toThrow(
-    '`markdown.highlight.theme` is "dracul"',
-  );
-});
-
 test("`highlightCode()` on the server of a site highlights with the site's highlighter, made once per start, in development too", async () => {
   const mark = (name: string): ShikiTransformer => ({
     name,

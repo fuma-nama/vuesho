@@ -10,6 +10,7 @@ import {
   readStyleQuery,
   STYLE_QUERY_FILTER,
   createTemplateError,
+  loadTemplateCompiler,
 } from "../render";
 import { createHash } from "node:crypto";
 import path from "node:path";
@@ -18,22 +19,6 @@ import { compileStyleAsync } from "vue/compiler-sfc";
 import { toDevUrl, toRootId } from "../../vite/state";
 import { VAPOR_IMPORT } from "../../vite/vapor";
 import { formatCollectionQuery, readModuleId } from "../../content/module-id";
-import { createRequire } from "node:module";
-
-let siteCompiler:
-  | { parse: typeof import("@vue/compiler-dom").parse; isNativeTag: (tag: string) => boolean }
-  | undefined;
-
-export function loadTemplateCompiler() {
-  if (siteCompiler) return siteCompiler;
-  const vue = createRequire(import.meta.resolve("vue/package.json"));
-  const dom = createRequire(vue.resolve("@vue/compiler-sfc"))(
-    "@vue/compiler-dom",
-  ) as typeof import("@vue/compiler-dom");
-
-  siteCompiler = { parse: dom.parse, isNativeTag: dom.parserOptions.isNativeTag! };
-  return siteCompiler;
-}
 
 interface CompileComponentOptions {
   filename: string;

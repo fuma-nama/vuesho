@@ -7,7 +7,7 @@ import InlineCode from "./InlineCode.vue";
 import { cardVariants } from "./variants";
 
 defineProps<{
-  highlighter: Highlighter;
+  highlighter: Pick<Highlighter, "codeToHast">;
   name: string;
   type: string;
   kind?: "func" | "constructor";

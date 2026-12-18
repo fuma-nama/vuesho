@@ -18,7 +18,7 @@ import { getTwoslasherVersions } from "../src/twoslasher";
 import {
   transformerTwoslash,
   type TransformerTwoslashOptions,
-  type TwoslashFunction,
+  type TwoslashTypesCache,
 } from "../src/transformer";
 
 const fixtures = fileURLToPath(new URL("./fixtures/", import.meta.url));
@@ -376,25 +376,26 @@ describe("problems", () => {
 describe("the cache of types", () => {
   test("the file system cache keeps a result by its code, its language and the options", async () => {
     const dir = path.join(tmp, "cache");
-    const calls: string[] = [];
-    const twoslasher: TwoslashFunction = (code, lang) => {
-      calls.push(`${lang}:${code}`);
-      return { code, nodes: [] };
+    const cache = twoslashFileCache({ dir });
+    const hits: string[] = [];
+    const typesCache: TwoslashTypesCache = {
+      read: (code, lang, options) => {
+        const result = cache.read(code, lang, options);
+        if (result) hits.push(`${lang}:${code}`);
+        return result;
+      },
+      write: cache.write,
     };
     const run = async (meta: string, compilerOptions?: { strict?: boolean }) => {
-      const syntax = await syntaxOf({
-        twoslasher,
-        typesCache: twoslashFileCache({ dir }),
-        twoslashOptions: { compilerOptions },
-      });
+      const syntax = await syntaxOf({ typesCache, twoslashOptions: { compilerOptions } });
       await compile(block(meta, "const a = 1;"), syntax);
     };
     await run("ts twoslash");
     await run("ts twoslash");
-    expect(calls).toEqual(["ts:const a = 1;"]);
+    expect(hits).toEqual(["ts:const a = 1;"]);
     await run("tsx twoslash");
     await run("ts twoslash", { strict: false });
-    expect(calls).toEqual(["ts:const a = 1;", "tsx:const a = 1;", "ts:const a = 1;"]);
+    expect(hits).toEqual(["ts:const a = 1;"]);
     expect(readdirSync(dir)).toHaveLength(3);
   });
 
@@ -407,7 +408,7 @@ describe("the cache of types", () => {
     // as the cache kept it before it had versions, and from another version of TypeScript
     results.write(["ts", "{}", code], stale);
     results.write(["ts", "{}", code, versions[0], "typescript@7.0.0"], stale);
-    expect(twoslashFileCache({ dir }).read(code, "ts", {})).toBeNull();
+    expect(twoslashFileCache({ dir }).read(code, "ts", {})).toBeUndefined();
 
     results.write(["ts", "{}", code, ...versions], stale);
     expect(twoslashFileCache({ dir }).read(code, "ts", {})).toEqual(stale);
@@ -431,7 +432,7 @@ describe("the cache of types", () => {
     process.chdir(root);
     const typesCache = twoslashFileCache();
     process.chdir(fixtures);
-    const syntax = await syntaxOf({ twoslasher: (code) => ({ code, nodes: [] }), typesCache });
+    const syntax = await syntaxOf({ typesCache });
     await compile(block("ts twoslash", "const a = 1;"), syntax);
     expect(readdirSync(path.join(root, "node_modules/.vuesho/twoslash"))).toEqual([
       expect.stringMatching(/^[0-9a-f]{16}\.json$/),
@@ -450,59 +451,38 @@ describe("the cache of types", () => {
     );
     const first = await html(source, { twoslash: { typesCache: twoslashFileCache({ dir }) } });
     expect(first).toContain("number");
-    const second = await html(source, {
-      twoslash: {
-        typesCache: twoslashFileCache({ dir }),
-        twoslasher: () => {
-          throw new Error("the cache has the result");
-        },
+    const cache = twoslashFileCache({ dir });
+    const typesCache: TwoslashTypesCache = {
+      read: cache.read,
+      write: () => {
+        throw new Error("the cache has the result");
       },
-    });
-    expect(second).toBe(first);
+    };
+    expect(await html(source, { twoslash: { typesCache } })).toBe(first);
     const env = process.env.NODE_ENV;
     process.env.NODE_ENV = "development";
     try {
-      const third = await html(source, {
-        twoslash: {
-          typesCache: twoslashFileCache({ dir }),
-          twoslasher: () => {
-            throw new Error("the cache has the result");
-          },
-        },
-      });
-      expect(third).toBe(first);
+      expect(await html(source, { twoslash: { typesCache } })).toBe(first);
     } finally {
       process.env.NODE_ENV = env;
     }
   });
 
-  test("a cache is initialized once, reads the code it preprocesses, and gets each result once", async () => {
+  test("a cache reads the code of a block, and saves its result once", async () => {
     const events: string[] = [];
     const syntax = await syntaxOf({
-      twoslasher: (code) => {
-        events.push(`run:${code}`);
-        return { code, nodes: [] };
-      },
       typesCache: {
-        init: () => void events.push("init"),
-        preprocess: (code) => code.replace("1", "2"),
-        read: (code) => {
-          events.push(`read:${code}`);
-          return null;
-        },
+        read: (code) => void events.push(`read:${code}`),
         write: (code) => void events.push(`write:${code}`),
       },
     });
     await compile(block("ts twoslash", "const a = 1;"), syntax);
-    expect(events).toEqual(["init", "read:const a = 2;", "run:const a = 2;", "write:const a = 2;"]);
+    expect(events).toEqual(["read:const a = 1;", "write:const a = 1;"]);
   });
 
   test("a result the cache has is read once", async () => {
     const reads: string[] = [];
     const syntax = await syntaxOf({
-      twoslasher: () => {
-        throw new Error("the cache has the result");
-      },
       typesCache: {
         read: (code) => {
           reads.push(code);
@@ -520,52 +500,15 @@ describe("the cache of types", () => {
 });
 
 test("a transformer keeps the result of a code block, which a page compiled again reads", async () => {
-  const calls: string[] = [];
+  const reads: string[] = [];
   const syntax = await syntaxOf({
-    twoslasher: (code, lang) => {
-      calls.push(`${lang}:${code}`);
-      return { code, nodes: [] };
-    },
+    typesCache: { read: (code, lang) => void reads.push(`${lang}:${code}`), write: () => {} },
   });
   await compile(block("ts twoslash", "const a = 1;"), syntax);
   await compile(`An edit of the prose\n\n${block("ts twoslash", "const a = 1;")}`, syntax);
-  expect(calls).toEqual(["ts:const a = 1;"]);
+  expect(reads).toEqual(["ts:const a = 1;"]);
   await compile(block("ts twoslash", "const a = 2;"), syntax);
-  expect(calls).toEqual(["ts:const a = 1;", "ts:const a = 2;"]);
-});
-
-test("the error handler runs once for a block, which `_fd_prepare` and the render both reach", async () => {
-  const handled: string[] = [];
-  const syntax = await syntaxOf({
-    twoslasher: () => {
-      throw new Error("unexpected");
-    },
-    onTwoslashError: (_, code) => {
-      handled.push(code);
-      return code;
-    },
-  });
-  await compile(
-    block("ts twoslash", "const a = 1;") + block("ts twoslash", "const a = 1;"),
-    syntax,
-  );
-  expect(handled).toEqual(["const a = 1;", "const a = 1;"]);
-});
-
-test("a `filter` that throws before the page renders fails the block, at its line", async () => {
-  let calls = 0;
-  const syntax = await syntaxOf({
-    filter: () => {
-      if (calls++ === 0) throw new Error("the filter fails");
-      return true;
-    },
-  });
-  await expect(
-    compile(`# Page\n\n${block("ts twoslash", "const a = 1;")}`, syntax),
-  ).rejects.toThrow(
-    `[Vuesho] ${path.join(fixtures, "page.md")}:3:1: The code block fails to highlight: the filter fails (E-CODE-BLOCK)`,
-  );
-  expect(calls).toBe(1);
+  expect(reads).toEqual(["ts:const a = 1;", "ts:const a = 2;"]);
 });
 
 describe("options", () => {

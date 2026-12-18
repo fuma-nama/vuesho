@@ -48,7 +48,6 @@ export interface MappedFile {
  */
 export function createVueFileReader(
   cwd: string,
-  options: Record<string, unknown> = {},
 ): (fileName: string, content: string) => MappedFile {
   let mapper: ContentMapper | undefined;
 
@@ -65,22 +64,12 @@ export function createVueFileReader(
     }
 
     const created = module.createContentMapper({ name: "twoslash" });
-    // Its options resolve from the folder of the config, like the `contentMappers` of a `tsconfig.json` there.
-    const { optionDiagnostics = [] } = created.openProject({
+    created.openProject({
       configFileName: path.join(cwd, "tsconfig.json"),
       projectHandle: "twoslash",
-      options,
+      options: {},
       compilerOptions: {},
     });
-    if (optionDiagnostics.length > 0) {
-      throw new TwoslashError(
-        "Invalid Vue compiler options",
-        optionDiagnostics
-          .map(({ path, messageText }) => `${path.join(".") || "options"}: ${messageText}`)
-          .join("\n"),
-        "Check `vueCompilerOptions` of `twoslashOptions`.",
-      );
-    }
     return created;
   }
 
