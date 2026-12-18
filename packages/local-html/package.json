@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/local-html",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Local HTML files as a content source of Vuesho, read at runtime",
   "keywords": [
     "Docs",
