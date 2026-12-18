@@ -1,6 +1,6 @@
 {
   "name": "@vuesho/flux",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "The flux layout of Vuesho: a centered column, with the navigation in a floating dock",
   "keywords": [
     "Docs",
