@@ -40,7 +40,7 @@
     "@vuesho/testing": "workspace:*",
     "markdown-it": "^15.1.0",
     "tsdown": "0.23.10",
-    "vite": "^8.4.4",
+    "vite": "^8.4.5",
     "vue": "^3.5.47",
     "vuesho": "workspace:*"
   },

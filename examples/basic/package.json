@@ -22,6 +22,6 @@
     "@typescript/typescript6": "6.0.2",
     "@vue/content-mapper": "4.0.0-alpha.13",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.5"
   }
 }

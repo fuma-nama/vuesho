@@ -55,7 +55,7 @@
     "@vuesho/typescript": "workspace:*",
     "@vuesho/typesense": "workspace:*",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.5"
   },
   "engines": {
     "node": "24.x"
