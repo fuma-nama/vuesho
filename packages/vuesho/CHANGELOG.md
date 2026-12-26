@@ -1,3 +1,10 @@
+## vuesho@0.4.1
+
+### Stable Nitro 3
+
+- Sites build and run on the stable release of Nitro 3, instead of a release candidate.
+- Nitro recommends Vite 8.4.5 or later, and logs a warning on older versions.
+
 ## vuesho@0.4.0
 
 ### Pages without a Title
